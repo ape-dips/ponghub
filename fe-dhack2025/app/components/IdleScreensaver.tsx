@@ -24,16 +24,24 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
     }, timeoutMs);
   }, [timeoutMs]);
 
-  const markActivity = useCallback(() => {
-    if (isIdle) {
-      setIsIdle(false);
-    }
-    scheduleTimeout();
-  }, [isIdle, scheduleTimeout]);
+  const markActivity = useCallback(
+    (shouldDismiss: boolean) => {
+      if (isIdle) {
+        if (shouldDismiss) {
+          setIsIdle(false);
+          scheduleTimeout();
+        }
+        return;
+      }
+
+      scheduleTimeout();
+    },
+    [isIdle, scheduleTimeout],
+  );
 
   useEffect(() => {
     const handleActivity = () => {
-      markActivity();
+      markActivity(false);
     };
 
     const handleVisibilityChange = () => {
@@ -43,7 +51,7 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
         }
         return;
       }
-      markActivity();
+      markActivity(false);
     };
 
     const activityEvents: Array<keyof WindowEventMap> = [
@@ -97,9 +105,8 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
       className={`fixed inset-0 z-60 flex items-center justify-center bg-zinc-950/95 backdrop-blur transition-opacity duration-500 ease-out ${
         isIdle ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
-      onClick={markActivity}
-      onMouseMove={markActivity}
-      onKeyDown={markActivity}
+      onClick={() => markActivity(true)}
+      onPointerDown={() => markActivity(true)}
       role="presentation"
     >
       <div
@@ -116,7 +123,7 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
           className="h-40 w-40 animate-pulse drop-shadow-[0_0_35px_rgba(244,63,94,0.35)]"
         />
         <p className="text-sm font-semibold uppercase tracking-[0.35em] text-zinc-200">
-          Move or tap to resume
+          Click anywhere to resume
         </p>
       </div>
     </div>
