@@ -1,0 +1,10 @@
+.git
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+fe-dhack2025/node_modules
+fe-dhack2025/.next
+fe-dhack2025/out
+be-dhack2025/__pycache__
