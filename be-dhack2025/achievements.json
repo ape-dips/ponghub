@@ -1,0 +1,58 @@
+[
+	{
+		"id": "paddle-slapper",
+		"name": "Paddle Slapper",
+		"description": "Shut out an opponent 11-0. Left them seeing ping stars."
+	},
+	{
+		"id": "edge-lord",
+		"name": "Edge Lord",
+		"description": "Win by exactly two points three separate times.",
+		"target": 3
+	},
+	{
+		"id": "deuce-goose",
+		"name": "Deuce Goose",
+		"description": "Take a match that went beyond deuce. Sweat, tears, and extra serves."
+	},
+	{
+		"id": "hot-streak",
+		"name": "Hot Streak",
+		"description": "String together five wins in a row.",
+		"target": 5
+	},
+	{
+		"id": "revenge-smash",
+		"name": "Revenge Smash",
+		"description": "Beat someone who beat you the last time you met."
+	},
+	{
+		"id": "night-pong",
+		"name": "Night Pong",
+		"description": "Win three matches logged after 10 PM.",
+		"target": 3
+	},
+	{
+		"id": "century-club",
+		"name": "Century Club",
+		"description": "Take part in 100 total matches.",
+		"target": 100
+	},
+	{
+		"id": "match-maker",
+		"name": "Match Maker",
+		"description": "Face off against ten unique opponents.",
+		"target": 10
+	},
+	{
+		"id": "streak-breaker",
+		"name": "Streak Breaker",
+		"description": "Hand a player their first loss after a five-game heater."
+	},
+	{
+		"id": "trophy-hoarder",
+		"name": "Trophy Hoarder",
+		"description": "Collect five other achievements. Show-off.",
+		"target": 5
+	}
+]

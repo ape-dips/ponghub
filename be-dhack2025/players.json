@@ -1,0 +1,162 @@
+[
+    {
+        "id": 1,
+        "name": "Aksel",
+        "stats": {
+            "matchesPlayed": 21,
+            "wins": 11,
+            "losses": 10
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 2,
+        "name": "Max",
+        "stats": {
+            "matchesPlayed": 17,
+            "wins": 6,
+            "losses": 11
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 3,
+        "name": "Jonas",
+        "stats": {
+            "matchesPlayed": 25,
+            "wins": 15,
+            "losses": 10
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 4,
+        "name": "Isak",
+        "stats": {
+            "matchesPlayed": 22,
+            "wins": 17,
+            "losses": 5
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 5,
+        "name": "Sondre",
+        "stats": {
+            "matchesPlayed": 10,
+            "wins": 6,
+            "losses": 4
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 6,
+        "name": "Tord",
+        "stats": {
+            "matchesPlayed": 16,
+            "wins": 12,
+            "losses": 4
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 7,
+        "name": "Marius",
+        "stats": {
+            "matchesPlayed": 12,
+            "wins": 8,
+            "losses": 4
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 8,
+        "name": "Håkon",
+        "stats": {
+            "matchesPlayed": 0,
+            "wins": 0,
+            "losses": 0
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 9,
+        "name": "Øystein",
+        "stats": {
+            "matchesPlayed": 6,
+            "wins": 2,
+            "losses": 4
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 10,
+        "name": "Øyvin",
+        "stats": {
+            "matchesPlayed": 7,
+            "wins": 1,
+            "losses": 6
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 11,
+        "name": "Lars",
+        "stats": {
+            "matchesPlayed": 11,
+            "wins": 8,
+            "losses": 3
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 12,
+        "name": "Morten A",
+        "stats": {
+            "matchesPlayed": 0,
+            "wins": 0,
+            "losses": 0
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 13,
+        "name": "Morten M",
+        "stats": {
+            "matchesPlayed": 12,
+            "wins": 2,
+            "losses": 10
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 14,
+        "name": "Rafael",
+        "stats": {
+            "matchesPlayed": 11,
+            "wins": 0,
+            "losses": 11
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 15,
+        "name": "Sverre",
+        "stats": {
+            "matchesPlayed": 8,
+            "wins": 3,
+            "losses": 5
+        },
+        "achievement_unlocked": []
+    },
+    {
+        "id": 16,
+        "name": "Ask",
+        "stats": {
+            "matchesPlayed": 4,
+            "wins": 0,
+            "losses": 4
+        },
+        "achievement_unlocked": []
+    }
+]

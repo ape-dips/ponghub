@@ -1,0 +1,28 @@
+# DHack 2025 Backend
+
+Simple Flask API backing the table tennis score tracker hackathon project. Player and match data seed from `players.json` and `matches.json`, then live in memory for the duration of the process.
+
+## Getting Started
+
+```pwsh
+# from the repository root
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r be-dhack2025\requirements.txt
+python be-dhack2025\app.py
+```
+
+The API starts on `http://127.0.0.1:5000` and is CORS-enabled for the Next.js dev server on port 3000.
+
+- `GET /players` returns the static player list the frontend can consume for quick prototyping.
+- `POST /players` adds a new player to `players.json`.
+- `PUT /players/<id>` updates an existing player's name.
+- `DELETE /players/<id>` removes a player that has no recorded matches.
+- `GET /matches` returns the recorded matches sorted from newest to oldest.
+- `GET /matchup?player_one=<id>&player_two=<id>` responds with mock statistics (overall record, last game, and head-to-head numbers) that power the match preview UI.
+- `POST /matches` records a new match result (payload: `playerOneId`, `playerTwoId`, `winnerId`, `scores`), automatically stamping the server time.
+
+## Data files
+
+- `players.json` – initial roster loaded on startup.
+- `matches.json` – match history stored on disk. The server appends new results to this file after each successful POST.
