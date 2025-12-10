@@ -4,7 +4,7 @@ __pycache__/
 *.log
 .env
 .env.*
-fe-dhack2025/node_modules
-fe-dhack2025/.next
-fe-dhack2025/out
-be-dhack2025/__pycache__
+client/node_modules
+client/.next
+client/out
+server/__pycache__

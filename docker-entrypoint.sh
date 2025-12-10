@@ -3,14 +3,14 @@ set -euo pipefail
 
 cd /app
 
-python3 -m compileall be-dhack2025 >/dev/null
+python3 -m compileall server >/dev/null
 
-pnpm --dir fe-dhack2025 build >/dev/null
+pnpm --dir client build >/dev/null
 
-python3 be-dhack2025/app.py &
+python3 server/app.py &
 backend_pid=$!
 
-pnpm --dir fe-dhack2025 start --hostname 0.0.0.0 --port "${PORT:-3000}" &
+pnpm --dir client start --hostname 0.0.0.0 --port "${PORT:-3000}" &
 frontend_pid=$!
 
 attempt=0

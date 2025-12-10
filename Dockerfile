@@ -12,22 +12,22 @@ RUN corepack enable
 
 WORKDIR /app
 
-COPY be-dhack2025/requirements.txt ./be-dhack2025/requirements.txt
+COPY server/requirements.txt ./server/requirements.txt
 RUN python3 -m pip install --upgrade pip \
-    && python3 -m pip install --no-cache-dir -r be-dhack2025/requirements.txt
+    && python3 -m pip install --no-cache-dir -r server/requirements.txt
 
-COPY fe-dhack2025/pnpm-lock.yaml fe-dhack2025/package.json ./fe-dhack2025/
-WORKDIR /app/fe-dhack2025
+COPY client/pnpm-lock.yaml client/package.json ./client/
+WORKDIR /app/client
 RUN pnpm install --frozen-lockfile
 
 WORKDIR /app
 COPY . .
 
-WORKDIR /app/fe-dhack2025
+WORKDIR /app/client
 RUN pnpm build
 
 WORKDIR /app
-RUN python3 -m compileall be-dhack2025
+RUN python3 -m compileall server
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh

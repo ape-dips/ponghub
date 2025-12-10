@@ -1,0 +1,23 @@
+# PongHub AI Coding Guide
+- **Repository Layout**: `server/` hosts the Next.js 16 app-router UI; `client/` runs the Flask API persisting to JSON files (`players.json`, `matches.json`, `achievements.json`). Changes on one side usually need mirrored updates on the other.
+- **API Contract**: The UI reads `API_BASE_URL` from `server/lib/config.ts`. Server components call `fetch(..., { cache: "no-store" })` to keep data fresh. When exposing new data, add the Flask endpoint in `client/app.py` and consume it with that pattern.
+- **Environment & URLs**: Browser fetches default to `/backend/*`; server-side requests fall back to `http://127.0.0.1:5000`. Keep both working or the app will hydrate inconsistently.
+- **Data Shapes**: Core types (players, matches, previews, insights) live in `server/lib/types.ts`. Extend these instead of creating ad-hoc shapes. Player analytics originate in `server/lib/playerStats.ts` before flowing into components.
+- **ELO Logic**: Rating helpers sit in `server/lib/elo.ts` and have matching logic inside `client/app.py`. Use `getAdjustedKFactor`/`getMarginMultiplier` on both sides to stay consistent.
+- **Player Insights**: `server/lib/playerStats.ts` builds head-to-head rows, victims, dominators, and timelines. `server/app/components/PlayerInsights.tsx` expects those structures (including sort keys); extend them there rather than recomputing in React.
+- **Reusable Select**: `server/app/components/PlayerSearchSelect.tsx` works with `number | ""` values and supports `excludedIds`. Pass `allowEmptyOption` when clearing is allowed and guard against selecting the same opponent twice.
+- **Form Validation**: `server/app/match/report/MatchResultForm.tsx` and `server/app/components/MatchHistoryManager.tsx` enforce ping-pong rules (win by two, to 11). Reuse their helpers when adding mutation flows so backend data stays valid.
+- **Feedback UX**: Toasts go through `sonner`; always include `className: "text-base"` plus a concise description to match existing styling.
+- **Styling**: Tailwind utilities sit inline inside components—avoid introducing separate CSS modules unless absolutely necessary.
+- **Flask State**: `client/app.py` stores globals (`PLAYERS`, `MATCHES`, `ACHIEVEMENTS`) and persists via helper writers. Whenever you mutate records, update both memory and the JSON file.
+- **Backend Features**: Beyond CRUD, the Flask app calculates titles, achievements, matchup previews, and head-to-head summaries. Reuse helpers such as `_normalize_player_record` and `_sanitize_achievement_ids` for new responses.
+- **Running Locally**: Start the API with `python client/app.py` (after bootstrapping `.venv` and installing `client/requirements.txt`). Launch the UI with `pnpm --dir server dev`. Hydration depends on both processes running.
+- **Linting & Types**: Run `pnpm --dir server lint` before committing. TypeScript is moderately strict—extend existing interfaces instead of defaulting to `any`.
+- **Testing**: No automated tests exist; rely on manual flows. After adjusting scoring or insights, record matches through the UI to confirm ratings and tables update.
+- **Navigation Patterns**: URL params like `?player=<id>&tab=head-to-head&sort=wins` drive deep links. Preserve them when adding routes or links.
+- **Screensaver Logic**: Idle settings come from `server/lib/screensaverConfig.ts` and `SCREENSAVER_IDLE_TIMEOUT_MS`; respect env overrides when tweaking lobby behaviour.
+- **Assets & Animations**: `server/app/components/PingPongAnimation.tsx` and `IdleScreensaver.tsx` run on the client; keep them within `"use client"` files to avoid SSR issues.
+- **State Lifting**: Long-lived collections (players, matches) load server-side and are handed to client components. After mutations, trigger the provided refresh utilities (`triggerPreviewRefresh`, `loadRatings`) to stay in sync.
+- **JSON Persistence**: Maintain UTF-8 JSON with numeric IDs. The app assumes arrays—preserve ordering and shape when writing files.
+- **Pull Requests**: When touching shared flows (e.g., new analytics endpoint plus UI), call out the UI work in `server/` and the API work in `client/` so reviewers see the full picture.
+- **When Unsure**: Trace data end-to-end—start at the Flask route, confirm types in `server/lib/types.ts`, then wire the React component. This keeps the stack aligned.

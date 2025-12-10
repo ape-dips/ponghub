@@ -8,8 +8,8 @@ Simple Flask API backing the table tennis score tracker hackathon project. Playe
 # from the repository root
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r be-dhack2025\requirements.txt
-python be-dhack2025\app.py
+pip install -r server\requirements.txt
+python server\app.py
 ```
 
 The API starts on `http://127.0.0.1:5000` and is CORS-enabled for the Next.js dev server on port 3000.
