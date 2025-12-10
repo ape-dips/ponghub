@@ -32,7 +32,7 @@ RUN python3 -m compileall be-dhack2025
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-EXPOSE 3000
+EXPOSE 3000 5000
 
 ENV PORT=3000 \
     FLASK_RUN_PORT=5000 \
