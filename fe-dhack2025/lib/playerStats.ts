@@ -13,6 +13,15 @@ export type OpponentInsight = {
   lastPlayedAt: string | null;
 };
 
+export type HeadToHeadEntry = {
+  opponentId: number;
+  opponentName: string;
+  wins: number;
+  losses: number;
+  total: number;
+  lastPlayedAt: string | null;
+};
+
 export type EloTimelinePoint = {
   matchId: number;
   playedAt: string;
@@ -34,6 +43,7 @@ export type PlayerInsights = {
   worstRating: number;
   dominators: OpponentInsight[];
   victims: OpponentInsight[];
+  headToHead: HeadToHeadEntry[];
   eloHistory: EloTimelinePoint[];
 };
 
@@ -108,6 +118,17 @@ export function computePlayerInsights(
   const bestRating = Math.max(...ratingSamples);
   const worstRating = Math.min(...ratingSamples);
 
+  const headToHead = [...opponentRecords.values()]
+    .filter((record) => record.total > 0)
+    .map((record) => ({
+      opponentId: record.opponentId,
+      opponentName: record.opponentName,
+      wins: record.wins,
+      losses: record.losses,
+      total: record.total,
+      lastPlayedAt: record.lastPlayedAt,
+    } satisfies HeadToHeadEntry));
+
   const records = [...opponentRecords.values()].sort((a, b) =>
     collator.compare(a.opponentName, b.opponentName),
   );
@@ -157,6 +178,7 @@ export function computePlayerInsights(
     worstRating,
     dominators,
     victims,
+    headToHead,
     eloHistory,
   } satisfies PlayerInsights;
 }

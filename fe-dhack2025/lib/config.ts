@@ -7,8 +7,14 @@ const parseNumber = (rawValue: string | undefined, fallback: number): number => 
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+const clientDefaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
+const serverDefaultBaseUrl =
+  process.env.INTERNAL_API_BASE_URL ??
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  "http://127.0.0.1:5000";
+
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:5000";
+  typeof window === "undefined" ? serverDefaultBaseUrl : clientDefaultBaseUrl;
 
 export const SCREENSAVER_IDLE_TIMEOUT_MS = parseNumber(
   process.env.NEXT_PUBLIC_SCREENSAVER_IDLE_TIMEOUT_MS,

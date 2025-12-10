@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { computePlayerAchievements, type PlayerAchievement } from "@/lib/achievements";
@@ -7,15 +8,21 @@ import type { MatchRecord, Player } from "@/lib/types";
 import {
   computePlayerInsights,
   type EloTimelinePoint,
+  type HeadToHeadEntry,
   type OpponentInsight,
 } from "@/lib/playerStats";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
+type InsightsTab = "stats" | "achievements" | "head-to-head";
+type HeadToHeadSortKey = "games" | "wins" | "losses";
+
 type PlayerInsightsProps = {
   players: Player[];
   matches: MatchRecord[];
   initialPlayerId?: number;
+  initialTab?: InsightsTab;
+  initialHeadToHeadSort?: HeadToHeadSortKey;
 };
 
 const DEFAULT_LOCALE = "en-US";
@@ -36,7 +43,13 @@ const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
 
 const RATING_TIER_THRESHOLDS = [0, 300, 500, 700, 1000, 1300, 1600, 1900];
 
-export default function PlayerInsights({ players, matches, initialPlayerId }: PlayerInsightsProps) {
+export default function PlayerInsights({
+  players,
+  matches,
+  initialPlayerId,
+  initialTab,
+  initialHeadToHeadSort,
+}: PlayerInsightsProps) {
   const sortedPlayers = useMemo(
     () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
     [players],
@@ -93,11 +106,23 @@ export default function PlayerInsights({ players, matches, initialPlayerId }: Pl
     return computePlayerInsights(selectedPlayerId, players, matches);
   }, [selectedPlayerId, players, matches]);
 
-  const [activeTab, setActiveTab] = useState<"stats" | "achievements">("stats");
+  const normalizedInitialTab: InsightsTab =
+    initialTab === "achievements" || initialTab === "head-to-head" ? initialTab : "stats";
+
+  const normalizedInitialHeadToHeadSort: HeadToHeadSortKey =
+    initialHeadToHeadSort === "wins" || initialHeadToHeadSort === "losses"
+      ? initialHeadToHeadSort
+      : "games";
+
+  const [activeTab, setActiveTab] = useState<InsightsTab>(normalizedInitialTab);
+  const [headToHeadSort, setHeadToHeadSort] = useState<HeadToHeadSortKey>(normalizedInitialHeadToHeadSort);
+  const [headToHeadSortDirection, setHeadToHeadSortDirection] = useState<"asc" | "desc">("desc");
 
   useEffect(() => {
-    setActiveTab("stats");
-  }, [selectedPlayerId]);
+    setActiveTab((previous) => (previous === normalizedInitialTab ? previous : normalizedInitialTab));
+    setHeadToHeadSort(normalizedInitialHeadToHeadSort);
+    setHeadToHeadSortDirection("desc");
+  }, [selectedPlayerId, normalizedInitialTab, normalizedInitialHeadToHeadSort]);
 
   const achievements = useMemo(() => {
     if (typeof selectedPlayerId !== "number") {
@@ -105,6 +130,69 @@ export default function PlayerInsights({ players, matches, initialPlayerId }: Pl
     }
     return computePlayerAchievements(selectedPlayerId, matches);
   }, [selectedPlayerId, matches]);
+
+  const headToHeadRows: HeadToHeadEntry[] = useMemo(() => {
+    if (!insights) {
+      return [];
+    }
+
+    const rows = insights.headToHead ?? [];
+    const valueForKey = (row: HeadToHeadEntry, key: HeadToHeadSortKey) => {
+      switch (key) {
+        case "wins":
+          return row.wins;
+        case "losses":
+          return row.losses;
+        case "games":
+        default:
+          return row.total;
+      }
+    };
+
+    return [...rows]
+      .filter((row) => row.total > 0)
+      .sort((a, b) => {
+        const valueA = valueForKey(a, headToHeadSort);
+        const valueB = valueForKey(b, headToHeadSort);
+
+        if (valueA !== valueB) {
+          return headToHeadSortDirection === "desc" ? valueB - valueA : valueA - valueB;
+        }
+
+        if (b.total !== a.total) {
+          return b.total - a.total;
+        }
+
+        if (b.wins !== a.wins) {
+          return b.wins - a.wins;
+        }
+
+        if (b.losses !== a.losses) {
+          return b.losses - a.losses;
+        }
+
+        return collator.compare(a.opponentName, b.opponentName);
+      });
+  }, [insights, headToHeadSort, headToHeadSortDirection]);
+
+  const updateHeadToHeadSort = (key: HeadToHeadSortKey) => {
+    setHeadToHeadSort((current) => {
+      if (current === key) {
+        setHeadToHeadSortDirection((direction) => (direction === "desc" ? "asc" : "desc"));
+        return current;
+      }
+
+      setHeadToHeadSortDirection("desc");
+      return key;
+    });
+  };
+
+  const sortIndicator = (key: HeadToHeadSortKey) => {
+    if (headToHeadSort !== key) {
+      return "↕";
+    }
+    return headToHeadSortDirection === "desc" ? "↓" : "↑";
+  };
 
   if (players.length === 0) {
     return (
@@ -173,6 +261,17 @@ export default function PlayerInsights({ players, matches, initialPlayerId }: Pl
                 }`}
               >
                 Achievements
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("head-to-head")}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  activeTab === "head-to-head"
+                    ? "bg-zinc-900 text-white"
+                    : "border border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900"
+                }`}
+              >
+                Head-to-head
               </button>
             </div>
             {activeTab === "stats" ? (
@@ -261,7 +360,7 @@ export default function PlayerInsights({ players, matches, initialPlayerId }: Pl
               </div>
             </section>
           </div>
-        ) : (
+        ) : activeTab === "achievements" ? (
           <section className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
             <header className="space-y-1">
               <h3 className="text-lg font-semibold text-zinc-900">Achievement cabinet</h3>
@@ -270,6 +369,111 @@ export default function PlayerInsights({ players, matches, initialPlayerId }: Pl
               </p>
             </header>
             <AchievementList achievements={achievements} />
+          </section>
+        ) : (
+          <section className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm insights-headtohead-card">
+            <header className="space-y-1">
+              <h3 className="text-lg font-semibold text-zinc-900">Head-to-head ledger</h3>
+              <p className="text-sm text-zinc-600">
+                Every rival {insights.player.name} has faced, sorted by how many battles they&apos;ve fought.
+              </p>
+            </header>
+            {headToHeadRows.length === 0 ? (
+              <p className="text-sm text-zinc-600">
+                No rivalries logged yet. Record a few matches to unlock the head-to-head breakdown.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm">
+                  <thead>
+                    <tr className="text-left text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                      <th className="px-3 py-2">Opponent</th>
+                      <th className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => updateHeadToHeadSort("games")}
+                          className={`inline-flex items-center gap-1 font-semibold transition ${
+                            headToHeadSort === "games" ? "text-zinc-900" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                        >
+                          Games
+                          <span aria-hidden="true" className="text-xs">
+                            {sortIndicator("games")}
+                          </span>
+                          <span className="sr-only">
+                            {headToHeadSort === "games" && headToHeadSortDirection === "desc"
+                              ? " sorted high to low"
+                              : headToHeadSort === "games" && headToHeadSortDirection === "asc"
+                                ? " sorted low to high"
+                                : " sortable"}
+                          </span>
+                        </button>
+                      </th>
+                      <th className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => updateHeadToHeadSort("wins")}
+                          className={`inline-flex items-center gap-1 font-semibold transition ${
+                            headToHeadSort === "wins" ? "text-zinc-900" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                        >
+                          Wins
+                          <span aria-hidden="true" className="text-xs">
+                            {sortIndicator("wins")}
+                          </span>
+                          <span className="sr-only">
+                            {headToHeadSort === "wins" && headToHeadSortDirection === "desc"
+                              ? " sorted high to low"
+                              : headToHeadSort === "wins" && headToHeadSortDirection === "asc"
+                                ? " sorted low to high"
+                                : " sortable"}
+                          </span>
+                        </button>
+                      </th>
+                      <th className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => updateHeadToHeadSort("losses")}
+                          className={`inline-flex items-center gap-1 font-semibold transition ${
+                            headToHeadSort === "losses" ? "text-zinc-900" : "text-zinc-600 hover:text-zinc-900"
+                          }`}
+                        >
+                          Losses
+                          <span aria-hidden="true" className="text-xs">
+                            {sortIndicator("losses")}
+                          </span>
+                          <span className="sr-only">
+                            {headToHeadSort === "losses" && headToHeadSortDirection === "desc"
+                              ? " sorted high to low"
+                              : headToHeadSort === "losses" && headToHeadSortDirection === "asc"
+                                ? " sorted low to high"
+                                : " sortable"}
+                          </span>
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 text-zinc-700">
+                    {headToHeadRows.map((row) => (
+                      <tr key={row.opponentId} className="hover:bg-zinc-50">
+                        <td className="px-3 py-3 font-semibold text-zinc-900">
+                          <Link
+                            href={`/players/insights?player=${row.opponentId}&tab=head-to-head&sort=${headToHeadSort}`}
+                            className="underline-offset-4 hover:text-zinc-700 hover:underline"
+                            aria-label={`View ${row.opponentName}'s head-to-head ledger`}
+                          >
+                            {row.opponentName}
+                          </Link>
+                        </td>
+                        <td className="px-3 py-3">{row.total}</td>
+                        <td className="px-3 py-3 text-emerald-600">{row.wins}</td>
+                        <td className="px-3 py-3 text-rose-600">{row.losses}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         )
       ) : null}

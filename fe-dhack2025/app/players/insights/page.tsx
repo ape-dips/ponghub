@@ -3,6 +3,9 @@ import PlayerInsights from "@/app/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, Player } from "@/lib/types";
 
+type TabParam = "stats" | "achievements" | "head-to-head";
+type HeadToHeadSortParam = "games" | "wins" | "losses";
+
 async function getPlayers(): Promise<Player[]> {
   try {
     const response = await fetch(`${API_BASE_URL}/players`, {
@@ -66,6 +69,36 @@ function parsePlayerId(searchParams: Record<string, string | string[] | undefine
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
+function parseInitialTab(searchParams: Record<string, string | string[] | undefined>): TabParam | undefined {
+  const raw = searchParams.tab;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) {
+    return undefined;
+  }
+
+  if (value === "achievements" || value === "head-to-head" || value === "stats") {
+    return value;
+  }
+
+  return undefined;
+}
+
+function parseHeadToHeadSort(
+  searchParams: Record<string, string | string[] | undefined>,
+): HeadToHeadSortParam | undefined {
+  const raw = searchParams.sort;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) {
+    return undefined;
+  }
+
+  if (value === "games" || value === "wins" || value === "losses") {
+    return value;
+  }
+
+  return undefined;
+}
+
 export default async function PlayerInsightsPage({ searchParams }: PageProps) {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
 
@@ -79,6 +112,8 @@ export default async function PlayerInsightsPage({ searchParams }: PageProps) {
   ) as Record<string, string | string[] | undefined>;
 
   const initialPlayerId = parsePlayerId(resolvedSearchParams);
+  const initialTab = parseInitialTab(resolvedSearchParams);
+  const initialHeadToHeadSort = parseHeadToHeadSort(resolvedSearchParams);
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
@@ -127,6 +162,8 @@ export default async function PlayerInsightsPage({ searchParams }: PageProps) {
           players={players}
           matches={matches}
           initialPlayerId={initialPlayerId}
+          initialTab={initialTab}
+          initialHeadToHeadSort={initialHeadToHeadSort}
         />
       </main>
     </div>

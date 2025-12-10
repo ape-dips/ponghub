@@ -208,9 +208,33 @@ export default async function StandingsPage() {
                           {Math.round(row.rating)}
                         </span>
                       </td>
-                      <td className="px-3 py-3">{row.played}</td>
-                      <td className="px-3 py-3 text-emerald-600">{row.wins}</td>
-                      <td className="px-3 py-3 text-rose-600">{row.losses}</td>
+                      <td className="px-3 py-3">
+                        <Link
+                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=games`}
+                          className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
+                          aria-label={`View ${row.name}'s head-to-head tab sorted by games played`}
+                        >
+                          {row.played}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-3">
+                        <Link
+                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=wins`}
+                          className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
+                          aria-label={`View ${row.name}'s head-to-head tab sorted by wins`}
+                        >
+                          {row.wins}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-3">
+                        <Link
+                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=losses`}
+                          className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
+                          aria-label={`View ${row.name}'s head-to-head tab sorted by losses`}
+                        >
+                          {row.losses}
+                        </Link>
+                      </td>
                     </tr>
                   );
                 })}
