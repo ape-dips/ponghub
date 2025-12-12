@@ -2,6 +2,7 @@ import Link from "next/link";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, Player } from "@/lib/types";
+import { isFeatureEnabled } from "@/lib/featureToggles";
 
 type PlayerStats = {
   played: number;
@@ -35,6 +36,12 @@ const getRatingTier = (rating: number): RatingTier => {
   const matchingTier = RATING_TIERS.find((tier) => rating >= tier.min);
   return matchingTier ?? RATING_TIERS[RATING_TIERS.length - 1];
 };
+
+const percentageFormatter = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 
 async function getPlayers(): Promise<Player[]> {
   try {
@@ -70,6 +77,8 @@ async function getMatches(): Promise<MatchRecord[]> {
 
 export default async function StandingsPage() {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
+  const placementRulesActive = isFeatureEnabled("placementRules");
+  const standingsTotalsVisible = isFeatureEnabled("standingsMatchTotals");
 
   const statsByPlayer = new Map<number, PlayerStats>();
 
@@ -113,6 +122,7 @@ export default async function StandingsPage() {
       const losses = Math.max(stats.played - stats.wins, 0);
       const rating = ratingByPlayer.get(player.id) ?? INITIAL_RATING;
       const uniqueOpponents = stats.opponents.size;
+      const winRate = stats.played > 0 ? stats.wins / stats.played : 0;
       return {
         id: player.id,
         name: player.name,
@@ -122,9 +132,15 @@ export default async function StandingsPage() {
         losses,
         rating,
         uniqueOpponents,
+        winRate,
       };
     })
-    .filter((row) => !(row.played < 10 && row.uniqueOpponents < 5))
+    .filter((row) => {
+      if (!placementRulesActive) {
+        return true;
+      }
+      return !(row.played < 10 && row.uniqueOpponents < 5);
+    })
     .sort((a, b) => {
       if (b.rating !== a.rating) {
         return b.rating - a.rating;
@@ -189,9 +205,14 @@ export default async function StandingsPage() {
                   <th className="px-3 py-2 text-center">Rank</th>
                   <th className="px-3 py-2">Player</th>
                   <th className="px-3 py-2">ELO</th>
-                  <th className="px-3 py-2">Played</th>
-                  <th className="px-3 py-2">Won</th>
-                  <th className="px-3 py-2">Lost</th>
+                  <th className="px-3 py-2">Win rate</th>
+                  {standingsTotalsVisible ? (
+                    <>
+                      <th className="px-3 py-2">Played</th>
+                      <th className="px-3 py-2">Won</th>
+                      <th className="px-3 py-2">Lost</th>
+                    </>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 text-sm text-zinc-700">
@@ -233,32 +254,41 @@ export default async function StandingsPage() {
                         </span>
                       </td>
                       <td className="px-3 py-3">
-                        <Link
-                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=games`}
-                          className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
-                          aria-label={`View ${row.name}'s head-to-head tab sorted by games played`}
-                        >
-                          {row.played}
-                        </Link>
+                        <span className="font-semibold text-zinc-700">
+                          {percentageFormatter.format(row.winRate)}
+                        </span>
                       </td>
-                      <td className="px-3 py-3">
-                        <Link
-                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=wins`}
-                          className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-                          aria-label={`View ${row.name}'s head-to-head tab sorted by wins`}
-                        >
-                          {row.wins}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-3">
-                        <Link
-                          href={`/players/insights?player=${row.id}&tab=head-to-head&sort=losses`}
-                          className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
-                          aria-label={`View ${row.name}'s head-to-head tab sorted by losses`}
-                        >
-                          {row.losses}
-                        </Link>
-                      </td>
+                      {standingsTotalsVisible ? (
+                        <>
+                          <td className="px-3 py-3">
+                            <Link
+                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=games`}
+                              className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
+                              aria-label={`View ${row.name}'s head-to-head tab sorted by games played`}
+                            >
+                              {row.played}
+                            </Link>
+                          </td>
+                          <td className="px-3 py-3">
+                            <Link
+                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=wins`}
+                              className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
+                              aria-label={`View ${row.name}'s head-to-head tab sorted by wins`}
+                            >
+                              {row.wins}
+                            </Link>
+                          </td>
+                          <td className="px-3 py-3">
+                            <Link
+                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=losses`}
+                              className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
+                              aria-label={`View ${row.name}'s head-to-head tab sorted by losses`}
+                            >
+                              {row.losses}
+                            </Link>
+                          </td>
+                        </>
+                      ) : null}
                     </tr>
                   );
                 })}
