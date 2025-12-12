@@ -3,6 +3,12 @@ import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, Player } from "@/lib/types";
 
+type PlayerStats = {
+  played: number;
+  wins: number;
+  opponents: Set<number>;
+};
+
 type RatingTier = {
   label: string;
   dotClassName: string;
@@ -65,21 +71,31 @@ async function getMatches(): Promise<MatchRecord[]> {
 export default async function StandingsPage() {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
 
-  const statsByPlayer = new Map<number, { played: number; wins: number }>();
+  const statsByPlayer = new Map<number, PlayerStats>();
 
   for (const player of players) {
-    statsByPlayer.set(player.id, { played: 0, wins: 0 });
+    statsByPlayer.set(player.id, { played: 0, wins: 0, opponents: new Set<number>() });
   }
 
   for (const match of matches) {
-    for (const playerId of match.players) {
-      const stats = statsByPlayer.get(playerId);
-      if (!stats) {
-        continue;
+    const [playerOneId, playerTwoId] = match.players;
+
+    const playerOneStats = statsByPlayer.get(playerOneId);
+    const playerTwoStats = statsByPlayer.get(playerTwoId);
+
+    if (playerOneStats) {
+      playerOneStats.played += 1;
+      playerOneStats.opponents.add(playerTwoId);
+      if (match.winner === playerOneId) {
+        playerOneStats.wins += 1;
       }
-      stats.played += 1;
-      if (match.winner === playerId) {
-        stats.wins += 1;
+    }
+
+    if (playerTwoStats) {
+      playerTwoStats.played += 1;
+      playerTwoStats.opponents.add(playerOneId);
+      if (match.winner === playerTwoId) {
+        playerTwoStats.wins += 1;
       }
     }
   }
@@ -88,9 +104,15 @@ export default async function StandingsPage() {
 
   const tableRows = players
     .map((player) => {
-      const stats = statsByPlayer.get(player.id) ?? { played: 0, wins: 0 };
+      const stats =
+        statsByPlayer.get(player.id) ?? {
+          played: 0,
+          wins: 0,
+          opponents: new Set<number>(),
+        };
       const losses = Math.max(stats.played - stats.wins, 0);
       const rating = ratingByPlayer.get(player.id) ?? INITIAL_RATING;
+      const uniqueOpponents = stats.opponents.size;
       return {
         id: player.id,
         name: player.name,
@@ -99,8 +121,10 @@ export default async function StandingsPage() {
         wins: stats.wins,
         losses,
         rating,
+        uniqueOpponents,
       };
     })
+    .filter((row) => !(row.played < 10 && row.uniqueOpponents < 5))
     .sort((a, b) => {
       if (b.rating !== a.rating) {
         return b.rating - a.rating;
