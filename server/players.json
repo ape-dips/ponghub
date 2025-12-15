@@ -3,8 +3,8 @@
         "id": 1,
         "name": "Aksel",
         "stats": {
-            "matchesPlayed": 74,
-            "wins": 43,
+            "matchesPlayed": 75,
+            "wins": 44,
             "losses": 31
         },
         "achievement_unlocked": []
@@ -23,9 +23,9 @@
         "id": 3,
         "name": "Jonas",
         "stats": {
-            "matchesPlayed": 34,
-            "wins": 20,
-            "losses": 14
+            "matchesPlayed": 38,
+            "wins": 22,
+            "losses": 16
         },
         "achievement_unlocked": []
     },
@@ -33,9 +33,9 @@
         "id": 4,
         "name": "Isak",
         "stats": {
-            "matchesPlayed": 38,
-            "wins": 28,
-            "losses": 10
+            "matchesPlayed": 42,
+            "wins": 30,
+            "losses": 12
         },
         "achievement_unlocked": []
     },
@@ -43,9 +43,9 @@
         "id": 5,
         "name": "Sondre",
         "stats": {
-            "matchesPlayed": 35,
+            "matchesPlayed": 36,
             "wins": 13,
-            "losses": 22
+            "losses": 23
         },
         "achievement_unlocked": []
     },

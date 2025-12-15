@@ -11,6 +11,7 @@ import type {
 import { toast } from "sonner";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
+import { isFeatureEnabled } from "@/lib/featureToggles";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -33,6 +34,16 @@ const getRatingTier = (rating: number) => {
   const matchingTier = RATING_TIERS.find((tier) => rating >= tier.min);
   return matchingTier ?? RATING_TIERS[RATING_TIERS.length - 1];
 };
+
+const DEFAULT_LOCALE = "en-US";
+
+const percentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const MATCH_TOTALS_VISIBLE = isFeatureEnabled("standingsMatchTotals");
 
 export default function MatchResultForm({
   players,
@@ -70,6 +81,16 @@ export default function MatchResultForm({
     typeof playerOneId === "number" &&
     typeof playerTwoId === "number" &&
     playerOneId !== playerTwoId;
+
+  const headToHeadTotals = matchPreview?.headToHead.totalMatches ?? 0;
+  const playerOneHeadToHeadWinRate =
+    matchPreview && headToHeadTotals > 0
+      ? matchPreview.headToHead.playerOneWins / headToHeadTotals
+      : 0;
+  const playerTwoHeadToHeadWinRate =
+    matchPreview && headToHeadTotals > 0
+      ? matchPreview.headToHead.playerTwoWins / headToHeadTotals
+      : 0;
 
   const triggerPreviewRefresh = () => {
     setPreviewReloadKey((key) => key + 1);
@@ -516,6 +537,8 @@ export default function MatchResultForm({
                   const currentRating = Math.round(ratings[player.id] ?? INITIAL_RATING);
                   const ratingDelta = ratingChanges[player.id];
                   const ratingTier = getRatingTier(currentRating);
+                  const totalMatches = player.stats.wins + player.stats.losses;
+                  const winRate = totalMatches > 0 ? player.stats.wins / totalMatches : 0;
                   return (
                     <div
                       key={player.id}
@@ -542,9 +565,13 @@ export default function MatchResultForm({
                         )}
                       </div>
                       <p className="text-lg font-semibold text-zinc-900">
-                        {player.stats.wins}-{player.stats.losses}
+                        {MATCH_TOTALS_VISIBLE
+                          ? `${player.stats.wins}-${player.stats.losses}`
+                          : percentageFormatter.format(winRate)}
                       </p>
-                      <p className="text-xs text-zinc-500">Overall record</p>
+                      <p className="text-xs text-zinc-500">
+                        {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
+                      </p>
                       <div className="mt-3">
                         <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                           <span
@@ -572,11 +599,12 @@ export default function MatchResultForm({
               <div className="rounded-lg bg-white px-4 py-3 shadow-sm">
                 <p className="text-xs uppercase text-zinc-500">Head to head</p>
                 <p className="text-lg font-semibold text-zinc-900">
-                  {matchPreview.playerOne.name} {matchPreview.headToHead.playerOneWins}-
-                  {matchPreview.headToHead.playerTwoWins} {matchPreview.playerTwo.name}
+                  {MATCH_TOTALS_VISIBLE
+                    ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins}-${matchPreview.headToHead.playerTwoWins} ${matchPreview.playerTwo.name}`
+                    : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
                 </p>
                 <p className="text-xs text-zinc-500">
-                  Matches logged: {matchPreview.headToHead.totalMatches}
+                  {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches}` : "Head-to-head win rate"}
                 </p>
               </div>
             </div>
