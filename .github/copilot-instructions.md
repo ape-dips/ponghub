@@ -19,6 +19,6 @@
 - **Assets & Animations**: `client/app/components/PingPongAnimation.tsx` and `IdleScreensaver.tsx` run on the client; keep them within `"use client"` files to avoid SSR issues.
 - **State Lifting**: Long-lived collections (players, matches) load server-side and are handed to client components. After mutations, trigger the provided refresh utilities (`triggerPreviewRefresh`, `loadRatings`) to stay in sync.
 - **JSON Persistence**: Maintain UTF-8 JSON with numeric IDs. The app assumes arrays—preserve ordering and shape when writing files.
-- **Containers**: `docker-compose.yml` builds `client/Dockerfile` (Next.js) and `server/Dockerfile` (Flask) alongside a Postgres service. Update these images when adding runtime dependencies.
+- **Railway Deploys**: Railway auto-detects the Next.js client and Flask server. Document `pnpm --dir client build`/`pnpm --dir client dev` for the UI and `python server/app.py` for the API; avoid reintroducing Docker or Postgres assets unless the hosting plan changes.
 - **Pull Requests**: When touching shared flows (e.g., new analytics endpoint plus UI), call out the UI work in `client/` and the API work in `server/` so reviewers see the full picture.
 - **When Unsure**: Trace data end-to-end—start at the Flask route, confirm types in `client/lib/types.ts`, then wire the React component. This keeps the stack aligned.
