@@ -1,172 +1,172 @@
 [
-    {
-        "id": 1,
-        "name": "Aksel",
-        "stats": {
-            "matchesPlayed": 102,
-            "wins": 63,
-            "losses": 39
-        },
-        "achievement_unlocked": []
+  {
+    "id": 1,
+    "name": "Aksel",
+    "stats": {
+      "matchesPlayed": 102,
+      "wins": 63,
+      "losses": 39
     },
-    {
-        "id": 2,
-        "name": "Max",
-        "stats": {
-            "matchesPlayed": 24,
-            "wins": 11,
-            "losses": 13
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 2,
+    "name": "Max",
+    "stats": {
+      "matchesPlayed": 24,
+      "wins": 11,
+      "losses": 13
     },
-    {
-        "id": 3,
-        "name": "Jonas",
-        "stats": {
-            "matchesPlayed": 48,
-            "wins": 26,
-            "losses": 22
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 3,
+    "name": "Jonas",
+    "stats": {
+      "matchesPlayed": 48,
+      "wins": 26,
+      "losses": 22
     },
-    {
-        "id": 4,
-        "name": "Isak",
-        "stats": {
-            "matchesPlayed": 55,
-            "wins": 39,
-            "losses": 16
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 4,
+    "name": "Isak",
+    "stats": {
+      "matchesPlayed": 55,
+      "wins": 39,
+      "losses": 16
     },
-    {
-        "id": 5,
-        "name": "Sondre",
-        "stats": {
-            "matchesPlayed": 56,
-            "wins": 18,
-            "losses": 38
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 5,
+    "name": "Sondre",
+    "stats": {
+      "matchesPlayed": 56,
+      "wins": 18,
+      "losses": 38
     },
-    {
-        "id": 6,
-        "name": "Tord",
-        "stats": {
-            "matchesPlayed": 49,
-            "wins": 32,
-            "losses": 17
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 6,
+    "name": "Tord",
+    "stats": {
+      "matchesPlayed": 49,
+      "wins": 32,
+      "losses": 17
     },
-    {
-        "id": 7,
-        "name": "Marius",
-        "stats": {
-            "matchesPlayed": 48,
-            "wins": 26,
-            "losses": 22
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 7,
+    "name": "Marius",
+    "stats": {
+      "matchesPlayed": 48,
+      "wins": 26,
+      "losses": 22
     },
-    {
-        "id": 9,
-        "name": "Øystein",
-        "stats": {
-            "matchesPlayed": 6,
-            "wins": 2,
-            "losses": 4
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 9,
+    "name": "Øystein",
+    "stats": {
+      "matchesPlayed": 6,
+      "wins": 2,
+      "losses": 4
     },
-    {
-        "id": 10,
-        "name": "Øyvin",
-        "stats": {
-            "matchesPlayed": 14,
-            "wins": 4,
-            "losses": 10
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 10,
+    "name": "Øyvin",
+    "stats": {
+      "matchesPlayed": 14,
+      "wins": 4,
+      "losses": 10
     },
-    {
-        "id": 11,
-        "name": "Lars",
-        "stats": {
-            "matchesPlayed": 15,
-            "wins": 9,
-            "losses": 6
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 11,
+    "name": "Lars",
+    "stats": {
+      "matchesPlayed": 15,
+      "wins": 9,
+      "losses": 6
     },
-    {
-        "id": 12,
-        "name": "Morten A",
-        "stats": {
-            "matchesPlayed": 20,
-            "wins": 6,
-            "losses": 14
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 12,
+    "name": "Morten A",
+    "stats": {
+      "matchesPlayed": 20,
+      "wins": 6,
+      "losses": 14
     },
-    {
-        "id": 13,
-        "name": "Morten M",
-        "stats": {
-            "matchesPlayed": 35,
-            "wins": 13,
-            "losses": 22
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 13,
+    "name": "Morten M",
+    "stats": {
+      "matchesPlayed": 35,
+      "wins": 13,
+      "losses": 22
     },
-    {
-        "id": 14,
-        "name": "Rafael",
-        "stats": {
-            "matchesPlayed": 35,
-            "wins": 10,
-            "losses": 25
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 14,
+    "name": "Rafael",
+    "stats": {
+      "matchesPlayed": 35,
+      "wins": 10,
+      "losses": 25
     },
-    {
-        "id": 15,
-        "name": "Sverre",
-        "stats": {
-            "matchesPlayed": 31,
-            "wins": 13,
-            "losses": 18
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 15,
+    "name": "Sverre",
+    "stats": {
+      "matchesPlayed": 31,
+      "wins": 13,
+      "losses": 18
     },
-    {
-        "id": 16,
-        "name": "Ask",
-        "stats": {
-            "matchesPlayed": 5,
-            "wins": 1,
-            "losses": 4
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 16,
+    "name": "Ask",
+    "stats": {
+      "matchesPlayed": 5,
+      "wins": 1,
+      "losses": 4
     },
-    {
-        "id": 17,
-        "name": "Per Arne",
-        "stats": {
-            "matchesPlayed": 2,
-            "wins": 0,
-            "losses": 2
-        },
-        "achievement_unlocked": []
+    "achievement_unlocked": []
+  },
+  {
+    "id": 17,
+    "name": "Per Arne",
+    "stats": {
+      "matchesPlayed": 2,
+      "wins": 0,
+      "losses": 2
     },
-    {
-        "id": 18,
-        "name": "Ine",
-        "stats": {
-            "matchesPlayed": 1,
-            "wins": 0,
-            "losses": 1
-        },
-        "achievement_unlocked": []
-    }
+    "achievement_unlocked": []
+  },
+  {
+    "id": 18,
+    "name": "Ine",
+    "stats": {
+      "matchesPlayed": 1,
+      "wins": 0,
+      "losses": 1
+    },
+    "achievement_unlocked": []
+  }
 ]

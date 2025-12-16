@@ -1,3 +1,8 @@
+## Pending Backend Follow-Up (2025-12-16)
+- Completed: migrated player CRUD to PlayerService and introduced MatchService; state.py routes now delegate to services; smoke-tested player CRUD; partial match CRUD smoke test scripted (command syntax fix still pending).
+- Next: re-run match CRUD smoke test using C:/Work/DHack2025/.venv/Scripts/python.exe with corrected quoting; adopt titles logic into dedicated titles.py helpers leveraged by services; extract shared-secret auth guard out of state.py once services stabilized.
+- How: use MatchService record/update/delete flows already wired—validate via Flask test client script; for titles, mirror client client/lib/elo.ts calculations and ensure PlayerService.assign_titles persists assignments; move _enforce_shared_secret into a lightweight middleware module and register in create_app.
+- ToDo references: MatchService integration ✅, Title module adoption ⏳, Auth middleware extraction ⏳, Full smoke test suite rerun ⏳.
 # PongHub AI Coding Guide
 - **Repository Layout**: `client/` contains the Next.js 16 app-router UI; `server/` hosts the Flask API persisting to JSON files (`players.json`, `matches.json`, `achievements.json`). Changes on one side typically require mirrored updates on the other.
 - **API Contract**: The UI reads `API_BASE_URL` from `client/lib/config.ts`. Server components call `fetch(..., { cache: "no-store" })` to keep data fresh. When exposing new data, add the Flask endpoint in `server/app.py` and consume it with that pattern.
