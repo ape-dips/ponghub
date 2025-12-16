@@ -18,42 +18,73 @@ type InternalAchievementState = {
 
 const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
   {
-    id: "paddle-slapper",
-    name: "Paddle Slapper",
-    description: "Shut out an opponent 11–0. Left them seeing ping stars.",
+    id: "monday-nullifier",
+    name: "Nullemandag",
+    description: "Vinn 11–0 på en mandag.",
+  },
+  {
+    id: "tuesday-nullifier",
+    name: "Nulletirsdag",
+    description: "Vinn 11–0 på en tirsdag.",
+  },
+  {
+    id: "wednesday-nullifier",
+    name: "Nulleonsdag",
+    description: "Vinn 11–0 på en onsdag.",
+  },
+  {
+    id: "thursday-nullifier",
+    name: "Nulletorsdag",
+    description: "Vinn 11–0 på en torsdag.",
+  },
+  {
+    id: "friday-nullifier",
+    name: "Nullefredag",
+    description: "Vinn 11–0 på en fredag.",
+  },
+  {
+    id: "saturday-nullifier",
+    name: "Nullelørdag",
+    description: "Vinn 11–0 på en lørdag.",
+  },
+  {
+    id: "sunday-nullifier",
+    name: "Nullesøndag",
+    description: "Vinn 11–0 på en søndag.",
+  },
+  {
+    id: "ultimate-nuller",
+    name: "Ukens Nuller",
+    description: "Vinn 11–0 hver dag i uka.",
+    target: 7,
   },
   {
     id: "edge-lord",
     name: "Edge Lord",
-    description: "Win by exactly two points three separate times.",
+    description: "Vinn tre kamper på rad med seiersmargin på to poeng.",
     target: 3,
   },
   {
     id: "deuce-goose",
     name: "Deuce Goose",
-    description: "Take a match that went beyond deuce. Sweat, tears, and extra serves.",
+    description: "Vinn tre deuce-kamper på rad (12–10 eller høyere).",
+    target: 3,
   },
   {
     id: "hot-streak",
-    name: "Hot Streak",
+    name: "Streaker",
     description: "String together five wins in a row.",
     target: 5,
   },
   {
     id: "revenge-smash",
     name: "Revenge Smash",
-    description: "Beat someone who beat you the last time you met.",
-  },
-  {
-    id: "night-pong",
-    name: "Night Pong",
-    description: "Win three matches logged after 10 PM.",
-    target: 3,
+    description: "Vinn mot en spiller som dominerer deg.",
   },
   {
     id: "century-club",
-    name: "Century Club",
-    description: "Take part in 100 total matches.",
+    name: "Bonnie Blue",
+    description: "Tap 100 ganger.",
     target: 100,
   },
   {
@@ -75,14 +106,23 @@ const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
   },
 ];
 
-const NIGHT_PONG_START_HOUR = 22;
-const EDGE_LORD_TARGET = 3;
-const NIGHT_PONG_TARGET = 3;
+const EDGE_LORD_STREAK_TARGET = 3;
+const DEUCE_GOOSE_STREAK_TARGET = 3;
 const HOT_STREAK_TARGET = 5;
 const MATCH_MAKER_TARGET = 10;
 const CENTURY_CLUB_TARGET = 100;
 const STREAK_BREAKER_STREAK = 5;
 const TROPHY_HOARDER_TARGET = 5;
+
+const DAILY_NULLER_ACHIEVEMENT_IDS: string[] = [
+  "sunday-nullifier",
+  "monday-nullifier",
+  "tuesday-nullifier",
+  "wednesday-nullifier",
+  "thursday-nullifier",
+  "friday-nullifier",
+  "saturday-nullifier",
+];
 
 export function computePlayerAchievements(
   playerId: number,
@@ -104,18 +144,16 @@ export function computePlayerAchievements(
     ]),
   );
 
-  let matchesPlayed = 0;
   const uniqueOpponents = new Set<number>();
-  let twoPointWinCount = 0;
-  let lateNightWinCount = 0;
+  let consecutiveTwoPointWins = 0;
+  let consecutiveDeuceWins = 0;
   let currentWinStreak = 0;
   let bestWinStreak = 0;
-  let perfectWins = 0;
-  let deuceWinCount = 0;
-  let revengeWins = 0;
   let streakBreaks = 0;
+  let totalLosses = 0;
 
-  const lastResultByOpponent = new Map<number, "win" | "loss">();
+  const dailyNullerDays = new Set<number>();
+  const consecutiveLossesByOpponent = new Map<number, number>();
   const winStreaksByPlayer = new Map<number, number>();
 
   for (const match of sortedMatches) {
@@ -126,9 +164,6 @@ export function computePlayerAchievements(
     const trackedPlayerInMatch = playerId === playerOneId || playerId === playerTwoId;
 
     if (trackedPlayerInMatch) {
-      matchesPlayed += 1;
-      updateProgress(state, "century-club", matchesPlayed, CENTURY_CLUB_TARGET, match.played_at);
-
       const opponentId = playerId === playerOneId ? playerTwoId : playerOneId;
       const sizeBefore = uniqueOpponents.size;
       uniqueOpponents.add(opponentId);
@@ -142,33 +177,64 @@ export function computePlayerAchievements(
       const scoreAgainst = isPlayerOne ? match.scores[1] : match.scores[0];
       const margin = scoreFor - scoreAgainst;
 
-      // Paddle Slapper
+      if (!isWinner) {
+        totalLosses += 1;
+        updateProgress(state, "century-club", totalLosses, CENTURY_CLUB_TARGET, match.played_at);
+      }
+
+      const dayAchievementStateBefore = dailyNullerDays.size;
       if (isWinner && scoreAgainst === 0) {
-        perfectWins += 1;
-        unlock(state, "paddle-slapper", match.played_at, perfectWins);
+        const playedAt = new Date(match.played_at);
+        const dayIndex = playedAt.getDay();
+        const achievementId = DAILY_NULLER_ACHIEVEMENT_IDS[dayIndex];
+        dailyNullerDays.add(dayIndex);
+        if (achievementId && dailyNullerDays.size !== dayAchievementStateBefore) {
+          unlock(state, achievementId, match.played_at);
+        }
+        const ultimateState = state.get("ultimate-nuller");
+        if (ultimateState) {
+          ultimateState.progressCurrent = dailyNullerDays.size;
+          ultimateState.progressTarget = 7;
+          if (!ultimateState.unlocked && dailyNullerDays.size >= 7) {
+            ultimateState.unlocked = true;
+            ultimateState.unlockedAt = match.played_at;
+          }
+        }
+      } else {
+        const ultimateState = state.get("ultimate-nuller");
+        if (ultimateState) {
+          ultimateState.progressCurrent = dailyNullerDays.size;
+          ultimateState.progressTarget = 7;
+        }
       }
 
       // Edge Lord
       if (isWinner && margin === 2) {
-        twoPointWinCount += 1;
-        updateProgress(state, "edge-lord", twoPointWinCount, EDGE_LORD_TARGET, match.played_at);
+        consecutiveTwoPointWins += 1;
+      } else {
+        consecutiveTwoPointWins = 0;
       }
+      updateProgress(
+        state,
+        "edge-lord",
+        consecutiveTwoPointWins,
+        EDGE_LORD_STREAK_TARGET,
+        match.played_at,
+      );
 
       // Deuce Goose
       if (isWinner && scoreFor >= 12 && scoreAgainst >= 10) {
-        deuceWinCount += 1;
-        unlock(state, "deuce-goose", match.played_at, deuceWinCount);
+        consecutiveDeuceWins += 1;
+      } else {
+        consecutiveDeuceWins = 0;
       }
-
-      // Night Pong
-      if (isWinner) {
-        const playedAt = new Date(match.played_at);
-        const hour = playedAt.getHours();
-        if (hour >= NIGHT_PONG_START_HOUR) {
-          lateNightWinCount += 1;
-          updateProgress(state, "night-pong", lateNightWinCount, NIGHT_PONG_TARGET, match.played_at);
-        }
-      }
+      updateProgress(
+        state,
+        "deuce-goose",
+        consecutiveDeuceWins,
+        DEUCE_GOOSE_STREAK_TARGET,
+        match.played_at,
+      );
 
       // Hot Streak
       if (isWinner) {
@@ -185,12 +251,26 @@ export function computePlayerAchievements(
       }
 
       // Revenge Smash
-      const previousResult = lastResultByOpponent.get(opponentId);
-      if (isWinner && previousResult === "loss") {
-        revengeWins += 1;
-        unlock(state, "revenge-smash", match.played_at, revengeWins);
+      const previousLossStreak = consecutiveLossesByOpponent.get(opponentId) ?? 0;
+      if (isWinner) {
+        if (previousLossStreak >= 3) {
+          unlock(state, "revenge-smash", match.played_at, previousLossStreak);
+        }
+        consecutiveLossesByOpponent.set(opponentId, 0);
+        const revengeState = state.get("revenge-smash");
+        if (revengeState) {
+          revengeState.progressCurrent = 0;
+          revengeState.progressTarget = 3;
+        }
+      } else {
+        const updatedLossStreak = previousLossStreak + 1;
+        consecutiveLossesByOpponent.set(opponentId, updatedLossStreak);
+        const revengeState = state.get("revenge-smash");
+        if (revengeState) {
+          revengeState.progressCurrent = updatedLossStreak;
+          revengeState.progressTarget = 3;
+        }
       }
-      lastResultByOpponent.set(opponentId, isWinner ? "win" : "loss");
 
       // Streak Breaker (check opponent streak before reset below)
       const opponentStreakBefore = winStreaksByPlayer.get(opponentId) ?? 0;
