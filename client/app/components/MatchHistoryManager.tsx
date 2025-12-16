@@ -4,7 +4,35 @@ import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { API_BASE_URL } from "@/lib/config";
+import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { MatchRecord, Player, UpdateMatchRequest } from "@/lib/types";
+
+type DayFilterValue = "all" | "today" | "yesterday" | "last7" | "last30";
+
+type DayFilterRange = {
+  start?: Date;
+  end?: Date;
+};
+
+const startOfDay = (value: Date): Date => {
+  const next = new Date(value);
+  next.setHours(0, 0, 0, 0);
+  return next;
+};
+
+const addDays = (value: Date, amount: number): Date => {
+  const next = new Date(value);
+  next.setDate(next.getDate() + amount);
+  return next;
+};
+
+const DAY_FILTER_OPTIONS: Array<{ label: string; value: DayFilterValue }> = [
+  { label: "Any day", value: "all" },
+  { label: "Today", value: "today" },
+  { label: "Yesterday", value: "yesterday" },
+  { label: "Last 7 days", value: "last7" },
+  { label: "Last 30 days", value: "last30" },
+];
 
 type MatchHistoryManagerProps = {
   initialMatches: MatchRecord[];
@@ -36,6 +64,9 @@ export default function MatchHistoryManager({
   const [deletingMatchId, setDeletingMatchId] = useState<number | null>(null);
   const [filterPlayerOneId, setFilterPlayerOneId] = useState<number | "">("");
   const [filterPlayerTwoId, setFilterPlayerTwoId] = useState<number | "">("");
+  const [dayFilter, setDayFilter] = useState<DayFilterValue>("all");
+
+  const standingsTotalsVisible = isFeatureEnabled("standingsMatchTotals");
 
   const playerIndex = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
@@ -56,10 +87,48 @@ export default function MatchHistoryManager({
     [matches],
   );
 
+  const dayFilterRange = useMemo<DayFilterRange>(() => {
+    const now = new Date();
+    const todayStart = startOfDay(now);
+
+    switch (dayFilter) {
+      case "today": {
+        return { start: todayStart, end: addDays(todayStart, 1) };
+      }
+      case "yesterday": {
+        const start = addDays(todayStart, -1);
+        return { start, end: todayStart };
+      }
+      case "last7": {
+        const start = addDays(todayStart, -6);
+        return { start, end: addDays(todayStart, 1) };
+      }
+      case "last30": {
+        const start = addDays(todayStart, -29);
+        return { start, end: addDays(todayStart, 1) };
+      }
+      default:
+        return {};
+    }
+  }, [dayFilter]);
+
   const filteredMatches = useMemo(() => {
+    const { start: dayStart, end: dayEnd } = dayFilterRange;
+    const requiresDayCheck = Boolean(dayStart || dayEnd);
+
     return sortedMatches.filter((match) => {
       if (editingMatchId === match.id) {
         return true;
+      }
+
+      if (requiresDayCheck) {
+        const matchDate = new Date(match.played_at);
+        if (dayStart && matchDate < dayStart) {
+          return false;
+        }
+        if (dayEnd && matchDate >= dayEnd) {
+          return false;
+        }
       }
 
       const participants = match.players;
@@ -92,10 +161,12 @@ export default function MatchHistoryManager({
 
       return true;
     });
-  }, [sortedMatches, filterPlayerOneId, filterPlayerTwoId, editingMatchId]);
+  }, [sortedMatches, filterPlayerOneId, filterPlayerTwoId, editingMatchId, dayFilterRange]);
 
   const hasActiveFilters =
-    typeof filterPlayerOneId === "number" || typeof filterPlayerTwoId === "number";
+    typeof filterPlayerOneId === "number" ||
+    typeof filterPlayerTwoId === "number" ||
+    dayFilter !== "all";
 
   const startEditing = (match: MatchRecord) => {
     setEditingMatchId(match.id);
@@ -360,6 +431,21 @@ export default function MatchHistoryManager({
               }
             />
           </label>
+
+          <label className="flex min-w-48 flex-col gap-2 text-sm">
+            <span className="text-xs font-semibold uppercase text-zinc-500">Day filter</span>
+            <select
+              className="h-11 rounded-lg border border-zinc-300 bg-white px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+              value={dayFilter}
+              onChange={(event) => setDayFilter(event.target.value as DayFilterValue)}
+            >
+              {DAY_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <button
@@ -368,12 +454,19 @@ export default function MatchHistoryManager({
           onClick={() => {
             setFilterPlayerOneId("");
             setFilterPlayerTwoId("");
+            setDayFilter("all");
           }}
           disabled={!hasActiveFilters}
         >
           Clear filters
         </button>
       </div>
+
+      {standingsTotalsVisible ? (
+        <p className="text-sm text-zinc-600">
+          {filteredMatches.length} {filteredMatches.length === 1 ? "match" : "matches"} match the current filters.
+        </p>
+      ) : null}
 
       {filteredMatches.length === 0 ? (
         <p className="text-sm text-zinc-600">
