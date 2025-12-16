@@ -1,6 +1,6 @@
 # DHack 2025 Backend
 
-Simple Flask API backing the table tennis score tracker hackathon project. Player and match data seed from `players.json` and `matches.json`, then live in memory for the duration of the process.
+Simple Flask API backing the table tennis score tracker hackathon project. Player and match data seed from the JSON documents in `../data/`, then live in memory for the duration of the process.
 
 ## Getting Started
 
@@ -14,6 +14,8 @@ python server\app.py
 
 The API starts on `http://127.0.0.1:5000` and is CORS-enabled for the Next.js dev server on port 3000.
 
+To read and write data from a different location (for example a Docker volume), set the `PONGHUB_DATA_DIR` environment variable before launching the server. Relative values resolve from the repository root, and the server will create the directory plus empty JSON files when the path does not exist.
+
 - `GET /players` returns the static player list the frontend can consume for quick prototyping.
 - `POST /players` adds a new player to `players.json`.
 - `PUT /players/<id>` updates an existing player's name.
@@ -24,5 +26,7 @@ The API starts on `http://127.0.0.1:5000` and is CORS-enabled for the Next.js de
 
 ## Data files
 
-- `players.json` – initial roster loaded on startup.
-- `matches.json` – match history stored on disk. The server appends new results to this file after each successful POST.
+- `../data/players.json` – initial roster loaded on startup.
+- `../data/matches.json` – match history stored on disk. The server appends new results to this file after each successful POST.
+- `../data/achievements.json` – achievement definitions consumed when evaluating unlocks.
+- `../data/titles.json` – optional title definitions kept for future features.

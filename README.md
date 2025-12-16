@@ -8,7 +8,7 @@ Simple table tennis tracker built with a Next.js client and a Flask API. Player 
 - TypeScript + Tailwind UI components
 - Flask API in `server/`
 - Python 3.12 with virtual environment support
-- JSON files for players, matches, achievements, and titles
+- JSON storage in `data/` (or custom path via `PONGHUB_DATA_DIR`)
 
 ## Prerequisites
 
@@ -31,7 +31,9 @@ Simple table tennis tracker built with a Next.js client and a Flask API. Player 
    python server\app.py
    ```
 
-The server listens on `http://127.0.0.1:5000` and uses the JSON files in `server/` for storage.
+The server listens on `http://127.0.0.1:5000` and persists matches and players in `data/` by default.
+
+Set `PONGHUB_DATA_DIR` to point at a different directory (for example a mounted volume) if you want the API to read and write data elsewhere. Relative paths resolve from the repository root.
 
 ## Running the Client
 

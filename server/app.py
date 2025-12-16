@@ -13,7 +13,22 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
 
-DATA_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_data_dir() -> Path:
+    env_value = os.getenv("PONGHUB_DATA_DIR")
+    if env_value:
+        candidate = Path(env_value).expanduser()
+        if not candidate.is_absolute():
+            return (PROJECT_ROOT / candidate).resolve()
+        return candidate.resolve()
+    return (PROJECT_ROOT / "data").resolve()
+
+
+DATA_DIR = _resolve_data_dir()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 PLAYERS_FILE = DATA_DIR / "players.json"
 MATCHES_FILE = DATA_DIR / "matches.json"
 ACHIEVEMENTS_FILE = DATA_DIR / "achievements.json"
@@ -31,6 +46,12 @@ def _get_bool_env(var_name: str, default: bool = False) -> bool:
 ENABLE_TITLES = _get_bool_env("ENABLE_TITLES", False)
 
 
+def _initialize_json_file(path: Path, default: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(default, file, ensure_ascii=False, indent=2)
+
+
 def _load_players() -> list[dict[str, Any]]:
     global PLAYERS_NEED_PERSIST
     try:
@@ -46,7 +67,8 @@ def _load_players() -> list[dict[str, Any]]:
             normalized_players.append(normalized)
         return normalized_players
     except FileNotFoundError:
-        print("players.json not found; starting with an empty roster")
+        print("players.json not found; initializing empty roster file")
+        _initialize_json_file(PLAYERS_FILE, [])
         return []
     except json.JSONDecodeError as error:
         raise RuntimeError(f"Failed to parse players.json: {error}") from error
@@ -60,7 +82,8 @@ def _load_matches() -> list[dict[str, Any]]:
             raise ValueError("matches.json must contain a list of matches")
         return data
     except FileNotFoundError:
-        print("matches.json not found; starting with an empty log")
+        print("matches.json not found; initializing empty log file")
+        _initialize_json_file(MATCHES_FILE, [])
         return []
     except json.JSONDecodeError as error:
         raise RuntimeError(f"Failed to parse matches.json: {error}") from error
@@ -71,7 +94,8 @@ def _load_achievements() -> dict[str, dict[str, Any]]:
         with ACHIEVEMENTS_FILE.open("r", encoding="utf-8") as file:
             data = json.load(file)
     except FileNotFoundError:
-        print("achievements.json not found; starting with an empty catalog")
+        print("achievements.json not found; initializing empty catalog file")
+        _initialize_json_file(ACHIEVEMENTS_FILE, [])
         return {}
     except json.JSONDecodeError as error:
         raise RuntimeError(f"Failed to parse achievements.json: {error}") from error
