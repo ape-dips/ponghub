@@ -6,6 +6,7 @@ import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { API_BASE_URL } from "@/lib/config";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { MatchRecord, Player, UpdateMatchRequest } from "@/lib/types";
+import { AUTH_HEADER_NAME, useAuth } from "@/app/components/auth/AuthContext";
 
 type DayFilterValue = "all" | "today" | "yesterday" | "last7" | "last30";
 
@@ -86,6 +87,18 @@ export default function MatchHistoryManager({
       ),
     [matches],
   );
+
+  const { token, openLogin, logout } = useAuth();
+  const authPrompt = "Sign in to manage match history";
+
+  const ensureAuthenticated = (): boolean => {
+    if (!token) {
+      toast.info(authPrompt, { className: "text-base", duration: 2500 });
+      openLogin();
+      return false;
+    }
+    return true;
+  };
 
   const dayFilterRange = useMemo<DayFilterRange>(() => {
     const now = new Date();
@@ -188,6 +201,10 @@ export default function MatchHistoryManager({
     const playerOne = playerIndex.get(match.players[0])?.name ?? "Player A";
     const playerTwo = playerIndex.get(match.players[1])?.name ?? "Player B";
 
+    if (!ensureAuthenticated()) {
+      return;
+    }
+
     const confirmed = window.confirm(
       `Delete the match between ${playerOne} and ${playerTwo}? This action cannot be undone.`,
     );
@@ -201,7 +218,13 @@ export default function MatchHistoryManager({
     try {
       const response = await fetch(`${API_BASE_URL}/matches/${match.id}`, {
         method: "DELETE",
+        headers: token ? { [AUTH_HEADER_NAME]: token } : {},
       });
+
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
 
       if (!response.ok) {
         const message = await response.text();
@@ -332,6 +355,10 @@ export default function MatchHistoryManager({
       return;
     }
 
+    if (!ensureAuthenticated()) {
+      return;
+    }
+
     setSavingMatchId(match.id);
 
     try {
@@ -339,9 +366,15 @@ export default function MatchHistoryManager({
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { [AUTH_HEADER_NAME]: token } : {}),
         },
         body: JSON.stringify(payload),
       });
+
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
 
       if (!response.ok) {
         const message = await response.text();

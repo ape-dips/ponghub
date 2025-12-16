@@ -13,6 +13,7 @@ import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
+import { AUTH_HEADER_NAME, useAuth } from "@/app/components/auth/AuthContext";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -46,6 +47,18 @@ export default function MatchResultForm({
   initialPlayerOneId,
   initialPlayerTwoId,
 }: MatchResultFormProps) {
+  const { token, openLogin, logout } = useAuth();
+  const authPrompt = "Sign in to record matches";
+
+  const ensureAuthenticated = (): boolean => {
+    if (!token) {
+      toast.info(authPrompt, { className: "text-base", duration: 2500 });
+      openLogin();
+      return false;
+    }
+    return true;
+  };
+
   const playerIndex = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
     [players],
@@ -341,6 +354,10 @@ export default function MatchResultForm({
       return;
     }
 
+    if (!ensureAuthenticated()) {
+      return;
+    }
+
     setIsSubmitting(true);
 
     const scores: [number, number] =
@@ -360,9 +377,15 @@ export default function MatchResultForm({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { [AUTH_HEADER_NAME]: token } : {}),
         },
         body: JSON.stringify(payload),
       });
+
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
 
       if (!response.ok) {
         const message = await response.text();

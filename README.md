@@ -35,6 +35,13 @@ The server listens on `http://127.0.0.1:5000` and persists matches and players i
 
 Set `PONGHUB_DATA_DIR` to point at a different directory (for example a mounted volume) if you want the API to read and write data elsewhere. Relative paths resolve from the repository root.
 
+### Authentication
+
+- Set `PONGHUB_SHARED_SECRET` to a strong passphrase. The API issues short-lived session tokens when this code is supplied.
+- Optionally set `FLASK_SECRET_KEY` to change the signing key (defaults to a development value) and `PONGHUB_AUTH_TOKEN_TTL_SECONDS` to adjust token lifetime (default 7 days).
+- Clients must include the issued token in the `X-Ponghub-Token` header for any POST/PUT/PATCH/DELETE request. The web UI provides a "Sign in" button that stores the token locally and attaches it to subsequent requests.
+- Environment variable precedence is: actual process environment (highest), then `.env`, then `.env.development` as a fallback. Copy the sample `.env.development` to `.env` (or set real env vars) before deploying.
+
 ## Running the Client
 
 1. Install dependencies:

@@ -2,18 +2,32 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
-from datetime import datetime, timezone
+import hmac
 from collections import defaultdict, deque
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Iterable, Optional
+
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from dotenv import load_dotenv
 
 from flask import Flask, abort, jsonify, request
 from flask_cors import CORS
 
-app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_environment_config() -> None:
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
+    load_dotenv(PROJECT_ROOT / ".env.development", override=False)
+    load_dotenv(PROJECT_ROOT / "server" / ".env", override=False)
+
+
+_load_environment_config()
+
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY", "ponghub-dev-secret-change-me")
+CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
 
 
 def _resolve_data_dir() -> Path:
@@ -44,6 +58,93 @@ def _get_bool_env(var_name: str, default: bool = False) -> bool:
 
 
 ENABLE_TITLES = _get_bool_env("ENABLE_TITLES", False)
+
+
+def _get_int_env(var_name: str, default: int) -> int:
+    value = os.getenv(var_name)
+    if value is None:
+        return default
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed > 0 else default
+
+_raw_shared_secret = os.getenv("PONGHUB_SHARED_SECRET")
+AUTH_SHARED_SECRET = _raw_shared_secret.strip() if _raw_shared_secret else ""
+AUTH_HEADER_NAME = "X-Ponghub-Token"
+AUTH_TOKEN_TTL_SECONDS = _get_int_env("PONGHUB_AUTH_TOKEN_TTL_SECONDS", 604800)
+_serializer = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="ponghub-auth")
+PROTECTED_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _auth_enabled() -> bool:
+    return bool(AUTH_SHARED_SECRET)
+
+
+def _generate_auth_token() -> str:
+    return _serializer.dumps({"type": "session"})
+
+
+def _is_token_valid(token: str) -> bool:
+    try:
+        data = _serializer.loads(token, max_age=AUTH_TOKEN_TTL_SECONDS)
+    except (BadSignature, SignatureExpired):
+        return False
+    return isinstance(data, dict) and data.get("type") == "session"
+
+
+def _shared_secret_matches(candidate: str) -> bool:
+    if not AUTH_SHARED_SECRET:
+        return False
+    return hmac.compare_digest(candidate, AUTH_SHARED_SECRET)
+
+
+def _extract_auth_token() -> Optional[str]:
+    header_token = request.headers.get(AUTH_HEADER_NAME)
+    if header_token:
+        return header_token.strip()
+    authorization_header = request.headers.get("Authorization")
+    if not authorization_header:
+        return None
+    scheme, _, value = authorization_header.partition(" ")
+    if scheme.lower() != "bearer" or not value:
+        return None
+    return value.strip()
+
+
+@app.before_request
+def _enforce_shared_secret() -> Optional[Any]:
+    if not _auth_enabled():
+        return None
+    if request.method == "OPTIONS":
+        return None
+    if request.endpoint in {"auth_login"}:
+        return None
+    if request.method not in PROTECTED_METHODS:
+        return None
+    token = _extract_auth_token()
+    if not token or not _is_token_valid(token):
+        return jsonify({"error": "Unauthorized"}), 401
+    return None
+
+
+@app.post("/auth/login")
+def auth_login() -> Any:
+    if not _auth_enabled():
+        return jsonify({"error": "Shared secret authentication is not configured"}), 503
+
+    payload = request.get_json(silent=True) or {}
+    raw_code = payload.get("code")
+    if not isinstance(raw_code, str) or not raw_code.strip():
+        return jsonify({"error": "Missing code"}), 400
+
+    candidate = raw_code.strip()
+    if not _shared_secret_matches(candidate):
+        return jsonify({"error": "Invalid code"}), 401
+
+    token = _generate_auth_token()
+    return jsonify({"token": token})
 
 
 def _initialize_json_file(path: Path, default: Any) -> None:

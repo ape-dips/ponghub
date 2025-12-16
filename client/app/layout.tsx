@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
-import SiteHeader from "./components/SiteHeader";
-import IdleScreensaver from "./components/IdleScreensaver";
+import AppShell from "./components/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,9 +30,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Toaster position="top-center" richColors duration={2000} />
-        <IdleScreensaver />
-        <SiteHeader />
-        <main className="site-main">{children}</main>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

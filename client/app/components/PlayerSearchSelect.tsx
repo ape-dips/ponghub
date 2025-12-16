@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -26,7 +27,7 @@ export default function PlayerSearchSelect({
   players,
   value,
   onChange,
-  placeholder = "Search players…",
+  placeholder = "Search players...",
   disabled = false,
   allowEmptyOption = false,
   emptyOptionLabel = "Any player",
@@ -34,6 +35,7 @@ export default function PlayerSearchSelect({
 }: PlayerSearchSelectProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listboxId = useId();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -66,31 +68,48 @@ export default function PlayerSearchSelect({
   }, [excludedIds, normalizedQuery, sortedPlayers, value]);
 
   useEffect(() => {
-    if (isOpen) {
-      setHighlightedIndex(0);
-      return;
-    }
+    const timeoutId = window.setTimeout(() => {
+      if (isOpen) {
+        setHighlightedIndex(0);
+        return;
+      }
 
-    if (selectedPlayer) {
-      setQuery(selectedPlayer.name);
-    } else {
-      setQuery("");
-    }
+      if (selectedPlayer) {
+        setQuery(selectedPlayer.name);
+      } else {
+        setQuery("");
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [isOpen, selectedPlayer]);
 
   const filteredCount = filteredPlayers.length;
 
   useEffect(() => {
+    let nextIndex = highlightedIndex;
+
     if (filteredCount === 0) {
-      if (highlightedIndex !== 0) {
-        setHighlightedIndex(0);
-      }
+      nextIndex = 0;
+    } else if (highlightedIndex > filteredCount - 1) {
+      nextIndex = filteredCount - 1;
+    } else {
       return;
     }
 
-    if (highlightedIndex > filteredCount - 1) {
-      setHighlightedIndex(filteredCount - 1);
+    if (nextIndex === highlightedIndex) {
+      return;
     }
+
+    const timeoutId = window.setTimeout(() => {
+      setHighlightedIndex(nextIndex);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [filteredCount, highlightedIndex]);
 
   useEffect(() => {
@@ -183,6 +202,7 @@ export default function PlayerSearchSelect({
         className="h-11 w-full rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100"
         role="combobox"
         aria-expanded={isOpen}
+        aria-controls={isOpen ? listboxId : undefined}
         aria-haspopup="listbox"
         aria-autocomplete="list"
       />
@@ -200,9 +220,13 @@ export default function PlayerSearchSelect({
             </button>
           )}
           {filteredPlayers.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-zinc-500">No players found. Keep typing…</p>
+            <p className="px-4 py-3 text-sm text-zinc-500">No players found. Keep typing...</p>
           ) : (
-            <ul role="listbox" aria-activedescendant={filteredPlayers[highlightedIndex]?.id.toString() ?? undefined}>
+            <ul
+              id={listboxId}
+              role="listbox"
+              aria-activedescendant={filteredPlayers[highlightedIndex]?.id.toString() ?? undefined}
+            >
               {filteredPlayers.map((player, index) => {
                 const isActive = highlightedIndex === index;
                 const isSelected = value === player.id;

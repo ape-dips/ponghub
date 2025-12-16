@@ -1,5 +1,8 @@
+'use client';
+
 import Image from "next/image";
 import Link from "next/link";
+import AuthControls from "./AuthControls";
 
 export default function SiteHeader() {
   return (
@@ -14,6 +17,9 @@ export default function SiteHeader() {
             priority
           />
         </Link>
+        <div className="site-header__actions">
+          <AuthControls />
+        </div>
       </div>
     </header>
   );

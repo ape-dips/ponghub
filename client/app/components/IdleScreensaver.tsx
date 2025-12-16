@@ -82,17 +82,12 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
   }, [markActivity, scheduleTimeout]);
 
   useEffect(() => {
-    if (isIdle) {
-      setIsOverlayVisible(true);
-      return;
-    }
-
-    const fadeTimeout = window.setTimeout(() => {
-      setIsOverlayVisible(false);
-    }, 250);
+    const timeoutId = window.setTimeout(() => {
+      setIsOverlayVisible(isIdle);
+    }, isIdle ? 0 : 250);
 
     return () => {
-      window.clearTimeout(fadeTimeout);
+      window.clearTimeout(timeoutId);
     };
   }, [isIdle]);
 

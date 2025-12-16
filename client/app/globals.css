@@ -35,10 +35,18 @@ body {
 
 .site-header__inner {
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .site-header__brand {
   display: inline-flex;
+  pointer-events: auto;
+}
+
+.site-header__actions {
   pointer-events: auto;
 }
 

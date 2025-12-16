@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
 import type { Player } from "@/lib/types";
+import { AUTH_HEADER_NAME, useAuth } from "@/app/components/auth/AuthContext";
 
 type PlayerManagerProps = {
   initialPlayers: Player[];
@@ -23,12 +24,28 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
   const [editingName, setEditingName] = useState("");
   const [savingPlayerId, setSavingPlayerId] = useState<number | null>(null);
   const [deletingPlayerId, setDeletingPlayerId] = useState<number | null>(null);
+  const { token, openLogin, logout } = useAuth();
+
+  const ensureAuthenticated = (message: string): boolean => {
+    if (!token) {
+      toast.info(message, { className: "text-base", duration: 2500 });
+      openLogin();
+      return false;
+    }
+    return true;
+  };
+
+  const authPrompt = "Sign in to manage players";
 
   const handleAddPlayer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = newPlayerName.trim();
     if (!trimmed) {
       toast.error("Enter a name before adding");
+      return;
+    }
+
+    if (!ensureAuthenticated(authPrompt)) {
       return;
     }
 
@@ -39,9 +56,15 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { [AUTH_HEADER_NAME]: token } : {}),
         },
         body: JSON.stringify({ name: trimmed }),
       });
+
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
 
       if (!response.ok) {
         const message = await response.text();
@@ -85,6 +108,10 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       return;
     }
 
+    if (!ensureAuthenticated(authPrompt)) {
+      return;
+    }
+
     setSavingPlayerId(editingPlayerId);
 
     try {
@@ -92,9 +119,15 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          ...(token ? { [AUTH_HEADER_NAME]: token } : {}),
         },
         body: JSON.stringify({ name: trimmed }),
       });
+
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
 
       if (!response.ok) {
         const message = await response.text();
@@ -124,13 +157,22 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       return;
     }
 
+    if (!ensureAuthenticated(authPrompt)) {
+      return;
+    }
+
     setDeletingPlayerId(playerId);
 
     try {
       const response = await fetch(`${API_BASE_URL}/players/${playerId}`, {
         method: "DELETE",
+        headers: token ? { [AUTH_HEADER_NAME]: token } : {},
       });
 
+      if (response.status === 401) {
+        logout({ promptLogin: true });
+        throw new Error(authPrompt);
+      }
       if (!response.ok) {
         const message = await response.text();
         throw new Error(message || "Failed to delete player");

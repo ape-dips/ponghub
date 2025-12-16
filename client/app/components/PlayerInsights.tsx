@@ -77,31 +77,42 @@ export default function PlayerInsights({
       return;
     }
 
-    const exists = sortedPlayers.some((player) => player.id === initialPlayerId);
-    if (!exists) {
+    if (!sortedPlayers.some((player) => player.id === initialPlayerId)) {
       return;
     }
 
-    setSelectedPlayerId((previous) =>
-      previous === initialPlayerId ? previous : initialPlayerId,
-    );
+    const timeoutId = window.setTimeout(() => {
+      setSelectedPlayerId((previous) =>
+        previous === initialPlayerId ? previous : initialPlayerId,
+      );
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [initialPlayerId, sortedPlayers]);
 
   useEffect(() => {
-    setSelectedPlayerId((previous) => {
-      if (previous === "") {
-        return fallbackPlayerId;
-      }
-
-      if (typeof previous === "number") {
-        const stillExists = sortedPlayers.some((player) => player.id === previous);
-        if (stillExists) {
-          return previous;
+    const timeoutId = window.setTimeout(() => {
+      setSelectedPlayerId((previous) => {
+        if (previous === "") {
+          return fallbackPlayerId;
         }
-      }
 
-      return fallbackPlayerId;
-    });
+        if (typeof previous === "number") {
+          const stillExists = sortedPlayers.some((player) => player.id === previous);
+          if (stillExists) {
+            return previous;
+          }
+        }
+
+        return fallbackPlayerId;
+      });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [sortedPlayers, fallbackPlayerId]);
 
   const insights = useMemo(() => {
@@ -147,9 +158,16 @@ export default function PlayerInsights({
       : normalizedInitialTab === "head-to-head"
         ? "stats"
         : normalizedInitialTab;
-    setActiveTab((previous) => (previous === nextTab ? previous : nextTab));
-    setHeadToHeadSort(normalizedInitialHeadToHeadSort);
-    setHeadToHeadSortDirection("desc");
+
+    const timeoutId = window.setTimeout(() => {
+      setActiveTab((previous) => (previous === nextTab ? previous : nextTab));
+      setHeadToHeadSort(normalizedInitialHeadToHeadSort);
+      setHeadToHeadSortDirection("desc");
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
   }, [selectedPlayerId, normalizedInitialTab, normalizedInitialHeadToHeadSort]);
 
   const achievements = useMemo(() => {
@@ -232,15 +250,8 @@ export default function PlayerInsights({
     return headToHeadSortDirection === "desc" ? "↓" : "↑";
   };
 
-  if (players.length === 0) {
-    return (
-      <p className="text-sm text-zinc-600">
-        Add a player first to unlock the insights dashboard.
-      </p>
-    );
-  }
+  const fullEloHistory = useMemo(() => insights?.eloHistory ?? [], [insights]);
 
-  const fullEloHistory = insights?.eloHistory ?? [];
   const displayEloHistory = useMemo(() => {
     const limit = 20;
     if (fullEloHistory.length === 0) {
@@ -251,6 +262,14 @@ export default function PlayerInsights({
     }
     return fullEloHistory.slice(-(limit + 1));
   }, [fullEloHistory]);
+
+  if (players.length === 0) {
+    return (
+      <p className="text-sm text-zinc-600">
+        Add a player first to unlock the insights dashboard.
+      </p>
+    );
+  }
 
   const hasTimeline = displayEloHistory.length > 1;
   const summaryGridClass = MATCH_TOTALS_VISIBLE ? "grid gap-6 md:grid-cols-3" : "grid gap-6 md:grid-cols-2";
