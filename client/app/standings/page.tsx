@@ -3,6 +3,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, Player } from "@/lib/types";
 import { isFeatureEnabled } from "@/lib/featureToggles";
+import { getRatingTier } from "@/lib/ratingTiers";
 
 type PlayerStats = {
   played: number;
@@ -10,31 +11,10 @@ type PlayerStats = {
   opponents: Set<number>;
 };
 
-type RatingTier = {
-  label: string;
-  dotClassName: string;
-};
-
 const RANK_STYLE_BY_PLACE: Record<number, string> = {
   1: "text-3xl font-black text-amber-500",
   2: "text-2xl font-extrabold text-zinc-800",
   3: "text-xl font-bold text-zinc-700",
-};
-
-const RATING_TIERS: Array<{ min: number; label: string; dotClassName: string }> = [
-  { min: 1900, label: "Mythic", dotClassName: "bg-purple-500" },
-  { min: 1600, label: "Master", dotClassName: "bg-indigo-500" },
-  { min: 1300, label: "Diamond", dotClassName: "bg-sky-500" },
-  { min: 1000, label: "Platinum", dotClassName: "bg-cyan-400" },
-  { min: 700, label: "Gold", dotClassName: "bg-amber-400" },
-  { min: 500, label: "Silver", dotClassName: "bg-zinc-300" },
-  { min: 300, label: "Bronze", dotClassName: "bg-amber-700" },
-  { min: 0, label: "Iron", dotClassName: "bg-zinc-600" },
-];
-
-const getRatingTier = (rating: number): RatingTier => {
-  const matchingTier = RATING_TIERS.find((tier) => rating >= tier.min);
-  return matchingTier ?? RATING_TIERS[RATING_TIERS.length - 1];
 };
 
 const percentageFormatter = new Intl.NumberFormat("en-US", {

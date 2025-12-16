@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
+import { getRatingTier } from "@/lib/ratingTiers";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -19,21 +20,16 @@ interface MatchResultFormProps {
   initialPlayerTwoId?: number;
 }
 
-const RATING_TIERS: Array<{ min: number; label: string; dotClassName: string }> = [
-  { min: 1900, label: "Mythic", dotClassName: "bg-purple-500" },
-  { min: 1600, label: "Master", dotClassName: "bg-indigo-500" },
-  { min: 1300, label: "Diamond", dotClassName: "bg-sky-500" },
-  { min: 1000, label: "Platinum", dotClassName: "bg-cyan-400" },
-  { min: 700, label: "Gold", dotClassName: "bg-amber-400" },
-  { min: 500, label: "Silver", dotClassName: "bg-zinc-300" },
-  { min: 300, label: "Bronze", dotClassName: "bg-amber-700" },
-  { min: 0, label: "Iron", dotClassName: "bg-zinc-600" },
-];
-
-const getRatingTier = (rating: number) => {
-  const matchingTier = RATING_TIERS.find((tier) => rating >= tier.min);
-  return matchingTier ?? RATING_TIERS[RATING_TIERS.length - 1];
+type RecentMatchup = {
+  key: string;
+  playerOneId: number;
+  playerTwoId: number;
+  playerOneName: string;
+  playerTwoName: string;
+  lastPlayedAt: string;
 };
+
+const RECENT_MATCHUP_LIMIT = 5;
 
 const DEFAULT_LOCALE = "en-US";
 
@@ -91,6 +87,72 @@ export default function MatchResultForm({
     matchPreview && headToHeadTotals > 0
       ? matchPreview.headToHead.playerTwoWins / headToHeadTotals
       : 0;
+
+  const recentMatchups = useMemo(() => {
+    if (matchHistory.length === 0) {
+      return [] as RecentMatchup[];
+    }
+
+    const sortedMatches = [...matchHistory].sort(
+      (a, b) => new Date(b.played_at).getTime() - new Date(a.played_at).getTime(),
+    );
+
+    const lookup = new Map<string, RecentMatchup>();
+
+    for (const match of sortedMatches) {
+      if (match.players.length !== 2) {
+        continue;
+      }
+
+      const [firstParticipant, secondParticipant] = match.players;
+      const firstPlayer = playerIndex.get(firstParticipant);
+      const secondPlayer = playerIndex.get(secondParticipant);
+
+      if (!firstPlayer || !secondPlayer) {
+        continue;
+      }
+
+      const lowId = Math.min(firstParticipant, secondParticipant);
+      const highId = Math.max(firstParticipant, secondParticipant);
+      const key = `${lowId}-${highId}`;
+
+      const existing = lookup.get(key);
+      if (existing) {
+        if (new Date(match.played_at).getTime() > new Date(existing.lastPlayedAt).getTime()) {
+          lookup.set(key, {
+            ...existing,
+            lastPlayedAt: match.played_at,
+          });
+        }
+        continue;
+      }
+
+      const orderedPlayerOne = firstParticipant === lowId ? firstPlayer : secondPlayer;
+      const orderedPlayerTwo = firstParticipant === lowId ? secondPlayer : firstPlayer;
+
+      lookup.set(key, {
+        key,
+        playerOneId: orderedPlayerOne.id,
+        playerTwoId: orderedPlayerTwo.id,
+        playerOneName: orderedPlayerOne.name,
+        playerTwoName: orderedPlayerTwo.name,
+        lastPlayedAt: match.played_at,
+      });
+    }
+
+    const entries = Array.from(lookup.values());
+    entries.sort((a, b) => new Date(b.lastPlayedAt).getTime() - new Date(a.lastPlayedAt).getTime());
+    return entries.slice(0, RECENT_MATCHUP_LIMIT);
+  }, [matchHistory, playerIndex]);
+
+  const handlePreviousMatchupClick = useCallback((matchup: RecentMatchup) => {
+    setPlayerOneId(matchup.playerOneId);
+    setPlayerTwoId(matchup.playerTwoId);
+    setWinnerId((current) =>
+      current === matchup.playerOneId || current === matchup.playerTwoId ? current : "",
+    );
+    setSubmitError(null);
+  }, []);
 
   const triggerPreviewRefresh = () => {
     setPreviewReloadKey((key) => key + 1);
@@ -358,11 +420,47 @@ export default function MatchResultForm({
   };
 
   return (
-    <form
-      className="space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
-      onSubmit={handleSubmit}
-    >
-      <div className="space-y-3">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <aside className="lg:w-60 lg:flex-none">
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-500">
+            Previous matchups
+          </p>
+          {recentMatchups.length === 0 ? (
+            <p className="text-xs text-zinc-500">
+              Play a few games to unlock quick match shortcuts.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {recentMatchups.map((matchup) => {
+                return (
+                  <button
+                    key={matchup.key}
+                    type="button"
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm font-medium text-zinc-800 transition hover:border-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+                    onClick={() => handlePreviousMatchupClick(matchup)}
+                  >
+                    <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+                      Quick select
+                    </span>
+                    <span className="mt-1 block">
+                      {matchup.playerOneName}
+                      <span className="mx-1 text-zinc-400">vs</span>
+                      {matchup.playerTwoName}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <form
+        className="flex-1 space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
+        onSubmit={handleSubmit}
+      >
+        <div className="space-y-3">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
           Match participants
         </p>
@@ -643,6 +741,7 @@ export default function MatchResultForm({
           Logging the match on the server. Hang tight!
         </p>
       )}
-    </form>
+      </form>
+    </div>
   );
 }

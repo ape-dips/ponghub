@@ -23,5 +23,17 @@ export const SCREENSAVER_IDLE_TIMEOUT_MS = parseNumber(
 
 export const ELO_BASE_COEFFICIENT = parseNumber(
   process.env.NEXT_PUBLIC_ELO_BASE_COEFFICIENT,
-  32,
+  64,
 );
+
+export const RATING_TIER_BASE = parseNumber(
+  process.env.NEXT_PUBLIC_RATING_TIER_BASE,
+  150,
+);
+
+const parsedTierIncrement = parseNumber(
+  process.env.NEXT_PUBLIC_RATING_TIER_INCREMENT,
+  100,
+);
+
+export const RATING_TIER_INCREMENT = parsedTierIncrement > 0 ? parsedTierIncrement : 300;
