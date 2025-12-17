@@ -45,6 +45,26 @@ export type PlayerInsights = {
   victims: OpponentInsight[];
   headToHead: HeadToHeadEntry[];
   eloHistory: EloTimelinePoint[];
+  recentPerformance: {
+    wins: number;
+    losses: number;
+    matches: number;
+    winRate: number;
+  };
+  uniqueOpponents: number;
+  longestWinStreak: {
+    count: number;
+    start: string | null;
+    end: string | null;
+  };
+  dayOfWeekCounts: Array<{
+    day: number;
+    count: number;
+  }>;
+  hourlyDistribution: Array<{
+    hour: number;
+    count: number;
+  }>;
 };
 
 export function computePlayerInsights(
@@ -67,6 +87,19 @@ export function computePlayerInsights(
   let wins = 0;
   let losses = 0;
   const opponentRecords = new Map<number, OpponentInsight>();
+  const dayBuckets = Array.from({ length: 7 }, () => 0);
+  const hourBuckets = Array.from({ length: 24 }, () => 0);
+
+  const now = Date.now();
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+  let recentWins = 0;
+  let recentLosses = 0;
+
+  let currentStreakCount = 0;
+  let currentStreakStart: string | null = null;
+  let bestStreakCount = 0;
+  let bestStreakStart: string | null = null;
+  let bestStreakEnd: string | null = null;
 
   for (const match of playerMatches) {
     const opponentId = match.players[0] === playerId ? match.players[1] : match.players[0];
@@ -80,6 +113,42 @@ export function computePlayerInsights(
       wins += 1;
     } else {
       losses += 1;
+    }
+
+    const playedDate = new Date(match.played_at);
+    const playedTime = playedDate.getTime();
+    if (!Number.isNaN(playedTime)) {
+      const dayIndex = playedDate.getDay();
+      const hourIndex = playedDate.getHours();
+      if (dayIndex >= 0 && dayIndex < dayBuckets.length) {
+        dayBuckets[dayIndex] += 1;
+      }
+      if (hourIndex >= 0 && hourIndex < hourBuckets.length) {
+        hourBuckets[hourIndex] += 1;
+      }
+
+      if (playedTime >= sevenDaysAgo) {
+        if (didWin) {
+          recentWins += 1;
+        } else {
+          recentLosses += 1;
+        }
+      }
+    }
+
+    if (didWin) {
+      if (currentStreakCount === 0) {
+        currentStreakStart = match.played_at;
+      }
+      currentStreakCount += 1;
+      if (currentStreakCount > bestStreakCount) {
+        bestStreakCount = currentStreakCount;
+        bestStreakStart = currentStreakStart;
+        bestStreakEnd = match.played_at;
+      }
+    } else {
+      currentStreakCount = 0;
+      currentStreakStart = null;
     }
 
     const existing = opponentRecords.get(opponentId) ?? {
@@ -110,6 +179,8 @@ export function computePlayerInsights(
 
   const totalMatches = wins + losses;
   const winRate = totalMatches > 0 ? wins / totalMatches : 0;
+  const recentMatches = recentWins + recentLosses;
+  const recentWinRate = recentMatches > 0 ? recentWins / recentMatches : 0;
 
   const eloHistory = buildEloTimeline(playerId, players, sortedMatches);
   const ratingSamples = eloHistory.length > 0 ? eloHistory.map((point) => point.rating) : [INITIAL_RATING];
@@ -132,6 +203,8 @@ export function computePlayerInsights(
   const records = [...opponentRecords.values()].sort((a, b) =>
     collator.compare(a.opponentName, b.opponentName),
   );
+
+  const uniqueOpponents = records.length;
 
   const dominators = records
     .filter((record) => record.total >= 2 && record.losses > record.wins)
@@ -180,6 +253,20 @@ export function computePlayerInsights(
     victims,
     headToHead,
     eloHistory,
+    recentPerformance: {
+      wins: recentWins,
+      losses: recentLosses,
+      matches: recentMatches,
+      winRate: recentWinRate,
+    },
+    uniqueOpponents,
+    longestWinStreak: {
+      count: bestStreakCount,
+      start: bestStreakStart,
+      end: bestStreakEnd,
+    },
+    dayOfWeekCounts: dayBuckets.map((count, day) => ({ day, count })),
+    hourlyDistribution: hourBuckets.map((count, hour) => ({ hour, count })),
   } satisfies PlayerInsights;
 }
 

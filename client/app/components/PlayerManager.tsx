@@ -260,7 +260,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
                 <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <Link
-                      href={`/players/insights?player=${player.id}`}
+                      href={`/players/stats?player=${player.id}`}
                       className="text-lg font-semibold text-zinc-900 underline-offset-4 hover:underline"
                     >
                       {player.name}

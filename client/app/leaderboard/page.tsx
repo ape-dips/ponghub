@@ -232,7 +232,7 @@ export default async function LeaderboardPage() {
                       <td className="px-3 py-3 text-base text-zinc-900">
                         <div className="flex flex-col">
                           <Link
-                            href={`/players/insights?player=${row.id}`}
+                            href={`/players/stats?player=${row.id}`}
                             className="group inline-flex items-center font-semibold"
                           >
                             <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
@@ -266,7 +266,7 @@ export default async function LeaderboardPage() {
                         <>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=games`}
+                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=games`}
                               className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
                               aria-label={`View ${row.name}'s head-to-head tab sorted by games played`}
                             >
@@ -275,7 +275,7 @@ export default async function LeaderboardPage() {
                           </td>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=wins`}
+                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=wins`}
                               className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
                               aria-label={`View ${row.name}'s head-to-head tab sorted by wins`}
                             >
@@ -284,7 +284,7 @@ export default async function LeaderboardPage() {
                           </td>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/insights?player=${row.id}&tab=head-to-head&sort=losses`}
+                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=losses`}
                               className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
                               aria-label={`View ${row.name}'s head-to-head tab sorted by losses`}
                             >

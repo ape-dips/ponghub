@@ -2,6 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { computePlayerAchievements, type PlayerAchievement } from "@/lib/achievements";
 import type { MatchRecord, Player } from "@/lib/types";
@@ -11,7 +22,22 @@ import {
   type HeadToHeadEntry,
   type OpponentInsight,
 } from "@/lib/playerStats";
+import { getRatingTier } from "@/lib/ratingTiers";
 import { isFeatureEnabled } from "@/lib/featureToggles";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -43,7 +69,121 @@ const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 0,
 });
 
-const RATING_TIER_THRESHOLDS = [0, 300, 500, 700, 1000, 1300, 1600, 1900];
+const chartDateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  month: "short",
+  day: "numeric",
+});
+
+const chartDateTimeFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+const eloDeltaFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
+  signDisplay: "always",
+  maximumFractionDigits: 0,
+});
+
+const weekdayFormatterLong = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  weekday: "long",
+  timeZone: "UTC",
+});
+
+const weekdayFormatterShort = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  weekday: "short",
+  timeZone: "UTC",
+});
+
+const hourFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  hour: "numeric",
+  timeZone: "UTC",
+});
+
+const listFormatter = new Intl.ListFormat(DEFAULT_LOCALE, {
+  style: "long",
+  type: "conjunction",
+});
+
+const WEEKDAY_REFERENCE_DATES = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2025, 0, 5 + index)));
+const HOUR_REFERENCE_DATES = Array.from({ length: 24 }, (_, hour) => new Date(Date.UTC(2025, 0, 1, hour)));
+
+const WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const ELO_CHART_MATCH_LIMIT = 20;
+
+function formatWeekday(dayIndex: number, style: "long" | "short" = "long") {
+  const reference = WEEKDAY_REFERENCE_DATES[dayIndex] ?? WEEKDAY_REFERENCE_DATES[0];
+  return style === "short" ? weekdayFormatterShort.format(reference) : weekdayFormatterLong.format(reference);
+}
+
+function formatHour(hour: number) {
+  const reference = HOUR_REFERENCE_DATES[hour] ?? HOUR_REFERENCE_DATES[0];
+  return hourFormatter.format(reference);
+}
+
+function formatDateRangeSummary(start: string | null, end: string | null) {
+  if (!start || !end) {
+    return null;
+  }
+
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return null;
+  }
+
+  const sameDay = startDate.toDateString() === endDate.toDateString();
+  const label = sameDay
+    ? dateFormatter.format(startDate)
+    : `${dateFormatter.format(startDate)} – ${dateFormatter.format(endDate)}`;
+
+  return {
+    label,
+    isRange: !sameDay,
+  } as const;
+}
+
+function describeStreak(count: number, start: string | null, end: string | null) {
+  if (count === 0) {
+    return "Log wins to build streak data.";
+  }
+
+  const rangeSummary = formatDateRangeSummary(start, end);
+  if (!rangeSummary) {
+    return count === 1 ? "Single win recorded." : `${count} wins captured.`;
+  }
+
+  if (count === 1) {
+    return `Single win on ${rangeSummary.label}.`;
+  }
+
+  return rangeSummary.isRange
+    ? `${count} wins between ${rangeSummary.label}.`
+    : `${count} wins on ${rangeSummary.label}.`;
+}
+
+type DayActivityBucket = {
+  day: number;
+  label: string;
+  shortLabel: string;
+  count: number;
+};
+
+type HourActivityBucket = {
+  hour: number;
+  label: string;
+  count: number;
+};
+
+type EloChartDatum = {
+  label: string;
+  rating: number;
+  ratingDelta: number;
+  opponentName: string | null;
+  result: "initial" | "win" | "loss";
+  playedAt: string | null;
+  score: [number, number] | null;
+};
+
 const HEAD_TO_HEAD_ENABLED = isFeatureEnabled("headToHeadTab");
 const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 const HEAD_TO_HEAD_TOTALS_VISIBLE = MATCH_TOTALS_VISIBLE;
@@ -252,34 +392,171 @@ export default function PlayerInsights({
 
   const fullEloHistory = useMemo(() => insights?.eloHistory ?? [], [insights]);
 
-  const displayEloHistory = useMemo(() => {
-    const limit = 20;
+  const limitedEloHistory = useMemo(() => {
     if (fullEloHistory.length === 0) {
-      return [];
+      return [] as EloTimelinePoint[];
     }
-    if (fullEloHistory.length <= limit + 1) {
-      return fullEloHistory;
-    }
-    return fullEloHistory.slice(-(limit + 1));
+    const sliceSize = Math.min(fullEloHistory.length, ELO_CHART_MATCH_LIMIT + 1);
+    return fullEloHistory.slice(-sliceSize);
   }, [fullEloHistory]);
+
+  const eloChartData = useMemo(() => {
+    if (limitedEloHistory.length === 0) {
+      return [] as EloChartDatum[];
+    }
+
+    return limitedEloHistory.map((point, index) => {
+      const previous = index > 0 ? limitedEloHistory[index - 1] : null;
+      const ratingDelta = previous ? point.rating - previous.rating : 0;
+      const playedAt = point.result === "initial" ? null : point.playedAt;
+      const label = point.result === "initial" || !playedAt
+        ? "Start"
+        : chartDateFormatter.format(new Date(playedAt));
+
+      return {
+        label,
+        rating: Math.round(point.rating),
+        ratingDelta,
+        opponentName: point.opponentName,
+        result: point.result,
+        playedAt,
+        score: point.score,
+      } satisfies EloChartDatum;
+    });
+  }, [limitedEloHistory]);
+
+  const chartMatchesCount = Math.max(Math.min(eloChartData.length - 1, ELO_CHART_MATCH_LIMIT), 0);
+  const hasTimeline = eloChartData.length > 1;
+  const chartDelta = hasTimeline ? eloChartData[eloChartData.length - 1].rating - eloChartData[0].rating : 0;
+  const TrendIcon = chartDelta >= 0 ? TrendingUp : TrendingDown;
+
+  const eloChartConfig = useMemo<ChartConfig>(() => {
+    return {
+      rating: {
+        label: "ELO rating",
+        color: "hsl(222, 47%, 18%)",
+      },
+    } satisfies ChartConfig;
+  }, []);
+
+  const [eloMinDomain, eloMaxDomain] = useMemo(() => {
+    if (eloChartData.length === 0) {
+      return [0, 0] as const;
+    }
+    const values = eloChartData.map((point) => point.rating);
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+    const padding = 100;
+    const paddedMin = Math.floor((minValue - padding) / 100) * 100;
+    const paddedMax = Math.ceil((maxValue + padding) / 100) * 100;
+    return [paddedMin, paddedMax] as const;
+  }, [eloChartData]);
 
   if (players.length === 0) {
     return (
       <p className="text-sm text-zinc-600">
-        Add a player first to unlock the insights dashboard.
+        Add a player first to unlock the stats dashboard.
       </p>
     );
   }
 
-  const hasTimeline = displayEloHistory.length > 1;
-  const summaryGridClass = MATCH_TOTALS_VISIBLE ? "grid gap-6 md:grid-cols-3" : "grid gap-6 md:grid-cols-2";
+  const summaryGridClass = MATCH_TOTALS_VISIBLE ? "grid gap-6 md:grid-cols-4" : "grid gap-6 md:grid-cols-3";
+
+  const dayOfWeekActivity = useMemo(() => {
+    if (!insights) {
+      return {
+        ordered: [] as DayActivityBucket[],
+        maxCount: 0,
+        peakLabels: [] as string[],
+      };
+    }
+
+    const dayCounts = (insights.dayOfWeekCounts ?? []).filter((item) => item.day >= 1 && item.day <= 5);
+    const ordered = WEEKDAY_DISPLAY_ORDER.filter((day) => day >= 1 && day <= 5).map((day) => {
+      const entry = dayCounts.find((item) => item.day === day);
+      const count = entry?.count ?? 0;
+      return {
+        day,
+        label: formatWeekday(day, "long"),
+        shortLabel: formatWeekday(day, "short"),
+        count,
+      } satisfies DayActivityBucket;
+    });
+
+    const maxCount = Math.max(...ordered.map((item) => item.count), 0);
+    const peakLabels = ordered
+      .filter((item) => item.count === maxCount && maxCount > 0)
+      .map((item) => item.label);
+
+    return { ordered, maxCount, peakLabels };
+  }, [insights]);
+
+  const weekdayChartConfig = useMemo<ChartConfig>(() => {
+    return {
+      day: {
+        label: "Matches logged",
+        color: "hsl(212, 39%, 23%)",
+      },
+    } satisfies ChartConfig;
+  }, []);
+
+  const hourlyChartConfig = useMemo<ChartConfig>(() => {
+    return {
+      count: {
+        label: "Matches logged",
+        color: "hsl(199, 89%, 48%)",
+      },
+    } satisfies ChartConfig;
+  }, []);
+
+  const hourlyActivity = useMemo(() => {
+    if (!insights) {
+      return {
+        buckets: [] as HourActivityBucket[],
+        ordered: [] as HourActivityBucket[],
+        daytime: [] as HourActivityBucket[],
+        maxCount: 0,
+        peakLabels: [] as string[],
+        peakBuckets: [] as HourActivityBucket[],
+      };
+    }
+
+    const hourlyDistribution = insights.hourlyDistribution ?? [];
+    const buckets = Array.from({ length: 24 }, (_, hour) => {
+      const entry = hourlyDistribution.find((bucket) => bucket.hour === hour);
+      const count = entry?.count ?? 0;
+      return {
+        hour,
+        label: formatHour(hour),
+        count,
+      } satisfies HourActivityBucket;
+    });
+
+    const maxCount = Math.max(...buckets.map((bucket) => bucket.count), 0);
+    const peakBuckets = buckets.filter((bucket) => bucket.count === maxCount && maxCount > 0);
+    const peakLabels = peakBuckets.map((bucket) => bucket.label);
+    const rotatedHours = Array.from({ length: 24 }, (_, index) => (12 + index) % 24);
+    const ordered = rotatedHours.map((hour) => buckets[hour]);
+    const daytime = Array.from({ length: 13 }, (_, index) => 6 + index)
+      .filter((hour) => hour <= 18)
+      .map((hour) => buckets[hour]);
+
+    return { buckets, ordered, daytime, maxCount, peakLabels, peakBuckets };
+  }, [insights]);
+
+  const longestWinStreak = insights?.longestWinStreak ?? {
+    count: 0,
+    start: null,
+    end: null,
+  };
+  const ratingTier = insights ? getRatingTier(insights.currentRating) : null;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-zinc-900">Player insights</h2>
+            <h2 className="text-xl font-semibold text-zinc-900">Player stats</h2>
             <p className="text-sm text-zinc-600">
               Choose a player to explore ELO trends, head-to-head highlights, and win rates.
             </p>
@@ -307,7 +584,7 @@ export default function PlayerInsights({
                     : "border border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900"
                 }`}
               >
-                Insights
+                Stats
               </button>
               <button
                 type="button"
@@ -336,18 +613,47 @@ export default function PlayerInsights({
             </div>
             {activeTab === "stats" ? (
               <div className={summaryGridClass}>
-                <InsightStat label="Win rate" value={percentageFormatter.format(insights.winRate)} />
+                <InsightStat
+                  label="Current ELO"
+                  value={
+                    <span className="inline-flex items-center gap-2">
+                      {numberFormatter.format(insights.currentRating)}
+                      <span
+                        aria-hidden="true"
+                        className={`h-2.5 w-2.5 rounded-full ${ratingTier?.dotClassName ?? "bg-slate-400"}`}
+                      />
+                    </span>
+                  }
+                  helper={
+                    ratingTier
+                      ? `${ratingTier.label} tier • Best ${numberFormatter.format(insights.bestRating)} • Worst ${numberFormatter.format(insights.worstRating)}`
+                      : `Best ${numberFormatter.format(insights.bestRating)} • Worst ${numberFormatter.format(insights.worstRating)}`
+                  }
+                />
+                <InsightStat
+                  label="Win rate"
+                  value={percentageFormatter.format(insights.winRate)}
+                  helper={
+                    insights.recentPerformance.matches > 0
+                      ? `Last 7d: ${insights.recentPerformance.wins}-${insights.recentPerformance.losses}`
+                      : "No matches in past 7 days."
+                  }
+                />
                 {MATCH_TOTALS_VISIBLE ? (
                   <InsightStat
-                    label="Record"
-                    value={`${insights.wins}-${insights.losses}`}
-                    helper={`${insights.totalMatches} matches`}
+                    label="Match record"
+                    value={`${numberFormatter.format(insights.wins)}-${numberFormatter.format(insights.losses)}`}
+                    helper={`Across ${numberFormatter.format(insights.uniqueOpponents)} ${insights.uniqueOpponents === 1 ? "opponent" : "opponents"} • ${numberFormatter.format(insights.totalMatches)} matches`}
                   />
                 ) : null}
                 <InsightStat
-                  label="Current ELO"
-                  value={numberFormatter.format(insights.currentRating)}
-                  helper={`Best ${numberFormatter.format(insights.bestRating)} • Worst ${numberFormatter.format(insights.worstRating)}`}
+                  label="Longest streak"
+                  value={
+                    longestWinStreak.count > 0
+                      ? numberFormatter.format(longestWinStreak.count)
+                      : "—"
+                  }
+                  helper={describeStreak(longestWinStreak.count, longestWinStreak.start, longestWinStreak.end)}
                 />
               </div>
             ) : (
@@ -366,23 +672,242 @@ export default function PlayerInsights({
       {insights ? (
         activeTab === "stats" ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr),minmax(0,1fr)] insights-layout-grid">
-            <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm lg:col-span-2 insights-chart-card">
-              <header className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold text-zinc-900">Historic ELO rating</h3>
-                <p className="text-sm text-zinc-600">
-                  Track how {insights.player.name}&apos;s rating evolved after each logged match.
-                </p>
-              </header>
-              <div className="mt-6 -mx-3 px-3 sm:-mx-5 sm:px-5 insights-chart-wrapper">
+            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm lg:col-span-2">
+              <CardHeader className="space-y-1">
+                <CardTitle className="text-lg">Historic ELO rating</CardTitle>
+                <CardDescription>
+                  {chartMatchesCount > 0 ? (
+                    <span className="inline-flex items-center gap-2">
+                      <TrendIcon className="h-4 w-4" aria-hidden="true" />
+                      {eloDeltaFormatter.format(Math.round(chartDelta))} across the viewed span
+                    </span>
+                  ) : (
+                    `Log a match to start plotting ${insights.player.name}'s rating.`
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-2">
                 {hasTimeline ? (
-                  <EloHistoryChart timeline={displayEloHistory} />
+                  <ChartContainer
+                    config={eloChartConfig}
+                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                  >
+                    <LineChart
+                      accessibilityLayer
+                      data={eloChartData}
+                      margin={{ left: 40, right: 16, bottom: 12, top: 16 }}
+                    >
+                      <CartesianGrid vertical={false} stroke="#d4d4d8" strokeDasharray="3 3" />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        width={48}
+                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                        domain={[eloMinDomain, eloMaxDomain]}
+                        tickFormatter={(value: number) => numberFormatter.format(Math.round(value))}
+                      />
+                      <XAxis
+                        dataKey="label"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={8}
+                        tick={false}
+                      />
+                      <ChartTooltip
+                        cursor={{ strokeDasharray: "4 4" }}
+                        content={
+                          <ChartTooltipContent
+                            hideIndicator
+                            formatter={(value, _name, item) => {
+                              const data = item?.payload as EloChartDatum | undefined;
+                              if (!data) {
+                                return null;
+                              }
+
+                              if (data.result === "initial") {
+                                return (
+                                  <div className="space-y-1">
+                                    <p className="text-foreground font-semibold">Starting rating</p>
+                                    <p className="text-muted-foreground">
+                                      ELO baseline set to {Math.round(value as number)}.
+                                    </p>
+                                  </div>
+                                );
+                              }
+
+                              const deltaLabel = eloDeltaFormatter.format(Math.round(data.ratingDelta));
+                              const opponent = data.opponentName ?? "Unknown opponent";
+                              const playedAtLabel = data.playedAt
+                                ? chartDateTimeFormatter.format(new Date(data.playedAt))
+                                : "Date unavailable";
+                              const resultLabel = data.result === "win" ? "Defeated" : "Lost to";
+
+                              return (
+                                <div className="space-y-1">
+                                  <p className="font-semibold text-foreground">
+                                    {Math.round(value as number)} ELO ({deltaLabel})
+                                  </p>
+                                  <p className="text-muted-foreground">{resultLabel} {opponent}</p>
+                                  {data.score ? (
+                                    <p className="text-muted-foreground">
+                                      Final score {data.score[0]}&ndash;{data.score[1]}
+                                    </p>
+                                  ) : null}
+                                  <p className="text-muted-foreground">{playedAtLabel}</p>
+                                </div>
+                              );
+                            }}
+                          />
+                        }
+                      />
+                      <Line
+                        dataKey="rating"
+                        type="monotone"
+                        stroke="var(--color-rating)"
+                        strokeWidth={2.75}
+                        dot={false}
+                        activeDot={{ r: 4 }}
+                        isAnimationActive={false}
+                      />
+                    </LineChart>
+                  </ChartContainer>
                 ) : (
-                  <p className="text-sm text-zinc-600">
-                    Not enough matches yet to draw an ELO trend. Log a few games and check back!
-                  </p>
+                  <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                    Not enough matches yet to chart rating movement. Record a few games to unlock the trendline.
+                  </div>
                 )}
-              </div>
-            </section>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm insights-weekly-card">
+              <CardHeader className="space-y-1">
+                <CardTitle className="text-lg">Weekly cadence</CardTitle>
+                <CardDescription>
+                  {dayOfWeekActivity.maxCount > 0 && dayOfWeekActivity.peakLabels.length > 0
+                    ? `Most matches land on ${dayOfWeekActivity.peakLabels.length === 1
+                        ? dayOfWeekActivity.peakLabels[0]
+                        : listFormatter.format(dayOfWeekActivity.peakLabels)}.`
+                    : "Log weekday matches to unlock this chart."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {dayOfWeekActivity.maxCount > 0 ? (
+                  <ChartContainer
+                    config={weekdayChartConfig}
+                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                  >
+                    <BarChart
+                      accessibilityLayer
+                      data={dayOfWeekActivity.ordered}
+                      margin={{ top: 12, left: 8, right: 8, bottom: 8 }}
+                    >
+                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#d4d4d8" />
+                      <XAxis
+                        dataKey="shortLabel"
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={10}
+                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                      />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        content={
+                          <ChartTooltipContent
+                            hideIndicator
+                            formatter={(value, _name, item) => {
+                              const dayItem = item?.payload as DayActivityBucket | undefined;
+                              if (!dayItem) {
+                                return null;
+                              }
+                              return (
+                                <div className="space-y-1">
+                                  <p className="font-semibold text-foreground">{dayItem.label}</p>
+                                  <p className="text-muted-foreground">{value as number} matches logged</p>
+                                </div>
+                              );
+                            }}
+                          />
+                        }
+                      />
+                      <Bar dataKey="count" radius={8} fill="var(--color-day)">
+                        <LabelList
+                          dataKey="count"
+                          position="top"
+                          offset={12}
+                          className="fill-foreground"
+                          fontSize={12}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ChartContainer>
+                ) : (
+                  <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                    Add weekday matches to highlight cadence.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm insights-hourly-card">
+              <CardHeader className="space-y-1">
+                <CardTitle className="text-lg">Daily rhythm</CardTitle>
+                <CardDescription>
+                  {hourlyActivity.maxCount > 0 && hourlyActivity.peakLabels.length > 0
+                    ? `Heaviest traffic lands around ${hourlyActivity.peakLabels.length === 1
+                        ? hourlyActivity.peakLabels[0]
+                        : listFormatter.format(hourlyActivity.peakLabels)}.`
+                    : "Log matches to surface when games usually start."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-2">
+                {hourlyActivity.maxCount > 0 ? (
+                  <ChartContainer
+                    config={hourlyChartConfig}
+                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                  >
+                    <BarChart
+                      accessibilityLayer
+                      data={hourlyActivity.daytime}
+                      margin={{ top: 12, left: 8, right: 8, bottom: 8 }}
+                    >
+                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#d4d4d8" />
+                      <XAxis
+                        dataKey={(bucket: HourActivityBucket) => formatHour(bucket.hour)}
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={10}
+                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                      />
+                      <ChartTooltip
+                        cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
+                        content={
+                          <ChartTooltipContent
+                            hideIndicator
+                            formatter={(value, _name, item) => {
+                              const bucket = item?.payload as HourActivityBucket | undefined;
+                              if (!bucket) {
+                                return null;
+                              }
+                              return (
+                                <div className="space-y-1">
+                                  <p className="font-semibold text-foreground">{formatHour(bucket.hour)}</p>
+                                  <p className="text-muted-foreground">{value as number} matches logged</p>
+                                </div>
+                              );
+                            }}
+                          />
+                        }
+                      />
+                      <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} barCategoryGap={0} />
+                    </BarChart>
+                  </ChartContainer>
+                ) : (
+                  <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                    Log a few matches to visualize the daily rhythm.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
             <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm insights-dominators-card">
               <header className="flex flex-col gap-1">
@@ -554,7 +1079,7 @@ export default function PlayerInsights({
                       <tr key={row.opponentId} className="hover:bg-zinc-50">
                         <td className="px-3 py-3 font-semibold text-zinc-900">
                           <Link
-                            href={`/players/insights?player=${row.opponentId}&tab=head-to-head&sort=${
+                            href={`/players/stats?player=${row.opponentId}&tab=head-to-head&sort=${
                               HEAD_TO_HEAD_TOTALS_VISIBLE ? headToHeadSort : "winRate"
                             }`}
                             className="underline-offset-4 hover:text-zinc-700 hover:underline"
@@ -587,7 +1112,7 @@ export default function PlayerInsights({
 
 type InsightStatProps = {
   label: string;
-  value: string;
+  value: ReactNode;
   helper?: string;
 };
 
@@ -639,167 +1164,6 @@ function OpponentRow({ record, direction }: OpponentRowProps) {
           {descriptor}
           {MATCH_TOTALS_VISIBLE ? ` • ${record.total} matches` : ""}
         </p>
-      </div>
-    </div>
-  );
-}
-
-type EloHistoryChartProps = {
-  timeline: EloTimelinePoint[];
-};
-
-function EloHistoryChart({ timeline }: EloHistoryChartProps) {
-  const points = timeline.filter((point) => point.result !== "initial");
-  if (points.length === 0) {
-    return <p className="text-sm text-zinc-600">Not enough matches to chart yet.</p>;
-  }
-  const ratings = points.map((point) => point.rating);
-  const minRating = Math.min(...ratings);
-  const maxRating = Math.max(...ratings);
-  const width = Math.max(points.length - 1, 1);
-
-  const leftPadding = -150;
-  const rightPadding = -150;
-  const topPadding = 6;
-  const bottomPadding = 6;
-
-  const axisLabelInset = 3;
-  const tickLength = 1.5;
-
-  const chartWidth = 100 - leftPadding - rightPadding;
-  const chartHeight = 100 - topPadding - bottomPadding;
-
-  const thresholdBuffer = 150;
-  const tierCandidates = RATING_TIER_THRESHOLDS.filter(
-    (value) => value >= minRating - thresholdBuffer && value <= maxRating + thresholdBuffer,
-  );
-
-  const extentValues = [...tierCandidates, minRating, maxRating];
-  const paddedMin = Math.min(...extentValues);
-  const paddedMax = Math.max(...extentValues);
-  const range = Math.max(paddedMax - paddedMin, 50);
-
-  const mapX = (index: number) =>
-    leftPadding + (index / width) * chartWidth;
-
-  const mapY = (rating: number) => {
-    if (range === 0) {
-      return topPadding + chartHeight / 2;
-    }
-    const normalized = (rating - paddedMin) / range;
-    return topPadding + (1 - normalized) * chartHeight;
-  };
-
-  const coordinates = points.map((point, index) => {
-    const x = mapX(index);
-    const y = mapY(point.rating);
-    return {
-      x,
-      y,
-      point,
-    };
-  });
-
-  const linePath = coordinates
-    .map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`)
-    .join(" ");
-
-  const areaPath = [
-    `${leftPadding.toFixed(2)},${(topPadding + chartHeight).toFixed(2)}`,
-    ...coordinates.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`),
-    `${(leftPadding + chartWidth).toFixed(2)},${(topPadding + chartHeight).toFixed(2)}`,
-  ].join(" ");
-
-  const boundaryValues = [Math.round(paddedMax), Math.round(paddedMin)];
-
-  const rawTicks = [...new Set([...tierCandidates, ...boundaryValues])]
-    .filter((value) => value >= paddedMin && value <= paddedMax)
-    .sort((a, b) => b - a);
-
-  const axisTicks = rawTicks.map((value) => {
-    return {
-      value,
-      y: mapY(value),
-      label: numberFormatter.format(Math.round(value)),
-      isTier: RATING_TIER_THRESHOLDS.includes(Math.round(value)),
-    };
-  });
-
-  return (
-    <div className="space-y-4 w-full">
-      <svg viewBox="0 0 100 100" className="insights-chart-svg h-48 w-full">
-        <defs>
-          <linearGradient id="eloGradient" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="rgba(244,63,94,0.45)" />
-            <stop offset="100%" stopColor="rgba(244,63,94,0)" />
-          </linearGradient>
-        </defs>
-
-        <line
-          x1={leftPadding}
-          y1={topPadding}
-          x2={leftPadding}
-          y2={topPadding + chartHeight}
-          stroke="#d4d4d8"
-          strokeWidth={0.5}
-        />
-
-        {axisTicks.map(({ y, label, isTier }, index) => (
-          <g key={`${label}-${index}`}>
-            <line
-              x1={leftPadding}
-              y1={y}
-              x2={leftPadding + chartWidth}
-              y2={y}
-              stroke={isTier ? "#cbd5f5" : "#e4e4e7"}
-              strokeWidth={isTier ? 0.6 : 0.3}
-              strokeDasharray={isTier ? undefined : "1.5 1.5"}
-            />
-            <line
-              x1={leftPadding}
-              y1={y}
-              x2={leftPadding + tickLength}
-              y2={y}
-              stroke="#d4d4d8"
-              strokeWidth={0.5}
-            />
-            <text
-              x={leftPadding + axisLabelInset}
-              y={y + 2}
-              fontSize="4"
-              fill={isTier ? "#1e293b" : "#71717a"}
-              textAnchor="start"
-            >
-              {label}
-            </text>
-          </g>
-        ))}
-
-        <polygon
-          points={areaPath}
-          fill="url(#eloGradient)"
-          fillOpacity={0.35}
-        />
-        <polyline
-          points={linePath}
-          fill="none"
-          stroke="#c81a32"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-      </svg>
-      <div className="flex flex-col gap-2">
-        {points.slice(-5).map((point) => (
-          <div key={point.matchId} className="flex items-center justify-between text-sm text-zinc-700">
-            <span className="font-semibold text-zinc-900">
-              {point.result === "win" ? "Win" : "Loss"} vs {point.opponentName}
-            </span>
-            <span className="text-xs text-zinc-500">
-              {dateFormatter.format(new Date(point.playedAt))} • Rating {numberFormatter.format(point.rating)}
-            </span>
-          </div>
-        ))}
       </div>
     </div>
   );
