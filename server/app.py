@@ -6,8 +6,13 @@ from flask import Flask
 from flask_cors import CORS
 
 from server import config
-from server.routes import register_blueprints
+from server.controllers.matches import MatchController
 from server.middleware.shared_secret import shared_secret_guard
+from server.routes import register_blueprints
+from server.services.achievements import AchievementsService
+from server.services.matches import MatchService
+from server.services.players import PlayerService
+from server.storage import storage
 
 
 def create_app() -> Flask:
@@ -15,7 +20,20 @@ def create_app() -> Flask:
     app.config["SECRET_KEY"] = config.SECRET_KEY
     CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
 
-    register_blueprints(app)
+    achievements_service = AchievementsService(storage)
+    player_service = PlayerService(storage, achievements_service)
+    match_service = MatchService(storage, player_service)
+    match_controller = MatchController(match_service, player_service)
+
+    player_service.ensure_profiles(match_service.get_matches(), persist=True)
+
+    register_blueprints(
+        app,
+        player_service=player_service,
+        match_service=match_service,
+        achievements_service=achievements_service,
+        match_controller=match_controller,
+    )
     app.before_request(shared_secret_guard)
 
     return app

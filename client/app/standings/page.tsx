@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { API_BASE_URL } from "@/lib/config";
+import { API_BASE_URL, STANDINGS_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, Player } from "@/lib/types";
-import { isFeatureEnabled } from "@/lib/featureToggles";
+import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 
 type PlayerStats = {
@@ -59,14 +59,24 @@ export default async function StandingsPage() {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
   const placementRulesActive = isFeatureEnabled("placementRules");
   const standingsTotalsVisible = isFeatureEnabled("standingsMatchTotals");
+  const streakThreshold = getNumericConfig(
+    process.env.NEXT_PUBLIC_STANDINGS_STREAK_THRESHOLD,
+    STANDINGS_STREAK_THRESHOLD_DEFAULT,
+  );
 
   const statsByPlayer = new Map<number, PlayerStats>();
+  const currentWinStreakByPlayer = new Map<number, number>();
 
   for (const player of players) {
     statsByPlayer.set(player.id, { played: 0, wins: 0, opponents: new Set<number>() });
+    currentWinStreakByPlayer.set(player.id, 0);
   }
 
-  for (const match of matches) {
+  const matchesByPlayedAtAsc = [...matches].sort(
+    (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+  );
+
+  for (const match of matchesByPlayedAtAsc) {
     const [playerOneId, playerTwoId] = match.players;
 
     const playerOneStats = statsByPlayer.get(playerOneId);
@@ -87,6 +97,16 @@ export default async function StandingsPage() {
         playerTwoStats.wins += 1;
       }
     }
+
+    const winnerId = match.winner;
+    for (const playerId of match.players) {
+      const previousStreak = currentWinStreakByPlayer.get(playerId) ?? 0;
+      if (playerId === winnerId) {
+        currentWinStreakByPlayer.set(playerId, previousStreak + 1);
+      } else {
+        currentWinStreakByPlayer.set(playerId, 0);
+      }
+    }
   }
 
   const ratingByPlayer = calculateEloRatings(players, matches);
@@ -103,6 +123,7 @@ export default async function StandingsPage() {
       const rating = ratingByPlayer.get(player.id) ?? INITIAL_RATING;
       const uniqueOpponents = stats.opponents.size;
       const winRate = stats.played > 0 ? stats.wins / stats.played : 0;
+      const currentWinStreak = currentWinStreakByPlayer.get(player.id) ?? 0;
       return {
         id: player.id,
         name: player.name,
@@ -112,6 +133,7 @@ export default async function StandingsPage() {
         rating,
         uniqueOpponents,
         winRate,
+        currentWinStreak,
       };
     })
     .filter((row) => {
@@ -199,6 +221,7 @@ export default async function StandingsPage() {
                   const rank = index + 1;
                   const rankClassName = RANK_STYLE_BY_PLACE[rank] ?? "text-sm font-semibold text-zinc-500";
                   const ratingTier = getRatingTier(row.rating);
+                  const onHotStreak = row.currentWinStreak >= streakThreshold;
                   return (
                     <tr key={row.id} className="hover:bg-zinc-50">
                       <td className="px-3 py-3 text-center">
@@ -211,6 +234,11 @@ export default async function StandingsPage() {
                             className="font-semibold underline-offset-4 hover:underline"
                           >
                             {row.name}
+                            {onHotStreak ? (
+                              <span className="ml-2" role="img" aria-label="On a hot streak">
+                                🔥
+                              </span>
+                            ) : null}
                           </Link>
                         </div>
                       </td>

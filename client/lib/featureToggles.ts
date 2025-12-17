@@ -22,6 +22,15 @@ export type FeatureToggleDefinition = {
   envValue?: string;
 };
 
+export const getNumericConfig = (value: string | undefined, fallback: number): number => {
+  if (typeof value !== "string") {
+    return fallback;
+  }
+
+  const parsed = Number.parseInt(value.trim(), 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+};
+
 const FEATURE_REGISTRY = {
   placementRules: {
     description:
