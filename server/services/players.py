@@ -2,18 +2,17 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from server import config
 from server.ratings import INITIAL_RATING
 from server.storage import JsonStorage
+from server.services.achievements import AchievementsService
 
 
 class PlayerService:
-    def __init__(self, storage: JsonStorage) -> None:
+    def __init__(self, storage: JsonStorage, achievements_service: AchievementsService) -> None:
         self._storage = storage
+        self._achievements_service = achievements_service
         self._players_need_persist = False
-        self.achievements = self._load_achievements()
         self.players = self._load_players()
-        self.title_assignments: dict[int, dict[str, Any]] = {}
 
     # -----------------
     # Loaders / Savers
@@ -28,26 +27,6 @@ class PlayerService:
             players.append(normalized)
         return players
 
-    def _load_achievements(self) -> dict[str, dict[str, Any]]:
-        definitions: dict[str, dict[str, Any]] = {}
-        for entry in self._storage.load_achievements():
-            if not isinstance(entry, dict):
-                continue
-            raw_identifier = entry.get("id")
-            if not isinstance(raw_identifier, str):
-                continue
-            identifier = raw_identifier.strip()
-            if not identifier:
-                continue
-
-            definition = {"id": identifier}
-            for key, value in entry.items():
-                if key == "id":
-                    continue
-                definition[key] = value
-            definitions[identifier] = definition
-        return definitions
-
     def save_players(self) -> None:
         if not self._players_need_persist:
             return
@@ -61,33 +40,6 @@ class PlayerService:
     @staticmethod
     def _default_stats() -> dict[str, int]:
         return {"matchesPlayed": 0, "wins": 0, "losses": 0}
-
-    def _sanitize_achievement_ids(
-        self, raw_value: Any, valid_ids: Optional[set[str]] | None = None
-    ) -> list[str]:
-        if not isinstance(raw_value, list):
-            return []
-
-        sanitized: list[str] = []
-        seen: set[str] = set()
-        for item in raw_value:
-            if isinstance(item, str):
-                identifier = item.strip()
-            elif isinstance(item, (int, float)) and not isinstance(item, bool):
-                identifier = str(int(item))
-            else:
-                continue
-
-            if not identifier or identifier in seen:
-                continue
-
-            if valid_ids is not None and identifier not in valid_ids:
-                continue
-
-            sanitized.append(identifier)
-            seen.add(identifier)
-
-        return sanitized
 
     def _normalize_player_record(self, player: dict[str, Any]) -> dict[str, Any]:
         normalized = dict(player)
@@ -109,9 +61,8 @@ class PlayerService:
         else:
             normalized["stats"] = self._default_stats()
 
-        valid_achievement_ids = set(self.achievements.keys())
-        normalized["achievement_unlocked"] = self._sanitize_achievement_ids(
-            normalized.get("achievement_unlocked"), valid_achievement_ids
+        normalized["achievement_unlocked"] = self._achievements_service.sanitize_ids(
+            normalized.get("achievement_unlocked")
         )
 
         return normalized
@@ -127,11 +78,12 @@ class PlayerService:
 
         win_rate = wins / matches_played if matches_played else 0.0
 
-        achievement_ids = self._sanitize_achievement_ids(player.get("achievement_unlocked"))
+        achievement_ids = self._achievements_service.sanitize_ids(player.get("achievement_unlocked"))
+        definitions = self._achievements_service.definitions
         achievement_definitions = [
-            dict(self.achievements[identifier])
+            dict(definitions[identifier])
             for identifier in achievement_ids
-            if identifier in self.achievements
+            if identifier in definitions
         ]
 
         return {
@@ -145,7 +97,6 @@ class PlayerService:
             },
             "achievement_unlocked": achievement_ids,
             "achievements": achievement_definitions,
-            "title": self.title_assignments.get(player["id"]),
         }
 
     # -----------------
@@ -156,7 +107,7 @@ class PlayerService:
         return [self._serialize_player(player) for player in self.players]
 
     def list_achievements(self) -> list[dict[str, Any]]:
-        return sorted(self.achievements.values(), key=lambda item: item.get("id", ""))
+        return self._achievements_service.list_achievements()
 
     def get_player(self, player_id: int) -> Optional[dict[str, Any]]:
         return next((player for player in self.players if player["id"] == player_id), None)
@@ -313,9 +264,6 @@ class PlayerService:
         if persist and changed:
             self._players_need_persist = True
             self.save_players()
-
-    def assign_titles(self, assignments: dict[int, dict[str, Any]]) -> None:
-        self.title_assignments = assignments
 
     # -----------------
     # Serialization helpers for matches

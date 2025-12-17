@@ -43,7 +43,6 @@ DATA_DIR = os.getenv("PONGHUB_DATA_DIR")
 SHARED_SECRET = (os.getenv("PONGHUB_SHARED_SECRET") or "").strip()
 AUTH_HEADER_NAME = "X-Ponghub-Token"
 AUTH_TOKEN_TTL_SECONDS = get_int_env("PONGHUB_AUTH_TOKEN_TTL_SECONDS", 604800)
-ENABLE_TITLES = get_bool_env("ENABLE_TITLES", False)
 PROTECTED_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 

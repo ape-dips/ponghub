@@ -3,13 +3,6 @@ export type PlayerIdentity = {
   name: string;
 };
 
-export type PlayerTitle = {
-  id: string;
-  name: string;
-  owner?: number;
-  description?: string;
-};
-
 export type PlayerAchievementDefinition = {
   id: string;
   name: string;
@@ -28,7 +21,6 @@ export type Player = PlayerIdentity & {
   stats: PlayerAggregateStats;
   achievement_unlocked: string[];
   achievements: PlayerAchievementDefinition[];
-  title: PlayerTitle | null;
 };
 
 export type PlayerLastGame = {

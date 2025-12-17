@@ -106,7 +106,6 @@ export default async function StandingsPage() {
       return {
         id: player.id,
         name: player.name,
-        title: player.title ?? null,
         played: stats.played,
         wins: stats.wins,
         losses,
@@ -213,14 +212,6 @@ export default async function StandingsPage() {
                           >
                             {row.name}
                           </Link>
-                          {row.title && (
-                            <span
-                              className="text-xs font-medium text-zinc-500"
-                              title={row.title.description ?? undefined}
-                            >
-                              {row.title.name}
-                            </span>
-                          )}
                         </div>
                       </td>
                       <td className="px-3 py-3 font-semibold text-zinc-900">

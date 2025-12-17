@@ -5,8 +5,9 @@ import os
 from flask import Flask
 from flask_cors import CORS
 
-from server import config, state
+from server import config
 from server.routes import register_blueprints
+from server.middleware.shared_secret import shared_secret_guard
 
 
 def create_app() -> Flask:
@@ -15,7 +16,7 @@ def create_app() -> Flask:
     CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
 
     register_blueprints(app)
-    app.before_request(state._enforce_shared_secret)
+    app.before_request(shared_secret_guard)
 
     return app
 

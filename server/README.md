@@ -36,4 +36,3 @@ Set the `PONGHUB_SHARED_SECRET` environment variable to enable shared-secret acc
 - `../data/players.json` - initial roster loaded on startup.
 - `../data/matches.json` - match history stored on disk. The server appends new results to this file after each successful POST.
 - `../data/achievements.json` - achievement definitions consumed when evaluating unlocks.
-- `../data/titles.json` - optional title definitions kept for future features.

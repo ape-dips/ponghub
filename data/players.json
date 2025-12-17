@@ -23,9 +23,9 @@
     "id": 3,
     "name": "Jonas",
     "stats": {
-      "matchesPlayed": 48,
+      "matchesPlayed": 51,
       "wins": 26,
-      "losses": 22
+      "losses": 25
     },
     "achievement_unlocked": []
   },
@@ -33,8 +33,8 @@
     "id": 4,
     "name": "Isak",
     "stats": {
-      "matchesPlayed": 55,
-      "wins": 39,
+      "matchesPlayed": 58,
+      "wins": 42,
       "losses": 16
     },
     "achievement_unlocked": []

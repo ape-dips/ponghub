@@ -670,14 +670,6 @@ export default function MatchResultForm({
                           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
                             {player.name}
                           </p>
-                          {player.title && (
-                            <p
-                              className="text-[11px] font-medium text-zinc-500"
-                              title={player.title.description ?? undefined}
-                            >
-                              {player.title.name}
-                            </p>
-                          )}
                         </div>
                         {isNemesis && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-rose-600">

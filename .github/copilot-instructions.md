@@ -1,8 +1,8 @@
 ## Pending Backend Follow-Up (2025-12-16)
 - Completed: migrated player CRUD to PlayerService and introduced MatchService; state.py routes now delegate to services; smoke-tested player CRUD; partial match CRUD smoke test scripted (command syntax fix still pending).
-- Next: re-run match CRUD smoke test using C:/Work/DHack2025/.venv/Scripts/python.exe with corrected quoting; adopt titles logic into dedicated titles.py helpers leveraged by services; extract shared-secret auth guard out of state.py once services stabilized.
-- How: use MatchService record/update/delete flows already wired—validate via Flask test client script; for titles, mirror client client/lib/elo.ts calculations and ensure PlayerService.assign_titles persists assignments; move _enforce_shared_secret into a lightweight middleware module and register in create_app.
-- ToDo references: MatchService integration ✅, Title module adoption ⏳, Auth middleware extraction ⏳, Full smoke test suite rerun ⏳.
+- Next: re-run match CRUD smoke test using C:/Work/DHack2025/.venv/Scripts/python.exe with corrected quoting; extract shared-secret auth guard out of state.py once services stabilized.
+- How: use MatchService record/update/delete flows already wired—validate via Flask test client script; move _enforce_shared_secret into a lightweight middleware module and register in create_app.
+- ToDo references: MatchService integration ✅, Auth middleware extraction ⏳, Full smoke test suite rerun ⏳.
 # PongHub AI Coding Guide
 - **Repository Layout**: `client/` contains the Next.js 16 app-router UI; `server/` hosts the Flask API persisting to JSON files (`players.json`, `matches.json`, `achievements.json`). Changes on one side typically require mirrored updates on the other.
 - **API Contract**: The UI reads `API_BASE_URL` from `client/lib/config.ts`. Server components call `fetch(..., { cache: "no-store" })` to keep data fresh. When exposing new data, add the Flask endpoint in `server/app.py` and consume it with that pattern.
@@ -15,7 +15,7 @@
 - **Feedback UX**: Toasts go through `sonner`; always include `className: "text-base"` plus a concise description to match existing styling.
 - **Styling**: Tailwind utilities sit inline inside components—avoid introducing separate CSS modules unless absolutely necessary.
 - **Flask State**: `server/app.py` stores globals (`PLAYERS`, `MATCHES`, `ACHIEVEMENTS`) and persists via helper writers. Whenever you mutate records, update both memory and the JSON file.
-- **Backend Features**: Beyond CRUD, the Flask app calculates titles, achievements, matchup previews, and head-to-head summaries. Reuse helpers such as `_normalize_player_record` and `_sanitize_achievement_ids` for new responses.
+- **Backend Features**: Beyond CRUD, the Flask app calculates achievements, matchup previews, and head-to-head summaries. Reuse helpers such as `_normalize_player_record` and `_sanitize_achievement_ids` for new responses.
 - **Running Locally**: Start the API with `python server/app.py` (after bootstrapping `.venv` and installing `server/requirements.txt`). Launch the UI with `pnpm --dir client dev`. Hydration depends on both processes running.
 - **Linting & Types**: Run `pnpm --dir client lint` before committing. TypeScript is moderately strict—extend existing interfaces instead of defaulting to `any`.
 - **Testing**: No automated tests exist; rely on manual flows. After adjusting scoring or insights, record matches through the UI to confirm ratings and tables update.

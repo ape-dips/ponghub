@@ -58,5 +58,5 @@ Visit `http://localhost:3000` for the UI. Requests from the browser go through `
 ## Notes
 
 - Update both the client and server when changing data contracts; shared types live in `client/lib/types.ts`.
-- Achievements, titles, and analytics derive from helpers in `client/lib/playerStats.ts` and `server/app.py`.
+- Achievements and analytics derive from helpers in `client/lib/playerStats.ts` and `server/app.py`.
 - Railway deployments rely on the default Node and Python buildpacks—no Docker configuration is required.

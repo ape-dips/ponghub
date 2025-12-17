@@ -1,10 +1,10 @@
 from flask import Blueprint
 
-from server import state
+from server import auth
 
 blueprint = Blueprint("auth", __name__)
 
 
 @blueprint.post("/auth/login")
 def login():
-    return state.auth_login()
+    return auth.login()

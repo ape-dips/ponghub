@@ -36,7 +36,7 @@ const FEATURE_REGISTRY = {
   },
   standingsMatchTotals: {
     description: "Surface total games, wins, and losses in the standings table.",
-    defaultEnabled: true,
+    defaultEnabled: false,
     envValue: process.env.NEXT_PUBLIC_TOGGLE_STANDINGS_MATCH_TOTALS,
   },
 } satisfies Record<string, FeatureToggleDefinition>;
