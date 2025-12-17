@@ -40,7 +40,7 @@ const percentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 1,
 });
 
-const MATCH_TOTALS_VISIBLE = isFeatureEnabled("standingsMatchTotals");
+const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 
 export default function MatchResultForm({
   players,

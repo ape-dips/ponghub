@@ -201,7 +201,7 @@ body {
   position: relative;
 }
 
-.standings-tab {
+.leaderboard-tab {
   position: absolute;
   top: 0;
   right: 0;
@@ -222,8 +222,8 @@ body {
   transition: width 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
-.standings-tab:hover,
-.standings-tab:focus-visible {
+.leaderboard-tab:hover,
+.leaderboard-tab:focus-visible {
   width: 170px;
   transform: translateX(0);
   background: linear-gradient(135deg, #18181b, #27272a);
@@ -231,7 +231,7 @@ body {
   box-shadow: 0 16px 28px rgba(24, 24, 27, 0.25);
 }
 
-.standings-tab:focus-visible {
+.leaderboard-tab:focus-visible {
   outline: 2px solid #18181b;
   outline-offset: 4px;
 }
@@ -293,7 +293,7 @@ body {
 
 .match-history-tab__icon,
 .player-manager-tab__icon,
-.standings-tab__icon {
+.leaderboard-tab__icon {
   display: grid;
   place-items: center;
   width: 28px;
@@ -309,14 +309,14 @@ body {
 .match-history-tab:focus-visible .match-history-tab__icon,
 .player-manager-tab:hover .player-manager-tab__icon,
 .player-manager-tab:focus-visible .player-manager-tab__icon,
-.standings-tab:hover .standings-tab__icon,
-.standings-tab:focus-visible .standings-tab__icon {
+.leaderboard-tab:hover .leaderboard-tab__icon,
+.leaderboard-tab:focus-visible .leaderboard-tab__icon {
   background: rgba(250, 250, 250, 0.2);
 }
 
 .match-history-tab__label,
 .player-manager-tab__label,
-.standings-tab__label {
+.leaderboard-tab__label {
   flex: 1;
   opacity: 0;
   transition: opacity 0.2s ease 0.05s;
@@ -326,8 +326,8 @@ body {
 .match-history-tab:focus-visible .match-history-tab__label,
 .player-manager-tab:hover .player-manager-tab__label,
 .player-manager-tab:focus-visible .player-manager-tab__label,
-.standings-tab:hover .standings-tab__label,
-.standings-tab:focus-visible .standings-tab__label {
+.leaderboard-tab:hover .leaderboard-tab__label,
+.leaderboard-tab:focus-visible .leaderboard-tab__label {
   opacity: 1;
 }
 

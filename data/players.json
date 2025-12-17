@@ -3,9 +3,9 @@
     "id": 1,
     "name": "Aksel",
     "stats": {
-      "matchesPlayed": 102,
-      "wins": 63,
-      "losses": 39
+      "matchesPlayed": 107,
+      "wins": 65,
+      "losses": 42
     },
     "achievement_unlocked": []
   },
@@ -23,8 +23,8 @@
     "id": 3,
     "name": "Jonas",
     "stats": {
-      "matchesPlayed": 51,
-      "wins": 26,
+      "matchesPlayed": 54,
+      "wins": 29,
       "losses": 25
     },
     "achievement_unlocked": []
@@ -33,9 +33,9 @@
     "id": 4,
     "name": "Isak",
     "stats": {
-      "matchesPlayed": 58,
+      "matchesPlayed": 59,
       "wins": 42,
-      "losses": 16
+      "losses": 17
     },
     "achievement_unlocked": []
   },
@@ -43,9 +43,9 @@
     "id": 5,
     "name": "Sondre",
     "stats": {
-      "matchesPlayed": 56,
+      "matchesPlayed": 60,
       "wins": 18,
-      "losses": 38
+      "losses": 42
     },
     "achievement_unlocked": []
   },
@@ -53,9 +53,9 @@
     "id": 6,
     "name": "Tord",
     "stats": {
-      "matchesPlayed": 49,
-      "wins": 32,
-      "losses": 17
+      "matchesPlayed": 52,
+      "wins": 34,
+      "losses": 18
     },
     "achievement_unlocked": []
   },
@@ -63,9 +63,9 @@
     "id": 7,
     "name": "Marius",
     "stats": {
-      "matchesPlayed": 48,
-      "wins": 26,
-      "losses": 22
+      "matchesPlayed": 56,
+      "wins": 30,
+      "losses": 26
     },
     "achievement_unlocked": []
   },
@@ -103,9 +103,9 @@
     "id": 12,
     "name": "Morten A",
     "stats": {
-      "matchesPlayed": 20,
-      "wins": 6,
-      "losses": 14
+      "matchesPlayed": 26,
+      "wins": 10,
+      "losses": 16
     },
     "achievement_unlocked": []
   },

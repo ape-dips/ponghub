@@ -29,11 +29,11 @@ export default async function Home() {
         <PingPongAnimation />
         <div className="match-history-container">
           <MatchResultForm players={players} />
-          <Link href="/standings" className="standings-tab">
-            <span aria-hidden="true" className="standings-tab__icon">
+          <Link href="/leaderboard" className="leaderboard-tab">
+            <span aria-hidden="true" className="leaderboard-tab__icon">
               ★
             </span>
-            <span className="standings-tab__label">Standings</span>
+            <span className="leaderboard-tab__label">Leaderboard</span>
           </Link>
           <div className="manager-shortcuts">
             <Link href="/players" className="player-manager-tab">

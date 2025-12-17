@@ -34,7 +34,7 @@ export const getNumericConfig = (value: string | undefined, fallback: number): n
 const FEATURE_REGISTRY = {
   placementRules: {
     description:
-      "Hide players from standings until they complete placement matches (10 games, 5 unique opponents).",
+      "Hide players from the leaderboard until they complete placement matches (10 games, 5 unique opponents).",
     defaultEnabled: true,
     envValue: process.env.NEXT_PUBLIC_TOGGLE_PLACEMENT_RULES,
   },
@@ -43,10 +43,12 @@ const FEATURE_REGISTRY = {
     defaultEnabled: true,
     envValue: process.env.NEXT_PUBLIC_TOGGLE_HEAD_TO_HEAD_TAB,
   },
-  standingsMatchTotals: {
-    description: "Surface total games, wins, and losses in the standings table.",
+  leaderboardMatchTotals: {
+    description: "Surface total games, wins, and losses in the leaderboard table.",
     defaultEnabled: false,
-    envValue: process.env.NEXT_PUBLIC_TOGGLE_STANDINGS_MATCH_TOTALS,
+    envValue:
+      process.env.NEXT_PUBLIC_TOGGLE_LEADERBOARD_MATCH_TOTALS ??
+      process.env.NEXT_PUBLIC_TOGGLE_STANDINGS_MATCH_TOTALS,
   },
 } satisfies Record<string, FeatureToggleDefinition>;
 

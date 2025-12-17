@@ -45,7 +45,7 @@ const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
 
 const RATING_TIER_THRESHOLDS = [0, 300, 500, 700, 1000, 1300, 1600, 1900];
 const HEAD_TO_HEAD_ENABLED = isFeatureEnabled("headToHeadTab");
-const MATCH_TOTALS_VISIBLE = isFeatureEnabled("standingsMatchTotals");
+const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 const HEAD_TO_HEAD_TOTALS_VISIBLE = MATCH_TOTALS_VISIBLE;
 
 export default function PlayerInsights({

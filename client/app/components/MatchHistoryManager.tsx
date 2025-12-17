@@ -67,7 +67,7 @@ export default function MatchHistoryManager({
   const [filterPlayerTwoId, setFilterPlayerTwoId] = useState<number | "">("");
   const [dayFilter, setDayFilter] = useState<DayFilterValue>("all");
 
-  const standingsTotalsVisible = isFeatureEnabled("standingsMatchTotals");
+  const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
 
   const playerIndex = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
@@ -495,7 +495,7 @@ export default function MatchHistoryManager({
         </button>
       </div>
 
-      {standingsTotalsVisible ? (
+      {leaderboardTotalsVisible ? (
         <p className="text-sm text-zinc-600">
           {filteredMatches.length} {filteredMatches.length === 1 ? "match" : "matches"} match the current filters.
         </p>
