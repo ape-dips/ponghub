@@ -11,9 +11,14 @@ def test_list_players_normalizes_stats_and_achievements(player_service: PlayerSe
 
     alice = next(player for player in players if player["name"] == "Alice")
 
-    assert alice["season_1"]["matchesPlayed"] == alice["season_1"]["wins"] + alice["season_1"]["losses"]
-    assert alice["season_1"]["winRate"] == pytest.approx(0.6666, rel=1e-3)
-    assert alice["season_1"]["matchups"] == []
+    season_stats = alice["seasons"]["1"]
+
+    assert season_stats["matchesPlayed"] == season_stats["wins"] + season_stats["losses"]
+    assert season_stats["winRate"] == pytest.approx(0.6666, rel=1e-3)
+    assert season_stats["matchups"] == []
+    assert season_stats["finalElo"] is None
+    assert season_stats["bestElo"] is None
+    assert season_stats["worstElo"] is None
     assert alice["achievement_unlocked"] == ["ace"]
     assert alice["achievements"] == [{"id": "ace", "name": "First to 11"}]
 
@@ -23,11 +28,14 @@ def test_create_player_assigns_new_id_and_persists(player_service: PlayerService
 
     assert created["id"] == 3
     assert created["name"] == "Charlie"
-    assert created["season_1"] == {
+    assert created["seasons"]["1"] == {
         "matchesPlayed": 0,
         "wins": 0,
         "losses": 0,
         "winRate": 0,
+        "finalElo": None,
+        "bestElo": None,
+        "worstElo": None,
         "matchups": [],
     }
     assert storage.players_data[-1]["name"] == "Charlie"

@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "name": "Season 1",
+    "startDate": null,
+    "endDate": null,
+    "isActive": true,
+    "mmr": {
+      "initialRating": 400,
+      "baseCoefficient": 64,
+      "minMargin": 2,
+      "maxMargin": 11
+    }
+  }
+]

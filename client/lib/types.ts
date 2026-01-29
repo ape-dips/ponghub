@@ -16,6 +16,9 @@ export type PlayerAggregateStats = {
   losses: number;
   winRate: number;
   matchups?: PlayerMatchup[];
+  finalElo?: number | null;
+  bestElo?: number | null;
+  worstElo?: number | null;
 };
 
 export type PlayerMatchup = {
@@ -29,8 +32,24 @@ export type PlayerMatchup = {
   lastMatchId: number | null;
 };
 
+export type MmrConfig = {
+  initialRating: number;
+  baseCoefficient: number;
+  minMargin: number;
+  maxMargin: number;
+};
+
+export type Season = {
+  id: number;
+  name: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  isActive: boolean;
+  mmr: MmrConfig;
+};
+
 export type Player = PlayerIdentity & {
-  season_1: PlayerAggregateStats;
+  seasons: Record<string, PlayerAggregateStats>;
   achievement_unlocked: string[];
   achievements: PlayerAchievementDefinition[];
 };
@@ -66,9 +85,10 @@ export type HeadToHeadStats = {
 };
 
 export type MatchPreview = {
-  playerOne: Omit<Player, "season_1"> & { season_1: PlayerMatchupStats };
-  playerTwo: Omit<Player, "season_1"> & { season_1: PlayerMatchupStats };
+  playerOne: Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
+  playerTwo: Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
   headToHead: HeadToHeadStats;
+  seasonId: number | string;
 };
 
 export type MatchRecord = {

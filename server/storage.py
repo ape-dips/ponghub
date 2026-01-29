@@ -12,6 +12,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 PLAYERS_FILE = DATA_DIR / "players.json"
 MATCHES_FILE = DATA_DIR / "matches.json"
 ACHIEVEMENTS_FILE = DATA_DIR / "achievements.json"
+SEASONS_FILE = DATA_DIR / "seasons.json"
 
 
 class JsonStorage:
@@ -27,6 +28,8 @@ class JsonStorage:
             self._initialize_json_file(MATCHES_FILE, [])
         if not ACHIEVEMENTS_FILE.exists():
             self._initialize_json_file(ACHIEVEMENTS_FILE, [])
+        if not SEASONS_FILE.exists():
+            self._initialize_json_file(SEASONS_FILE, [])
 
     def _initialize_json_file(self, path: Path, default: Any) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,6 +50,12 @@ class JsonStorage:
 
     def load_achievements(self) -> list[dict[str, Any]]:
         return self._load_list(ACHIEVEMENTS_FILE, "achievements")
+
+    def load_seasons(self) -> list[dict[str, Any]]:
+        return self._load_list(SEASONS_FILE, "seasons")
+
+    def save_seasons(self, seasons: Iterable[dict[str, Any]]) -> None:
+        self._write_list(SEASONS_FILE, seasons)
 
     def _load_list(self, path: Path, label: str) -> list[dict[str, Any]]:
         try:

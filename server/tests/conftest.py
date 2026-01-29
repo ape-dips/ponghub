@@ -12,6 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from server.services.achievements import AchievementsService
 from server.services.players import PlayerService
+from server.services.seasons import SeasonsService
 
 
 class InMemoryJsonStorage:
@@ -54,13 +55,17 @@ def storage() -> InMemoryJsonStorage:
                 "id": 1,
                 "name": "Alice",
                 "title": "Champion",
-                "season_1": {"matchesPlayed": 12, "wins": 8, "losses": 4},
+                "seasons": {
+                    "1": {"matchesPlayed": 12, "wins": 8, "losses": 4},
+                },
                 "achievement_unlocked": ["ace", "ace", "unknown", 2],
             },
             {
                 "id": 2,
                 "name": "Bob",
-                "season_1": {"matchesPlayed": 1, "wins": 1, "losses": 0},
+                "seasons": {
+                    "1": {"matchesPlayed": 1, "wins": 1, "losses": 0},
+                },
                 "achievement_unlocked": [],
             },
         ],
@@ -77,8 +82,14 @@ def achievements_service(storage: InMemoryJsonStorage) -> AchievementsService:
 
 
 @pytest.fixture()
+def seasons_service(storage: InMemoryJsonStorage) -> SeasonsService:
+    return SeasonsService(storage)
+
+
+@pytest.fixture()
 def player_service(
     storage: InMemoryJsonStorage,
     achievements_service: AchievementsService,
+    seasons_service: SeasonsService,
 ) -> PlayerService:
-    return PlayerService(storage, achievements_service)
+    return PlayerService(storage, achievements_service, seasons_service)

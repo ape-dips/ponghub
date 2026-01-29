@@ -1,5 +1,5 @@
 import { INITIAL_RATING, getAdjustedKFactor } from "./elo";
-import type { MatchRecord, Player, PlayerMatchup } from "./types";
+import type { MatchRecord, MmrConfig, Player, PlayerMatchup } from "./types";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -72,6 +72,7 @@ export function computePlayerInsights(
   players: Player[],
   matches: MatchRecord[],
   matchups?: PlayerMatchup[],
+  mmrConfig?: MmrConfig,
 ): PlayerInsights | null {
   const player = players.find((candidate) => candidate.id === playerId);
   if (!player) {
@@ -206,10 +207,12 @@ export function computePlayerInsights(
   const recentMatches = recentWins + recentLosses;
   const recentWinRate = recentMatches > 0 ? recentWins / recentMatches : 0;
 
-  const eloHistory = buildEloTimeline(playerId, players, sortedMatches);
-  const ratingSamples = eloHistory.length > 0 ? eloHistory.map((point) => point.rating) : [INITIAL_RATING];
+  const eloHistory = buildEloTimeline(playerId, players, sortedMatches, mmrConfig);
+  const ratingSamples = eloHistory.length > 0
+    ? eloHistory.map((point) => point.rating)
+    : [mmrConfig?.initialRating ?? INITIAL_RATING];
 
-  const currentRating = ratingSamples[ratingSamples.length - 1] ?? INITIAL_RATING;
+  const currentRating = ratingSamples[ratingSamples.length - 1] ?? (mmrConfig?.initialRating ?? INITIAL_RATING);
   const bestRating = Math.max(...ratingSamples);
   const worstRating = Math.min(...ratingSamples);
 
@@ -298,14 +301,16 @@ function buildEloTimeline(
   trackedPlayerId: number,
   players: Player[],
   matches: MatchRecord[],
+  mmrConfig?: MmrConfig,
 ): EloTimelinePoint[] {
   if (matches.length === 0) {
     return [];
   }
 
   const ratings = new Map<number, number>();
+  const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
   for (const player of players) {
-    ratings.set(player.id, INITIAL_RATING);
+    ratings.set(player.id, initialRating);
   }
   const playerIndex = new Map(players.map((player) => [player.id, player] as const));
 
@@ -318,7 +323,7 @@ function buildEloTimeline(
   timeline.push({
     matchId: -1,
     playedAt: sortedMatches[0]?.played_at ?? "",
-    rating: ratings.get(trackedPlayerId) ?? INITIAL_RATING,
+    rating: ratings.get(trackedPlayerId) ?? initialRating,
     opponentId: null,
     opponentName: null,
     result: "initial",
@@ -327,8 +332,8 @@ function buildEloTimeline(
 
   for (const match of sortedMatches) {
     const [playerOneId, playerTwoId] = match.players;
-    const ratingOne = ratings.get(playerOneId) ?? INITIAL_RATING;
-    const ratingTwo = ratings.get(playerTwoId) ?? INITIAL_RATING;
+    const ratingOne = ratings.get(playerOneId) ?? initialRating;
+    const ratingTwo = ratings.get(playerTwoId) ?? initialRating;
 
     const expectedOne = 1 / (1 + 10 ** ((ratingTwo - ratingOne) / 400));
     const expectedTwo = 1 - expectedOne;
@@ -336,7 +341,7 @@ function buildEloTimeline(
     const resultOne = match.winner === playerOneId ? 1 : 0;
     const resultTwo = 1 - resultOne;
 
-    const adjustedK = getAdjustedKFactor(match.scores);
+    const adjustedK = getAdjustedKFactor(match.scores, mmrConfig);
 
     const updatedRatingOne = ratingOne + adjustedK * (resultOne - expectedOne);
     const updatedRatingTwo = ratingTwo + adjustedK * (resultTwo - expectedTwo);

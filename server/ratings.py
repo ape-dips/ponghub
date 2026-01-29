@@ -2,10 +2,15 @@ from __future__ import annotations
 
 from typing import List
 
-INITIAL_RATING = 400
-ELO_BASE_COEFFICIENT = 32
-MIN_MARGIN_FOR_MULTIPLIER = 2
-MAX_MARGIN_FOR_MULTIPLIER = 11
+from server.services.seasons import SeasonsService
+from server.storage import storage
+_seasons_service = SeasonsService(storage)
+_mmr_config = _seasons_service.get_mmr_config()
+
+INITIAL_RATING = _mmr_config["initialRating"]
+ELO_BASE_COEFFICIENT = _mmr_config["baseCoefficient"]
+MIN_MARGIN_FOR_MULTIPLIER = _mmr_config["minMargin"]
+MAX_MARGIN_FOR_MULTIPLIER = _mmr_config["maxMargin"]
 
 
 def _get_margin_multiplier(scores: List[int]) -> float:

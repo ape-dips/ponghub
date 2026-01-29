@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FaFireFlameSimple } from "react-icons/fa6";
 import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
-import type { MatchRecord, Player } from "@/lib/types";
+import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import HideInactiveSwitch from "../components/HideInactiveSwitch";
@@ -60,12 +60,32 @@ async function getMatches(): Promise<MatchRecord[]> {
   }
 }
 
+async function getCurrentSeason(): Promise<Season | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return response.json();
+  } catch {
+    return null;
+  }
+}
+
 export default async function LeaderboardPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
+  const [players, matches, season] = await Promise.all([
+    getPlayers(),
+    getMatches(),
+    getCurrentSeason(),
+  ]);
   const placementRulesActive = isFeatureEnabled("placementRules");
   const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
   const streakThreshold = getNumericConfig(
@@ -140,7 +160,9 @@ export default async function LeaderboardPage({
     }
   }
 
-  const ratingByPlayer = calculateEloRatings(players, matches);
+  const mmrConfig: MmrConfig | undefined = season?.mmr;
+  const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
+  const ratingByPlayer = calculateEloRatings(players, matches, mmrConfig);
 
   const tableRows = players
     .map((player) => {
@@ -151,7 +173,7 @@ export default async function LeaderboardPage({
           opponents: new Set<number>(),
         };
       const losses = Math.max(stats.played - stats.wins, 0);
-      const rating = ratingByPlayer.get(player.id) ?? INITIAL_RATING;
+      const rating = ratingByPlayer.get(player.id) ?? initialRating;
       const uniqueOpponents = stats.opponents.size;
       const winRate = stats.played > 0 ? stats.wins / stats.played : 0;
       const currentWinStreak = currentWinStreakByPlayer.get(player.id) ?? 0;
@@ -205,7 +227,7 @@ export default async function LeaderboardPage({
               Match performance snapshot
             </h1>
             <p className="text-sm text-zinc-600">
-              Player ratings start at 400 and adjust using an ELO system as matches are logged.
+              Player ratings start at {initialRating} and adjust using an ELO system as matches are logged.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

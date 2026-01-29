@@ -1,7 +1,7 @@
 import Link from "next/link";
 import PlayerInsights from "@/app/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
-import type { MatchRecord, Player } from "@/lib/types";
+import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 
 type TabParam = "stats" | "achievements" | "head-to-head";
 type HeadToHeadSortParam = "games" | "wins" | "losses";
@@ -35,6 +35,22 @@ async function getMatches(): Promise<MatchRecord[]> {
     return response.json();
   } catch {
     return [];
+  }
+}
+
+async function getCurrentSeason(): Promise<Season | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return response.json();
+  } catch {
+    return null;
   }
 }
 
@@ -100,7 +116,7 @@ function parseHeadToHeadSort(
 }
 
 export default async function PlayerStatsPage({ searchParams }: PageProps) {
-  const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
+  const [players, matches, season] = await Promise.all([getPlayers(), getMatches(), getCurrentSeason()]);
 
   const resolvedSearchParamsRaw =
     searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)
@@ -114,6 +130,7 @@ export default async function PlayerStatsPage({ searchParams }: PageProps) {
   const initialPlayerId = parsePlayerId(resolvedSearchParams);
   const initialTab = parseInitialTab(resolvedSearchParams);
   const initialHeadToHeadSort = parseHeadToHeadSort(resolvedSearchParams);
+  const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
@@ -161,6 +178,7 @@ export default async function PlayerStatsPage({ searchParams }: PageProps) {
         <PlayerInsights
           players={players}
           matches={matches}
+          mmrConfig={mmrConfig}
           initialPlayerId={initialPlayerId}
           initialTab={initialTab}
           initialHeadToHeadSort={initialHeadToHeadSort}

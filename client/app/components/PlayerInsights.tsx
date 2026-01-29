@@ -16,7 +16,7 @@ import {
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { computePlayerAchievements, type PlayerAchievement } from "@/lib/achievements";
 import { API_BASE_URL } from "@/lib/config";
-import type { MatchRecord, Player, PlayerMatchup } from "@/lib/types";
+import type { MatchRecord, MmrConfig, Player, PlayerMatchup } from "@/lib/types";
 import {
   computePlayerInsights,
   type EloTimelinePoint,
@@ -49,6 +49,7 @@ type HeadToHeadRow = HeadToHeadEntry & { winRate: number };
 type PlayerInsightsProps = {
   players: Player[];
   matches: MatchRecord[];
+  mmrConfig?: MmrConfig;
   initialPlayerId?: number;
   initialTab?: InsightsTab;
   initialHeadToHeadSort?: HeadToHeadSortKey;
@@ -192,6 +193,7 @@ const HEAD_TO_HEAD_TOTALS_VISIBLE = MATCH_TOTALS_VISIBLE;
 export default function PlayerInsights({
   players,
   matches,
+  mmrConfig,
   initialPlayerId,
   initialTab,
   initialHeadToHeadSort,
@@ -307,8 +309,8 @@ export default function PlayerInsights({
     if (typeof selectedPlayerId !== "number") {
       return null;
     }
-    return computePlayerInsights(selectedPlayerId, players, matches, selectedMatchups);
-  }, [selectedPlayerId, players, matches, selectedMatchups]);
+    return computePlayerInsights(selectedPlayerId, players, matches, selectedMatchups, mmrConfig);
+  }, [selectedPlayerId, players, matches, selectedMatchups, mmrConfig]);
 
   const normalizedInitialTab: InsightsTab =
     initialTab === "achievements"

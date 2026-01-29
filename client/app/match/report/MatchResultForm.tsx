@@ -6,6 +6,7 @@ import type {
   CreateMatchRequest,
   MatchPreview,
   MatchRecord,
+  MmrConfig,
   Player,
 } from "@/lib/types";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { AUTH_HEADER_NAME, useAuth } from "@/app/components/auth/AuthContext";
 
 interface MatchResultFormProps {
   players: Player[];
+  mmrConfig?: MmrConfig;
   initialPlayerOneId?: number;
   initialPlayerTwoId?: number;
 }
@@ -44,6 +46,7 @@ const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 
 export default function MatchResultForm({
   players,
+  mmrConfig,
   initialPlayerOneId,
   initialPlayerTwoId,
 }: MatchResultFormProps) {
@@ -185,12 +188,12 @@ export default function MatchResultForm({
       }
 
       const matchHistory: MatchRecord[] = await response.json();
-      const ratingMap = calculateEloRatings(players, matchHistory);
+      const ratingMap = calculateEloRatings(players, matchHistory, mmrConfig);
       return { ratings: Object.fromEntries(ratingMap), matches: matchHistory };
     } catch {
       return { ratings: {}, matches: [] };
     }
-  }, [players]);
+  }, [players, mmrConfig]);
 
   const determineNemesis = useCallback(
     (playerId: number, opponentId: number): boolean => {
@@ -415,8 +418,9 @@ export default function MatchResultForm({
 
       const deltas: Record<number, number> = {};
       for (const playerId of match.players) {
-        const before = previousRatings[playerId] ?? INITIAL_RATING;
-        const after = updatedRatings[playerId] ?? INITIAL_RATING;
+        const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
+        const before = previousRatings[playerId] ?? fallbackRating;
+        const after = updatedRatings[playerId] ?? fallbackRating;
         const change = Math.round(after - before);
         if (change !== 0) {
           deltas[playerId] = change;
@@ -669,11 +673,12 @@ export default function MatchResultForm({
                   {[matchPreview.playerOne, matchPreview.playerTwo].map((player, index) => {
                     const opponentId = index === 0 ? matchPreview.playerTwo.id : matchPreview.playerOne.id;
                     const isNemesis = determineNemesis(opponentId, player.id);
-                    const currentRating = Math.round(ratings[player.id] ?? INITIAL_RATING);
+                    const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
+                    const currentRating = Math.round(ratings[player.id] ?? fallbackRating);
                     const ratingDelta = ratingChanges[player.id];
                     const ratingTier = getRatingTier(currentRating);
-                    const totalMatches = player.season_1.wins + player.season_1.losses;
-                    const winRate = totalMatches > 0 ? player.season_1.wins / totalMatches : 0;
+                    const totalMatches = player.currentSeason.wins + player.currentSeason.losses;
+                    const winRate = totalMatches > 0 ? player.currentSeason.wins / totalMatches : 0;
                     return (
                       <div
                         key={player.id}
@@ -694,7 +699,7 @@ export default function MatchResultForm({
                         </div>
                         <p className="text-lg font-semibold text-zinc-900">
                           {MATCH_TOTALS_VISIBLE
-                            ? `${player.season_1.wins}-${player.season_1.losses}`
+                            ? `${player.currentSeason.wins}-${player.currentSeason.losses}`
                             : percentageFormatter.format(winRate)}
                         </p>
                         <p className="text-xs text-zinc-500">

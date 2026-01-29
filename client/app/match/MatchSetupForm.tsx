@@ -240,7 +240,7 @@ export default function MatchSetupForm({ players }: MatchSetupFormProps) {
               <div className="grid gap-4 md:grid-cols-2">
                 {[matchPreview.playerOne, matchPreview.playerTwo].map(
                   (player, index) => {
-                    const lastGame = player.season_1.lastGame;
+                    const lastGame = player.currentSeason.lastGame;
                     return (
                       <div
                         key={player.id}
@@ -251,7 +251,7 @@ export default function MatchSetupForm({ players }: MatchSetupFormProps) {
                         </p>
                         <p className="text-xl font-semibold">{player.name}</p>
                         <p className="text-sm text-white/80">
-                          Record: {player.season_1.wins}-{player.season_1.losses}
+                          Record: {player.currentSeason.wins}-{player.currentSeason.losses}
                         </p>
                         <div className="space-y-1">
                           <p className="text-xs uppercase text-white/40">

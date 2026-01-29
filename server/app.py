@@ -12,6 +12,7 @@ from server.routes import register_blueprints
 from server.services.achievements import AchievementsService
 from server.services.matches import MatchService
 from server.services.players import PlayerService
+from server.services.seasons import SeasonsService
 from server.storage import storage
 
 
@@ -21,7 +22,8 @@ def create_app() -> Flask:
     CORS(app, resources={r"/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
 
     achievements_service = AchievementsService(storage)
-    player_service = PlayerService(storage, achievements_service)
+    seasons_service = SeasonsService(storage)
+    player_service = PlayerService(storage, achievements_service, seasons_service)
     match_service = MatchService(storage, player_service)
     match_controller = MatchController(match_service, player_service)
 
@@ -33,6 +35,7 @@ def create_app() -> Flask:
         match_service=match_service,
         achievements_service=achievements_service,
         match_controller=match_controller,
+        seasons_service=seasons_service,
     )
     app.before_request(shared_secret_guard)
 

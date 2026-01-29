@@ -3,14 +3,21 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from server.ratings import INITIAL_RATING
+from server.services.seasons import SeasonsService
 from server.storage import JsonStorage
 from server.services.achievements import AchievementsService
 
 
 class PlayerService:
-    def __init__(self, storage: JsonStorage, achievements_service: AchievementsService) -> None:
+    def __init__(
+        self,
+        storage: JsonStorage,
+        achievements_service: AchievementsService,
+        seasons_service: SeasonsService,
+    ) -> None:
         self._storage = storage
         self._achievements_service = achievements_service
+        self._seasons_service = seasons_service
         self._players_need_persist = False
         self.players = self._load_players()
 
@@ -39,7 +46,24 @@ class PlayerService:
 
     @staticmethod
     def _default_stats() -> dict[str, Any]:
-        return {"matchesPlayed": 0, "wins": 0, "losses": 0, "matchups": {}}
+        return {
+            "matchesPlayed": 0,
+            "wins": 0,
+            "losses": 0,
+            "finalElo": None,
+            "bestElo": None,
+            "worstElo": None,
+            "matchups": {},
+        }
+
+    @staticmethod
+    def _normalize_elo_snapshot(value: Any) -> int | None:
+        if value is None:
+            return None
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
 
     @staticmethod
     def _normalize_matchups(raw: Any) -> dict[str, dict[str, Any]]:
@@ -84,24 +108,43 @@ class PlayerService:
             if field in normalized:
                 normalized.pop(field)
 
+        current_season_id = str(self._seasons_service.get_active_season().get("id", 1))
+        seasons = normalized.get("seasons") if isinstance(normalized.get("seasons"), dict) else {}
+        normalized_seasons: dict[str, dict[str, Any]] = {}
+        for key, value in seasons.items():
+            if not isinstance(value, dict):
+                continue
+            normalized_seasons[str(key)] = dict(value)
+
         raw_stats = normalized.get("season_1") or normalized.get("stats")
         matchups = self._normalize_matchups(raw_stats.get("matchups")) if isinstance(raw_stats, dict) else {}
+        final_elo = self._normalize_elo_snapshot(raw_stats.get("finalElo")) if isinstance(raw_stats, dict) else None
+        best_elo = self._normalize_elo_snapshot(raw_stats.get("bestElo")) if isinstance(raw_stats, dict) else None
+        worst_elo = self._normalize_elo_snapshot(raw_stats.get("worstElo")) if isinstance(raw_stats, dict) else None
 
         if isinstance(raw_stats, dict):
             matches_played = int(raw_stats.get("matchesPlayed", 0) or 0)
             wins = int(raw_stats.get("wins", 0) or 0)
             losses = int(raw_stats.get("losses", 0) or 0)
-            normalized["season_1"] = {
+            normalized_seasons.setdefault(current_season_id, {})
+            normalized_seasons[current_season_id] = {
                 "matchesPlayed": max(matches_played, 0),
                 "wins": max(wins, 0),
                 "losses": max(losses, 0),
+                "finalElo": final_elo,
+                "bestElo": best_elo,
+                "worstElo": worst_elo,
                 "matchups": matchups,
             }
         else:
-            normalized["season_1"] = self._default_stats()
+            normalized_seasons.setdefault(current_season_id, self._default_stats())
 
         if "stats" in normalized:
             normalized.pop("stats", None)
+        if "season_1" in normalized:
+            normalized.pop("season_1", None)
+
+        normalized["seasons"] = normalized_seasons
 
         normalized["achievement_unlocked"] = self._achievements_service.sanitize_ids(
             normalized.get("achievement_unlocked")
@@ -110,16 +153,34 @@ class PlayerService:
         return normalized
 
     def _serialize_player(self, player: dict[str, Any]) -> dict[str, Any]:
-        stats = player.get("season_1") or self._default_stats()
+        seasons = player.get("seasons") if isinstance(player.get("seasons"), dict) else {}
+        serialized_seasons: dict[str, dict[str, Any]] = {}
+        for season_id, stats in seasons.items():
+            if not isinstance(stats, dict):
+                continue
 
-        wins = int(stats.get("wins", 0) or 0)
-        losses = int(stats.get("losses", 0) or 0)
-        matches_played = int(stats.get("matchesPlayed", wins + losses) or 0)
-        matchups_raw = stats.get("matchups") if isinstance(stats, dict) else {}
-        if matches_played != wins + losses:
-            matches_played = wins + losses
+            wins = int(stats.get("wins", 0) or 0)
+            losses = int(stats.get("losses", 0) or 0)
+            matches_played = int(stats.get("matchesPlayed", wins + losses) or 0)
+            matchups_raw = stats.get("matchups") if isinstance(stats, dict) else {}
+            final_elo = self._normalize_elo_snapshot(stats.get("finalElo") if isinstance(stats, dict) else None)
+            best_elo = self._normalize_elo_snapshot(stats.get("bestElo") if isinstance(stats, dict) else None)
+            worst_elo = self._normalize_elo_snapshot(stats.get("worstElo") if isinstance(stats, dict) else None)
+            if matches_played != wins + losses:
+                matches_played = wins + losses
 
-        win_rate = wins / matches_played if matches_played else 0.0
+            win_rate = wins / matches_played if matches_played else 0.0
+
+            serialized_seasons[str(season_id)] = {
+                "matchesPlayed": matches_played,
+                "wins": wins,
+                "losses": losses,
+                "winRate": round(win_rate, 4),
+                "finalElo": final_elo,
+                "bestElo": best_elo,
+                "worstElo": worst_elo,
+                "matchups": self._serialize_matchups(matchups_raw),
+            }
 
         achievement_ids = self._achievements_service.sanitize_ids(player.get("achievement_unlocked"))
         definitions = self._achievements_service.definitions
@@ -132,13 +193,7 @@ class PlayerService:
         return {
             "id": player["id"],
             "name": player["name"],
-            "season_1": {
-                "matchesPlayed": matches_played,
-                "wins": wins,
-                "losses": losses,
-                "winRate": round(win_rate, 4),
-                "matchups": self._serialize_matchups(matchups_raw),
-            },
+            "seasons": serialized_seasons,
             "achievement_unlocked": achievement_ids,
             "achievements": achievement_definitions,
         }
@@ -202,10 +257,12 @@ class PlayerService:
         if any(player["name"].casefold() == trimmed.casefold() for player in self.players):
             raise ValueError("duplicate")
 
+        current_season_id = str(self._seasons_service.get_active_season().get("id", 1))
+
         player = {
             "id": self._next_player_id(),
             "name": trimmed,
-            "season_1": self._default_stats(),
+            "seasons": {current_season_id: self._default_stats()},
             "achievement_unlocked": [],
         }
         self.players.append(player)
@@ -251,6 +308,10 @@ class PlayerService:
         if not self.players:
             return 1
         return max(player["id"] for player in self.players) + 1
+
+    def current_season_id(self) -> int | str:
+        season_id = str(self._seasons_service.get_active_season().get("id", 1))
+        return int(season_id) if season_id.isdigit() else season_id
 
     # -----------------
     # Stats / Snapshots
@@ -373,13 +434,20 @@ class PlayerService:
 
     def ensure_profiles(self, matches: Iterable[dict[str, Any]], persist: bool = False) -> None:
         changed = False
+        current_season_id = str(self._seasons_service.get_active_season().get("id", 1))
         for player in self.players:
             stats = self.derive_stats_snapshot(player["id"], matches)
-            if player.get("season_1") != stats:
-                player["season_1"] = stats
+            seasons = player.get("seasons") if isinstance(player.get("seasons"), dict) else {}
+            existing_season = seasons.get(current_season_id) if isinstance(seasons.get(current_season_id), dict) else {}
+            merged = dict(existing_season)
+            merged.update(stats)
+            if existing_season != merged:
+                seasons = dict(seasons)
+                seasons[current_season_id] = merged
+                player["seasons"] = seasons
                 changed = True
 
-        if persist and changed:
+        if persist and (changed or self._players_need_persist):
             self._players_need_persist = True
             self.save_players()
 
@@ -394,6 +462,8 @@ class PlayerService:
         if player is None:
             raise LookupError("not-found")
 
+        current_season_id = str(self._seasons_service.get_active_season().get("id", 1))
         payload = self._serialize_player(player)
-        payload["season_1"] = self.build_player_stats(player_id, matches)
+        payload["currentSeason"] = self.build_player_stats(player_id, matches)
+        payload["currentSeasonId"] = int(current_season_id) if current_season_id.isdigit() else current_season_id
         return payload

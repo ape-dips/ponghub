@@ -1,6 +1,6 @@
 import MatchResultForm from "./MatchResultForm";
 import { API_BASE_URL } from "@/lib/config";
-import type { Player } from "@/lib/types";
+import type { MmrConfig, Player, Season } from "@/lib/types";
 
 type MatchReportPageProps = {
   searchParams?:
@@ -33,10 +33,26 @@ async function getPlayers(): Promise<Player[]> {
   }
 }
 
+async function getCurrentSeason(): Promise<Season | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return response.json();
+  } catch {
+    return null;
+  }
+}
+
 export default async function MatchReportPage({
   searchParams,
 }: MatchReportPageProps) {
-  const players = await getPlayers();
+  const [players, season] = await Promise.all([getPlayers(), getCurrentSeason()]);
   const resolvedSearchParamsRaw =
     searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)
       ? await searchParams
@@ -68,6 +84,7 @@ export default async function MatchReportPage({
   const initialPlayerTwoId = Number.isNaN(parsedPlayerTwo)
     ? undefined
     : parsedPlayerTwo;
+  const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
@@ -88,6 +105,7 @@ export default async function MatchReportPage({
 
         <MatchResultForm
           players={players}
+          mmrConfig={mmrConfig}
           initialPlayerOneId={initialPlayerOneId}
           initialPlayerTwoId={initialPlayerTwoId}
         />

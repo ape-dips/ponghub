@@ -30,9 +30,11 @@ class MatchController:
         player_one_payload = self._player_service.serialize_for_match_preview(player_one_id, matches)
         player_two_payload = self._player_service.serialize_for_match_preview(player_two_id, matches)
         head_to_head = self._player_service.build_head_to_head(player_one_id, player_two_id, matches)
+        season_id = self._player_service.current_season_id()
 
         return {
             "playerOne": player_one_payload,
             "playerTwo": player_two_payload,
             "headToHead": head_to_head,
+            "seasonId": season_id,
         }
