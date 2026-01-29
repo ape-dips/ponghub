@@ -11,7 +11,7 @@ const clientDefaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
 const serverDefaultBaseUrl =
   process.env.INTERNAL_API_BASE_URL ??
   process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://127.0.0.1:5000";
+  "http://127.0.0.1:3000/backend";
 
 export const API_BASE_URL =
   typeof window === "undefined" ? serverDefaultBaseUrl : clientDefaultBaseUrl;

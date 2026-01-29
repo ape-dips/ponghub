@@ -919,6 +919,7 @@ export default function PlayerInsights({
                       accessibilityLayer
                       data={hourlyActivity.daytime}
                       margin={{ top: 12, left: 8, right: 8, bottom: 8 }}
+                      barCategoryGap={0}
                     >
                       <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#d4d4d8" />
                       <XAxis
@@ -948,7 +949,7 @@ export default function PlayerInsights({
                           />
                         }
                       />
-                      <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} barCategoryGap={0} />
+                      <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ChartContainer>
                 ) : (

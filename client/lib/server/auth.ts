@@ -1,0 +1,132 @@
+import "server-only";
+
+import crypto from "node:crypto";
+import { UnauthorizedError } from "@/lib/server/errors";
+
+const AUTH_HEADER_NAME = "X-Ponghub-Token";
+const SHARED_SECRET = (process.env.PONGHUB_SHARED_SECRET ?? "").trim();
+const AUTH_SECRET =
+  process.env.PONGHUB_AUTH_SECRET ??
+  process.env.FLASK_SECRET_KEY ??
+  "ponghub-dev-secret-change-me";
+const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(
+  process.env.PONGHUB_AUTH_TOKEN_TTL_SECONDS ?? "604800",
+  10,
+);
+const TOKEN_TTL = Number.isFinite(AUTH_TOKEN_TTL_SECONDS) && AUTH_TOKEN_TTL_SECONDS > 0
+  ? AUTH_TOKEN_TTL_SECONDS
+  : 604800;
+
+const textEncoder = new TextEncoder();
+
+function base64UrlEncode(input: string | Uint8Array): string {
+  const buffer = typeof input === "string" ? textEncoder.encode(input) : input;
+  return Buffer.from(buffer)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value: string): string {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
+  return Buffer.from(padded, "base64").toString("utf8");
+}
+
+function signToken(payload: string): string {
+  const signature = crypto
+    .createHmac("sha256", AUTH_SECRET)
+    .update(payload)
+    .digest();
+  return base64UrlEncode(signature);
+}
+
+export function authEnabled(): boolean {
+  return Boolean(SHARED_SECRET);
+}
+
+export function getAuthHeaderName(): string {
+  return AUTH_HEADER_NAME;
+}
+
+export function generateAuthToken(): string {
+  const payload = {
+    type: "session",
+    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL,
+  };
+
+  const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+  const signature = signToken(encodedPayload);
+  return `${encodedPayload}.${signature}`;
+}
+
+export function isTokenValid(token: string): boolean {
+  const [payloadPart, signaturePart] = token.split(".");
+  if (!payloadPart || !signaturePart) {
+    return false;
+  }
+
+  const expectedSignature = signToken(payloadPart);
+  const provided = Buffer.from(signaturePart);
+  const expected = Buffer.from(expectedSignature);
+  if (provided.length !== expected.length) {
+    return false;
+  }
+  if (!crypto.timingSafeEqual(provided, expected)) {
+    return false;
+  }
+
+  try {
+    const decoded = JSON.parse(base64UrlDecode(payloadPart)) as { type?: string; exp?: number };
+    if (decoded.type !== "session") {
+      return false;
+    }
+    if (typeof decoded.exp !== "number" || decoded.exp <= Math.floor(Date.now() / 1000)) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+
+  return true;
+}
+
+export function sharedSecretMatches(candidate: string): boolean {
+  if (!SHARED_SECRET) {
+    return false;
+  }
+  const left = Buffer.from(candidate);
+  const right = Buffer.from(SHARED_SECRET);
+  if (left.length !== right.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(left, right);
+}
+
+export function extractAuthToken(request: Request): string | null {
+  const directHeader = request.headers.get(AUTH_HEADER_NAME);
+  if (directHeader) {
+    return directHeader.trim();
+  }
+
+  const authorization = request.headers.get("Authorization");
+  if (!authorization) {
+    return null;
+  }
+
+  const [scheme, value] = authorization.split(" ");
+  if (scheme?.toLowerCase() !== "bearer" || !value) {
+    return null;
+  }
+
+  return value.trim();
+}
+
+export function requireAuthToken(request: Request): void {
+  if (!authEnabled()) {
+    return;
+  }
+  if (!isTokenValid(extractAuthToken(request) ?? "")) {
+    throw new UnauthorizedError("Unauthorized");
+  }
+}
