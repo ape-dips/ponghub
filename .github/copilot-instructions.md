@@ -14,6 +14,7 @@
 - **Form Validation**: `client/app/match/report/MatchResultForm.tsx` and `client/app/components/MatchHistoryManager.tsx` enforce ping-pong rules (win by two, to 11). Reuse their helpers when adding mutation flows so backend data stays valid.
 - **Feedback UX**: Toasts go through `sonner`; always include `className: "text-base"` plus a concise description to match existing styling.
 - **Styling**: Tailwind utilities sit inline inside components—avoid introducing separate CSS modules unless absolutely necessary.
+- **UI Libraries**: Charts previously borrowed patterns from ShadCN; prefer Tailwind-native components/utilities for any new UI (including charts and toggle/radio controls) instead of ShadCN.
 - **Flask Services**: `server/app.py` bootstraps AchievementsService, PlayerService, and MatchService on top of storage. Use the service layer (and storage helpers it wraps) for mutations so in-memory caches and JSON persistence stay aligned.
 - **Backend Features**: Beyond CRUD, the Flask app calculates achievements, matchup previews, and head-to-head summaries. Reuse helpers such as `_normalize_player_record` and `_sanitize_achievement_ids` for new responses.
 - **Running Locally**: Start the API with `python server/app.py` (after bootstrapping `.venv` and installing `server/requirements.txt`). Launch the UI with `pnpm --dir client dev`. Hydration depends on both processes running.

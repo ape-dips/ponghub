@@ -27,7 +27,7 @@ export default async function Home() {
     <div className="flex min-h-screen flex-col bg-zinc-50">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-12 px-6 py-16">
         <PingPongAnimation />
-        <div className="match-history-container">
+        <div className="match-history-container" data-name="match-recording-card">
           <MatchResultForm players={players} />
           <Link href="/leaderboard" className="leaderboard-tab">
             <span aria-hidden="true" className="leaderboard-tab__icon">
@@ -35,7 +35,7 @@ export default async function Home() {
             </span>
             <span className="leaderboard-tab__label">Leaderboard</span>
           </Link>
-          <div className="manager-shortcuts">
+          <div className="manager-shortcuts" data-name="match-manager-shortcuts">
             <Link href="/players" className="player-manager-tab">
               <span aria-hidden="true" className="player-manager-tab__icon">
                 ☻

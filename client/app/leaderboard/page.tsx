@@ -5,12 +5,16 @@ import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, Player } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
+import HideInactiveSwitch from "../components/HideInactiveSwitch";
+import HidePlacementSwitch from "../components/HidePlacementSwitch";
 
 type PlayerStats = {
   played: number;
   wins: number;
   opponents: Set<number>;
 };
+
+const INACTIVE_TIMER = 1209600; // seconds (14 days)
 
 const RANK_STYLE_BY_PLACE: Record<number, string> = {
   1: "text-3xl font-black text-amber-500",
@@ -56,7 +60,11 @@ async function getMatches(): Promise<MatchRecord[]> {
   }
 }
 
-export default async function LeaderboardPage() {
+export default async function LeaderboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
   const placementRulesActive = isFeatureEnabled("placementRules");
   const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
@@ -66,8 +74,25 @@ export default async function LeaderboardPage() {
     LEADERBOARD_STREAK_THRESHOLD_DEFAULT,
   );
 
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const hideInactiveParam = resolvedSearchParams.hideInactive;
+  const hideInactive = hideInactiveParam === undefined
+    ? true
+    : Array.isArray(hideInactiveParam)
+      ? hideInactiveParam.includes("true")
+      : hideInactiveParam === "true";
+
+  const hidePlacementParam = resolvedSearchParams.hidePlacement;
+  const hidePlacement = hidePlacementParam === undefined
+    ? true
+    : Array.isArray(hidePlacementParam)
+      ? hidePlacementParam.includes("true")
+      : hidePlacementParam === "true";
+  const lastPlayedCutoff = Date.now() - INACTIVE_TIMER * 1000;
+
   const statsByPlayer = new Map<number, PlayerStats>();
   const currentWinStreakByPlayer = new Map<number, number>();
+  const lastPlayedAtByPlayer = new Map<number, string>();
 
   for (const player of players) {
     statsByPlayer.set(player.id, { played: 0, wins: 0, opponents: new Set<number>() });
@@ -108,6 +133,10 @@ export default async function LeaderboardPage() {
       } else {
         currentWinStreakByPlayer.set(playerId, 0);
       }
+
+      if (typeof match.played_at === "string" && match.played_at) {
+        lastPlayedAtByPlayer.set(playerId, match.played_at);
+      }
     }
   }
 
@@ -126,6 +155,7 @@ export default async function LeaderboardPage() {
       const uniqueOpponents = stats.opponents.size;
       const winRate = stats.played > 0 ? stats.wins / stats.played : 0;
       const currentWinStreak = currentWinStreakByPlayer.get(player.id) ?? 0;
+      const lastPlayedAt = lastPlayedAtByPlayer.get(player.id) ?? null;
       return {
         id: player.id,
         name: player.name,
@@ -136,13 +166,25 @@ export default async function LeaderboardPage() {
         uniqueOpponents,
         winRate,
         currentWinStreak,
+        lastPlayedAt,
       };
     })
     .filter((row) => {
-      if (!placementRulesActive) {
-        return true;
+      const passesPlacement = !(row.played < 10 && row.uniqueOpponents < 5);
+      const shouldEnforcePlacement = placementRulesActive && hidePlacement;
+
+      if (shouldEnforcePlacement && !passesPlacement) {
+        return false;
       }
-      return !(row.played < 10 && row.uniqueOpponents < 5);
+
+      if (hideInactive) {
+        const lastPlayedTime = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
+        if (lastPlayedTime === null || Number.isNaN(lastPlayedTime) || lastPlayedTime < lastPlayedCutoff) {
+          return false;
+        }
+      }
+
+      return true;
     })
     .sort((a, b) => {
       if (b.rating !== a.rating) {
@@ -189,16 +231,23 @@ export default async function LeaderboardPage() {
         </header>
 
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-zinc-900">Overall leaderboard</h2>
-              <p className="text-sm text-zinc-600">
-                Sorted by current ELO rating. Ties break alphabetically.
-              </p>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-700">
+              <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
+                <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
+                  Hide inactive
+                </span>
+                <HideInactiveSwitch />
+              </div>
+              {placementRulesActive ? (
+                <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
+                  <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
+                    Hide placement
+                  </span>
+                  <HidePlacementSwitch />
+                </div>
+              ) : null}
             </div>
-            <p className="text-xs uppercase tracking-[0.25em] text-zinc-500">
-              {matches.length} matches tracked
-            </p>
           </div>
 
           <div className="mt-6 overflow-x-auto">
@@ -223,7 +272,9 @@ export default async function LeaderboardPage() {
                   const rank = index + 1;
                   const rankClassName = RANK_STYLE_BY_PLACE[rank] ?? "text-sm font-semibold text-zinc-500";
                   const ratingTier = getRatingTier(row.rating);
-                  const onHotStreak = row.currentWinStreak >= streakThreshold;
+                  const lastPlayedTime = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
+                  const recentlyActive = lastPlayedTime !== null && lastPlayedTime >= lastPlayedCutoff;
+                  const onHotStreak = row.currentWinStreak >= streakThreshold && recentlyActive;
                   return (
                     <tr key={row.id} className="hover:bg-zinc-50">
                       <td className="px-3 py-3 text-center">

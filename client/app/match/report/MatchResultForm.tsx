@@ -443,9 +443,15 @@ export default function MatchResultForm({
   };
 
   return (
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <aside className="lg:w-60 lg:flex-none">
-        <div className="space-y-2">
+    <div
+      className="flex flex-col gap-6 lg:relative lg:flex-row lg:justify-center"
+      data-name="match-form-shell"
+    >
+      <aside
+        className="lg:absolute lg:right-full lg:top-0 lg:mr-6 lg:w-60 lg:flex-none"
+        data-name="match-quick-select-panel"
+      >
+        <div className="space-y-2" data-name="match-quick-select-content">
           <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-500">
             Previous matchups
           </p>
@@ -454,308 +460,320 @@ export default function MatchResultForm({
               Play a few games to unlock quick match shortcuts.
             </p>
           ) : (
-            <div className="space-y-2">
-              {recentMatchups.map((matchup) => {
-                return (
-                  <button
-                    key={matchup.key}
-                    type="button"
-                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm font-medium text-zinc-800 transition hover:border-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
-                    onClick={() => handlePreviousMatchupClick(matchup)}
-                  >
-                    <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-                      Quick select
-                    </span>
-                    <span className="mt-1 block">
-                      {matchup.playerOneName}
-                      <span className="mx-1 text-zinc-400">vs</span>
-                      {matchup.playerTwoName}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="space-y-2" data-name="match-quick-select-list">
+              {recentMatchups.map((matchup) => (
+                <button
+                  key={matchup.key}
+                  type="button"
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm font-medium text-zinc-800 transition hover:border-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+                  onClick={() => handlePreviousMatchupClick(matchup)}
+                >
+                  <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+                    Quick select
+                  </span>
+                  <span className="mt-1 block">
+                    {matchup.playerOneName}
+                    <span className="mx-1 text-zinc-400">vs</span>
+                    {matchup.playerTwoName}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       </aside>
 
       <form
-        className="flex-1 space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-3xl space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
         onSubmit={handleSubmit}
+        data-name="match-form"
       >
-        <div className="space-y-3">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-          Match participants
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-zinc-700">
-              Player One
-            </span>
-            <PlayerSearchSelect
-              players={players}
-              value={playerOneId}
-              onChange={(next) => {
-                const previous = playerOneId;
-                setPlayerOneId(next);
-                if (
-                  typeof previous === "number" &&
-                  typeof winnerId === "number" &&
-                  winnerId === previous
-                ) {
-                  setWinnerId(typeof next === "number" ? next : "");
+        <div className="space-y-3" data-name="participants-section">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
+            Match participants
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-zinc-700">
+                Player One
+              </span>
+              <PlayerSearchSelect
+                players={players}
+                value={playerOneId}
+                onChange={(next) => {
+                  const previous = playerOneId;
+                  setPlayerOneId(next);
+                  if (
+                    typeof previous === "number" &&
+                    typeof winnerId === "number" &&
+                    winnerId === previous
+                  ) {
+                    setWinnerId(typeof next === "number" ? next : "");
+                  }
+                }}
+                placeholder="Search player"
+                allowEmptyOption
+                emptyOptionLabel="Clear selection"
+                excludedIds={
+                  typeof playerTwoId === "number" ? [playerTwoId] : []
                 }
-              }}
-              placeholder="Search player"
-              allowEmptyOption
-              emptyOptionLabel="Clear selection"
-              excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
-            />
-          </label>
+              />
+            </label>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-zinc-700">
-              Player Two
-            </span>
-            <PlayerSearchSelect
-              players={players}
-              value={playerTwoId}
-              onChange={(next) => {
-                const previous = playerTwoId;
-                setPlayerTwoId(next);
-                if (
-                  typeof previous === "number" &&
-                  typeof winnerId === "number" &&
-                  winnerId === previous
-                ) {
-                  setWinnerId(typeof next === "number" ? next : "");
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-zinc-700">
+                Player Two
+              </span>
+              <PlayerSearchSelect
+                players={players}
+                value={playerTwoId}
+                onChange={(next) => {
+                  const previous = playerTwoId;
+                  setPlayerTwoId(next);
+                  if (
+                    typeof previous === "number" &&
+                    typeof winnerId === "number" &&
+                    winnerId === previous
+                  ) {
+                    setWinnerId(typeof next === "number" ? next : "");
+                  }
+                }}
+                placeholder="Search player"
+                allowEmptyOption
+                emptyOptionLabel="Clear selection"
+                excludedIds={
+                  typeof playerOneId === "number" ? [playerOneId] : []
                 }
-              }}
-              placeholder="Search player"
-              allowEmptyOption
-              emptyOptionLabel="Clear selection"
-              excludedIds={typeof playerOneId === "number" ? [playerOneId] : []}
-            />
-          </label>
+              />
+            </label>
+          </div>
         </div>
-      </div>
 
-      <div className="space-y-3">
-        <span className="text-sm font-semibold text-zinc-700">Score</span>
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase text-zinc-500">
-              Winner points
-            </span>
-            <input
-              type="number"
-              min={0}
-              className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
-              value={winnerScore}
-              onChange={(event) => {
-                const next = Number.parseInt(event.target.value, 10);
-                setWinnerScore(Number.isNaN(next) ? 0 : next);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase text-zinc-500">
-              Loser points
-            </span>
-            <input
-              type="number"
-              min={0}
-              className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
-              value={loserScore}
-              onChange={(event) => {
-                const next = Number.parseInt(event.target.value, 10);
-                setLoserScore(Number.isNaN(next) ? 0 : next);
-              }}
-            />
-          </label>
+        <div className="space-y-3" data-name="score-section">
+          <span className="text-sm font-semibold text-zinc-700">Score</span>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase text-zinc-500">
+                Winner points
+              </span>
+              <input
+                type="number"
+                min={0}
+                className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                value={winnerScore}
+                onChange={(event) => {
+                  const next = Number.parseInt(event.target.value, 10);
+                  setWinnerScore(Number.isNaN(next) ? 0 : next);
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase text-zinc-500">
+                Loser points
+              </span>
+              <input
+                type="number"
+                min={0}
+                className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                value={loserScore}
+                onChange={(event) => {
+                  const next = Number.parseInt(event.target.value, 10);
+                  setLoserScore(Number.isNaN(next) ? 0 : next);
+                }}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Reminder: first to 11 and win by two. Adjust the points if the rally went long.
+          </p>
         </div>
-        <p className="text-xs text-zinc-500">
-          Reminder: first to 11 and win by two. Adjust the points if the rally went long.
-        </p>
-      </div>
 
-      <div className="space-y-3">
-        <span className="text-sm font-semibold text-zinc-700">Winner</span>
-        <div className="grid gap-3 md:grid-cols-2">
-          {[playerOneId, playerTwoId].map((playerId, index) => {
-            if (typeof playerId !== "number") {
-              return null;
-            }
-            const player = playerIndex.get(playerId);
-            if (!player) {
-              return null;
-            }
-            const label = index === 0 ? "Player One" : "Player Two";
-            const ratingChange = ratingChanges[playerId];
-            return (
-              <button
-                key={`${player.id}-${label}`}
-                type="button"
-                className={`rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                  winnerId === player.id
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-300 bg-white text-zinc-900 hover:border-zinc-900"
-                }`}
-                onClick={() => setWinnerId(player.id)}
-              >
-                <p className="text-xs uppercase text-zinc-500">{label}</p>
-                <div className="flex items-baseline justify-between gap-4">
-                  <p className="text-lg font-semibold">{player.name}</p>
-                  {typeof ratingChange === "number" && ratingChange !== 0 && (
-                    <span
-                      className={`text-sm font-semibold ${ratingChange > 0 ? "text-emerald-500" : "text-rose-500"}`}
-                      aria-live="polite"
-                    >
-                      {ratingChange > 0 ? `+${ratingChange}` : String(ratingChange)}
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+        <div className="space-y-3" data-name="winner-section">
+          <span className="text-sm font-semibold text-zinc-700">Winner</span>
+          <div className="grid gap-3 md:grid-cols-2">
+            {[playerOneId, playerTwoId].map((playerId, index) => {
+              if (typeof playerId !== "number") {
+                return null;
+              }
+              const player = playerIndex.get(playerId);
+              if (!player) {
+                return null;
+              }
+              const label = index === 0 ? "Player One" : "Player Two";
+              const ratingChange = ratingChanges[playerId];
+              return (
+                <button
+                  key={`${player.id}-${label}`}
+                  type="button"
+                  className={`rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    winnerId === player.id
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-300 bg-white text-zinc-900 hover:border-zinc-900"
+                  }`}
+                  onClick={() => setWinnerId(player.id)}
+                >
+                  <p className="text-xs uppercase text-zinc-500">{label}</p>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <p className="text-lg font-semibold">{player.name}</p>
+                    {typeof ratingChange === "number" && ratingChange !== 0 && (
+                      <span
+                        className={`text-sm font-semibold ${
+                          ratingChange > 0 ? "text-emerald-500" : "text-rose-500"
+                        }`}
+                        aria-live="polite"
+                      >
+                        {ratingChange > 0 ? `+${ratingChange}` : String(ratingChange)}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <div className="space-y-3">
-        <span className="text-sm font-semibold text-zinc-700">
-          Match preview
-        </span>
-        <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-          {!hasValidPlayers && (
-            <p className="text-sm text-zinc-500">
-              Select two different players to see their overall stats side-by-side.
-            </p>
-          )}
+        <div className="space-y-3" data-name="preview-section">
+          <span className="text-sm font-semibold text-zinc-700">
+            Match preview
+          </span>
+          <div
+            className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4"
+            data-name="preview-card"
+          >
+            {!hasValidPlayers && (
+              <p className="text-sm text-zinc-500">
+                Select two different players to see their overall stats side-by-side.
+              </p>
+            )}
 
-          {hasValidPlayers && isPreviewLoading && (
-            <p className="text-sm text-zinc-500">Loading matchup stats…</p>
-          )}
+            {hasValidPlayers && isPreviewLoading && (
+              <p className="text-sm text-zinc-500">Loading matchup stats…</p>
+            )}
 
-          {hasValidPlayers && previewError && (
-            <div className="space-y-2">
-              <p className="text-sm text-amber-600">{previewError}</p>
-              <button
-                type="button"
-                className="inline-flex rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-                onClick={() => setPreviewReloadKey((key) => key + 1)}
-              >
-                Try again
-              </button>
-            </div>
-          )}
+            {hasValidPlayers && previewError && (
+              <div className="space-y-2">
+                <p className="text-sm text-amber-600">{previewError}</p>
+                <button
+                  type="button"
+                  className="inline-flex rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
+                  onClick={() => setPreviewReloadKey((key) => key + 1)}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
 
-          {hasValidPlayers && !isPreviewLoading && !previewError && matchPreview && (
-            <div className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                {[matchPreview.playerOne, matchPreview.playerTwo].map((player, index) => {
-                  const opponentId = index === 0 ? matchPreview.playerTwo.id : matchPreview.playerOne.id;
-                  const isNemesis = determineNemesis(opponentId, player.id);
-                  const currentRating = Math.round(ratings[player.id] ?? INITIAL_RATING);
-                  const ratingDelta = ratingChanges[player.id];
-                  const ratingTier = getRatingTier(currentRating);
-                  const totalMatches = player.stats.wins + player.stats.losses;
-                  const winRate = totalMatches > 0 ? player.stats.wins / totalMatches : 0;
-                  return (
-                    <div
-                      key={player.id}
-                      className="rounded-lg bg-white px-4 py-3 shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                            {player.name}
-                          </p>
-                        </div>
-                        {isNemesis && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-rose-600">
-                            Nemesis
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-lg font-semibold text-zinc-900">
-                        {MATCH_TOTALS_VISIBLE
-                          ? `${player.stats.wins}-${player.stats.losses}`
-                          : percentageFormatter.format(winRate)}
-                      </p>
-                      <p className="text-xs text-zinc-500">
-                        {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
-                      </p>
-                      <div className="mt-3">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
-                          <span
-                            className={`inline-flex h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
-                            aria-hidden="true"
-                          />
-                          <span>{currentRating}</span>
-                          {typeof ratingDelta === "number" && ratingDelta !== 0 && (
-                            <span
-                              className={`text-xs font-semibold ${
-                                ratingDelta > 0 ? "text-emerald-600" : "text-rose-600"
-                              }`}
-                            >
-                              {ratingDelta > 0 ? `+${ratingDelta}` : String(ratingDelta)}
+            {hasValidPlayers && !isPreviewLoading && !previewError && matchPreview && (
+              <div className="space-y-4" data-name="preview-details">
+                <div className="grid gap-4 md:grid-cols-2">
+                  {[matchPreview.playerOne, matchPreview.playerTwo].map((player, index) => {
+                    const opponentId = index === 0 ? matchPreview.playerTwo.id : matchPreview.playerOne.id;
+                    const isNemesis = determineNemesis(opponentId, player.id);
+                    const currentRating = Math.round(ratings[player.id] ?? INITIAL_RATING);
+                    const ratingDelta = ratingChanges[player.id];
+                    const ratingTier = getRatingTier(currentRating);
+                    const totalMatches = player.stats.wins + player.stats.losses;
+                    const winRate = totalMatches > 0 ? player.stats.wins / totalMatches : 0;
+                    return (
+                      <div
+                        key={player.id}
+                        className="rounded-lg bg-white px-4 py-3 shadow-sm"
+                        data-name="preview-player-card"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                              {player.name}
+                            </p>
+                          </div>
+                          {isNemesis && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-rose-600">
+                              Nemesis
                             </span>
                           )}
+                        </div>
+                        <p className="text-lg font-semibold text-zinc-900">
+                          {MATCH_TOTALS_VISIBLE
+                            ? `${player.stats.wins}-${player.stats.losses}`
+                            : percentageFormatter.format(winRate)}
                         </p>
-                        <p className="text-xs text-zinc-500">Current rating</p>
+                        <p className="text-xs text-zinc-500">
+                          {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
+                        </p>
+                        <div className="mt-3">
+                          <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+                            <span
+                              className={`inline-flex h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
+                              aria-hidden="true"
+                            />
+                            <span>{currentRating}</span>
+                            {typeof ratingDelta === "number" && ratingDelta !== 0 && (
+                              <span
+                                className={`text-xs font-semibold ${
+                                  ratingDelta > 0 ? "text-emerald-600" : "text-rose-600"
+                                }`}
+                              >
+                                {ratingDelta > 0 ? `+${ratingDelta}` : String(ratingDelta)}
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-zinc-500">Current rating</p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
 
-              <div className="rounded-lg bg-white px-4 py-3 shadow-sm">
-                <p className="text-xs uppercase text-zinc-500">Head to head</p>
-                <p className="text-lg font-semibold text-zinc-900">
-                  {MATCH_TOTALS_VISIBLE
-                    ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins}-${matchPreview.headToHead.playerTwoWins} ${matchPreview.playerTwo.name}`
-                    : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
-                </p>
-                <p className="text-xs text-zinc-500">
-                  {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches}` : "Head-to-head win rate"}
-                </p>
+                <div
+                  className="rounded-lg bg-white px-4 py-3 shadow-sm"
+                  data-name="preview-head-to-head"
+                >
+                  <p className="text-xs uppercase text-zinc-500">Head to head</p>
+                  <p className="text-lg font-semibold text-zinc-900">
+                    {MATCH_TOTALS_VISIBLE
+                      ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins}-${matchPreview.headToHead.playerTwoWins} ${matchPreview.playerTwo.name}`
+                      : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
+                  </p>
+                  <p className="text-xs text-zinc-500">
+                    {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches}` : "Head-to-head win rate"}
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
-      {submitError && (
-        <p className="text-sm text-amber-600">{submitError}</p>
-      )}
-
-      <button
-        type="submit"
-        className="w-full rounded-full bg-zinc-900 py-3 text-base font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
-        disabled={
-          isSubmitting ||
-          !hasValidPlayers ||
-          typeof winnerId !== "number"
-        }
-      >
-        {isSubmitting ? (
-          <span className="flex items-center justify-center gap-2">
-            <span
-              className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-              aria-hidden="true"
-            />
-            Recording…
-          </span>
-        ) : (
-          "Record result"
+        {submitError && (
+          <p className="text-sm text-amber-600">{submitError}</p>
         )}
-      </button>
 
-      {isSubmitting && !submitError && (
-        <p className="text-sm text-zinc-500" aria-live="polite">
-          Logging the match on the server. Hang tight!
-        </p>
-      )}
+        <button
+          type="submit"
+          className="w-full rounded-full bg-zinc-900 py-3 text-base font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
+          disabled={
+            isSubmitting ||
+            !hasValidPlayers ||
+            typeof winnerId !== "number"
+          }
+        >
+          {isSubmitting ? (
+            <span className="flex items-center justify-center gap-2">
+              <span
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                aria-hidden="true"
+              />
+              Recording…
+            </span>
+          ) : (
+            "Record result"
+          )}
+        </button>
+
+        {isSubmitting && !submitError && (
+          <p className="text-sm text-zinc-500" aria-live="polite">
+            Logging the match on the server. Hang tight!
+          </p>
+        )}
       </form>
     </div>
   );

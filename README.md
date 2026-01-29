@@ -28,7 +28,7 @@ Simple table tennis tracker built with a Next.js client and a Flask API. Player 
    ```
 3. Start the API:
    ```pwsh
-   python server\app.py
+   python -m server.app
    ```
 
 The server listens on `http://127.0.0.1:5000` and persists matches and players in `data/` by default.

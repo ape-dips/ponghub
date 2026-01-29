@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type FormEvent,
@@ -42,16 +43,8 @@ export function useAuth(): AuthContextValue {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const isBrowser = typeof window !== "undefined";
-  const storedToken = isBrowser ? window.localStorage.getItem(STORAGE_KEY) : null;
-
-  const [token, setToken] = useState<string | null>(storedToken);
-  const [status, setStatus] = useState<AuthStatus>(() => {
-    if (!isBrowser) {
-      return "loading";
-    }
-    return storedToken ? "authenticated" : "unauthenticated";
-  });
+  const [token, setToken] = useState<string | null>(null);
+  const [status, setStatus] = useState<AuthStatus>("loading");
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   const rememberToken = useCallback((value: string | null) => {
@@ -62,6 +55,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.localStorage.setItem(STORAGE_KEY, value);
     } else {
       window.localStorage.removeItem(STORAGE_KEY);
+    }
+  }, []);
+
+  // Defer localStorage access to the client to avoid SSR/CSR mismatches.
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const storedToken = window.localStorage.getItem(STORAGE_KEY);
+    if (storedToken) {
+      setToken(storedToken);
+      setStatus("authenticated");
+    } else {
+      setStatus("unauthenticated");
     }
   }, []);
 
