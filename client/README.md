@@ -20,10 +20,13 @@ API routes live under `app/backend/*` and are consumed by the UI at `/backend/*`
 
 ### Environment
 
-Set the Upstash env vars in `.env.local`:
+Set the Vercel KV env vars in `.env.local`:
 
-- `UPSTASH_REDIS_REST_URL`
-- `UPSTASH_REDIS_REST_TOKEN`
+- `KV_REST_API_URL`
+- `KV_REST_API_READ_ONLY_TOKEN` (read-only requests)
+- `KV_REST_API_TOKEN` (write requests)
+
+`KV_URL` is not used by the current REST client.
 
 Optional auth env vars:
 

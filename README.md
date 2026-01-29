@@ -12,6 +12,16 @@ Simple table tennis tracker built with Next.js (app router) and a Vercel KV (Ups
 
 - Node.js 20 with `pnpm` (Corepack included in Node 20)
 
+## Environment
+
+Set the Vercel KV env vars:
+
+- `KV_REST_API_URL`
+- `KV_REST_API_READ_ONLY_TOKEN` (read-only requests)
+- `KV_REST_API_TOKEN` (write requests)
+
+`KV_URL` is not used by the current REST client.
+
 ## Authentication
 
 - Set `PONGHUB_SHARED_SECRET` to a strong passphrase. The API issues short-lived session tokens when this code is supplied.

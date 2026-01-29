@@ -4,7 +4,7 @@
 # PongHub AI Coding Guide
 - **Repository Layout**: `client/` contains the Next.js 16 app-router UI and API routes under `client/app/backend`.
 - **API Contract**: The UI reads `API_BASE_URL` from `client/lib/config.ts`. Server components call `fetch(..., { cache: "no-store" })` to keep data fresh. When exposing new data, add a Next.js route handler under `client/app/backend`.
-- **Environment & URLs**: Browser fetches default to `/backend/*`; server-side requests use the same Next.js routes.
+- **Environment & URLs**: Browser fetches default to `/backend/*`; server-side requests use the same Next.js routes. API routes expect `KV_REST_API_URL`, `KV_REST_API_READ_ONLY_TOKEN`, and `KV_REST_API_TOKEN`.
 - **Data Shapes**: Core types (players, matches, previews, insights) live in `client/lib/types.ts`. Extend these instead of creating ad-hoc shapes. Player analytics originate in `client/lib/playerStats.ts` before flowing into components.
 - **ELO Logic**: Rating helpers sit in `client/lib/elo.ts`. Use `getAdjustedKFactor`/`getMarginMultiplier` for any server-side recompute.
 - **Player Insights**: `client/lib/playerStats.ts` builds head-to-head rows, victims, dominators, and timelines. `client/app/components/PlayerInsights.tsx` expects those structures (including sort keys); extend them there rather than recomputing in React.
@@ -13,9 +13,8 @@
 - **Feedback UX**: Toasts go through `sonner`; always include `className: "text-base"` plus a concise description to match existing styling.
 - **Styling**: Tailwind utilities sit inline inside components—avoid introducing separate CSS modules unless absolutely necessary.
 - **UI Libraries**: Charts previously borrowed patterns from ShadCN; prefer Tailwind-native components/utilities for any new UI (including charts and toggle/radio controls) instead of ShadCN.
-- **Flask Services**: `server/app.py` bootstraps AchievementsService, PlayerService, and MatchService on top of storage. Use the service layer (and storage helpers it wraps) for mutations so in-memory caches and JSON persistence stay aligned.
 - **Backend Features**: API routes calculate achievements, matchup previews, and head-to-head summaries using `client/lib/server/*` helpers.
-- **Running Locally**: Launch the UI with `pnpm --dir client dev`. API routes live in the same Next.js app and use Upstash env vars.
+- **Running Locally**: Launch the UI with `pnpm --dir client dev`. API routes live in the same Next.js app and use Vercel KV env vars.
 - **Linting & Types**: Run `pnpm --dir client lint` before committing. TypeScript is moderately strict—extend existing interfaces instead of defaulting to `any`.
 - **Testing**: No automated tests exist; rely on manual flows. After adjusting scoring or insights, record matches through the UI to confirm ratings and tables update.
 - **Navigation Patterns**: URL params like `?player=<id>&tab=head-to-head&sort=wins` drive deep links. Preserve them when adding routes or links.
