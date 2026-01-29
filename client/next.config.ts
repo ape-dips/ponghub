@@ -5,6 +5,7 @@ if (process.env.NODE_ENV === "development") {
 }
 
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: __dirname,
   turbopack: {
     root: __dirname,
   },

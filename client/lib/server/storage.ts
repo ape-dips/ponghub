@@ -18,8 +18,19 @@ const ACHIEVEMENTS_KEY = "achievements";
 const SEASONS_KEY = "seasons";
 
 async function loadList<T>(key: string): Promise<T[]> {
-  const data = await redisRead.get<T[]>(key);
+  let data: T[] | null;
+  try {
+    data = await redisRead.get<T[]>(key);
+  } catch (error) {
+    if (process.env.KV_DEBUG) {
+      console.error(`[KV DEBUG] Failed to read ${key}:`, error);
+    }
+    throw error;
+  }
   if (!data) {
+    if (process.env.KV_DEBUG) {
+      console.warn(`[KV DEBUG] ${key} is empty or missing`);
+    }
     return [];
   }
   if (!Array.isArray(data)) {
@@ -29,7 +40,14 @@ async function loadList<T>(key: string): Promise<T[]> {
 }
 
 async function saveList<T>(key: string, values: T[]): Promise<void> {
-  await redisWrite.set(key, values);
+  try {
+    await redisWrite.set(key, values);
+  } catch (error) {
+    if (process.env.KV_DEBUG) {
+      console.error(`[KV DEBUG] Failed to write ${key}:`, error);
+    }
+    throw error;
+  }
 }
 
 export class KvStorage {
