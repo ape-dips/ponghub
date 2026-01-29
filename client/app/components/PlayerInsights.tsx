@@ -15,7 +15,8 @@ import {
 } from "recharts";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { computePlayerAchievements, type PlayerAchievement } from "@/lib/achievements";
-import type { MatchRecord, Player } from "@/lib/types";
+import { API_BASE_URL } from "@/lib/config";
+import type { MatchRecord, Player, PlayerMatchup } from "@/lib/types";
 import {
   computePlayerInsights,
   type EloTimelinePoint,
@@ -255,12 +256,59 @@ export default function PlayerInsights({
     };
   }, [sortedPlayers, fallbackPlayerId]);
 
+  const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
+  const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
+
+  useEffect(() => {
+    if (typeof selectedPlayerId !== "number") {
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingMatchups(true);
+
+    const loadMatchups = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/players/${selectedPlayerId}/matchups`, {
+          cache: "no-store",
+        });
+
+        const payload = response.ok ? await response.json() : [];
+        if (!cancelled) {
+          setMatchupsByPlayer((previous) => ({
+            ...previous,
+            [selectedPlayerId]: Array.isArray(payload) ? (payload as PlayerMatchup[]) : [],
+          }));
+        }
+      } catch {
+        if (!cancelled) {
+          setMatchupsByPlayer((previous) => ({
+            ...previous,
+            [selectedPlayerId]: previous[selectedPlayerId] ?? [],
+          }));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingMatchups(false);
+        }
+      }
+    };
+
+    loadMatchups();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlayerId, matches]);
+
+  const selectedMatchups = typeof selectedPlayerId === "number" ? matchupsByPlayer[selectedPlayerId] ?? [] : undefined;
+
   const insights = useMemo(() => {
     if (typeof selectedPlayerId !== "number") {
       return null;
     }
-    return computePlayerInsights(selectedPlayerId, players, matches);
-  }, [selectedPlayerId, players, matches]);
+    return computePlayerInsights(selectedPlayerId, players, matches, selectedMatchups);
+  }, [selectedPlayerId, players, matches, selectedMatchups]);
 
   const normalizedInitialTab: InsightsTab =
     initialTab === "achievements"
@@ -965,6 +1013,9 @@ export default function PlayerInsights({
                 Every rival {insights.player.name} has faced, sorted by how many battles they&apos;ve fought.
               </p>
             </header>
+            {isLoadingMatchups ? (
+              <p className="text-sm text-zinc-500">Refreshing matchup stats…</p>
+            ) : null}
             {headToHeadRows.length === 0 ? (
               <p className="text-sm text-zinc-600">
                 No rivalries logged yet. Record a few matches to unlock the head-to-head breakdown.

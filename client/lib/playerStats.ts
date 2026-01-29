@@ -1,5 +1,5 @@
 import { INITIAL_RATING, getAdjustedKFactor } from "./elo";
-import type { MatchRecord, Player } from "./types";
+import type { MatchRecord, Player, PlayerMatchup } from "./types";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -71,6 +71,7 @@ export function computePlayerInsights(
   playerId: number,
   players: Player[],
   matches: MatchRecord[],
+  matchups?: PlayerMatchup[],
 ): PlayerInsights | null {
   const player = players.find((candidate) => candidate.id === playerId);
   if (!player) {
@@ -86,7 +87,8 @@ export function computePlayerInsights(
 
   let wins = 0;
   let losses = 0;
-  const opponentRecords = new Map<number, OpponentInsight>();
+  let opponentRecords = new Map<number, OpponentInsight>();
+  const suppliedMatchups = Array.isArray(matchups) ? matchups : null;
   const dayBuckets = Array.from({ length: 7 }, () => 0);
   const hourBuckets = Array.from({ length: 24 }, () => 0);
 
@@ -151,30 +153,52 @@ export function computePlayerInsights(
       currentStreakStart = null;
     }
 
-    const existing = opponentRecords.get(opponentId) ?? {
-      opponentId,
-      opponentName: opponent.name,
-      wins: 0,
-      losses: 0,
-      total: 0,
-      opponentWinRate: 0,
-      lastPlayedAt: null,
-    } satisfies OpponentInsight;
+    if (!suppliedMatchups) {
+      const existing = opponentRecords.get(opponentId) ?? {
+        opponentId,
+        opponentName: opponent.name,
+        wins: 0,
+        losses: 0,
+        total: 0,
+        opponentWinRate: 0,
+        lastPlayedAt: null,
+      } satisfies OpponentInsight;
 
-    const updated = {
-      ...existing,
-      wins: existing.wins + (didWin ? 1 : 0),
-      losses: existing.losses + (didWin ? 0 : 1),
-      total: existing.total + 1,
-      opponentWinRate:
-        existing.losses + (didWin ? 0 : 1) === 0
-          ? 0
-          : (existing.losses + (didWin ? 0 : 1)) /
-            (existing.total + 1),
-      lastPlayedAt: match.played_at,
-    } satisfies OpponentInsight;
+      const updated = {
+        ...existing,
+        wins: existing.wins + (didWin ? 1 : 0),
+        losses: existing.losses + (didWin ? 0 : 1),
+        total: existing.total + 1,
+        opponentWinRate:
+          existing.losses + (didWin ? 0 : 1) === 0
+            ? 0
+            : (existing.losses + (didWin ? 0 : 1)) /
+              (existing.total + 1),
+        lastPlayedAt: match.played_at,
+      } satisfies OpponentInsight;
 
-    opponentRecords.set(opponentId, updated);
+      opponentRecords.set(opponentId, updated);
+    }
+  }
+
+  if (suppliedMatchups) {
+    opponentRecords = new Map(
+      suppliedMatchups.map((record) => {
+        const total = record.total;
+        return [
+          record.opponentId,
+          {
+            opponentId: record.opponentId,
+            opponentName: record.opponentName,
+            wins: record.wins,
+            losses: record.losses,
+            total,
+            opponentWinRate: total > 0 ? record.losses / total : 0,
+            lastPlayedAt: record.lastPlayedAt,
+          } satisfies OpponentInsight,
+        ];
+      }),
+    );
   }
 
   const totalMatches = wins + losses;

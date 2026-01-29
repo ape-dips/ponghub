@@ -11,8 +11,9 @@ def test_list_players_normalizes_stats_and_achievements(player_service: PlayerSe
 
     alice = next(player for player in players if player["name"] == "Alice")
 
-    assert alice["stats"]["matchesPlayed"] == alice["stats"]["wins"] + alice["stats"]["losses"]
-    assert alice["stats"]["winRate"] == pytest.approx(0.6666, rel=1e-3)
+    assert alice["season_1"]["matchesPlayed"] == alice["season_1"]["wins"] + alice["season_1"]["losses"]
+    assert alice["season_1"]["winRate"] == pytest.approx(0.6666, rel=1e-3)
+    assert alice["season_1"]["matchups"] == []
     assert alice["achievement_unlocked"] == ["ace"]
     assert alice["achievements"] == [{"id": "ace", "name": "First to 11"}]
 
@@ -22,7 +23,13 @@ def test_create_player_assigns_new_id_and_persists(player_service: PlayerService
 
     assert created["id"] == 3
     assert created["name"] == "Charlie"
-    assert created["stats"] == {"matchesPlayed": 0, "wins": 0, "losses": 0, "winRate": 0}
+    assert created["season_1"] == {
+        "matchesPlayed": 0,
+        "wins": 0,
+        "losses": 0,
+        "winRate": 0,
+        "matchups": [],
+    }
     assert storage.players_data[-1]["name"] == "Charlie"
 
 
@@ -76,4 +83,12 @@ def test_derive_stats_snapshot_counts_matches(player_service: PlayerService) -> 
 
     snapshot = player_service.derive_stats_snapshot(1, matches)
 
-    assert snapshot == {"matchesPlayed": 2, "wins": 1, "losses": 1}
+    assert snapshot == {
+        "matchesPlayed": 2,
+        "wins": 1,
+        "losses": 1,
+        "matchups": {
+            "2": {"wins": 1, "losses": 0, "lastPlayedAt": None, "lastMatchId": None},
+            "3": {"wins": 0, "losses": 1, "lastPlayedAt": None, "lastMatchId": None},
+        },
+    }

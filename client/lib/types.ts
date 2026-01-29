@@ -15,10 +15,22 @@ export type PlayerAggregateStats = {
   wins: number;
   losses: number;
   winRate: number;
+  matchups?: PlayerMatchup[];
+};
+
+export type PlayerMatchup = {
+  opponentId: number;
+  opponentName: string;
+  wins: number;
+  losses: number;
+  total: number;
+  winRate: number;
+  lastPlayedAt: string | null;
+  lastMatchId: number | null;
 };
 
 export type Player = PlayerIdentity & {
-  stats: PlayerAggregateStats;
+  season_1: PlayerAggregateStats;
   achievement_unlocked: string[];
   achievements: PlayerAchievementDefinition[];
 };
@@ -54,8 +66,8 @@ export type HeadToHeadStats = {
 };
 
 export type MatchPreview = {
-  playerOne: Omit<Player, "stats"> & { stats: PlayerMatchupStats };
-  playerTwo: Omit<Player, "stats"> & { stats: PlayerMatchupStats };
+  playerOne: Omit<Player, "season_1"> & { season_1: PlayerMatchupStats };
+  playerTwo: Omit<Player, "season_1"> & { season_1: PlayerMatchupStats };
   headToHead: HeadToHeadStats;
 };
 

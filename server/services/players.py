@@ -38,8 +38,44 @@ class PlayerService:
     # -----------------
 
     @staticmethod
-    def _default_stats() -> dict[str, int]:
-        return {"matchesPlayed": 0, "wins": 0, "losses": 0}
+    def _default_stats() -> dict[str, Any]:
+        return {"matchesPlayed": 0, "wins": 0, "losses": 0, "matchups": {}}
+
+    @staticmethod
+    def _normalize_matchups(raw: Any) -> dict[str, dict[str, Any]]:
+        matchups: dict[str, dict[str, Any]] = {}
+        if not isinstance(raw, dict):
+            return matchups
+
+        for key, value in raw.items():
+            try:
+                opponent_id = str(int(key))
+            except (TypeError, ValueError):
+                continue
+
+            if not isinstance(value, dict):
+                continue
+
+            wins = int(value.get("wins", 0) or 0)
+            losses = int(value.get("losses", 0) or 0)
+            last_played = value.get("lastPlayedAt") if isinstance(value.get("lastPlayedAt"), str) else None
+            last_match_id_raw = value.get("lastMatchId")
+            last_match_id: int | None
+            if isinstance(last_match_id_raw, int):
+                last_match_id = last_match_id_raw
+            elif isinstance(last_match_id_raw, str) and last_match_id_raw.isdigit():
+                last_match_id = int(last_match_id_raw)
+            else:
+                last_match_id = None
+
+            matchups[opponent_id] = {
+                "wins": max(wins, 0),
+                "losses": max(losses, 0),
+                "lastPlayedAt": last_played,
+                "lastMatchId": last_match_id,
+            }
+
+        return matchups
 
     def _normalize_player_record(self, player: dict[str, Any]) -> dict[str, Any]:
         normalized = dict(player)
@@ -48,18 +84,24 @@ class PlayerService:
             if field in normalized:
                 normalized.pop(field)
 
-        stats = normalized.get("stats")
-        if isinstance(stats, dict):
-            matches_played = int(stats.get("matchesPlayed", 0) or 0)
-            wins = int(stats.get("wins", 0) or 0)
-            losses = int(stats.get("losses", 0) or 0)
-            normalized["stats"] = {
+        raw_stats = normalized.get("season_1") or normalized.get("stats")
+        matchups = self._normalize_matchups(raw_stats.get("matchups")) if isinstance(raw_stats, dict) else {}
+
+        if isinstance(raw_stats, dict):
+            matches_played = int(raw_stats.get("matchesPlayed", 0) or 0)
+            wins = int(raw_stats.get("wins", 0) or 0)
+            losses = int(raw_stats.get("losses", 0) or 0)
+            normalized["season_1"] = {
                 "matchesPlayed": max(matches_played, 0),
                 "wins": max(wins, 0),
                 "losses": max(losses, 0),
+                "matchups": matchups,
             }
         else:
-            normalized["stats"] = self._default_stats()
+            normalized["season_1"] = self._default_stats()
+
+        if "stats" in normalized:
+            normalized.pop("stats", None)
 
         normalized["achievement_unlocked"] = self._achievements_service.sanitize_ids(
             normalized.get("achievement_unlocked")
@@ -68,11 +110,12 @@ class PlayerService:
         return normalized
 
     def _serialize_player(self, player: dict[str, Any]) -> dict[str, Any]:
-        stats = player.get("stats") or self._default_stats()
+        stats = player.get("season_1") or self._default_stats()
 
         wins = int(stats.get("wins", 0) or 0)
         losses = int(stats.get("losses", 0) or 0)
         matches_played = int(stats.get("matchesPlayed", wins + losses) or 0)
+        matchups_raw = stats.get("matchups") if isinstance(stats, dict) else {}
         if matches_played != wins + losses:
             matches_played = wins + losses
 
@@ -89,15 +132,50 @@ class PlayerService:
         return {
             "id": player["id"],
             "name": player["name"],
-            "stats": {
+            "season_1": {
                 "matchesPlayed": matches_played,
                 "wins": wins,
                 "losses": losses,
                 "winRate": round(win_rate, 4),
+                "matchups": self._serialize_matchups(matchups_raw),
             },
             "achievement_unlocked": achievement_ids,
             "achievements": achievement_definitions,
         }
+
+    def _serialize_matchups(self, matchups_raw: Any) -> list[dict[str, Any]]:
+        if not isinstance(matchups_raw, dict):
+            return []
+
+        payload: list[dict[str, Any]] = []
+        for opponent_id_raw, record in matchups_raw.items():
+            try:
+                opponent_id = int(opponent_id_raw)
+            except (TypeError, ValueError):
+                continue
+
+            wins = int(record.get("wins", 0) or 0) if isinstance(record, dict) else 0
+            losses = int(record.get("losses", 0) or 0) if isinstance(record, dict) else 0
+            total = wins + losses
+            last_played_at = record.get("lastPlayedAt") if isinstance(record, dict) else None
+            last_match_id = record.get("lastMatchId") if isinstance(record, dict) else None
+
+            opponent = self.get_player(opponent_id)
+
+            payload.append(
+                {
+                    "opponentId": opponent_id,
+                    "opponentName": opponent.get("name") if opponent else "Unknown",
+                    "wins": max(wins, 0),
+                    "losses": max(losses, 0),
+                    "total": max(total, 0),
+                    "winRate": (wins / total) if total else 0.0,
+                    "lastPlayedAt": last_played_at if isinstance(last_played_at, str) else None,
+                    "lastMatchId": last_match_id if isinstance(last_match_id, int) else None,
+                }
+            )
+
+        return sorted(payload, key=lambda entry: entry["opponentName"].casefold())
 
     # -----------------
     # Public API
@@ -112,6 +190,13 @@ class PlayerService:
     def get_player(self, player_id: int) -> Optional[dict[str, Any]]:
         return next((player for player in self.players if player["id"] == player_id), None)
 
+    def get_player_matchups(self, player_id: int, matches: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+        if self.get_player(player_id) is None:
+            raise LookupError("not-found")
+
+        snapshot = self.derive_stats_snapshot(player_id, matches)
+        return self._serialize_matchups(snapshot.get("matchups"))
+
     def create_player(self, name: str) -> dict[str, Any]:
         trimmed = name.strip()
         if any(player["name"].casefold() == trimmed.casefold() for player in self.players):
@@ -120,7 +205,7 @@ class PlayerService:
         player = {
             "id": self._next_player_id(),
             "name": trimmed,
-            "stats": self._default_stats(),
+            "season_1": self._default_stats(),
             "achievement_unlocked": [],
         }
         self.players.append(player)
@@ -241,24 +326,57 @@ class PlayerService:
             "lastGame": last_game,
         }
 
+    def build_player_matchups(self, player_id: int, matches: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        matchups: dict[str, dict[str, Any]] = {}
+        for match in matches:
+            players = match.get("players", [])
+            if not isinstance(players, list) or player_id not in players or len(players) != 2:
+                continue
+
+            try:
+                opponent_id = next(pid for pid in players if pid != player_id)
+            except StopIteration:
+                continue
+
+            opponent_key = str(int(opponent_id))
+            record = matchups.get(opponent_key, {"wins": 0, "losses": 0, "lastPlayedAt": None, "lastMatchId": None})
+
+            did_win = match.get("winner") == player_id
+            record["wins"] = int(record.get("wins", 0)) + (1 if did_win else 0)
+            record["losses"] = int(record.get("losses", 0)) + (0 if did_win else 1)
+
+            played_at = match.get("played_at") if isinstance(match.get("played_at"), str) else None
+            match_id = match.get("id") if isinstance(match.get("id"), int) else None
+
+            current_last_played = record.get("lastPlayedAt") if isinstance(record.get("lastPlayedAt"), str) else None
+            if played_at and (current_last_played is None or played_at > current_last_played):
+                record["lastPlayedAt"] = played_at
+                record["lastMatchId"] = match_id
+
+            matchups[opponent_key] = record
+
+        return matchups
+
     def derive_stats_snapshot(self, player_id: int, matches: Iterable[dict[str, Any]]) -> dict[str, Any]:
         computed = self.build_player_stats(player_id, matches)
         wins = int(computed["wins"])
         losses = int(computed["losses"])
         matches_played = wins + losses
+        matchups = self.build_player_matchups(player_id, matches)
 
         return {
             "matchesPlayed": matches_played,
             "wins": wins,
             "losses": losses,
+            "matchups": matchups,
         }
 
     def ensure_profiles(self, matches: Iterable[dict[str, Any]], persist: bool = False) -> None:
         changed = False
         for player in self.players:
             stats = self.derive_stats_snapshot(player["id"], matches)
-            if player.get("stats") != stats:
-                player["stats"] = stats
+            if player.get("season_1") != stats:
+                player["season_1"] = stats
                 changed = True
 
         if persist and changed:
@@ -277,5 +395,5 @@ class PlayerService:
             raise LookupError("not-found")
 
         payload = self._serialize_player(player)
-        payload["stats"] = self.build_player_stats(player_id, matches)
+        payload["season_1"] = self.build_player_stats(player_id, matches)
         return payload

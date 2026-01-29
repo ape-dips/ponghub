@@ -672,8 +672,8 @@ export default function MatchResultForm({
                     const currentRating = Math.round(ratings[player.id] ?? INITIAL_RATING);
                     const ratingDelta = ratingChanges[player.id];
                     const ratingTier = getRatingTier(currentRating);
-                    const totalMatches = player.stats.wins + player.stats.losses;
-                    const winRate = totalMatches > 0 ? player.stats.wins / totalMatches : 0;
+                    const totalMatches = player.season_1.wins + player.season_1.losses;
+                    const winRate = totalMatches > 0 ? player.season_1.wins / totalMatches : 0;
                     return (
                       <div
                         key={player.id}
@@ -694,7 +694,7 @@ export default function MatchResultForm({
                         </div>
                         <p className="text-lg font-semibold text-zinc-900">
                           {MATCH_TOTALS_VISIBLE
-                            ? `${player.stats.wins}-${player.stats.losses}`
+                            ? `${player.season_1.wins}-${player.season_1.losses}`
                             : percentageFormatter.format(winRate)}
                         </p>
                         <p className="text-xs text-zinc-500">

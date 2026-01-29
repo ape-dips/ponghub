@@ -21,6 +21,15 @@ def create_blueprint(
     def list_players():
         return jsonify(player_service.list_players())
 
+    @blueprint.get("/players/<int:player_id>/matchups")
+    def player_matchups(player_id: int):
+        try:
+            payload = player_service.get_player_matchups(player_id, match_service.get_matches())
+        except LookupError:
+            abort(404, "Player not found")
+
+        return jsonify(payload)
+
     @blueprint.get("/achievements")
     def list_achievements():
         return jsonify(achievements_service.list_achievements())
