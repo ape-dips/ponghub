@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "nextjs-mcp": {
+        "url": "http://localhost:3000/_next/mcp",
+        "type": "http"
+    },
+    "Vercel": {
+      "url": "https://mcp.vercel.com",
+      "type": "http"
+    },
+  },
+  "inputs": []
+}

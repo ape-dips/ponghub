@@ -1,0 +1,16 @@
+{
+    "chat.mcp.serverSampling": {
+        "ponghub/.vscode/mcp.json: nextjs-mcp": {
+            "allowedModels": [
+                "copilot/gpt-5.2",
+                "copilot/gpt-5.2-codex"
+            ]
+        },
+        "ponghub/.vscode/mcp.json: Vercel": {
+            "allowedModels": [
+                "copilot/gpt-5.2",
+                "copilot/gpt-5.2-codex"
+            ]
+        }
+    }
+}
