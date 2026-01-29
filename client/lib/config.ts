@@ -8,10 +8,13 @@ const parseNumber = (rawValue: string | undefined, fallback: number): number => 
 };
 
 const clientDefaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
+const serverPublicBaseUrl = clientDefaultBaseUrl.startsWith("http")
+  ? clientDefaultBaseUrl
+  : undefined;
 const serverDefaultBaseUrl =
   process.env.INTERNAL_API_BASE_URL ??
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://127.0.0.1:3000/backend";
+  serverPublicBaseUrl ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/backend` : "http://127.0.0.1:3000/backend");
 
 export const API_BASE_URL =
   typeof window === "undefined" ? serverDefaultBaseUrl : clientDefaultBaseUrl;

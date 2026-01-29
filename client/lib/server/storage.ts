@@ -29,9 +29,29 @@ async function loadList<T>(key: string): Promise<T[]> {
   }
   if (!data) {
     if (process.env.KV_DEBUG) {
-      console.warn(`[KV DEBUG] ${key} is empty or missing`);
+      let typeInfo = "unknown";
+      try {
+        typeInfo = await redisRead.type(key);
+      } catch {
+        // ignore type lookup failures
+      }
+      console.warn(`[KV DEBUG] ${key} is empty or missing (type: ${typeInfo})`);
+    }
+    try {
+      const jsonValue = await redisRead.json.get(key);
+      if (Array.isArray(jsonValue)) {
+        if (process.env.KV_DEBUG) {
+          console.info(`[KV DEBUG] ${key} loaded via RedisJSON, length=${jsonValue.length}`);
+        }
+        return jsonValue as T[];
+      }
+    } catch {
+      // ignore RedisJSON fallback errors
     }
     return [];
+  }
+  if (process.env.KV_DEBUG) {
+    console.info(`[KV DEBUG] ${key} loaded, length=${data.length}`);
   }
   if (!Array.isArray(data)) {
     throw new ServerError(`${key} must contain a list`);
