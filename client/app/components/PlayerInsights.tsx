@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import {
@@ -198,6 +199,9 @@ export default function PlayerInsights({
   initialTab,
   initialHeadToHeadSort,
 }: PlayerInsightsProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const sortedPlayers = useMemo(
     () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
     [players],
@@ -257,6 +261,21 @@ export default function PlayerInsights({
       window.clearTimeout(timeoutId);
     };
   }, [sortedPlayers, fallbackPlayerId]);
+
+  const handlePlayerChange = (value: number | "") => {
+    setSelectedPlayerId(value);
+
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    if (typeof value === "number") {
+      params.set("player", String(value));
+    } else {
+      params.delete("player");
+    }
+
+    const queryString = params.toString();
+    const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+    router.replace(nextUrl, { scroll: false });
+  };
 
   const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
   const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
@@ -615,7 +634,7 @@ export default function PlayerInsights({
             <PlayerSearchSelect
               players={sortedPlayers}
               value={selectedPlayerId}
-              onChange={setSelectedPlayerId}
+              onChange={handlePlayerChange}
               placeholder="Search player"
               allowEmptyOption
               emptyOptionLabel="Pick a player"

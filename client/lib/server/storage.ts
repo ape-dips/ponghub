@@ -17,7 +17,44 @@ const MATCHES_KEY = "matches";
 const ACHIEVEMENTS_KEY = "achievements";
 const SEASONS_KEY = "seasons";
 
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const listCache = new Map<string, { value: unknown[]; expiresAt: number }>();
+
+function cloneList<T>(value: T[]): T[] {
+  if (typeof structuredClone === "function") {
+    return structuredClone(value) as T[];
+  }
+  return JSON.parse(JSON.stringify(value)) as T[];
+}
+
+function getCachedList<T>(key: string): T[] | null {
+  const cached = listCache.get(key);
+  if (!cached) {
+    return null;
+  }
+  if (Date.now() >= cached.expiresAt) {
+    listCache.delete(key);
+    return null;
+  }
+  if (process.env.KV_DEBUG) {
+    console.info(`[KV DEBUG] Cache hit for ${key}`);
+  }
+  return cloneList(cached.value as T[]);
+}
+
+function setCachedList<T>(key: string, value: T[]): void {
+  listCache.set(key, {
+    value: cloneList(value),
+    expiresAt: Date.now() + CACHE_TTL_MS,
+  });
+}
+
 async function loadList<T>(key: string): Promise<T[]> {
+  const cached = getCachedList<T>(key);
+  if (cached) {
+    return cached;
+  }
+
   let data: T[] | null;
   try {
     data = await redisRead.get<T[]>(key);
@@ -43,13 +80,15 @@ async function loadList<T>(key: string): Promise<T[]> {
         if (process.env.KV_DEBUG) {
           console.info(`[KV DEBUG] ${key} loaded via RedisJSON, length=${jsonValue.length}`);
         }
-        return jsonValue as T[];
+        setCachedList(key, jsonValue as T[]);
+        return cloneList(jsonValue as T[]);
       }
     } catch {
       // ignore RedisJSON fallback errors
     }
     return [];
   }
+  setCachedList(key, data);
   if (process.env.KV_DEBUG) {
     console.info(`[KV DEBUG] ${key} loaded, length=${data.length}`);
   }
@@ -62,6 +101,7 @@ async function loadList<T>(key: string): Promise<T[]> {
 async function saveList<T>(key: string, values: T[]): Promise<void> {
   try {
     await redisWrite.set(key, values);
+    setCachedList(key, values);
   } catch (error) {
     if (process.env.KV_DEBUG) {
       console.error(`[KV DEBUG] Failed to write ${key}:`, error);

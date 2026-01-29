@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import PlayerInsights from "@/app/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
@@ -113,6 +114,28 @@ function parseHeadToHeadSort(
   }
 
   return undefined;
+}
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const resolvedSearchParamsRaw =
+    searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)
+      ? await searchParams
+      : searchParams;
+
+  const resolvedSearchParams = (
+    resolvedSearchParamsRaw ?? {}
+  ) as Record<string, string | string[] | undefined>;
+
+  const selectedPlayerId = parsePlayerId(resolvedSearchParams);
+  if (selectedPlayerId === undefined) {
+    return { title: "Player stats | Ponghub" };
+  }
+
+  const players = await getPlayers();
+  const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
+  return {
+    title: selectedPlayer ? `${selectedPlayer.name} | Ponghub` : "Player stats | Ponghub",
+  };
 }
 
 export default async function PlayerStatsPage({ searchParams }: PageProps) {

@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DHack Table Tennis",
-  description: "Hackathon-ready table tennis match tracker",
+  title: "Ponghub",
+  description: "Table tennis match tracker",
 };
 
 export default function RootLayout({

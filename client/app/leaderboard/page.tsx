@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { FaFireFlameSimple } from "react-icons/fa6";
 import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
@@ -12,6 +13,10 @@ type PlayerStats = {
   played: number;
   wins: number;
   opponents: Set<number>;
+};
+
+export const metadata: Metadata = {
+  title: "Leaderboard | Ponghub",
 };
 
 const INACTIVE_TIMER = 1209600; // seconds (14 days)
