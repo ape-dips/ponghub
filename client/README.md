@@ -38,7 +38,7 @@ Optional auth env vars:
 
 If you want local development to use a Redis instance instead of Upstash/Vercel KV, you can run Redis via Docker and point `REDIS_URL` at it.
 
-1. Start Redis with a persistent volume:
+1. Start Redis (ephemeral, resets on container restart):
 
 ```bash
 pnpm --dir client redis:up

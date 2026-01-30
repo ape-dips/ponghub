@@ -54,16 +54,16 @@ export class PlayerService {
       players.push(normalized);
     }
     if (this.playersNeedPersist) {
-      await this.savePlayers();
+      await this.savePlayers(players);
     }
     return players;
   }
 
-  private async savePlayers(): Promise<void> {
+  private async savePlayers(players: PlayerRecord[] = this.players): Promise<void> {
     if (!this.playersNeedPersist) {
       return;
     }
-    await this.storage.savePlayers(this.players as PlayerRecord[]);
+    await this.storage.savePlayers(players);
     this.playersNeedPersist = false;
   }
 

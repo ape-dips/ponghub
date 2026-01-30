@@ -55,7 +55,7 @@ async function loadList<T>(key: string): Promise<T[]> {
     return cached;
   }
 
-  let data: T[] | null;
+  let data: T[] | string | null;
   try {
     data = await redisRead.get<T[]>(key);
   } catch (error) {
@@ -64,6 +64,25 @@ async function loadList<T>(key: string): Promise<T[]> {
     }
     throw error;
   }
+  if (typeof data === "string") {
+    try {
+      const parsed = JSON.parse(data) as unknown;
+      if (Array.isArray(parsed)) {
+        setCachedList(key, parsed as T[]);
+        if (process.env.KV_DEBUG) {
+          console.info(`[KV DEBUG] ${key} parsed from JSON string, length=${parsed.length}`);
+        }
+        return cloneList(parsed as T[]);
+      }
+      throw new ServerError(`${key} must contain a list`);
+    } catch (error) {
+      if (process.env.KV_DEBUG) {
+        console.error(`[KV DEBUG] Failed to parse ${key} JSON string`, error);
+      }
+      throw error instanceof ServerError ? error : new ServerError(`${key} must contain a list`);
+    }
+  }
+
   if (!data) {
     if (process.env.KV_DEBUG) {
       let typeInfo = "unknown";
@@ -86,6 +105,15 @@ async function loadList<T>(key: string): Promise<T[]> {
     } catch {
       // ignore RedisJSON fallback errors
     }
+    let typeInfo = "unknown";
+    try {
+      typeInfo = await redisRead.type(key);
+    } catch {
+      // ignore
+    }
+    if (typeInfo && typeInfo !== "none") {
+      throw new ServerError(`${key} exists but could not be read (type: ${typeInfo})`);
+    }
     return [];
   }
   setCachedList(key, data);
@@ -100,6 +128,9 @@ async function loadList<T>(key: string): Promise<T[]> {
 
 async function saveList<T>(key: string, values: T[]): Promise<void> {
   try {
+    if (process.env.KV_DEBUG) {
+      console.info(`[KV DEBUG] Persisting ${key}, length=${values.length}`);
+    }
     await redisWrite.set(key, values);
     setCachedList(key, values);
   } catch (error) {
