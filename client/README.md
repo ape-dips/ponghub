@@ -34,6 +34,41 @@ Optional auth env vars:
 - `PONGHUB_AUTH_SECRET`
 - `PONGHUB_AUTH_TOKEN_TTL_SECONDS`
 
+### Local Redis (Docker)
+
+If you want local development to use a Redis instance instead of Upstash/Vercel KV, you can run Redis via Docker and point `REDIS_URL` at it.
+
+1. Start Redis with a persistent volume:
+
+```bash
+pnpm --dir client redis:up
+```
+
+2. Configure your env to prefer local Redis (for example in `client/.env.local`):
+
+```dotenv
+KV_USE_LOCAL_REDIS=1
+REDIS_URL=redis://localhost:6379
+```
+
+3. (Optional) Seed sample data:
+
+```bash
+pnpm --dir client redis:seed
+```
+
+4. Run the app:
+
+```bash
+pnpm --dir client dev
+```
+
+To stop the Redis container:
+
+```bash
+pnpm --dir client redis:down
+```
+
 ## Deploy on Vercel
 
 Set the project root to `client/` and add the same env vars in Vercel.

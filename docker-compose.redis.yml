@@ -1,0 +1,12 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: ponghub-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ponghub-redis-data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+
+volumes:
+  ponghub-redis-data:

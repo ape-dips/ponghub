@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "redis:up": "docker compose -f ../docker-compose.redis.yml up -d",
+    "redis:down": "docker compose -f ../docker-compose.redis.yml down",
+    "redis:seed": "node ./scripts/seed-local-redis.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -19,6 +22,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-icons": "5.5.0",
+    "redis": "^5.5.3",
     "recharts": "3.7.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.4.0"
