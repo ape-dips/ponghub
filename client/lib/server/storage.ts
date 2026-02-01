@@ -5,16 +5,8 @@ import { ServerError } from "@/lib/server/errors";
 import type { MatchRecord, Season } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
-export type AchievementDefinition = {
-  id: string;
-  name?: string;
-  description?: string;
-  target?: number;
-};
-
 const PLAYERS_KEY = "players";
 const MATCHES_KEY = "matches";
-const ACHIEVEMENTS_KEY = "achievements";
 const SEASONS_KEY = "seasons";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -177,10 +169,6 @@ export class KvStorage {
 
   async saveMatches(matches: MatchRecord[]): Promise<void> {
     await saveList(MATCHES_KEY, matches);
-  }
-
-  async loadAchievements(): Promise<AchievementDefinition[]> {
-    return loadList<AchievementDefinition>(ACHIEVEMENTS_KEY);
   }
 
   async loadSeasons(): Promise<Season[]> {

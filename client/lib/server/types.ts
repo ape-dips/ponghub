@@ -1,5 +1,3 @@
-import type { PlayerAchievementDefinition } from "@/lib/types";
-
 export type RawMatchupRecord = {
   wins: number;
   losses: number;
@@ -22,8 +20,6 @@ export type PlayerRecord = {
   id: number;
   name: string;
   seasons: Record<string, RawSeasonStats>;
-  achievement_unlocked: string[];
-  achievements?: PlayerAchievementDefinition[];
   stats?: unknown;
   season_1?: unknown;
   title?: unknown;
