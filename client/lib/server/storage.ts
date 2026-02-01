@@ -57,7 +57,7 @@ async function loadList<T>(key: string): Promise<T[]> {
 
   let data: T[] | string | null;
   try {
-    data = await redisRead.get<T[]>(key);
+    data = await redisRead.get<T[] | string>(key);
   } catch (error) {
     if (process.env.KV_DEBUG) {
       console.error(`[KV DEBUG] Failed to read ${key}:`, error);
