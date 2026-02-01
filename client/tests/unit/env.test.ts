@@ -25,4 +25,10 @@ describe("extractEnvValue", () => {
     const value = extractEnvValue(content, "PONGHUB_SHARED_SECRET");
     expect(value).toBe("value with spaces !@#$%^&*()");
   });
+
+  it("parses quoted values with trailing comments", () => {
+    const content = "PONGHUB_SHARED_SECRET=\"quoted-value\" # trailing comment";
+    const value = extractEnvValue(content, "PONGHUB_SHARED_SECRET");
+    expect(value).toBe("quoted-value");
+  });
 });

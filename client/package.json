@@ -10,11 +10,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "verify": "pnpm lint && pnpm test:unit && pnpm build",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:unit": "vitest --run",
-    "test:unit:watch": "vitest"
+    "test:unit:watch": "vitest",
+    "test": "pnpm run test:e2e && pnpm run test:unit",
+    "verify": "pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
     "@upstash/redis": "^1.36.1",
