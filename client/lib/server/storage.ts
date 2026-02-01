@@ -65,6 +65,12 @@ async function loadList<T>(key: string): Promise<T[]> {
     throw error;
   }
   if (typeof data === "string") {
+    if (!data.trim()) {
+      if (process.env.KV_DEBUG) {
+        console.warn(`[KV DEBUG] ${key} contains an empty string; treating as empty list`);
+      }
+      return [];
+    }
     try {
       const parsed = JSON.parse(data) as unknown;
       if (Array.isArray(parsed)) {
@@ -79,7 +85,22 @@ async function loadList<T>(key: string): Promise<T[]> {
       if (process.env.KV_DEBUG) {
         console.error(`[KV DEBUG] Failed to parse ${key} JSON string`, error);
       }
-      throw error instanceof ServerError ? error : new ServerError(`${key} must contain a list`);
+      try {
+        const jsonValue = await redisRead.json.get(key);
+        if (Array.isArray(jsonValue)) {
+          if (process.env.KV_DEBUG) {
+            console.info(`[KV DEBUG] ${key} recovered via RedisJSON, length=${jsonValue.length}`);
+          }
+          setCachedList(key, jsonValue as T[]);
+          return cloneList(jsonValue as T[]);
+        }
+      } catch {
+        // ignore RedisJSON fallback errors
+      }
+      if (process.env.KV_DEBUG) {
+        console.warn(`[KV DEBUG] ${key} could not be parsed; treating as empty list`);
+      }
+      return [];
     }
   }
 

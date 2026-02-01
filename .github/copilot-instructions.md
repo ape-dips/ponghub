@@ -16,6 +16,7 @@
 - **Backend Features**: API routes calculate achievements, matchup previews, and head-to-head summaries using `client/lib/server/*` helpers.
 - **Running Locally**: Launch the UI with `pnpm --dir client dev`. API routes live in the same Next.js app and use Vercel KV env vars.
 - **Linting & Types**: Run `pnpm --dir client lint` before committing. TypeScript is moderately strict—extend existing interfaces instead of defaulting to `any`.
+- **Testing Discipline**: When investigating bugs, add generous unit test coverage for edge cases you discover. Run `pnpm --dir client lint` and `pnpm --dir client test:unit` often while iterating, and always run the `verify` script in [client/package.json](client/package.json#L9) before committing.
 - **Testing**: No automated tests exist; rely on manual flows. After adjusting scoring or insights, record matches through the UI to confirm ratings and tables update.
 - **Navigation Patterns**: URL params like `?player=<id>&tab=head-to-head&sort=wins` drive deep links. Preserve them when adding routes or links.
 - **Screensaver Logic**: Idle settings come from `client/lib/screensaverConfig.ts` and `SCREENSAVER_IDLE_TIMEOUT_MS`; respect env overrides when tweaking lobby behaviour.
