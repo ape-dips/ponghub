@@ -8,11 +8,10 @@ export async function GET(request: Request) {
     requireAuthToken(request);
     const storage = new KvStorage();
 
-    const [players, matches, seasons, achievements] = await Promise.all([
+    const [players, matches, seasons] = await Promise.all([
       storage.loadPlayers(),
       storage.loadMatches(),
       storage.loadSeasons(),
-      storage.loadAchievements(),
     ]);
 
     return NextResponse.json({
@@ -20,7 +19,6 @@ export async function GET(request: Request) {
       players,
       matches,
       seasons,
-      achievements,
     });
   } catch (error) {
     return handleApiError(error);

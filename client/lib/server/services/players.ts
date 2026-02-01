@@ -1,16 +1,9 @@
 import "server-only";
 
-import type { AchievementsService } from "@/lib/server/services/achievements";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerRecord, RawSeasonStats } from "@/lib/server/types";
-import type {
-  MatchRecord,
-  Player,
-  PlayerAchievementDefinition,
-  PlayerMatchup,
-  PlayerMatchupStats,
-} from "@/lib/types";
+import type { MatchRecord, Player, PlayerMatchup, PlayerMatchupStats } from "@/lib/types";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
 import {
   defaultStats,
@@ -26,7 +19,6 @@ export class PlayerService {
 
   private constructor(
     private storage: KvStorage,
-    private achievementsService: AchievementsService,
     private seasonsService: SeasonsService,
     players: PlayerRecord[],
   ) {
@@ -35,10 +27,9 @@ export class PlayerService {
 
   static async create(
     storage: KvStorage,
-    achievementsService: AchievementsService,
     seasonsService: SeasonsService,
   ): Promise<PlayerService> {
-    const service = new PlayerService(storage, achievementsService, seasonsService, []);
+    const service = new PlayerService(storage, seasonsService, []);
     service.players = await service.loadPlayers();
     return service;
   }
@@ -71,7 +62,7 @@ export class PlayerService {
   private normalizePlayerRecord(player: PlayerRecord): PlayerRecord {
     const normalized: PlayerRecord = { ...player };
 
-    for (const field of ["title", "achievements"]) {
+    for (const field of ["title", "achievements", "achievement_unlocked"]) {
       if (field in normalized) {
         delete (normalized as Record<string, unknown>)[field];
       }
@@ -117,8 +108,6 @@ export class PlayerService {
     delete (normalized as Record<string, unknown>).season_1;
 
     normalized.seasons = normalizedSeasons;
-    normalized.achievement_unlocked = this.achievementsService.sanitizeIds(normalized.achievement_unlocked);
-
     return normalized;
   }
 
@@ -152,29 +141,10 @@ export class PlayerService {
       };
     }
 
-    const achievementIds = this.achievementsService.sanitizeIds(player.achievement_unlocked);
-    const definitions = this.achievementsService.definitions;
-    const achievementDefinitions: PlayerAchievementDefinition[] = achievementIds
-      .map((identifier) => definitions[identifier])
-      .filter(
-        (definition) =>
-          definition &&
-          typeof definition.name === "string" &&
-          typeof definition.description === "string",
-      )
-      .map((definition) => ({
-        id: definition.id,
-        name: definition.name as string,
-        description: definition.description as string,
-        target: definition.target,
-      }));
-
     return {
       id: player.id,
       name: player.name,
       seasons: serializedSeasons,
-      achievement_unlocked: achievementIds,
-      achievements: achievementDefinitions,
     };
   }
 
@@ -207,8 +177,6 @@ export class PlayerService {
       id: this.nextPlayerId(),
       name: trimmed,
       seasons: { [currentSeasonId]: defaultStats() },
-      achievement_unlocked: [],
-      achievements: [],
     };
 
     this.players.push(player);

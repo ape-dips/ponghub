@@ -1,9 +1,9 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
 const getAuthHeaders = async (request: APIRequestContext): Promise<Record<string, string>> => {
-  const sharedSecret = process.env.PONGHUB_SHARED_SECRET;
+  const sharedSecret = process.env.PONGHUB_SHARED_SECRET?.trim();
   if (!sharedSecret) {
-    return {};
+    throw new Error("PONGHUB_SHARED_SECRET must be set for auth e2e tests.");
   }
 
   const response = await request.post("/backend/auth/login", {
@@ -11,7 +11,8 @@ const getAuthHeaders = async (request: APIRequestContext): Promise<Record<string
   });
 
   if (!response.ok()) {
-    return {};
+    const body = await response.text();
+    throw new Error(`Auth login failed (${response.status()}): ${body}`);
   }
 
   const payload = (await response.json()) as { token?: string };

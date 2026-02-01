@@ -4,7 +4,7 @@ import PlayerInsights from "@/app/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 
-type TabParam = "stats" | "achievements" | "head-to-head";
+type TabParam = "stats" | "head-to-head";
 type HeadToHeadSortParam = "games" | "wins" | "losses";
 
 async function getPlayers(): Promise<Player[]> {
@@ -93,7 +93,7 @@ function parseInitialTab(searchParams: Record<string, string | string[] | undefi
     return undefined;
   }
 
-  if (value === "achievements" || value === "head-to-head" || value === "stats") {
+  if (value === "head-to-head" || value === "stats") {
     return value;
   }
 

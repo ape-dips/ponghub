@@ -1,4 +1,37 @@
 import { defineConfig } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { extractEnvValue } from "./lib/env";
+
+const loadSharedSecret = (): string | null => {
+  const fromEnv = process.env.PONGHUB_SHARED_SECRET?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+
+  const envPaths = [
+    path.resolve(process.cwd(), ".env.local"),
+    path.resolve(process.cwd(), "client", ".env.local"),
+    path.resolve(__dirname, ".env.local"),
+  ];
+
+  for (const envPath of envPaths) {
+    try {
+      const contents = readFileSync(envPath, "utf8");
+      const value = extractEnvValue(contents, "PONGHUB_SHARED_SECRET");
+      if (value) {
+        process.env.PONGHUB_SHARED_SECRET = value;
+        return value;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+};
+
+const sharedSecret = loadSharedSecret();
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -14,7 +47,11 @@ export default defineConfig({
     command: "pnpm dev",
     cwd: "./",
     url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 60_000,
+    env: {
+      ...process.env,
+      ...(sharedSecret ? { PONGHUB_SHARED_SECRET: sharedSecret } : {}),
+    },
   },
 });

@@ -29,7 +29,6 @@ const buildPlayers = () =>
     id: index + 1,
     name,
     seasons: {},
-    achievement_unlocked: [],
   }));
 
 const buildMatches = () => {
@@ -92,7 +91,6 @@ const seed = async () => {
 
     await client.set("players", JSON.stringify(players));
     await client.set("matches", JSON.stringify(matches));
-    await client.set("achievements", JSON.stringify([]));
     await client.set("seasons", JSON.stringify(seasons));
 
     console.info(

@@ -15,7 +15,6 @@ import {
   YAxis,
 } from "recharts";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
-import { computePlayerAchievements } from "@/lib/achievements";
 import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
@@ -37,7 +36,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import AchievementList from "@/app/components/player-insights/AchievementList";
 import InsightStat from "@/app/components/player-insights/InsightStat";
 import OpponentRow from "@/app/components/player-insights/OpponentRow";
 import { usePlayerMatchups } from "@/app/components/player-insights/usePlayerMatchups";
@@ -57,7 +55,7 @@ import {
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
-type InsightsTab = "stats" | "achievements" | "head-to-head";
+type InsightsTab = "stats" | "head-to-head";
 type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
 type HeadToHeadRow = HeadToHeadEntry & { winRate: number };
 
@@ -194,11 +192,7 @@ export default function PlayerInsights({
   }, [selectedPlayerId, players, matches, selectedMatchups, mmrConfig]);
 
   const normalizedInitialTab: InsightsTab =
-    initialTab === "achievements"
-      ? "achievements"
-      : initialTab === "head-to-head" && HEAD_TO_HEAD_ENABLED
-        ? "head-to-head"
-        : "stats";
+    initialTab === "head-to-head" && HEAD_TO_HEAD_ENABLED ? "head-to-head" : "stats";
 
   let normalizedInitialHeadToHeadSort: HeadToHeadSortKey;
   if (initialHeadToHeadSort === "wins" || initialHeadToHeadSort === "losses" || initialHeadToHeadSort === "games") {
@@ -240,13 +234,6 @@ export default function PlayerInsights({
       window.clearTimeout(timeoutId);
     };
   }, [selectedPlayerId, normalizedInitialTab, normalizedInitialHeadToHeadSort]);
-
-  const achievements = useMemo(() => {
-    if (typeof selectedPlayerId !== "number") {
-      return [];
-    }
-    return computePlayerAchievements(selectedPlayerId, matches);
-  }, [selectedPlayerId, matches]);
 
   const headToHeadRows: HeadToHeadRow[] = useMemo(() => {
     if (!insights) {
@@ -517,17 +504,6 @@ export default function PlayerInsights({
               >
                 Stats
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("achievements")}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  activeTab === "achievements"
-                    ? "bg-zinc-900 text-white"
-                    : "border border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900"
-                }`}
-              >
-                Achievements
-              </button>
               {HEAD_TO_HEAD_ENABLED ? (
                 <button
                   type="button"
@@ -589,7 +565,7 @@ export default function PlayerInsights({
               </div>
             ) : (
               <p className="text-sm text-zinc-600">
-                Browsing the badge wall for {insights.player.name}. Scroll down for the full list.
+                Reviewing head-to-head history for {insights.player.name}. Scroll down for the full ledger.
               </p>
             )}
           </>
@@ -889,16 +865,6 @@ export default function PlayerInsights({
               </div>
             </section>
           </div>
-        ) : activeTab === "achievements" ? (
-          <section className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-            <header className="space-y-1">
-              <h3 className="text-lg font-semibold text-zinc-900">Achievement cabinet</h3>
-              <p className="text-sm text-zinc-600">
-                Badges earned (and yet to earn) by {insights.player.name}. Keep swinging.
-              </p>
-            </header>
-            <AchievementList achievements={achievements} />
-          </section>
         ) : HEAD_TO_HEAD_ENABLED && activeTab === "head-to-head" ? (
           <section className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm insights-headtohead-card">
             <header className="space-y-1">
