@@ -50,10 +50,13 @@ export default function MatchResultForm({
   initialPlayerOneId,
   initialPlayerTwoId,
 }: MatchResultFormProps) {
-  const { token, openLogin, logout } = useAuth();
+  const { token, openLogin, logout, isAuthEnabled } = useAuth();
   const authPrompt = "Sign in to record matches";
 
   const ensureAuthenticated = (): boolean => {
+    if (!isAuthEnabled) {
+      return true;
+    }
     if (!token) {
       toast.info(authPrompt, { className: "text-base", duration: 2500 });
       openLogin();

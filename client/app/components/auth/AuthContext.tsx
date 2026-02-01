@@ -25,6 +25,7 @@ type LogoutOptions = {
 type AuthContextValue = {
   token: string | null;
   status: AuthStatus;
+  isAuthEnabled: boolean;
   login: (code: string) => Promise<void>;
   logout: (options?: LogoutOptions) => void;
   openLogin: () => void;
@@ -46,6 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isAuthEnabled, setIsAuthEnabled] = useState(true);
+
+  const AUTH_DISABLED_TOKEN = "auth-disabled";
 
   const rememberToken = useCallback((value: string | null) => {
     if (typeof window === "undefined") {
@@ -72,8 +76,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadAuthStatus = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/status`, { cache: "no-store" });
+        if (!response.ok) {
+          return;
+        }
+        const payload = (await response.json()) as { enabled?: boolean };
+        if (!isMounted || typeof payload.enabled !== "boolean") {
+          return;
+        }
+
+        setIsAuthEnabled(payload.enabled);
+
+        if (!payload.enabled) {
+          setToken(AUTH_DISABLED_TOKEN);
+          setStatus("authenticated");
+          setIsLoginOpen(false);
+          rememberToken(null);
+          return;
+        }
+
+        setToken((current) => (current === AUTH_DISABLED_TOKEN ? null : current));
+        setStatus((currentStatus) =>
+          currentStatus === "authenticated" && token === AUTH_DISABLED_TOKEN
+            ? "unauthenticated"
+            : currentStatus,
+        );
+      } catch {
+        // Assume auth is enabled if the status endpoint is unavailable.
+      }
+    };
+
+    void loadAuthStatus();
+    return () => {
+      isMounted = false;
+    };
+  }, [rememberToken, token]);
+
   const login = useCallback(
     async (code: string) => {
+      if (!isAuthEnabled) {
+        setToken(AUTH_DISABLED_TOKEN);
+        setStatus("authenticated");
+        setIsLoginOpen(false);
+        return;
+      }
       const trimmed = code.trim();
       if (!trimmed) {
         throw new Error("Enter the access code");
@@ -121,6 +172,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(
     (options?: LogoutOptions) => {
+      if (!isAuthEnabled) {
+        setIsLoginOpen(false);
+        return;
+      }
       setToken(null);
       rememberToken(null);
       setStatus("unauthenticated");
@@ -140,8 +195,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, status, login, logout, openLogin, closeLogin, isLoginOpen }),
-    [token, status, login, logout, openLogin, closeLogin, isLoginOpen],
+    () => ({ token, status, isAuthEnabled, login, logout, openLogin, closeLogin, isLoginOpen }),
+    [token, status, isAuthEnabled, login, logout, openLogin, closeLogin, isLoginOpen],
   );
 
   return (

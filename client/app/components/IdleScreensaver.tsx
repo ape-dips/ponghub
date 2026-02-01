@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SCREENSAVER_IDLE_TIMEOUT_MS } from "@/lib/config";
+import { SCREENSAVER_ENABLED, SCREENSAVER_IDLE_TIMEOUT_MS } from "@/lib/config";
 
 type IdleScreensaverProps = {
   /** Optional override for the timeout (primarily for testing). */
@@ -13,6 +13,7 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
   const [isIdle, setIsIdle] = useState(false);
   const [isOverlayVisible, setIsOverlayVisible] = useState(false);
   const timeoutRef = useRef<number | null>(null);
+  const isDisabled = !SCREENSAVER_ENABLED || timeoutMs <= 0;
 
   const scheduleTimeout = useCallback(() => {
     if (timeoutRef.current !== null) {
@@ -40,6 +41,15 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
   );
 
   useEffect(() => {
+    if (isDisabled) {
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current);
+      }
+      setIsIdle(false);
+      setIsOverlayVisible(false);
+      return;
+    }
+
     const handleActivity = () => {
       markActivity(false);
     };
@@ -79,9 +89,12 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
         window.clearTimeout(timeoutRef.current);
       }
     };
-  }, [markActivity, scheduleTimeout]);
+  }, [isDisabled, markActivity, scheduleTimeout]);
 
   useEffect(() => {
+    if (isDisabled) {
+      return;
+    }
     const timeoutId = window.setTimeout(() => {
       setIsOverlayVisible(isIdle);
     }, isIdle ? 0 : 250);
@@ -89,9 +102,9 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [isIdle]);
+  }, [isDisabled, isIdle]);
 
-  if (!isOverlayVisible) {
+  if (isDisabled || !isOverlayVisible) {
     return null;
   }
 

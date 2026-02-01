@@ -24,9 +24,12 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
   const [editingName, setEditingName] = useState("");
   const [savingPlayerId, setSavingPlayerId] = useState<number | null>(null);
   const [deletingPlayerId, setDeletingPlayerId] = useState<number | null>(null);
-  const { token, openLogin, logout } = useAuth();
+  const { token, openLogin, logout, isAuthEnabled } = useAuth();
 
   const ensureAuthenticated = (message: string): boolean => {
+    if (!isAuthEnabled) {
+      return true;
+    }
     if (!token) {
       toast.info(message, { className: "text-base", duration: 2500 });
       openLogin();

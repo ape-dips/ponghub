@@ -89,10 +89,13 @@ export default function MatchHistoryManager({
     [matches],
   );
 
-  const { token, openLogin, logout } = useAuth();
+  const { token, openLogin, logout, isAuthEnabled } = useAuth();
   const authPrompt = "Sign in to manage match history";
 
   const ensureAuthenticated = (): boolean => {
+    if (!isAuthEnabled) {
+      return true;
+    }
     if (!token) {
       toast.info(authPrompt, { className: "text-base", duration: 2500 });
       openLogin();
