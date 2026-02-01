@@ -44,8 +44,18 @@ export function useAuth(): AuthContextValue {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
-  const [status, setStatus] = useState<AuthStatus>("loading");
+  const [token, setToken] = useState<string | null>(() => {
+    if (typeof window === "undefined") {
+      return null;
+    }
+    return window.localStorage.getItem(STORAGE_KEY);
+  });
+  const [status, setStatus] = useState<AuthStatus>(() => {
+    if (typeof window === "undefined") {
+      return "loading";
+    }
+    return window.localStorage.getItem(STORAGE_KEY) ? "authenticated" : "unauthenticated";
+  });
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isAuthEnabled, setIsAuthEnabled] = useState(true);
 
@@ -59,20 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.localStorage.setItem(STORAGE_KEY, value);
     } else {
       window.localStorage.removeItem(STORAGE_KEY);
-    }
-  }, []);
-
-  // Defer localStorage access to the client to avoid SSR/CSR mismatches.
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    const storedToken = window.localStorage.getItem(STORAGE_KEY);
-    if (storedToken) {
-      setToken(storedToken);
-      setStatus("authenticated");
-    } else {
-      setStatus("unauthenticated");
     }
   }, []);
 
@@ -167,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoginOpen(false);
       toast.success("Signed in", { className: "text-base", duration: 2000 });
     },
-    [rememberToken],
+    [isAuthEnabled, rememberToken],
   );
 
   const logout = useCallback(
@@ -183,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoginOpen(true);
       }
     },
-    [rememberToken],
+    [isAuthEnabled, rememberToken],
   );
 
   const openLogin = useCallback(() => {

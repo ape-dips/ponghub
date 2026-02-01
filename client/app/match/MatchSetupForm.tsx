@@ -149,30 +149,6 @@ export default function MatchSetupForm({ players }: MatchSetupFormProps) {
           }
         }}
       />
-                </p>
-                <p className="text-sm text-white/80">
-                  Matches logged: {matchPreview.headToHead.totalMatches}
-                </p>
-                {matchPreview.headToHead.totalMatches === 0 && (
-                  <p className="text-sm text-white/70">
-                    No previous meetings recorded between these players.
-                  </p>
-                )}
-                {matchPreview.headToHead.totalMatches > 0 &&
-                  matchPreview.headToHead.lastGame && (
-                    <p className="text-sm text-white/80">
-                      Last meeting: {matchPreview.headToHead.lastGame.winnerName} won
-                      {" "}
-                      {matchPreview.headToHead.lastGame.scores[0]}-
-                      {matchPreview.headToHead.lastGame.scores[1]} on {" "}
-                      {formatDate(matchPreview.headToHead.lastGame.playedAt)}.
-                    </p>
-                  )}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
     </form>
   );
 }

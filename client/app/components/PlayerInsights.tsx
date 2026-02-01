@@ -28,7 +28,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -384,14 +383,6 @@ export default function PlayerInsights({
     return [paddedMin, paddedMax] as const;
   }, [eloChartData]);
 
-  if (players.length === 0) {
-    return (
-      <p className="text-sm text-zinc-600">
-        Add a player first to unlock the stats dashboard.
-      </p>
-    );
-  }
-
   const summaryGridClass = MATCH_TOTALS_VISIBLE ? "grid gap-6 md:grid-cols-4" : "grid gap-6 md:grid-cols-3";
 
   const dayOfWeekActivity = useMemo(() => {
@@ -482,6 +473,14 @@ export default function PlayerInsights({
     end: null,
   };
   const ratingTier = insights ? getRatingTier(insights.currentRating) : null;
+
+  if (players.length === 0) {
+    return (
+      <p className="text-sm text-zinc-600">
+        Add a player first to unlock the stats dashboard.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-8">

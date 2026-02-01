@@ -6,7 +6,7 @@
     "dev": "next dev",
     "redis:up": "docker compose -f ../docker-compose.redis.yml up -d",
     "redis:down": "docker compose -f ../docker-compose.redis.yml down",
-    "redis:seed": "node ./scripts/seed-local-redis.cjs",
+    "redis:seed": "node ./scripts/seed-local-redis.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

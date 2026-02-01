@@ -45,8 +45,6 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
       if (timeoutRef.current !== null) {
         window.clearTimeout(timeoutRef.current);
       }
-      setIsIdle(false);
-      setIsOverlayVisible(false);
       return;
     }
 
@@ -90,6 +88,21 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
       }
     };
   }, [isDisabled, markActivity, scheduleTimeout]);
+
+  useEffect(() => {
+    if (!isDisabled) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setIsIdle(false);
+      setIsOverlayVisible(false);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [isDisabled]);
 
   useEffect(() => {
     if (isDisabled) {

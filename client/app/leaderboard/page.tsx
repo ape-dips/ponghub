@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 const INACTIVE_TIMER = 1209600; // seconds (14 days)
+const NOW = Date.now();
 
 const RANK_STYLE_BY_PLACE: Record<number, string> = {
   1: "text-3xl font-black text-amber-500",
@@ -113,7 +114,7 @@ export default async function LeaderboardPage({
     : Array.isArray(hidePlacementParam)
       ? hidePlacementParam.includes("true")
       : hidePlacementParam === "true";
-  const lastPlayedCutoff = Date.now() - INACTIVE_TIMER * 1000;
+  const lastPlayedCutoff = NOW - INACTIVE_TIMER * 1000;
 
   const statsByPlayer = new Map<number, PlayerStats>();
   const currentWinStreakByPlayer = new Map<number, number>();
