@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import {
   Bar,
@@ -15,14 +15,12 @@ import {
   YAxis,
 } from "recharts";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
-import { computePlayerAchievements, type PlayerAchievement } from "@/lib/achievements";
-import { API_BASE_URL } from "@/lib/config";
-import type { MatchRecord, MmrConfig, Player, PlayerMatchup } from "@/lib/types";
+import { computePlayerAchievements } from "@/lib/achievements";
+import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
   type EloTimelinePoint,
   type HeadToHeadEntry,
-  type OpponentInsight,
 } from "@/lib/playerStats";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { isFeatureEnabled } from "@/lib/featureToggles";
@@ -30,7 +28,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -40,6 +37,23 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import AchievementList from "@/app/components/player-insights/AchievementList";
+import InsightStat from "@/app/components/player-insights/InsightStat";
+import OpponentRow from "@/app/components/player-insights/OpponentRow";
+import { usePlayerMatchups } from "@/app/components/player-insights/usePlayerMatchups";
+import {
+  chartDateFormatter,
+  chartDateTimeFormatter,
+  describeStreak,
+  eloDeltaFormatter,
+  ELO_CHART_MATCH_LIMIT,
+  formatHour,
+  formatWeekday,
+  listFormatter,
+  numberFormatter,
+  percentageFormatter,
+  WEEKDAY_DISPLAY_ORDER,
+} from "@/app/components/player-insights/formatters";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -56,113 +70,6 @@ type PlayerInsightsProps = {
   initialHeadToHeadSort?: HeadToHeadSortKey;
 };
 
-const DEFAULT_LOCALE = "en-US";
-
-const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  dateStyle: "medium",
-});
-
-const percentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  maximumFractionDigits: 0,
-});
-
-const chartDateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  month: "short",
-  day: "numeric",
-});
-
-const chartDateTimeFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-const eloDeltaFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  signDisplay: "always",
-  maximumFractionDigits: 0,
-});
-
-const weekdayFormatterLong = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  weekday: "long",
-  timeZone: "UTC",
-});
-
-const weekdayFormatterShort = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  weekday: "short",
-  timeZone: "UTC",
-});
-
-const hourFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  hour: "numeric",
-  timeZone: "UTC",
-});
-
-const listFormatter = new Intl.ListFormat(DEFAULT_LOCALE, {
-  style: "long",
-  type: "conjunction",
-});
-
-const WEEKDAY_REFERENCE_DATES = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2025, 0, 5 + index)));
-const HOUR_REFERENCE_DATES = Array.from({ length: 24 }, (_, hour) => new Date(Date.UTC(2025, 0, 1, hour)));
-
-const WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const ELO_CHART_MATCH_LIMIT = 20;
-
-function formatWeekday(dayIndex: number, style: "long" | "short" = "long") {
-  const reference = WEEKDAY_REFERENCE_DATES[dayIndex] ?? WEEKDAY_REFERENCE_DATES[0];
-  return style === "short" ? weekdayFormatterShort.format(reference) : weekdayFormatterLong.format(reference);
-}
-
-function formatHour(hour: number) {
-  const reference = HOUR_REFERENCE_DATES[hour] ?? HOUR_REFERENCE_DATES[0];
-  return hourFormatter.format(reference);
-}
-
-function formatDateRangeSummary(start: string | null, end: string | null) {
-  if (!start || !end) {
-    return null;
-  }
-
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-    return null;
-  }
-
-  const sameDay = startDate.toDateString() === endDate.toDateString();
-  const label = sameDay
-    ? dateFormatter.format(startDate)
-    : `${dateFormatter.format(startDate)} – ${dateFormatter.format(endDate)}`;
-
-  return {
-    label,
-    isRange: !sameDay,
-  } as const;
-}
-
-function describeStreak(count: number, start: string | null, end: string | null) {
-  if (count === 0) {
-    return "Log wins to build streak data.";
-  }
-
-  const rangeSummary = formatDateRangeSummary(start, end);
-  if (!rangeSummary) {
-    return count === 1 ? "Single win recorded." : `${count} wins captured.`;
-  }
-
-  if (count === 1) {
-    return `Single win on ${rangeSummary.label}.`;
-  }
-
-  return rangeSummary.isRange
-    ? `${count} wins between ${rangeSummary.label}.`
-    : `${count} wins on ${rangeSummary.label}.`;
-}
 
 type DayActivityBucket = {
   day: number;
@@ -277,52 +184,7 @@ export default function PlayerInsights({
     router.replace(nextUrl, { scroll: false });
   };
 
-  const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
-  const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
-
-  useEffect(() => {
-    if (typeof selectedPlayerId !== "number") {
-      return;
-    }
-
-    let cancelled = false;
-    setIsLoadingMatchups(true);
-
-    const loadMatchups = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/players/${selectedPlayerId}/matchups`, {
-          cache: "no-store",
-        });
-
-        const payload = response.ok ? await response.json() : [];
-        if (!cancelled) {
-          setMatchupsByPlayer((previous) => ({
-            ...previous,
-            [selectedPlayerId]: Array.isArray(payload) ? (payload as PlayerMatchup[]) : [],
-          }));
-        }
-      } catch {
-        if (!cancelled) {
-          setMatchupsByPlayer((previous) => ({
-            ...previous,
-            [selectedPlayerId]: previous[selectedPlayerId] ?? [],
-          }));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingMatchups(false);
-        }
-      }
-    };
-
-    loadMatchups();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPlayerId, matches]);
-
-  const selectedMatchups = typeof selectedPlayerId === "number" ? matchupsByPlayer[selectedPlayerId] ?? [] : undefined;
+  const { selectedMatchups, isLoadingMatchups } = usePlayerMatchups(selectedPlayerId, matches);
 
   const insights = useMemo(() => {
     if (typeof selectedPlayerId !== "number") {
@@ -521,14 +383,6 @@ export default function PlayerInsights({
     return [paddedMin, paddedMax] as const;
   }, [eloChartData]);
 
-  if (players.length === 0) {
-    return (
-      <p className="text-sm text-zinc-600">
-        Add a player first to unlock the stats dashboard.
-      </p>
-    );
-  }
-
   const summaryGridClass = MATCH_TOTALS_VISIBLE ? "grid gap-6 md:grid-cols-4" : "grid gap-6 md:grid-cols-3";
 
   const dayOfWeekActivity = useMemo(() => {
@@ -619,6 +473,14 @@ export default function PlayerInsights({
     end: null,
   };
   const ratingTier = insights ? getRatingTier(insights.currentRating) : null;
+
+  if (players.length === 0) {
+    return (
+      <p className="text-sm text-zinc-600">
+        Add a player first to unlock the stats dashboard.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -993,7 +855,12 @@ export default function PlayerInsights({
                   </p>
                 ) : (
                   insights.dominators.map((record) => (
-                    <OpponentRow key={record.opponentId} record={record} direction="against" />
+                    <OpponentRow
+                      key={record.opponentId}
+                      record={record}
+                      direction="against"
+                      showTotals={MATCH_TOTALS_VISIBLE}
+                    />
                   ))
                 )}
               </div>
@@ -1011,7 +878,12 @@ export default function PlayerInsights({
                   <p className="text-sm text-zinc-600">No clear victims yet. Balance of power is real.</p>
                 ) : (
                   insights.victims.map((record) => (
-                    <OpponentRow key={record.opponentId} record={record} direction="for" />
+                    <OpponentRow
+                      key={record.opponentId}
+                      record={record}
+                      direction="for"
+                      showTotals={MATCH_TOTALS_VISIBLE}
+                    />
                   ))
                 )}
               </div>
@@ -1183,252 +1055,3 @@ export default function PlayerInsights({
   );
 }
 
-type InsightStatProps = {
-  label: string;
-  value: ReactNode;
-  helper?: string;
-};
-
-function InsightStat({ label, value, helper }: InsightStatProps) {
-  return (
-    <div className="space-y-1 rounded-xl border border-zinc-100 bg-zinc-50 p-4 shadow-inner">
-      <p className="text-xs font-semibold uppercase tracking-[0.35em] text-zinc-500">{label}</p>
-      <p className="text-2xl font-semibold text-zinc-900">{value}</p>
-      {helper ? <p className="text-xs text-zinc-500">{helper}</p> : null}
-    </div>
-  );
-}
-
-type OpponentRowProps = {
-  record: OpponentInsight;
-  direction: "for" | "against";
-};
-
-const opponentPercentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  style: "percent",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
-
-function OpponentRow({ record, direction }: OpponentRowProps) {
-  const highlightColor = direction === "against" ? "text-rose-600" : "text-emerald-600";
-  const descriptor = direction === "against" ? "Their wins" : "Your wins";
-  const recordSummary = direction === "against" ? record.losses : record.wins;
-  const rate = direction === "against" ? 1 - record.opponentWinRate : record.opponentWinRate;
-  const percentage = opponentPercentageFormatter.format(rate);
-
-  const lastPlayedLabel = record.lastPlayedAt
-    ? dateFormatter.format(new Date(record.lastPlayedAt))
-    : "Unknown";
-
-  return (
-    <div className="flex items-center justify-between rounded-lg border border-zinc-100 bg-zinc-50 px-4 py-3">
-      <div>
-        <p className="text-sm font-semibold text-zinc-900">{record.opponentName}</p>
-        <p className="text-xs text-zinc-500">Last played {lastPlayedLabel}</p>
-      </div>
-      <div className="text-right">
-        <p className={`text-sm font-semibold ${highlightColor}`}>
-          {MATCH_TOTALS_VISIBLE
-            ? `${recordSummary}-${direction === "against" ? record.wins : record.losses} (${percentage})`
-            : percentage}
-        </p>
-        <p className="text-xs text-zinc-500">
-          {descriptor}
-          {MATCH_TOTALS_VISIBLE ? ` • ${record.total} matches` : ""}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-type AchievementListProps = {
-  achievements: PlayerAchievement[];
-};
-
-const achievementIcons: Record<string, ReactNode> = {
-  "paddle-slapper": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="3" y="3" width="6" height="6" fill="#22c55e" />
-      <rect x="4" y="4" width="4" height="4" fill="#bbf7d0" />
-      <rect x="9" y="6" width="4" height="2" fill="#f97316" />
-      <rect x="10" y="8" width="2" height="2" fill="#ea580c" />
-    </svg>
-  ),
-  "edge-lord": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="2" y="2" width="12" height="12" fill="#1e293b" />
-      <rect x="2" y="2" width="12" height="2" fill="#facc15" />
-      <rect x="2" y="12" width="12" height="2" fill="#facc15" />
-      <rect x="2" y="4" width="2" height="8" fill="#facc15" />
-      <rect x="12" y="4" width="2" height="8" fill="#facc15" />
-      <rect x="6" y="6" width="4" height="4" fill="#38bdf8" />
-    </svg>
-  ),
-  "deuce-goose": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="3" y="3" width="10" height="10" fill="#1d4ed8" />
-      <rect x="4" y="4" width="2" height="4" fill="#bfdbfe" />
-      <rect x="10" y="8" width="2" height="4" fill="#bfdbfe" />
-      <rect x="6" y="6" width="4" height="4" fill="#f8fafc" />
-    </svg>
-  ),
-  "hot-streak": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="4" y="9" width="8" height="4" fill="#f97316" />
-      <rect x="5" y="5" width="2" height="4" fill="#facc15" />
-      <rect x="7" y="3" width="2" height="6" fill="#f59e0b" />
-      <rect x="9" y="6" width="2" height="3" fill="#fb923c" />
-      <rect x="6" y="8" width="4" height="3" fill="#fed7aa" />
-    </svg>
-  ),
-  "revenge-smash": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="3" y="5" width="6" height="6" fill="#f87171" />
-      <rect x="4" y="6" width="4" height="4" fill="#fee2e2" />
-      <rect x="9" y="4" width="3" height="3" fill="#1f2937" />
-      <rect x="11" y="6" width="2" height="6" fill="#facc15" />
-      <rect x="8" y="9" width="3" height="3" fill="#f97316" />
-    </svg>
-  ),
-  "night-pong": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#020617" />
-      <rect x="2" y="2" width="12" height="12" fill="#0f172a" />
-      <rect x="4" y="4" width="2" height="2" fill="#38bdf8" />
-      <rect x="10" y="6" width="2" height="2" fill="#38bdf8" />
-      <rect x="6" y="8" width="4" height="4" fill="#f8fafc" />
-      <rect x="3" y="11" width="10" height="1" fill="#1d4ed8" />
-    </svg>
-  ),
-  "century-club": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="2" y="4" width="12" height="8" fill="#334155" />
-      <rect x="3" y="5" width="3" height="6" fill="#22c55e" />
-      <rect x="6" y="5" width="7" height="6" fill="#475569" />
-      <rect x="7" y="6" width="5" height="1" fill="#bae6fd" />
-      <rect x="7" y="8" width="5" height="1" fill="#bae6fd" />
-      <rect x="7" y="10" width="5" height="1" fill="#bae6fd" />
-    </svg>
-  ),
-  "match-maker": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="3" y="3" width="4" height="4" fill="#f472b6" />
-      <rect x="9" y="9" width="4" height="4" fill="#60a5fa" />
-      <rect x="3" y="9" width="4" height="4" fill="#f97316" />
-      <rect x="9" y="3" width="4" height="4" fill="#22c55e" />
-      <rect x="6" y="6" width="4" height="4" fill="#facc15" />
-    </svg>
-  ),
-  "streak-breaker": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="2" y="8" width="12" height="2" fill="#f97316" />
-      <rect x="2" y="5" width="3" height="2" fill="#f97316" />
-      <rect x="11" y="11" width="3" height="2" fill="#f97316" />
-      <rect x="6" y="3" width="4" height="2" fill="#22d3ee" />
-      <rect x="6" y="11" width="4" height="2" fill="#22d3ee" />
-    </svg>
-  ),
-  "trophy-hoarder": (
-    <svg viewBox="0 0 16 16" className="h-12 w-12" shapeRendering="crispEdges">
-      <rect width="16" height="16" fill="#0f172a" />
-      <rect x="4" y="3" width="8" height="7" fill="#facc15" />
-      <rect x="5" y="4" width="6" height="5" fill="#fde68a" />
-      <rect x="6" y="10" width="4" height="2" fill="#facc15" />
-      <rect x="5" y="12" width="6" height="2" fill="#c2410c" />
-      <rect x="6" y="14" width="4" height="1" fill="#92400e" />
-    </svg>
-  ),
-};
-
-function AchievementIcon({ id }: { id: string }) {
-  const icon = achievementIcons[id];
-  return (
-    <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-100 shadow-inner">
-      {icon ?? (
-        <svg viewBox="0 0 16 16" className="h-10 w-10" shapeRendering="crispEdges">
-          <rect width="16" height="16" fill="#0f172a" />
-          <rect x="5" y="5" width="6" height="6" fill="#38bdf8" />
-          <rect x="6" y="6" width="4" height="4" fill="#e0f2fe" />
-        </svg>
-      )}
-    </div>
-  );
-}
-
-function AchievementList({ achievements }: AchievementListProps) {
-  if (achievements.length === 0) {
-    return <p className="text-sm text-zinc-600">No achievements tracked yet.</p>;
-  }
-
-  const visibleAchievements = achievements
-    .filter((achievement) => achievement.unlocked)
-    .sort((a, b) => {
-      const aUnlockedAt = a.unlockedAt ? new Date(a.unlockedAt).getTime() : 0;
-      const bUnlockedAt = b.unlockedAt ? new Date(b.unlockedAt).getTime() : 0;
-      return bUnlockedAt - aUnlockedAt;
-    });
-
-  if (visibleAchievements.length === 0) {
-    return (
-      <p className="text-sm text-zinc-600">
-        No badges earned yet. Locked achievements stay hidden until you snag one.
-      </p>
-    );
-  }
-
-  return (
-    <div className="grid gap-4">
-      {visibleAchievements.map((achievement) => {
-        const progressTarget = achievement.progressTarget;
-        const rawProgressCurrent = achievement.progressCurrent ?? 0;
-        const progressCurrent = typeof progressTarget === "number"
-          ? Math.min(rawProgressCurrent, progressTarget)
-          : rawProgressCurrent;
-        const showProgress =
-          typeof progressTarget === "number" || (rawProgressCurrent > 0 && !Number.isNaN(rawProgressCurrent));
-        const progressLabel = typeof progressTarget === "number" ? "Progress" : "Times achieved";
-        const unlockedOn = achievement.unlockedAt
-          ? dateFormatter.format(new Date(achievement.unlockedAt))
-          : null;
-
-        return (
-          <article
-            key={achievement.id}
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm transition"
-          >
-            <div className="flex items-start gap-4">
-              <AchievementIcon id={achievement.id} />
-              <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-600">
-                    Unlocked
-                  </p>
-                  <h4 className="text-lg font-semibold text-zinc-900">{achievement.name}</h4>
-                  <p className="text-sm text-zinc-600">{achievement.description}</p>
-                  {showProgress && (
-                    <p className="text-xs text-zinc-500">
-                      {progressLabel}: {progressCurrent}
-                      {typeof progressTarget === "number" ? `/${progressTarget}` : ""}
-                    </p>
-                  )}
-                </div>
-                {unlockedOn ? (
-                  <p className="text-xs font-medium text-zinc-500">Unlocked {unlockedOn}</p>
-                ) : null}
-              </div>
-            </div>
-          </article>
-        );
-      })}
-    </div>
-  );
-}

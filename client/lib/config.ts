@@ -7,6 +7,27 @@ const parseNumber = (rawValue: string | undefined, fallback: number): number => 
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+const parseBoolean = (rawValue: string | undefined, fallback: boolean): boolean => {
+  if (rawValue === undefined) {
+    return fallback;
+  }
+
+  const normalized = rawValue.trim().toLowerCase();
+  if (!normalized) {
+    return fallback;
+  }
+
+  if (["1", "true", "yes", "on"].includes(normalized)) {
+    return true;
+  }
+
+  if (["0", "false", "no", "off"].includes(normalized)) {
+    return false;
+  }
+
+  return fallback;
+};
+
 const clientDefaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
 const serverPublicBaseUrl = clientDefaultBaseUrl.startsWith("http")
   ? clientDefaultBaseUrl
@@ -22,6 +43,11 @@ export const API_BASE_URL =
 export const SCREENSAVER_IDLE_TIMEOUT_MS = parseNumber(
   process.env.NEXT_PUBLIC_SCREENSAVER_IDLE_TIMEOUT_MS,
   60_000,
+);
+
+export const SCREENSAVER_ENABLED = parseBoolean(
+  process.env.NEXT_PUBLIC_SCREENSAVER ?? process.env.SCREENSAVER,
+  false,
 );
 
 export const ELO_BASE_COEFFICIENT = parseNumber(

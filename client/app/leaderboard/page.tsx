@@ -113,7 +113,7 @@ export default async function LeaderboardPage({
     : Array.isArray(hidePlacementParam)
       ? hidePlacementParam.includes("true")
       : hidePlacementParam === "true";
-  const lastPlayedCutoff = Date.now() - INACTIVE_TIMER * 1000;
+  const lastPlayedCutoff = new Date().getTime() - INACTIVE_TIMER * 1000;
 
   const statsByPlayer = new Map<number, PlayerStats>();
   const currentWinStreakByPlayer = new Map<number, number>();

@@ -12,13 +12,13 @@ import type {
   PlayerMatchupStats,
 } from "@/lib/types";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
-
-type MatchupSnapshot = {
-  wins: number;
-  losses: number;
-  lastPlayedAt: string | null;
-  lastMatchId: number | null;
-};
+import {
+  defaultStats,
+  type MatchupSnapshot,
+  normalizeEloSnapshot,
+  normalizeMatchups,
+  serializeMatchups,
+} from "@/lib/server/services/playerRecordUtils";
 
 export class PlayerService {
   private playersNeedPersist = false;
@@ -67,65 +67,6 @@ export class PlayerService {
     this.playersNeedPersist = false;
   }
 
-  private defaultStats(): RawSeasonStats {
-    return {
-      matchesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      finalElo: null,
-      bestElo: null,
-      worstElo: null,
-      matchups: {},
-    };
-  }
-
-  private normalizeEloSnapshot(value: unknown): number | null {
-    if (value === null || value === undefined) {
-      return null;
-    }
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
-  }
-
-  private normalizeMatchups(raw: unknown): Record<string, MatchupSnapshot> {
-    const matchups: Record<string, MatchupSnapshot> = {};
-    if (!raw || typeof raw !== "object") {
-      return matchups;
-    }
-
-    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-      const opponentId = Number.parseInt(key, 10);
-      if (!Number.isFinite(opponentId)) {
-        continue;
-      }
-
-      if (!value || typeof value !== "object") {
-        continue;
-      }
-
-      const record = value as Record<string, unknown>;
-      const wins = Number(record.wins ?? 0);
-      const losses = Number(record.losses ?? 0);
-      const lastPlayedAt = typeof record.lastPlayedAt === "string" ? record.lastPlayedAt : null;
-      const lastMatchIdRaw = record.lastMatchId;
-      const lastMatchId = Number.isFinite(lastMatchIdRaw as number)
-        ? Number(lastMatchIdRaw)
-        : typeof lastMatchIdRaw === "string" && lastMatchIdRaw.trim().length > 0
-          ? Number.parseInt(lastMatchIdRaw, 10)
-          : null;
-
-      matchups[String(opponentId)] = {
-        wins: Math.max(Math.trunc(wins), 0),
-        losses: Math.max(Math.trunc(losses), 0),
-        lastPlayedAt,
-        lastMatchId: Number.isFinite(lastMatchId) ? lastMatchId : null,
-      };
-    }
-
-    return matchups;
-
-    return matchups;
-  }
 
   private normalizePlayerRecord(player: PlayerRecord): PlayerRecord {
     const normalized: PlayerRecord = { ...player };
@@ -150,10 +91,10 @@ export class PlayerService {
     const rawStats = (normalized as Record<string, unknown>).season_1 ?? (normalized as Record<string, unknown>).stats;
     const statsObject = rawStats && typeof rawStats === "object" ? (rawStats as Record<string, unknown>) : null;
 
-    const matchups = statsObject ? this.normalizeMatchups(statsObject.matchups) : {};
-    const finalElo = statsObject ? this.normalizeEloSnapshot(statsObject.finalElo) : null;
-    const bestElo = statsObject ? this.normalizeEloSnapshot(statsObject.bestElo) : null;
-    const worstElo = statsObject ? this.normalizeEloSnapshot(statsObject.worstElo) : null;
+    const matchups = statsObject ? normalizeMatchups(statsObject.matchups) : {};
+    const finalElo = statsObject ? normalizeEloSnapshot(statsObject.finalElo) : null;
+    const bestElo = statsObject ? normalizeEloSnapshot(statsObject.bestElo) : null;
+    const worstElo = statsObject ? normalizeEloSnapshot(statsObject.worstElo) : null;
 
     if (statsObject) {
       const matchesPlayed = Math.trunc(Number(statsObject.matchesPlayed ?? 0) || 0);
@@ -169,7 +110,7 @@ export class PlayerService {
         matchups,
       };
     } else if (!normalizedSeasons[currentSeasonId]) {
-      normalizedSeasons[currentSeasonId] = this.defaultStats();
+      normalizedSeasons[currentSeasonId] = defaultStats();
     }
 
     delete (normalized as Record<string, unknown>).stats;
@@ -181,42 +122,6 @@ export class PlayerService {
     return normalized;
   }
 
-  private serializeMatchups(matchupsRaw: unknown): PlayerMatchup[] {
-    if (!matchupsRaw || typeof matchupsRaw !== "object") {
-      return [];
-    }
-
-    const payload: PlayerMatchup[] = [];
-    for (const [opponentIdRaw, record] of Object.entries(matchupsRaw as Record<string, unknown>)) {
-      const opponentId = Number.parseInt(opponentIdRaw, 10);
-      if (!Number.isFinite(opponentId)) {
-        continue;
-      }
-
-      const stats = record as Record<string, unknown>;
-      const wins = Math.trunc(Number(stats?.wins ?? 0) || 0);
-      const losses = Math.trunc(Number(stats?.losses ?? 0) || 0);
-      const total = wins + losses;
-      const lastPlayedAt = typeof stats?.lastPlayedAt === "string" ? stats.lastPlayedAt : null;
-      const lastMatchId = Number.isFinite(stats?.lastMatchId as number)
-        ? Number(stats.lastMatchId)
-        : null;
-
-      const opponent = this.getPlayer(opponentId);
-      payload.push({
-        opponentId,
-        opponentName: opponent?.name ?? "Unknown",
-        wins: Math.max(wins, 0),
-        losses: Math.max(losses, 0),
-        total: Math.max(total, 0),
-        winRate: total ? wins / total : 0,
-        lastPlayedAt,
-        lastMatchId,
-      });
-    }
-
-    return payload.sort((a, b) => a.opponentName.localeCompare(b.opponentName));
-  }
 
   private serializePlayer(player: PlayerRecord): Player {
     const seasons = player.seasons ?? {};
@@ -231,9 +136,9 @@ export class PlayerService {
       const losses = Math.trunc(Number(stats.losses ?? 0) || 0);
       const matchesPlayed = wins + losses;
       const winRate = matchesPlayed ? wins / matchesPlayed : 0;
-      const finalElo = this.normalizeEloSnapshot(stats.finalElo ?? null);
-      const bestElo = this.normalizeEloSnapshot(stats.bestElo ?? null);
-      const worstElo = this.normalizeEloSnapshot(stats.worstElo ?? null);
+      const finalElo = normalizeEloSnapshot(stats.finalElo ?? null);
+      const bestElo = normalizeEloSnapshot(stats.bestElo ?? null);
+      const worstElo = normalizeEloSnapshot(stats.worstElo ?? null);
 
       serializedSeasons[String(seasonId)] = {
         matchesPlayed,
@@ -243,7 +148,7 @@ export class PlayerService {
         finalElo,
         bestElo,
         worstElo,
-        matchups: this.serializeMatchups(stats.matchups),
+        matchups: serializeMatchups(stats.matchups, (opponentId) => this.getPlayer(opponentId)?.name),
       };
     }
 
@@ -287,7 +192,7 @@ export class PlayerService {
     }
 
     const snapshot = this.deriveStatsSnapshot(playerId, matches);
-    return this.serializeMatchups(snapshot.matchups);
+    return serializeMatchups(snapshot.matchups, (opponentId) => this.getPlayer(opponentId)?.name);
   }
 
   async createPlayer(name: string): Promise<Player> {
@@ -301,7 +206,7 @@ export class PlayerService {
     const player: PlayerRecord = {
       id: this.nextPlayerId(),
       name: trimmed,
-      seasons: { [currentSeasonId]: this.defaultStats() },
+      seasons: { [currentSeasonId]: defaultStats() },
       achievement_unlocked: [],
       achievements: [],
     };

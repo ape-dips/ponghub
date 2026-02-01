@@ -14,13 +14,28 @@ Simple table tennis tracker built with Next.js (app router) and a Vercel KV (Ups
 
 ## Environment
 
-Set the Vercel KV env vars:
+### Local development (local Redis)
+
+Minimum required variables:
+
+- `KV_USE_LOCAL_REDIS=1`
+- `REDIS_URL` (e.g. `redis://localhost:6379`)
+
+### Production (Vercel KV / Upstash)
+
+Minimum required variables:
 
 - `KV_REST_API_URL`
 - `KV_REST_API_READ_ONLY_TOKEN` (read-only requests)
 - `KV_REST_API_TOKEN` (write requests)
 
 `KV_URL` is not used by the current REST client.
+
+### Recommended security variables
+
+- `PONGHUB_SHARED_SECRET` (enables write auth; if empty, auth is disabled)
+- `PONGHUB_AUTH_SECRET` (signing key override)
+- `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
 
 ## Authentication
 

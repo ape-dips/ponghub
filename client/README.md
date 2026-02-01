@@ -20,7 +20,16 @@ API routes live under `app/backend/*` and are consumed by the UI at `/backend/*`
 
 ### Environment
 
-Set the Vercel KV env vars in `.env.local`:
+#### Local development (local Redis)
+
+Minimum required variables in `.env.local`:
+
+- `KV_USE_LOCAL_REDIS=1`
+- `REDIS_URL` (e.g. `redis://localhost:6379`)
+
+#### Production (Vercel KV / Upstash)
+
+Minimum required variables:
 
 - `KV_REST_API_URL`
 - `KV_REST_API_READ_ONLY_TOKEN` (read-only requests)
@@ -28,11 +37,11 @@ Set the Vercel KV env vars in `.env.local`:
 
 `KV_URL` is not used by the current REST client.
 
-Optional auth env vars:
+#### Recommended security variables
 
-- `PONGHUB_SHARED_SECRET`
-- `PONGHUB_AUTH_SECRET`
-- `PONGHUB_AUTH_TOKEN_TTL_SECONDS`
+- `PONGHUB_SHARED_SECRET` (enables write auth; if empty, auth is disabled)
+- `PONGHUB_AUTH_SECRET` (signing key override)
+- `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
 
 ### Local Redis (Docker)
 

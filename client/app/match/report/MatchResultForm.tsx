@@ -10,11 +10,15 @@ import type {
   Player,
 } from "@/lib/types";
 import { toast } from "sonner";
-import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
-import { AUTH_HEADER_NAME, useAuth } from "@/app/components/auth/AuthContext";
+import { validateScores } from "@/lib/matchValidation";
+import { useAuthGate } from "@/app/components/auth/useAuthGate";
+import QuickMatchupsPanel from "@/app/match/report/components/QuickMatchupsPanel";
+import ScoreSection from "@/app/match/report/components/ScoreSection";
+import ParticipantSelectors from "@/app/match/report/components/ParticipantSelectors";
+import WinnerSelection from "@/app/match/report/components/WinnerSelection";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -50,17 +54,8 @@ export default function MatchResultForm({
   initialPlayerOneId,
   initialPlayerTwoId,
 }: MatchResultFormProps) {
-  const { token, openLogin, logout } = useAuth();
   const authPrompt = "Sign in to record matches";
-
-  const ensureAuthenticated = (): boolean => {
-    if (!token) {
-      toast.info(authPrompt, { className: "text-base", duration: 2500 });
-      openLogin();
-      return false;
-    }
-    return true;
-  };
+  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
   const playerIndex = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
@@ -160,6 +155,11 @@ export default function MatchResultForm({
     entries.sort((a, b) => new Date(b.lastPlayedAt).getTime() - new Date(a.lastPlayedAt).getTime());
     return entries.slice(0, RECENT_MATCHUP_LIMIT);
   }, [matchHistory, playerIndex]);
+
+  const matchupByKey = useMemo(
+    () => new Map(recentMatchups.map((matchup) => [matchup.key, matchup])),
+    [recentMatchups],
+  );
 
   const handlePreviousMatchupClick = useCallback((matchup: RecentMatchup) => {
     setPlayerOneId(matchup.playerOneId);
@@ -320,28 +320,9 @@ export default function MatchResultForm({
       return false;
     }
 
-    if (!Number.isInteger(winnerScore) || !Number.isInteger(loserScore)) {
-      setSubmitError("Scores must be whole numbers.");
-      return false;
-    }
-
-    if (winnerScore < 0 || loserScore < 0) {
-      setSubmitError("Scores cannot be negative.");
-      return false;
-    }
-
-    if (winnerScore <= loserScore) {
-      setSubmitError("Winner must have a higher score.");
-      return false;
-    }
-
-    if (winnerScore < 11) {
-      setSubmitError("Games go to at least 11 points.");
-      return false;
-    }
-
-    if (Math.abs(winnerScore - loserScore) < 2) {
-      setSubmitError("Games must be won by at least two points.");
+    const scoreError = validateScores(winnerScore, loserScore);
+    if (scoreError) {
+      setSubmitError(scoreError);
       return false;
     }
 
@@ -380,14 +361,13 @@ export default function MatchResultForm({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { [AUTH_HEADER_NAME]: token } : {}),
+          ...authHeaders,
         },
         body: JSON.stringify(payload),
       });
 
       if (response.status === 401) {
-        logout({ promptLogin: true });
-        throw new Error(authPrompt);
+        handleUnauthorized(authPrompt);
       }
 
       if (!response.ok) {
@@ -451,190 +431,71 @@ export default function MatchResultForm({
       className="flex flex-col gap-6 lg:relative lg:flex-row lg:justify-center"
       data-name="match-form-shell"
     >
-      <aside
-        className="lg:absolute lg:right-full lg:top-0 lg:mr-6 lg:w-60 lg:flex-none"
-        data-name="match-quick-select-panel"
-      >
-        <div className="space-y-2" data-name="match-quick-select-content">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-500">
-            Previous matchups
-          </p>
-          {recentMatchups.length === 0 ? (
-            <p className="text-xs text-zinc-500">
-              Play a few games to unlock quick match shortcuts.
-            </p>
-          ) : (
-            <div className="space-y-2" data-name="match-quick-select-list">
-              {recentMatchups.map((matchup) => (
-                <button
-                  key={matchup.key}
-                  type="button"
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm font-medium text-zinc-800 transition hover:border-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
-                  onClick={() => handlePreviousMatchupClick(matchup)}
-                >
-                  <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-                    Quick select
-                  </span>
-                  <span className="mt-1 block">
-                    {matchup.playerOneName}
-                    <span className="mx-1 text-zinc-400">vs</span>
-                    {matchup.playerTwoName}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </aside>
+      <QuickMatchupsPanel
+        matchups={recentMatchups}
+        onSelect={(key) => {
+          const matchup = matchupByKey.get(key);
+          if (matchup) {
+            handlePreviousMatchupClick(matchup);
+          }
+        }}
+        renderButtonLabel={(matchup) => (
+          <>
+            {matchup.playerOneName}
+            <span className="mx-1 text-zinc-400">vs</span>
+            {matchup.playerTwoName}
+          </>
+        )}
+      />
 
       <form
         className="w-full max-w-3xl space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
         onSubmit={handleSubmit}
         data-name="match-form"
       >
-        <div className="space-y-3" data-name="participants-section">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-            Match participants
-          </p>
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-zinc-700">
-                Player One
-              </span>
-              <PlayerSearchSelect
-                players={players}
-                value={playerOneId}
-                onChange={(next) => {
-                  const previous = playerOneId;
-                  setPlayerOneId(next);
-                  if (
-                    typeof previous === "number" &&
-                    typeof winnerId === "number" &&
-                    winnerId === previous
-                  ) {
-                    setWinnerId(typeof next === "number" ? next : "");
-                  }
-                }}
-                placeholder="Search player"
-                allowEmptyOption
-                emptyOptionLabel="Clear selection"
-                excludedIds={
-                  typeof playerTwoId === "number" ? [playerTwoId] : []
-                }
-              />
-            </label>
+        <ParticipantSelectors
+          players={players}
+          playerOneId={playerOneId}
+          playerTwoId={playerTwoId}
+          onPlayerOneChange={(next) => {
+            const previous = playerOneId;
+            setPlayerOneId(next);
+            if (
+              typeof previous === "number" &&
+              typeof winnerId === "number" &&
+              winnerId === previous
+            ) {
+              setWinnerId(typeof next === "number" ? next : "");
+            }
+          }}
+          onPlayerTwoChange={(next) => {
+            const previous = playerTwoId;
+            setPlayerTwoId(next);
+            if (
+              typeof previous === "number" &&
+              typeof winnerId === "number" &&
+              winnerId === previous
+            ) {
+              setWinnerId(typeof next === "number" ? next : "");
+            }
+          }}
+        />
 
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-zinc-700">
-                Player Two
-              </span>
-              <PlayerSearchSelect
-                players={players}
-                value={playerTwoId}
-                onChange={(next) => {
-                  const previous = playerTwoId;
-                  setPlayerTwoId(next);
-                  if (
-                    typeof previous === "number" &&
-                    typeof winnerId === "number" &&
-                    winnerId === previous
-                  ) {
-                    setWinnerId(typeof next === "number" ? next : "");
-                  }
-                }}
-                placeholder="Search player"
-                allowEmptyOption
-                emptyOptionLabel="Clear selection"
-                excludedIds={
-                  typeof playerOneId === "number" ? [playerOneId] : []
-                }
-              />
-            </label>
-          </div>
-        </div>
+        <ScoreSection
+          winnerScore={winnerScore}
+          loserScore={loserScore}
+          onWinnerScoreChange={setWinnerScore}
+          onLoserScoreChange={setLoserScore}
+        />
 
-        <div className="space-y-3" data-name="score-section">
-          <span className="text-sm font-semibold text-zinc-700">Score</span>
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase text-zinc-500">
-                Winner points
-              </span>
-              <input
-                type="number"
-                min={0}
-                className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
-                value={winnerScore}
-                onChange={(event) => {
-                  const next = Number.parseInt(event.target.value, 10);
-                  setWinnerScore(Number.isNaN(next) ? 0 : next);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase text-zinc-500">
-                Loser points
-              </span>
-              <input
-                type="number"
-                min={0}
-                className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
-                value={loserScore}
-                onChange={(event) => {
-                  const next = Number.parseInt(event.target.value, 10);
-                  setLoserScore(Number.isNaN(next) ? 0 : next);
-                }}
-              />
-            </label>
-          </div>
-          <p className="text-xs text-zinc-500">
-            Reminder: first to 11 and win by two. Adjust the points if the rally went long.
-          </p>
-        </div>
-
-        <div className="space-y-3" data-name="winner-section">
-          <span className="text-sm font-semibold text-zinc-700">Winner</span>
-          <div className="grid gap-3 md:grid-cols-2">
-            {[playerOneId, playerTwoId].map((playerId, index) => {
-              if (typeof playerId !== "number") {
-                return null;
-              }
-              const player = playerIndex.get(playerId);
-              if (!player) {
-                return null;
-              }
-              const label = index === 0 ? "Player One" : "Player Two";
-              const ratingChange = ratingChanges[playerId];
-              return (
-                <button
-                  key={`${player.id}-${label}`}
-                  type="button"
-                  className={`rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                    winnerId === player.id
-                      ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-300 bg-white text-zinc-900 hover:border-zinc-900"
-                  }`}
-                  onClick={() => setWinnerId(player.id)}
-                >
-                  <p className="text-xs uppercase text-zinc-500">{label}</p>
-                  <div className="flex items-baseline justify-between gap-4">
-                    <p className="text-lg font-semibold">{player.name}</p>
-                    {typeof ratingChange === "number" && ratingChange !== 0 && (
-                      <span
-                        className={`text-sm font-semibold ${
-                          ratingChange > 0 ? "text-emerald-500" : "text-rose-500"
-                        }`}
-                        aria-live="polite"
-                      >
-                        {ratingChange > 0 ? `+${ratingChange}` : String(ratingChange)}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <WinnerSelection
+          playerIndex={playerIndex}
+          playerOneId={playerOneId}
+          playerTwoId={playerTwoId}
+          winnerId={winnerId}
+          ratingChanges={ratingChanges}
+          onSelectWinner={setWinnerId}
+        />
 
         <div className="space-y-3" data-name="preview-section">
           <span className="text-sm font-semibold text-zinc-700">

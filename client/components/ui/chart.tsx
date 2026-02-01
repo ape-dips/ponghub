@@ -104,13 +104,32 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
+type TooltipPayloadItem = {
+  dataKey?: string | number
+  name?: string | number
+  value?: number | string
+  payload?: {
+    fill?: string
+    [key: string]: unknown
+  }
+  color?: string
+  fill?: string
+  type?: string
+}
+
 type ChartTooltipContentProps = React.ComponentProps<"div"> & {
   active?: boolean
-  payload?: Array<any>
-  label?: any
-  labelFormatter?: (value: any, payload: any) => React.ReactNode
+  payload?: TooltipPayloadItem[]
+  label?: React.ReactNode
+  labelFormatter?: (value: React.ReactNode, payload: TooltipPayloadItem[]) => React.ReactNode
   labelClassName?: string
-  formatter?: (value: any, name: any, item: any, index: number, payload: any) => React.ReactNode
+  formatter?: (
+    value: number | string,
+    name: string | number,
+    item: TooltipPayloadItem,
+    index: number,
+    payload: TooltipPayloadItem[]
+  ) => React.ReactNode
   hideLabel?: boolean
   hideIndicator?: boolean
   indicator?: "line" | "dot" | "dashed"
@@ -192,7 +211,7 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = `${nameKey || item.name || item.dataKey || "value"}`
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color || item.payload.fill || item.color
+            const indicatorColor = color || item.payload?.fill || item.color
 
             return (
               <div
@@ -203,7 +222,7 @@ function ChartTooltipContent({
                 )}
               >
                 {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                  formatter(item.value, item.name, item, index, payload ?? [])
                 ) : (
                   <>
                     {itemConfig?.icon ? (
@@ -260,11 +279,18 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend
 
+type LegendPayloadItem = {
+  dataKey?: string | number
+  value?: string | number
+  color?: string
+  type?: string
+}
+
 type ChartLegendContentProps = React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
-  payload?: Array<any>
-  verticalAlign?: "top" | "bottom" | string
+  payload?: LegendPayloadItem[]
+  verticalAlign?: "top" | "bottom" | "middle" | string
 }
 
 function ChartLegendContent({
