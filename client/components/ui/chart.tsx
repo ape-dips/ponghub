@@ -120,8 +120,8 @@ type TooltipPayloadItem = {
 type ChartTooltipContentProps = React.ComponentProps<"div"> & {
   active?: boolean
   payload?: TooltipPayloadItem[]
-  label?: string | number
-  labelFormatter?: (value: string | number | undefined, payload: TooltipPayloadItem[]) => React.ReactNode
+  label?: React.ReactNode
+  labelFormatter?: (value: React.ReactNode, payload: TooltipPayloadItem[]) => React.ReactNode
   labelClassName?: string
   formatter?: (
     value: number | string,
@@ -222,7 +222,7 @@ function ChartTooltipContent({
                 )}
               >
                 {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                  formatter(item.value, item.name, item, index, payload ?? [])
                 ) : (
                   <>
                     {itemConfig?.icon ? (

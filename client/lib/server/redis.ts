@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Redis } from "@upstash/redis";
-import { createClient, type RedisClientType } from "redis";
+import { createClient } from "redis";
 import { ServerError } from "@/lib/server/errors";
 
 const REST_URL = (process.env.KV_REST_API_URL ?? "").trim();
@@ -35,7 +35,7 @@ function requireEnvValue(name: string, value: string): string {
 
 type RedisLike = {
 	get: <T>(key: string) => Promise<T | null>;
-	set: <T>(key: string, value: T) => Promise<void>;
+	set: <T>(key: string, value: T) => Promise<unknown>;
 	type: (key: string) => Promise<string>;
 	json: {
 		get: (key: string) => Promise<unknown>;
@@ -48,9 +48,10 @@ let redisRead: RedisLike;
 let redisWrite: RedisLike;
 
 if (useLocalRedis) {
-	let localClientPromise: Promise<RedisClientType> | null = null;
+	type LocalClient = ReturnType<typeof createClient>;
+	let localClientPromise: Promise<LocalClient> | null = null;
 
-	const getLocalClient = async (): Promise<RedisClientType> => {
+	const getLocalClient = async (): Promise<LocalClient> => {
 		if (!localClientPromise) {
 			const client = createClient({ url: LOCAL_REDIS_URL });
 			client.on("error", (error) => {

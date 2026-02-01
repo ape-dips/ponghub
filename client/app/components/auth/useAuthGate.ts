@@ -31,7 +31,7 @@ export function useAuthGate(defaultMessage?: string): AuthGate {
     return true;
   };
 
-  const authHeaders = token ? { [AUTH_HEADER_NAME]: token } : {};
+  const authHeaders: Record<string, string> = token ? { [AUTH_HEADER_NAME]: token } : {};
 
   const handleUnauthorized = (message?: string): never => {
     logout({ promptLogin: true });
