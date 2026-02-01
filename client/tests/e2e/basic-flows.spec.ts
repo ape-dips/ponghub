@@ -1,4 +1,22 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
+
+const getAuthHeaders = async (request: APIRequestContext): Promise<Record<string, string>> => {
+  const sharedSecret = process.env.PONGHUB_SHARED_SECRET;
+  if (!sharedSecret) {
+    return {};
+  }
+
+  const response = await request.post("/backend/auth/login", {
+    data: { code: sharedSecret },
+  });
+
+  if (!response.ok()) {
+    return {};
+  }
+
+  const payload = (await response.json()) as { token?: string };
+  return payload.token ? { "X-Ponghub-Token": payload.token } : {};
+};
 
 test.describe("core flows", () => {
   test("leaderboard loads", async ({ page }) => {
@@ -7,6 +25,7 @@ test.describe("core flows", () => {
   });
 
   test("recording a match works", async ({ request, page }) => {
+    const authHeaders = await getAuthHeaders(request);
     const playersResponse = await request.get("/backend/players");
     await expect(playersResponse).toBeOK();
     const players = (await playersResponse.json()) as Array<{ id: number }>;
@@ -17,6 +36,7 @@ test.describe("core flows", () => {
 
     const [playerOne, playerTwo] = players;
     const matchResponse = await request.post("/backend/matches", {
+      headers: authHeaders,
       data: {
         playerOneId: playerOne.id,
         playerTwoId: playerTwo.id,

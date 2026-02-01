@@ -149,6 +149,16 @@ export default function MatchSetupForm({ players }: MatchSetupFormProps) {
           }
         }}
       />
+
+      <div className="mt-6 flex justify-end">
+        <button
+          type="submit"
+          className="inline-flex items-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 disabled:cursor-not-allowed disabled:bg-zinc-300"
+          disabled={!hasEnoughPlayers || !canStartMatch}
+        >
+          Start Match
+        </button>
+      </div>
     </form>
   );
 }
