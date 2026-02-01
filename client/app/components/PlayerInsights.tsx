@@ -16,8 +16,7 @@ import {
 } from "recharts";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import { computePlayerAchievements } from "@/lib/achievements";
-import { API_BASE_URL } from "@/lib/config";
-import type { MatchRecord, MmrConfig, Player, PlayerMatchup } from "@/lib/types";
+import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
   type EloTimelinePoint,
@@ -42,6 +41,7 @@ import {
 import AchievementList from "@/app/components/player-insights/AchievementList";
 import InsightStat from "@/app/components/player-insights/InsightStat";
 import OpponentRow from "@/app/components/player-insights/OpponentRow";
+import { usePlayerMatchups } from "@/app/components/player-insights/usePlayerMatchups";
 import {
   chartDateFormatter,
   chartDateTimeFormatter,
@@ -185,52 +185,7 @@ export default function PlayerInsights({
     router.replace(nextUrl, { scroll: false });
   };
 
-  const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
-  const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
-
-  useEffect(() => {
-    if (typeof selectedPlayerId !== "number") {
-      return;
-    }
-
-    let cancelled = false;
-    setIsLoadingMatchups(true);
-
-    const loadMatchups = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/players/${selectedPlayerId}/matchups`, {
-          cache: "no-store",
-        });
-
-        const payload = response.ok ? await response.json() : [];
-        if (!cancelled) {
-          setMatchupsByPlayer((previous) => ({
-            ...previous,
-            [selectedPlayerId]: Array.isArray(payload) ? (payload as PlayerMatchup[]) : [],
-          }));
-        }
-      } catch {
-        if (!cancelled) {
-          setMatchupsByPlayer((previous) => ({
-            ...previous,
-            [selectedPlayerId]: previous[selectedPlayerId] ?? [],
-          }));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingMatchups(false);
-        }
-      }
-    };
-
-    loadMatchups();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPlayerId, matches]);
-
-  const selectedMatchups = typeof selectedPlayerId === "number" ? matchupsByPlayer[selectedPlayerId] ?? [] : undefined;
+  const { selectedMatchups, isLoadingMatchups } = usePlayerMatchups(selectedPlayerId, matches);
 
   const insights = useMemo(() => {
     if (typeof selectedPlayerId !== "number") {
