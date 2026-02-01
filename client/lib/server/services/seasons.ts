@@ -31,6 +31,11 @@ export class SeasonsService {
       startDate: typeof season.startDate === "string" ? season.startDate : null,
       endDate: typeof season.endDate === "string" ? season.endDate : null,
       isActive: Boolean(season.isActive),
+      seasonWinnerId: Number.isFinite(season.seasonWinnerId)
+        ? Number(season.seasonWinnerId)
+        : season.seasonWinnerId === null
+          ? null
+          : undefined,
       mmr: {
         initialRating: Number.isFinite(season.mmr?.initialRating)
           ? season.mmr.initialRating

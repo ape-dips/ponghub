@@ -16,6 +16,19 @@
     "id": 2,
     "name": "Season 2",
     "startDate": "2026-01-30T22:26:30.2521463+01:00",
+    "endDate": "2026-05-30T23:59:59.9999999+01:00",
+    "isActive": true,
+    "mmr": {
+      "minMargin": 2,
+      "maxMargin": 11,
+      "baseCoefficient": 32,
+      "initialRating": 1000
+    }
+  },
+  {
+    "id": 3,
+    "name": "Season 3",
+    "startDate": "2026-06-01T00:00:00.0000000+01:00",
     "endDate": null,
     "isActive": true,
     "mmr": {

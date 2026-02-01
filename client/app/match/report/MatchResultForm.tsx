@@ -537,7 +537,7 @@ export default function MatchResultForm({
                     const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
                     const currentRating = Math.round(ratings[player.id] ?? fallbackRating);
                     const ratingDelta = ratingChanges[player.id];
-                    const ratingTier = getRatingTier(currentRating);
+                    const ratingTier = getRatingTier(currentRating, mmrConfig);
                     const totalMatches = player.currentSeason.wins + player.currentSeason.losses;
                     const winRate = totalMatches > 0 ? player.currentSeason.wins / totalMatches : 0;
                     return (

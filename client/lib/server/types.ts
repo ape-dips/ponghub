@@ -20,6 +20,7 @@ export type PlayerRecord = {
   id: number;
   name: string;
   seasons: Record<string, RawSeasonStats>;
+  tournamentWinner?: boolean;
   stats?: unknown;
   season_1?: unknown;
   title?: unknown;

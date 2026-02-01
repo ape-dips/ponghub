@@ -4,7 +4,6 @@ import PlayerInsights from "@/app/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 
-type TabParam = "stats" | "head-to-head";
 type HeadToHeadSortParam = "games" | "wins" | "losses";
 
 async function getPlayers(): Promise<Player[]> {
@@ -86,20 +85,6 @@ function parsePlayerId(searchParams: Record<string, string | string[] | undefine
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-function parseInitialTab(searchParams: Record<string, string | string[] | undefined>): TabParam | undefined {
-  const raw = searchParams.tab;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value) {
-    return undefined;
-  }
-
-  if (value === "head-to-head" || value === "stats") {
-    return value;
-  }
-
-  return undefined;
-}
-
 function parseHeadToHeadSort(
   searchParams: Record<string, string | string[] | undefined>,
 ): HeadToHeadSortParam | undefined {
@@ -151,7 +136,6 @@ export default async function PlayerStatsPage({ searchParams }: PageProps) {
   ) as Record<string, string | string[] | undefined>;
 
   const initialPlayerId = parsePlayerId(resolvedSearchParams);
-  const initialTab = parseInitialTab(resolvedSearchParams);
   const initialHeadToHeadSort = parseHeadToHeadSort(resolvedSearchParams);
   const mmrConfig: MmrConfig | undefined = season?.mmr;
 
@@ -203,7 +187,6 @@ export default async function PlayerStatsPage({ searchParams }: PageProps) {
           matches={matches}
           mmrConfig={mmrConfig}
           initialPlayerId={initialPlayerId}
-          initialTab={initialTab}
           initialHeadToHeadSort={initialHeadToHeadSort}
         />
       </main>

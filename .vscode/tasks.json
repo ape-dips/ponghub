@@ -1,0 +1,29 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Test (client verify)",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--dir",
+				"client",
+				"verify"
+			],
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Lint (client)",
+			"type": "shell",
+			"command": "pnpm",
+			"args": [
+				"--dir",
+				"client",
+				"lint"
+			],
+			"problemMatcher": [],
+			"group": "test"
+		}
+	]
+}

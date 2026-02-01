@@ -1,4 +1,6 @@
-import { RATING_TIER_BASE, RATING_TIER_INCREMENT } from "./config";
+import { ELO_BASE_COEFFICIENT } from "./config";
+import { INITIAL_RATING } from "./elo";
+import type { MmrConfig } from "./types";
 
 export type RatingTier = {
   min: number;
@@ -17,23 +19,36 @@ const tierDefinitionsAscending: Array<Omit<RatingTier, "min">> = [
   { label: "Mythic", dotClassName: "bg-purple-500" },
 ];
 
-const tierIncrement = Math.max(1, RATING_TIER_INCREMENT);
+const SILVER_INDEX = 2;
 
-const tiersAscending = tierDefinitionsAscending.map((definition, index) => ({
-  ...definition,
-  min: RATING_TIER_BASE + tierIncrement * index,
-}));
+const resolveTierConfig = (config?: MmrConfig) => {
+  return {
+    initialRating: Number.isFinite(config?.initialRating) ? config!.initialRating : INITIAL_RATING,
+    baseCoefficient: Number.isFinite(config?.baseCoefficient) ? config!.baseCoefficient : ELO_BASE_COEFFICIENT,
+  };
+};
 
-const tiersDescending = [...tiersAscending].reverse();
+const buildRatingTiers = (config?: MmrConfig): RatingTier[] => {
+  const resolved = resolveTierConfig(config);
+  const tierIncrement = Math.max(1, resolved.baseCoefficient * 2);
 
-export const RATING_TIERS: RatingTier[] = tiersDescending;
+  const tiersAscending = tierDefinitionsAscending.map((definition, index) => ({
+    ...definition,
+    min: resolved.initialRating + (index - SILVER_INDEX) * tierIncrement,
+  }));
 
-export const getRatingTier = (rating: number): RatingTier => {
-  for (const tier of RATING_TIERS) {
+  return [...tiersAscending].reverse();
+};
+
+export const RATING_TIERS: RatingTier[] = buildRatingTiers();
+
+export const getRatingTier = (rating: number, config?: MmrConfig): RatingTier => {
+  const tiersDescending = config ? buildRatingTiers(config) : RATING_TIERS;
+  for (const tier of tiersDescending) {
     if (rating >= tier.min) {
       return tier;
     }
   }
 
-  return tiersAscending[0];
+  return tiersDescending[tiersDescending.length - 1];
 };
