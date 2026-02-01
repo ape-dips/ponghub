@@ -1,9 +1,10 @@
 import "server-only";
 
-import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors";
+import { NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
 import type { MatchRecord } from "@/lib/types";
 import { parseIso } from "@/lib/server/utils";
+import { coercePlayedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
 
 export class MatchService {
   matches: MatchRecord[];
@@ -33,85 +34,6 @@ export class MatchService {
     return this.matches.length ? Math.max(...this.matches.map((match) => match.id ?? 0)) + 1 : 1;
   }
 
-  private validateMatchPayload(payload: Record<string, unknown>) {
-    const playerOneId = Number(payload.playerOneId);
-    const playerTwoId = Number(payload.playerTwoId);
-    const scores = payload.scores;
-
-    if (!Number.isInteger(playerOneId) || !Number.isInteger(playerTwoId)) {
-      throw new BadRequestError("playerOneId and playerTwoId must be provided as integers");
-    }
-
-    if (playerOneId === playerTwoId) {
-      throw new BadRequestError("playerOneId and playerTwoId must be different");
-    }
-
-    const winnerLookup = Number(payload.winnerId);
-    if (!Number.isInteger(winnerLookup)) {
-      throw new BadRequestError("winnerId must be provided as an integer");
-    }
-
-    if (winnerLookup !== playerOneId && winnerLookup !== playerTwoId) {
-      throw new BadRequestError("winnerId must belong to one of the players");
-    }
-
-    if (!Array.isArray(scores) || scores.length !== 2 || scores.some((value) => !Number.isInteger(Number(value)))) {
-      throw new BadRequestError("scores must be provided as a list of exactly two integers");
-    }
-
-    const parsedScores = scores.map((value) => Number(value)) as [number, number];
-
-    if (parsedScores.some((value) => value < 0)) {
-      throw new BadRequestError("scores cannot be negative");
-    }
-
-    if (parsedScores[0] === parsedScores[1]) {
-      throw new BadRequestError("Matches cannot end in a tie");
-    }
-
-    if (!this.playerService.getPlayer(playerOneId) || !this.playerService.getPlayer(playerTwoId)) {
-      throw new NotFoundError("One or both players were not found");
-    }
-
-    const winnerIndex = winnerLookup === playerOneId ? 0 : 1;
-    if (parsedScores[winnerIndex] <= parsedScores[1 - winnerIndex]) {
-      throw new BadRequestError("Winner must have the higher score");
-    }
-
-    if (Math.max(parsedScores[0], parsedScores[1]) < 11) {
-      throw new BadRequestError("Matches go to at least 11 points in table tennis");
-    }
-
-    if (Math.abs(parsedScores[0] - parsedScores[1]) < 2) {
-      throw new BadRequestError("Matches must be won by at least two points");
-    }
-
-    return {
-      playerOneId,
-      playerTwoId,
-      winnerLookup,
-      scores: parsedScores as [number, number],
-    };
-  }
-
-  private coercePlayedAt(payload: Record<string, unknown>, existing?: string | null): string {
-    if (!("playedAt" in payload) && !("played_at" in payload)) {
-      return existing ?? new Date().toISOString();
-    }
-
-    const playedAtValue = (payload.playedAt ?? payload.played_at) as unknown;
-    if (typeof playedAtValue !== "string") {
-      throw new BadRequestError("playedAt must be an ISO 8601 string when provided");
-    }
-
-    try {
-      parseIso(playedAtValue);
-    } catch (error) {
-      throw new BadRequestError(`Invalid playedAt timestamp: ${String(error)}`);
-    }
-
-    return playedAtValue;
-  }
 
   listMatches(): MatchRecord[] {
     return [...this.matches].sort(
@@ -120,7 +42,10 @@ export class MatchService {
   }
 
   async recordMatch(payload: Record<string, unknown>): Promise<MatchRecord> {
-    const { playerOneId, playerTwoId, winnerLookup, scores } = this.validateMatchPayload(payload);
+    const { playerOneId, playerTwoId, winnerLookup, scores } = validateMatchPayload(
+      payload,
+      (id) => this.playerService.getPlayer(id),
+    );
 
     const match: MatchRecord = {
       id: this.nextMatchId(),
@@ -161,7 +86,10 @@ export class MatchService {
       throw new NotFoundError("Match was not found");
     }
 
-    const { playerOneId, playerTwoId, winnerLookup, scores } = this.validateMatchPayload(payload);
+    const { playerOneId, playerTwoId, winnerLookup, scores } = validateMatchPayload(
+      payload,
+      (id) => this.playerService.getPlayer(id),
+    );
 
     const previousState = {
       players: [...match.players],
@@ -173,7 +101,7 @@ export class MatchService {
     match.players = [playerOneId, playerTwoId];
     match.scores = scores;
     match.winner = winnerLookup;
-    match.played_at = this.coercePlayedAt(payload, previousState.played_at);
+    match.played_at = coercePlayedAt(payload, previousState.played_at);
 
     try {
       await this.persistMatches();
