@@ -59,4 +59,4 @@ Visit `http://localhost:3000` for the UI. Requests from the browser go through `
 ## Notes
 
 - Shared types live in `client/lib/types.ts`.
-- Achievements and analytics derive from helpers in `client/lib/playerStats.ts`.
+- Analytics and insights derive from helpers in `client/lib/playerStats.ts`.

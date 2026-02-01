@@ -13,7 +13,7 @@
 - **Feedback UX**: Toasts go through `sonner`; always include `className: "text-base"` plus a concise description to match existing styling.
 - **Styling**: Tailwind utilities sit inline inside components—avoid introducing separate CSS modules unless absolutely necessary.
 - **UI Libraries**: Charts previously borrowed patterns from ShadCN; prefer Tailwind-native components/utilities for any new UI (including charts and toggle/radio controls) instead of ShadCN.
-- **Backend Features**: API routes calculate achievements, matchup previews, and head-to-head summaries using `client/lib/server/*` helpers.
+- **Backend Features**: API routes calculate matchup previews and head-to-head summaries using `client/lib/server/*` helpers.
 - **Running Locally**: Launch the UI with `pnpm --dir client dev`. API routes live in the same Next.js app and use Vercel KV env vars.
 - **Linting & Types**: Run `pnpm --dir client lint` before committing. TypeScript is moderately strict—extend existing interfaces instead of defaulting to `any`.
 - **Testing Discipline**: When investigating bugs, add generous unit test coverage for edge cases you discover. Run `pnpm --dir client lint` and `pnpm --dir client test:unit` often while iterating, and always run the `verify` script in [client/package.json](client/package.json#L9) before committing.
@@ -22,6 +22,6 @@
 - **Screensaver Logic**: Idle settings come from `client/lib/screensaverConfig.ts` and `SCREENSAVER_IDLE_TIMEOUT_MS`; respect env overrides when tweaking lobby behaviour.
 - **Assets & Animations**: `client/app/components/PingPongAnimation.tsx` and `IdleScreensaver.tsx` run on the client; keep them within `"use client"` files to avoid SSR issues.
 - **State Lifting**: Long-lived collections (players, matches) load server-side and are handed to client components. After mutations, trigger the provided refresh utilities (`triggerPreviewRefresh`, `loadRatings`) to stay in sync.
-- **KV Persistence**: Vercel KV keys: `players`, `matches`, `achievements`, `seasons`.
+- **KV Persistence**: Vercel KV keys: `players`, `matches`, `seasons`.
 - **Pull Requests**: When touching shared flows (e.g., new analytics endpoint plus UI), call out the UI work in `client/` and the API work in `server/` so reviewers see the full picture.
 - **When Unsure**: Trace data end-to-end—start at the Flask route, confirm types in `client/lib/types.ts`, then wire the React component. This keeps the stack aligned.
