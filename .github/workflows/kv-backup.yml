@@ -1,0 +1,79 @@
+name: KV Backup
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch KV export
+        env:
+          PONGHUB_PROD_BASE_URL: ${{ secrets.PONGHUB_PROD_BASE_URL }}
+          PONGHUB_SHARED_SECRET: ${{ secrets.PONGHUB_SHARED_SECRET }}
+        run: |
+          if [ -z "$PONGHUB_PROD_BASE_URL" ]; then
+            echo "PONGHUB_PROD_BASE_URL is missing" >&2
+            exit 1
+          fi
+          if [ -z "$PONGHUB_SHARED_SECRET" ]; then
+            echo "PONGHUB_SHARED_SECRET is missing" >&2
+            exit 1
+          fi
+
+          TOKEN=$(curl -s -X POST "$PONGHUB_PROD_BASE_URL/backend/auth/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"code\":\"$PONGHUB_SHARED_SECRET\"}" | jq -r '.token')
+
+          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
+            echo "Failed to obtain auth token" >&2
+            exit 1
+          fi
+
+          SEASON_JSON=$(curl -s "$PONGHUB_PROD_BASE_URL/backend/seasons/current")
+          SEASON_NAME=$(echo "$SEASON_JSON" | jq -r '.name // empty')
+          SEASON_ID=$(echo "$SEASON_JSON" | jq -r '.id // empty')
+
+          if [ -n "$SEASON_NAME" ]; then
+            RAW_SEASON="$SEASON_NAME"
+          elif [ -n "$SEASON_ID" ] && [ "$SEASON_ID" != "null" ]; then
+            RAW_SEASON="season-$SEASON_ID"
+          else
+            RAW_SEASON="season-unknown"
+          fi
+
+          SEASON_SLUG=$(echo "$RAW_SEASON" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+//; s/_+$//')
+          if [ -z "$SEASON_SLUG" ]; then
+            SEASON_SLUG="season-unknown"
+          fi
+
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "$PONGHUB_PROD_BASE_URL/backend/admin/export" > /tmp/kv_export.json
+
+          BACKUP_DIR="data_archive/${SEASON_SLUG}"
+          mkdir -p "$BACKUP_DIR"
+          jq '.players' /tmp/kv_export.json > "$BACKUP_DIR/players.json"
+          jq '.matches' /tmp/kv_export.json > "$BACKUP_DIR/matches.json"
+          jq '.seasons' /tmp/kv_export.json > "$BACKUP_DIR/seasons.json"
+
+      - name: Commit backup
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git checkout -B kv-backups
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data_archive/**.json
+          git commit -m "chore: daily KV backup"
+          git push -u origin kv-backups
