@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError } from "@/lib/server/http";
+import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
 export async function PUT(
@@ -24,7 +24,7 @@ export async function PUT(
     const { playerService, matchService } = await createServices();
     const updated = await playerService.updatePlayer(playerId, name);
     await playerService.ensureProfiles(matchService.getMatches(), true);
-    return NextResponse.json(updated);
+    return jsonNoStore(updated);
   } catch (error) {
     return handleApiError(error);
   }
@@ -49,7 +49,7 @@ export async function DELETE(
 
     await playerService.deletePlayer(playerId);
     await playerService.ensureProfiles(matchService.getMatches(), true);
-    return new NextResponse(null, { status: 204 });
+    return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);
   }

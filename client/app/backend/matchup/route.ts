@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError } from "@/lib/server/http";
+import { handleApiError, jsonError, jsonWithCache } from "@/lib/server/http";
 
 export async function GET(request: Request) {
   try {
@@ -20,7 +19,7 @@ export async function GET(request: Request) {
 
     const { matchController } = await createServices();
     const payload = matchController.matchupPreview(playerOne, playerTwo);
-    return NextResponse.json(payload);
+    return jsonWithCache(payload);
   } catch (error) {
     return handleApiError(error);
   }
