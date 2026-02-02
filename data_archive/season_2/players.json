@@ -87,10 +87,29 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
-        "wins": 0,
+        "matchups": {
+          "4": {
+            "wins": 1,
+            "losses": 1,
+            "lastPlayedAt": "2026-02-02T12:31:55.120Z",
+            "lastMatchId": 16
+          },
+          "5": {
+            "wins": 2,
+            "losses": 0,
+            "lastPlayedAt": "2026-02-02T11:12:27.053Z",
+            "lastMatchId": 14
+          },
+          "7": {
+            "wins": 1,
+            "losses": 0,
+            "lastPlayedAt": "2026-02-02T11:02:24.093Z",
+            "lastMatchId": 11
+          }
+        },
+        "matchesPlayed": 5,
+        "losses": 1,
+        "wins": 4,
         "worstElo": null,
         "finalElo": null
       }
@@ -253,10 +272,17 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
-        "wins": 0,
+        "matchups": {
+          "4": {
+            "wins": 1,
+            "losses": 5,
+            "lastPlayedAt": "2026-02-02T11:08:38.114Z",
+            "lastMatchId": 13
+          }
+        },
+        "matchesPlayed": 6,
+        "losses": 5,
+        "wins": 1,
         "worstElo": null,
         "finalElo": null
       }
@@ -322,10 +348,29 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
-        "wins": 0,
+        "matchups": {
+          "1": {
+            "wins": 1,
+            "losses": 1,
+            "lastPlayedAt": "2026-02-02T12:31:55.120Z",
+            "lastMatchId": 16
+          },
+          "3": {
+            "wins": 5,
+            "losses": 1,
+            "lastPlayedAt": "2026-02-02T11:08:38.114Z",
+            "lastMatchId": 13
+          },
+          "7": {
+            "wins": 1,
+            "losses": 0,
+            "lastPlayedAt": "2026-02-02T10:50:44.507Z",
+            "lastMatchId": 8
+          }
+        },
+        "matchesPlayed": 9,
+        "losses": 2,
+        "wins": 7,
         "worstElo": null,
         "finalElo": null
       }
@@ -407,9 +452,16 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
+        "matchups": {
+          "1": {
+            "wins": 0,
+            "losses": 2,
+            "lastPlayedAt": "2026-02-02T11:12:27.053Z",
+            "lastMatchId": 14
+          }
+        },
+        "matchesPlayed": 2,
+        "losses": 2,
         "wins": 0,
         "worstElo": null,
         "finalElo": null
@@ -597,10 +649,29 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
-        "wins": 0,
+        "matchups": {
+          "1": {
+            "wins": 0,
+            "losses": 1,
+            "lastPlayedAt": "2026-02-02T11:02:24.093Z",
+            "lastMatchId": 11
+          },
+          "4": {
+            "wins": 0,
+            "losses": 1,
+            "lastPlayedAt": "2026-02-02T10:50:44.507Z",
+            "lastMatchId": 8
+          },
+          "12": {
+            "wins": 4,
+            "losses": 0,
+            "lastPlayedAt": "2026-02-02T10:50:37.629Z",
+            "lastMatchId": 7
+          }
+        },
+        "matchesPlayed": 6,
+        "losses": 2,
+        "wins": 4,
         "worstElo": null,
         "finalElo": null
       }
@@ -609,7 +680,7 @@
   },
   {
     "id": 9,
-    "name": "�ystein",
+    "name": "Øystein",
     "seasons": {
       "1": {
         "matchesPlayed": 10,
@@ -671,7 +742,7 @@
   },
   {
     "id": 10,
-    "name": "�yvin",
+    "name": "Øyvin",
     "seasons": {
       "1": {
         "matchesPlayed": 14,
@@ -857,9 +928,16 @@
       },
       "2": {
         "bestElo": null,
-        "matchups": {},
-        "matchesPlayed": 0,
-        "losses": 0,
+        "matchups": {
+          "7": {
+            "wins": 0,
+            "losses": 4,
+            "lastPlayedAt": "2026-02-02T10:50:37.629Z",
+            "lastMatchId": 7
+          }
+        },
+        "matchesPlayed": 4,
+        "losses": 4,
         "wins": 0,
         "worstElo": null,
         "finalElo": null
