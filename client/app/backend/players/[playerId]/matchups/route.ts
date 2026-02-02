@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError } from "@/lib/server/http";
+import { handleApiError, jsonError, jsonWithCache } from "@/lib/server/http";
 
 export async function GET(
   _request: Request,
@@ -15,7 +14,7 @@ export async function GET(
 
     const { playerService, matchService } = await createServices();
     const payload = playerService.getPlayerMatchups(playerId, matchService.getMatches());
-    return NextResponse.json(payload);
+    return jsonWithCache(payload);
   } catch (error) {
     return handleApiError(error);
   }

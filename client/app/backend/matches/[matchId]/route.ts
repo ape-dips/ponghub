@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError } from "@/lib/server/http";
+import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
 export async function PUT(
@@ -18,7 +18,7 @@ export async function PUT(
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const { matchController } = await createServices();
     const match = await matchController.updateMatch(matchId, payload);
-    return NextResponse.json(match, { status: 200 });
+    return jsonNoStore(match, { status: 200 });
   } catch (error) {
     return handleApiError(error);
   }
@@ -38,7 +38,7 @@ export async function DELETE(
 
     const { matchController } = await createServices();
     await matchController.deleteMatch(matchId);
-    return new NextResponse(null, { status: 204 });
+    return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);
   }

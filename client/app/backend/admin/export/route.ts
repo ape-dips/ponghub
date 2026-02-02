@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { handleApiError } from "@/lib/server/http";
+import { applyNoStore, handleApiError } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 import { KvStorage } from "@/lib/server/storage";
 
@@ -14,12 +14,12 @@ export async function GET(request: Request) {
       storage.loadSeasons(),
     ]);
 
-    return NextResponse.json({
+    return applyNoStore(NextResponse.json({
       exportedAt: new Date().toISOString(),
       players,
       matches,
       seasons,
-    });
+    }));
   } catch (error) {
     return handleApiError(error);
   }

@@ -152,4 +152,18 @@ test.describe("core flows", () => {
     const response = await responsePromise;
     expect(response.ok()).toBeTruthy();
   });
+
+  test("backend responses are no-store in dev", async ({ request }) => {
+    const playersResponse = await request.get("/backend/players");
+    await expect(playersResponse).toBeOK();
+    const playersCacheControl = playersResponse.headers()["cache-control"];
+    expect(playersCacheControl).toContain("no-store");
+
+    const authResponse = await request.post("/backend/auth/login", {
+      data: { code: process.env.PONGHUB_SHARED_SECRET },
+    });
+    await expect(authResponse).toBeOK();
+    const authCacheControl = authResponse.headers()["cache-control"];
+    expect(authCacheControl).toContain("no-store");
+  });
 });
