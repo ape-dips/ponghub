@@ -41,10 +41,15 @@ function setCachedList<T>(key: string, value: T[]): void {
   });
 }
 
-async function loadList<T>(key: string): Promise<T[]> {
-  const cached = getCachedList<T>(key);
-  if (cached) {
-    return cached;
+async function loadList<T>(
+  key: string,
+  options: { bypassCache?: boolean } = {},
+): Promise<T[]> {
+  if (!options.bypassCache) {
+    const cached = getCachedList<T>(key);
+    if (cached) {
+      return cached;
+    }
   }
 
   let data: T[] | string | null;
@@ -165,6 +170,10 @@ export class KvStorage {
 
   async loadMatches(): Promise<MatchRecord[]> {
     return loadList<MatchRecord>(MATCHES_KEY);
+  }
+
+  async loadMatchesFresh(): Promise<MatchRecord[]> {
+    return loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
   }
 
   async saveMatches(matches: MatchRecord[]): Promise<void> {

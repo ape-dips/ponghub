@@ -47,6 +47,8 @@ export class MatchService {
       (id) => this.playerService.getPlayer(id),
     );
 
+    this.matches = await this.storage.loadMatchesFresh();
+
     const match: MatchRecord = {
       id: this.nextMatchId(),
       played_at: new Date().toISOString(),
