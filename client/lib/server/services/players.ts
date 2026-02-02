@@ -62,6 +62,10 @@ export class PlayerService {
   private normalizePlayerRecord(player: PlayerRecord): PlayerRecord {
     const normalized: PlayerRecord = { ...player };
 
+    if (typeof normalized.tournamentWinner !== "boolean") {
+      normalized.tournamentWinner = false;
+    }
+
     for (const field of ["title", "achievements", "achievement_unlocked"]) {
       if (field in normalized) {
         delete (normalized as Record<string, unknown>)[field];
@@ -145,6 +149,7 @@ export class PlayerService {
       id: player.id,
       name: player.name,
       seasons: serializedSeasons,
+      tournamentWinner: Boolean(player.tournamentWinner),
     };
   }
 

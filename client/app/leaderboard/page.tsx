@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FaFireFlameSimple } from "react-icons/fa6";
+import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
@@ -32,6 +32,39 @@ const percentageFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+
+const formatSeasonCountdown = (endDate: string | null) => {
+  if (!endDate) {
+    return null;
+  }
+
+  const endTime = new Date(endDate).getTime();
+  if (!Number.isFinite(endTime)) {
+    return null;
+  }
+
+  const now = Date.now();
+  const remainingMs = endTime - now;
+  if (remainingMs <= 0) {
+    return "Season complete";
+  }
+
+  const totalMinutes = Math.floor(remainingMs / (60 * 1000));
+  const totalHours = Math.floor(totalMinutes / 60);
+  const totalDays = Math.floor(totalHours / 24);
+
+  if (totalDays > 2) {
+    return `${totalDays} days left`;
+  }
+
+  if (totalHours > 4) {
+    return `${totalHours} hours left`;
+  }
+
+  const hours = Math.max(totalHours, 0);
+  const minutes = Math.max(totalMinutes - hours * 60, 0);
+  return `${hours}:${String(minutes).padStart(2, "0")} left`;
+};
 
 async function getPlayers(): Promise<Player[]> {
   try {
@@ -81,15 +114,32 @@ async function getCurrentSeason(): Promise<Season | null> {
   }
 }
 
+async function getSeasons(): Promise<Season[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/seasons`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return [];
+    }
+
+    return response.json();
+  } catch {
+    return [];
+  }
+}
+
 export default async function LeaderboardPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [players, matches, season] = await Promise.all([
+  const [players, matches, season, seasons] = await Promise.all([
     getPlayers(),
     getMatches(),
     getCurrentSeason(),
+    getSeasons(),
   ]);
   const placementRulesActive = isFeatureEnabled("placementRules");
   const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
@@ -168,6 +218,15 @@ export default async function LeaderboardPage({
   const mmrConfig: MmrConfig | undefined = season?.mmr;
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
   const ratingByPlayer = calculateEloRatings(players, matches, mmrConfig);
+  const seasonCountdown = formatSeasonCountdown(season?.endDate ?? null);
+
+  const currentSeasonId = season?.id ?? null;
+  const previousSeason = currentSeasonId
+    ? seasons
+      .filter((entry) => Number.isFinite(entry.id) && entry.id < currentSeasonId)
+      .sort((a, b) => b.id - a.id)[0]
+    : null;
+  const previousSeasonWinnerId = previousSeason?.seasonWinnerId ?? null;
 
   const tableRows = players
     .map((player) => {
@@ -194,6 +253,7 @@ export default async function LeaderboardPage({
         winRate,
         currentWinStreak,
         lastPlayedAt,
+        tournamentWinner: Boolean(player.tournamentWinner),
       };
     })
     .filter((row) => {
@@ -234,46 +294,38 @@ export default async function LeaderboardPage({
             <p className="text-sm text-zinc-600">
               Player ratings start at {initialRating} and adjust using an ELO system as matches are logged.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              ← Back to recording
-            </Link>
-            <Link
-              href="/players"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Manage players →
-            </Link>
-            <Link
-              href="/history"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Match history →
-            </Link>
+            {seasonCountdown ? (
+              <p className="text-sm text-zinc-500">
+                {seasonCountdown}
+              </p>
+            ) : null}
           </div>
         </header>
-
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-700">
-              <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
-                <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
-                  Hide inactive
-                </span>
-                <HideInactiveSwitch />
-              </div>
-              {placementRulesActive ? (
+            <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-700 sm:flex-nowrap sm:justify-between">
+              <Link
+                href="/match"
+                className="inline-flex w-full items-center justify-center rounded-2xl bg-zinc-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-zinc-700 sm:w-auto"
+              >
+                Record a match
+              </Link>
+              <div className="flex flex-wrap items-center justify-end gap-3 text-sm text-zinc-700">
                 <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
                   <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
-                    Hide placement
+                    Hide inactive
                   </span>
-                  <HidePlacementSwitch />
+                  <HideInactiveSwitch />
                 </div>
-              ) : null}
+                {placementRulesActive ? (
+                  <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
+                    <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
+                      Hide placement
+                    </span>
+                    <HidePlacementSwitch />
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -298,7 +350,7 @@ export default async function LeaderboardPage({
                 {tableRows.map((row, index) => {
                   const rank = index + 1;
                   const rankClassName = RANK_STYLE_BY_PLACE[rank] ?? "text-sm font-semibold text-zinc-500";
-                  const ratingTier = getRatingTier(row.rating);
+                  const ratingTier = getRatingTier(row.rating, mmrConfig);
                   const lastPlayedTime = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
                   const recentlyActive = lastPlayedTime !== null && lastPlayedTime >= lastPlayedCutoff;
                   const onHotStreak = row.currentWinStreak >= streakThreshold && recentlyActive;
@@ -316,8 +368,29 @@ export default async function LeaderboardPage({
                             <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
                               {row.name}
                             </span>
+                            {previousSeasonWinnerId === row.id ? (
+                              <span
+                                className="ml-2 inline-flex items-center text-amber-500"
+                                title={`Season ${previousSeason?.id ?? ""} winner`}
+                              >
+                                <FaAward className="h-4 w-4" aria-hidden="true" />
+                                <span className="sr-only">Won previous season</span>
+                              </span>
+                            ) : null}
+                            {row.tournamentWinner ? (
+                              <span
+                                className="ml-2 inline-flex items-center text-amber-500"
+                                title="Tournament winner"
+                              >
+                                <FaTrophy className="h-4 w-4" aria-hidden="true" />
+                                <span className="sr-only">Tournament winner</span>
+                              </span>
+                            ) : null}
                             {onHotStreak ? (
-                              <span className="ml-2 inline-flex items-center text-orange-500 dark:text-orange-400">
+                              <span
+                                className="ml-2 inline-flex items-center text-orange-500 dark:text-orange-400"
+                                title={`${row.currentWinStreak} streak`}
+                              >
                                 <FaFireFlameSimple className="h-4 w-4" aria-hidden="true" />
                                 <span className="sr-only">On a hot streak</span>
                               </span>
@@ -326,7 +399,7 @@ export default async function LeaderboardPage({
                         </div>
                       </td>
                       <td className="px-3 py-3 font-semibold text-zinc-900">
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-2" title={`${ratingTier.label} tier`}>
                           <span
                             className={`h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
                             aria-hidden="true"
@@ -344,27 +417,27 @@ export default async function LeaderboardPage({
                         <>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=games`}
+                              href={`/players/stats?player=${row.id}&sort=games`}
                               className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
-                              aria-label={`View ${row.name}'s head-to-head tab sorted by games played`}
+                              aria-label={`View ${row.name}'s head-to-head ledger sorted by games played`}
                             >
                               {row.played}
                             </Link>
                           </td>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=wins`}
+                              href={`/players/stats?player=${row.id}&sort=wins`}
                               className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
-                              aria-label={`View ${row.name}'s head-to-head tab sorted by wins`}
+                              aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}
                             >
                               {row.wins}
                             </Link>
                           </td>
                           <td className="px-3 py-3">
                             <Link
-                              href={`/players/stats?player=${row.id}&tab=head-to-head&sort=losses`}
+                              href={`/players/stats?player=${row.id}&sort=losses`}
                               className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
-                              aria-label={`View ${row.name}'s head-to-head tab sorted by losses`}
+                              aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}
                             >
                               {row.losses}
                             </Link>

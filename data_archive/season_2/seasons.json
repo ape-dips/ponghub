@@ -16,7 +16,7 @@
     "id": 2,
     "name": "Season 2",
     "startDate": "2026-01-30T22:26:30.2521463+01:00",
-    "endDate": null,
+    "endDate": "2026-05-30T23:59:59.9999999+01:00",
     "isActive": true,
     "mmr": {
       "minMargin": 2,

@@ -1,4 +1,6 @@
-import { RATING_TIER_BASE, RATING_TIER_INCREMENT } from "./config";
+import { ELO_BASE_COEFFICIENT } from "./config";
+import { INITIAL_RATING } from "./elo";
+import type { MmrConfig } from "./types";
 
 export type RatingTier = {
   min: number;
@@ -17,23 +19,60 @@ const tierDefinitionsAscending: Array<Omit<RatingTier, "min">> = [
   { label: "Mythic", dotClassName: "bg-purple-500" },
 ];
 
-const tierIncrement = Math.max(1, RATING_TIER_INCREMENT);
+const SILVER_INDEX = 2;
 
-const tiersAscending = tierDefinitionsAscending.map((definition, index) => ({
-  ...definition,
-  min: RATING_TIER_BASE + tierIncrement * index,
-}));
+type TierConfig = {
+  initialRating: number;
+  baseCoefficient: number;
+};
 
-const tiersDescending = [...tiersAscending].reverse();
+const resolveTierConfig = (config?: MmrConfig | TierConfig): TierConfig => {
+  return {
+    initialRating: Number.isFinite(config?.initialRating) ? config!.initialRating : INITIAL_RATING,
+    baseCoefficient: Number.isFinite(config?.baseCoefficient) ? config!.baseCoefficient : ELO_BASE_COEFFICIENT,
+  };
+};
 
-export const RATING_TIERS: RatingTier[] = tiersDescending;
+const buildRatingTiers = (config?: MmrConfig | TierConfig): RatingTier[] => {
+  const resolved = resolveTierConfig(config);
+  const tierIncrement = Math.max(1, resolved.baseCoefficient * 2);
 
-export const getRatingTier = (rating: number): RatingTier => {
-  for (const tier of RATING_TIERS) {
+  const tiersAscending = tierDefinitionsAscending.map((definition, index) => ({
+    ...definition,
+    min: resolved.initialRating + (index - SILVER_INDEX) * tierIncrement,
+  }));
+
+  return [...tiersAscending].reverse();
+};
+
+export const RATING_TIERS: RatingTier[] = buildRatingTiers();
+
+const ratingTierCache = new Map<string, RatingTier[]>();
+
+const getCachedRatingTiers = (config?: MmrConfig): RatingTier[] => {
+  if (!config) {
+    return RATING_TIERS;
+  }
+
+  const resolved = resolveTierConfig(config);
+  const cacheKey = `${resolved.initialRating}:${resolved.baseCoefficient}`;
+  const cached = ratingTierCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const tiers = buildRatingTiers(resolved);
+  ratingTierCache.set(cacheKey, tiers);
+  return tiers;
+};
+
+export const getRatingTier = (rating: number, config?: MmrConfig): RatingTier => {
+  const tiersDescending = getCachedRatingTiers(config);
+  for (const tier of tiersDescending) {
     if (rating >= tier.min) {
       return tier;
     }
   }
 
-  return tiersAscending[0];
+  return tiersDescending[tiersDescending.length - 1];
 };

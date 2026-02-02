@@ -24,6 +24,7 @@ export class SeasonsService {
   }
 
   private static normalizeSeason(season: Season): Season {
+    const winnerId = Number(season.seasonWinnerId);
     const normalized: Season = {
       ...season,
       id: Number.isFinite(season.id) ? Number(season.id) : 0,
@@ -31,6 +32,11 @@ export class SeasonsService {
       startDate: typeof season.startDate === "string" ? season.startDate : null,
       endDate: typeof season.endDate === "string" ? season.endDate : null,
       isActive: Boolean(season.isActive),
+      seasonWinnerId: Number.isFinite(winnerId)
+        ? winnerId
+        : season.seasonWinnerId === null
+          ? null
+          : undefined,
       mmr: {
         initialRating: Number.isFinite(season.mmr?.initialRating)
           ? season.mmr.initialRating

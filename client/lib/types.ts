@@ -39,10 +39,12 @@ export type Season = {
   endDate: string | null;
   isActive: boolean;
   mmr: MmrConfig;
+  seasonWinnerId?: number | null;
 };
 
 export type Player = PlayerIdentity & {
   seasons: Record<string, PlayerAggregateStats>;
+  tournamentWinner?: boolean;
 };
 
 export type PlayerLastGame = {

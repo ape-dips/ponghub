@@ -29,6 +29,7 @@ const buildPlayers = () =>
     id: index + 1,
     name,
     seasons: {},
+    tournamentWinner: name === "Dwight",
   }));
 
 const buildMatches = () => {
@@ -60,24 +61,71 @@ const buildMatches = () => {
     }
   }
 
+  const streakPlayers = cast
+    .map((name, index) => ({ id: index + 1, name }))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+
+  streakPlayers.forEach((player) => {
+    const opponents = cast
+      .map((name, index) => ({ id: index + 1, name }))
+      .filter((opponent) => opponent.id !== player.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+
+    opponents.forEach((opponent) => {
+      matches.push({
+        id: matchId,
+        played_at: toIso(startTime + offset),
+        players: [player.id, opponent.id],
+        winner: player.id,
+        scores: [11, Math.floor(Math.random() * 6)],
+      });
+
+      matchId += 1;
+      offset += 5 * 60 * 1000;
+    });
+  });
+
   return matches;
 };
 
-const buildSeasons = () => [
-  {
-    id: 1,
-    name: "Season 1",
-    startDate: toIso(Date.now()),
-    endDate: null,
-    isActive: true,
-    mmr: {
-      initialRating: 400,
-      baseCoefficient: 32,
-      minMargin: 2,
-      maxMargin: 11,
+const buildSeasons = () => {
+  const now = Date.now();
+  const seasonOneStart = now - 30 * 24 * 60 * 60 * 1000;
+  const seasonOneEnd = now - 1 * 24 * 60 * 60 * 1000;
+  const seasonTwoEnd = now + 21 * 24 * 60 * 60 * 1000;
+
+  return [
+    {
+      id: 1,
+      name: "Season 1",
+      startDate: toIso(seasonOneStart),
+      endDate: toIso(seasonOneEnd),
+      isActive: false,
+      seasonWinnerId: 3,
+      mmr: {
+        initialRating: 400,
+        baseCoefficient: 32,
+        minMargin: 2,
+        maxMargin: 11,
+      },
     },
-  },
-];
+    {
+      id: 2,
+      name: "Season 2",
+      startDate: toIso(seasonOneEnd),
+      endDate: toIso(seasonTwoEnd),
+      isActive: true,
+      mmr: {
+        initialRating: 1000,
+        baseCoefficient: 32,
+        minMargin: 2,
+        maxMargin: 11,
+      },
+    },
+  ];
+};
 
 const seed = async () => {
   const client = createClient({ url: REDIS_URL });

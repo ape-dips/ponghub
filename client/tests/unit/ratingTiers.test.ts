@@ -1,19 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { getRatingTier } from "@/lib/ratingTiers";
-
-// Defaults: base 150, increment 100 (see config.ts)
+import type { MmrConfig } from "@/lib/types";
 
 describe("rating tiers", () => {
-  it("returns Iron for ratings below base", () => {
-    expect(getRatingTier(0).label).toBe("Iron");
-    expect(getRatingTier(149).label).toBe("Iron");
+  const mmrConfig: MmrConfig = {
+    initialRating: 1000,
+    baseCoefficient: 32,
+    minMargin: 2,
+    maxMargin: 11,
+  };
+
+  it("anchors Silver at the initial rating", () => {
+    expect(getRatingTier(1000, mmrConfig).label).toBe("Silver");
   });
 
-  it("returns Bronze at the second tier threshold", () => {
-    expect(getRatingTier(250).label).toBe("Bronze");
+  it("uses default tiers when no config is provided", () => {
+    expect(getRatingTier(400).label).toBe("Silver");
+  });
+
+  it("falls back when config values are invalid", () => {
+    const invalidConfig = {
+      initialRating: Number.NaN,
+      baseCoefficient: Number.NaN,
+      minMargin: 0,
+      maxMargin: 0,
+    } as MmrConfig;
+
+    expect(getRatingTier(400, invalidConfig).label).toBe("Silver");
+  });
+
+  it("drops Bronze below the baseline", () => {
+    expect(getRatingTier(936, mmrConfig).label).toBe("Bronze");
+  });
+
+  it("elevates Gold above the baseline", () => {
+    expect(getRatingTier(1064, mmrConfig).label).toBe("Gold");
   });
 
   it("returns Mythic for very high ratings", () => {
-    expect(getRatingTier(9999).label).toBe("Mythic");
+    expect(getRatingTier(9999, mmrConfig).label).toBe("Mythic");
   });
 });
