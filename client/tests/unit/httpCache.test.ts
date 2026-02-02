@@ -5,7 +5,12 @@ import { applyCdnCache, jsonNoStore, jsonWithCache } from "@/lib/server/http";
 const envSnapshot = { ...process.env };
 
 afterEach(() => {
-  process.env = { ...envSnapshot };
+  for (const key of Object.keys(process.env)) {
+    if (!(key in envSnapshot)) {
+      delete process.env[key];
+    }
+  }
+  Object.assign(process.env, envSnapshot);
 });
 
 describe("cache header helpers", () => {

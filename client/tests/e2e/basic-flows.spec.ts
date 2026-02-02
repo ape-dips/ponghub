@@ -159,8 +159,12 @@ test.describe("core flows", () => {
     const playersCacheControl = playersResponse.headers()["cache-control"];
     expect(playersCacheControl).toContain("no-store");
 
+    const sharedSecret = process.env.PONGHUB_SHARED_SECRET?.trim();
+    if (!sharedSecret) {
+      throw new Error("PONGHUB_SHARED_SECRET must be set for auth e2e tests.");
+    }
     const authResponse = await request.post("/backend/auth/login", {
-      data: { code: process.env.PONGHUB_SHARED_SECRET },
+      data: { code: sharedSecret },
     });
     await expect(authResponse).toBeOK();
     const authCacheControl = authResponse.headers()["cache-control"];
