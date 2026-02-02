@@ -15,7 +15,6 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/lib/matchValidation";
 import { useAuthGate } from "@/app/components/auth/useAuthGate";
-import QuickMatchupsPanel from "@/app/match/report/components/QuickMatchupsPanel";
 import ScoreSection from "@/app/match/report/components/ScoreSection";
 import ParticipantSelectors from "@/app/match/report/components/ParticipantSelectors";
 import WinnerSelection from "@/app/match/report/components/WinnerSelection";
@@ -26,17 +25,6 @@ interface MatchResultFormProps {
   initialPlayerOneId?: number;
   initialPlayerTwoId?: number;
 }
-
-type RecentMatchup = {
-  key: string;
-  playerOneId: number;
-  playerTwoId: number;
-  playerOneName: string;
-  playerTwoName: string;
-  lastPlayedAt: string;
-};
-
-const RECENT_MATCHUP_LIMIT = 5;
 
 const DEFAULT_LOCALE = "en-US";
 
@@ -98,77 +86,6 @@ export default function MatchResultForm({
     matchPreview && headToHeadTotals > 0
       ? matchPreview.headToHead.playerTwoWins / headToHeadTotals
       : 0;
-
-  const recentMatchups = useMemo(() => {
-    if (matchHistory.length === 0) {
-      return [] as RecentMatchup[];
-    }
-
-    const sortedMatches = [...matchHistory].sort(
-      (a, b) => new Date(b.played_at).getTime() - new Date(a.played_at).getTime(),
-    );
-
-    const lookup = new Map<string, RecentMatchup>();
-
-    for (const match of sortedMatches) {
-      if (match.players.length !== 2) {
-        continue;
-      }
-
-      const [firstParticipant, secondParticipant] = match.players;
-      const firstPlayer = playerIndex.get(firstParticipant);
-      const secondPlayer = playerIndex.get(secondParticipant);
-
-      if (!firstPlayer || !secondPlayer) {
-        continue;
-      }
-
-      const lowId = Math.min(firstParticipant, secondParticipant);
-      const highId = Math.max(firstParticipant, secondParticipant);
-      const key = `${lowId}-${highId}`;
-
-      const existing = lookup.get(key);
-      if (existing) {
-        if (new Date(match.played_at).getTime() > new Date(existing.lastPlayedAt).getTime()) {
-          lookup.set(key, {
-            ...existing,
-            lastPlayedAt: match.played_at,
-          });
-        }
-        continue;
-      }
-
-      const orderedPlayerOne = firstParticipant === lowId ? firstPlayer : secondPlayer;
-      const orderedPlayerTwo = firstParticipant === lowId ? secondPlayer : firstPlayer;
-
-      lookup.set(key, {
-        key,
-        playerOneId: orderedPlayerOne.id,
-        playerTwoId: orderedPlayerTwo.id,
-        playerOneName: orderedPlayerOne.name,
-        playerTwoName: orderedPlayerTwo.name,
-        lastPlayedAt: match.played_at,
-      });
-    }
-
-    const entries = Array.from(lookup.values());
-    entries.sort((a, b) => new Date(b.lastPlayedAt).getTime() - new Date(a.lastPlayedAt).getTime());
-    return entries.slice(0, RECENT_MATCHUP_LIMIT);
-  }, [matchHistory, playerIndex]);
-
-  const matchupByKey = useMemo(
-    () => new Map(recentMatchups.map((matchup) => [matchup.key, matchup])),
-    [recentMatchups],
-  );
-
-  const handlePreviousMatchupClick = useCallback((matchup: RecentMatchup) => {
-    setPlayerOneId(matchup.playerOneId);
-    setPlayerTwoId(matchup.playerTwoId);
-    setWinnerId((current) =>
-      current === matchup.playerOneId || current === matchup.playerTwoId ? current : "",
-    );
-    setSubmitError(null);
-  }, []);
 
   const triggerPreviewRefresh = () => {
     setPreviewReloadKey((key) => key + 1);
@@ -431,23 +348,6 @@ export default function MatchResultForm({
       className="flex flex-col gap-6 lg:relative lg:flex-row lg:justify-center"
       data-name="match-form-shell"
     >
-      <QuickMatchupsPanel
-        matchups={recentMatchups}
-        onSelect={(key) => {
-          const matchup = matchupByKey.get(key);
-          if (matchup) {
-            handlePreviousMatchupClick(matchup);
-          }
-        }}
-        renderButtonLabel={(matchup) => (
-          <>
-            {matchup.playerOneName}
-            <span className="mx-1 text-zinc-400">vs</span>
-            {matchup.playerTwoName}
-          </>
-        )}
-      />
-
       <form
         className="w-full max-w-3xl space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
         onSubmit={handleSubmit}

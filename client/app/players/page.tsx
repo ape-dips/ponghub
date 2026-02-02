@@ -1,4 +1,3 @@
-import Link from "next/link";
 import PlayerManager from "../components/PlayerManager";
 import { API_BASE_URL } from "@/lib/config";
 import type { Player } from "@/lib/types";
@@ -36,32 +35,6 @@ export default async function PlayersPage() {
             <p className="text-sm text-zinc-600">
               Add new challengers, fix typos, or retire folks who never play.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              ← Back to recording
-            </Link>
-            <Link
-              href="/history"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Match history →
-            </Link>
-            <Link
-              href="/leaderboard"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Leaderboard →
-            </Link>
-            <Link
-              href="/players/stats"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Player stats →
-            </Link>
           </div>
         </header>
 

@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
+
+const players = [
+  { id: 1, name: "Pam" },
+  { id: 2, name: "Jim" },
+  { id: 3, name: "Dwight" },
+];
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("PlayerSearchSelect", () => {
+  it("allows clearing the selection", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+
+    render(
+      <PlayerSearchSelect
+        players={players}
+        value={1}
+        onChange={handleChange}
+        allowEmptyOption
+        emptyOptionLabel="Clear selection"
+      />,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.clear(input);
+
+    const listbox = screen.getByRole("listbox");
+    await user.click(within(listbox).getByRole("button", { name: "Clear selection" }));
+
+    expect(handleChange).toHaveBeenCalledWith("");
+  });
+
+  it("excludes players listed in excludedIds", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <PlayerSearchSelect
+        players={players}
+        value={""}
+        onChange={() => undefined}
+        excludedIds={[2]}
+      />,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    const listbox = screen.getByRole("listbox");
+
+    expect(within(listbox).queryByRole("button", { name: "Jim" })).toBeNull();
+    expect(within(listbox).getByRole("button", { name: "Pam" })).toBeInTheDocument();
+  });
+});

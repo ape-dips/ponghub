@@ -1,4 +1,3 @@
-import Link from "next/link";
 import MatchHistoryManager from "../components/MatchHistoryManager";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, Player } from "@/lib/types";
@@ -52,26 +51,6 @@ export default async function MatchHistoryPage() {
             <p className="text-sm text-zinc-600">
               Review past clashes, update mistakes, or clean up results.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              ← Back to recording
-            </Link>
-            <Link
-              href="/players"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Manage players →
-            </Link>
-            <Link
-              href="/leaderboard"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
-            >
-              Leaderboard →
-            </Link>
           </div>
         </header>
 

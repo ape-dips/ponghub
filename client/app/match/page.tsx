@@ -1,6 +1,6 @@
-import MatchSetupForm from "./MatchSetupForm";
+import MatchResultForm from "./report/MatchResultForm";
 import { API_BASE_URL } from "@/lib/config";
-import type { Player } from "@/lib/types";
+import type { MmrConfig, Player, Season } from "@/lib/types";
 
 async function getPlayers(): Promise<Player[]> {
   try {
@@ -19,13 +19,30 @@ async function getPlayers(): Promise<Player[]> {
   }
 }
 
+async function getCurrentSeason(): Promise<Season | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    return response.json();
+  } catch {
+    return null;
+  }
+}
+
 export default async function MatchPage() {
-  const players = await getPlayers();
+  const [players, season] = await Promise.all([getPlayers(), getCurrentSeason()]);
+  const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center px-6 py-16">
-        <MatchSetupForm players={players} />
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-12 px-6 py-16">
+        <MatchResultForm players={players} mmrConfig={mmrConfig} />
       </main>
     </div>
   );

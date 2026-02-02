@@ -24,18 +24,5 @@
       "baseCoefficient": 32,
       "initialRating": 1000
     }
-  },
-  {
-    "id": 3,
-    "name": "Season 3",
-    "startDate": "2026-06-01T00:00:00.0000000+01:00",
-    "endDate": null,
-    "isActive": true,
-    "mmr": {
-      "minMargin": 2,
-      "maxMargin": 11,
-      "baseCoefficient": 32,
-      "initialRating": 1000
-    }
   }
 ]

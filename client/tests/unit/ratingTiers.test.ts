@@ -14,6 +14,21 @@ describe("rating tiers", () => {
     expect(getRatingTier(1000, mmrConfig).label).toBe("Silver");
   });
 
+  it("uses default tiers when no config is provided", () => {
+    expect(getRatingTier(400).label).toBe("Silver");
+  });
+
+  it("falls back when config values are invalid", () => {
+    const invalidConfig = {
+      initialRating: Number.NaN,
+      baseCoefficient: Number.NaN,
+      minMargin: 0,
+      maxMargin: 0,
+    } as MmrConfig;
+
+    expect(getRatingTier(400, invalidConfig).label).toBe("Silver");
+  });
+
   it("drops Bronze below the baseline", () => {
     expect(getRatingTier(936, mmrConfig).label).toBe("Bronze");
   });

@@ -305,7 +305,7 @@ export default async function LeaderboardPage({
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-700 sm:flex-nowrap sm:justify-between">
               <Link
-                href="/"
+                href="/match"
                 className="inline-flex w-full items-center justify-center rounded-2xl bg-zinc-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-zinc-700 sm:w-auto"
               >
                 Record a match
@@ -371,7 +371,7 @@ export default async function LeaderboardPage({
                             {previousSeasonWinnerId === row.id ? (
                               <span
                                 className="ml-2 inline-flex items-center text-amber-500"
-                                title={`won season ${previousSeason?.id ?? ""}`}
+                                title={`Season ${previousSeason?.id ?? ""} winner`}
                               >
                                 <FaAward className="h-4 w-4" aria-hidden="true" />
                                 <span className="sr-only">Won previous season</span>
@@ -380,7 +380,7 @@ export default async function LeaderboardPage({
                             {row.tournamentWinner ? (
                               <span
                                 className="ml-2 inline-flex items-center text-amber-500"
-                                title="tournament winner"
+                                title="Tournament winner"
                               >
                                 <FaTrophy className="h-4 w-4" aria-hidden="true" />
                                 <span className="sr-only">Tournament winner</span>
@@ -389,7 +389,7 @@ export default async function LeaderboardPage({
                             {onHotStreak ? (
                               <span
                                 className="ml-2 inline-flex items-center text-orange-500 dark:text-orange-400"
-                                title={`${row.currentWinStreak} matches streak`}
+                                title={`${row.currentWinStreak} streak`}
                               >
                                 <FaFireFlameSimple className="h-4 w-4" aria-hidden="true" />
                                 <span className="sr-only">On a hot streak</span>
