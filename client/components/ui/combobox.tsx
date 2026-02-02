@@ -157,13 +157,29 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setHighlightedIndex(Math.min(highlightedIndex + 1, filteredItems.length - 1));
+        if (filteredItems.length === 0) {
+          setHighlightedIndex(0);
+          return;
+        }
+        setHighlightedIndex(Math.max(0, Math.min(highlightedIndex + 1, filteredItems.length - 1)));
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
+        if (filteredItems.length === 0) {
+          setHighlightedIndex(0);
+          return;
+        }
         setHighlightedIndex(Math.max(highlightedIndex - 1, 0));
       } else if (event.key === "Enter") {
         event.preventDefault();
-        const target = filteredItems[highlightedIndex];
+        if (filteredItems.length === 0) {
+          onKeyDown?.(event);
+          return;
+        }
+        const clampedIndex = Math.min(
+          Math.max(highlightedIndex, 0),
+          filteredItems.length - 1,
+        );
+        const target = filteredItems[clampedIndex];
         if (target) {
           selectItem(target);
         }
