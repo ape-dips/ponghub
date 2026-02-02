@@ -34,6 +34,7 @@ const getRedisMocks = async (): Promise<RedisMock> => {
 describe("KvStorage loadList resilience", () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.clearAllMocks();
   });
 
   it("returns an empty list when stored value is an empty string", async () => {
@@ -81,5 +82,82 @@ describe("KvStorage loadList resilience", () => {
     const storage = new KvStorage();
 
     await expect(storage.loadMatches()).resolves.toEqual([]);
+  });
+
+  it("bypasses the cache when loading fresh matches", async () => {
+    const redis = await getRedisMocks();
+    const cachedMatches = [
+      {
+        id: 1,
+        played_at: "2025-01-01T00:00:00.000Z",
+        players: [1, 2],
+        winner: 1,
+        scores: [11, 9],
+      },
+    ];
+    const freshMatches = [
+      {
+        id: 2,
+        played_at: "2025-01-02T00:00:00.000Z",
+        players: [2, 3],
+        winner: 2,
+        scores: [11, 8],
+      },
+    ];
+
+    redis.redisRead.get.mockResolvedValueOnce(cachedMatches);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    const storage = new KvStorage();
+
+    const initialCalls = redis.redisRead.get.mock.calls.length;
+    await storage.loadMatches();
+    expect(redis.redisRead.get.mock.calls.length).toBe(initialCalls + 1);
+
+    redis.redisRead.get.mockResolvedValueOnce(freshMatches);
+
+    const bypassed = await storage.loadMatchesFresh();
+
+    expect(bypassed).toEqual(freshMatches);
+    expect(redis.redisRead.get.mock.calls.length).toBe(initialCalls + 2);
+  });
+
+  it("updates the cache after a bypassed read", async () => {
+    const redis = await getRedisMocks();
+    const cachedMatches = [
+      {
+        id: 3,
+        played_at: "2025-01-03T00:00:00.000Z",
+        players: [3, 4],
+        winner: 3,
+        scores: [11, 7],
+      },
+    ];
+    const freshMatches = [
+      {
+        id: 4,
+        played_at: "2025-01-04T00:00:00.000Z",
+        players: [4, 5],
+        winner: 5,
+        scores: [9, 11],
+      },
+    ];
+
+    redis.redisRead.get.mockResolvedValueOnce(cachedMatches);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    const storage = new KvStorage();
+
+    await storage.loadMatches();
+
+    redis.redisRead.get.mockResolvedValueOnce(freshMatches);
+    const bypassed = await storage.loadMatchesFresh();
+    expect(bypassed).toEqual(freshMatches);
+
+    redis.redisRead.get.mockClear();
+
+    const cachedAfterBypass = await storage.loadMatches();
+    expect(cachedAfterBypass).toEqual(freshMatches);
+    expect(redis.redisRead.get).not.toHaveBeenCalled();
   });
 });
