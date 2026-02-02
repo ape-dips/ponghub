@@ -2,7 +2,6 @@
   {
     "id": 1,
     "name": "Aksel",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 316,
@@ -95,12 +94,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 2,
     "name": "Max",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 24,
@@ -175,12 +174,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 3,
     "name": "Jonas",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 147,
@@ -261,12 +260,13 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 4,
     "name": "Isak",
-    "achievement_unlocked": [],
+    "tournamentWinner": true,
     "seasons": {
       "1": {
         "matchesPlayed": 181,
@@ -334,7 +334,6 @@
   {
     "id": 5,
     "name": "Sondre",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 147,
@@ -415,12 +414,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 6,
     "name": "Tord",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 113,
@@ -519,12 +518,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 7,
     "name": "Marius",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 204,
@@ -605,12 +604,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 9,
     "name": "�ystein",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 10,
@@ -667,12 +666,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 10,
     "name": "�yvin",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 14,
@@ -735,12 +734,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 11,
     "name": "Lars",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 20,
@@ -791,12 +790,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 12,
     "name": "Morten A",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 100,
@@ -865,12 +864,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 13,
     "name": "Morten M",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 78,
@@ -933,12 +932,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 14,
     "name": "Rafael",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 37,
@@ -1013,12 +1012,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 15,
     "name": "Sverre",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 81,
@@ -1075,12 +1074,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 16,
     "name": "Ask",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 20,
@@ -1131,12 +1130,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 17,
     "name": "Per Arne",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 2,
@@ -1163,12 +1162,12 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   },
   {
     "id": 18,
     "name": "Ine",
-    "achievement_unlocked": [],
     "seasons": {
       "1": {
         "matchesPlayed": 10,
@@ -1195,6 +1194,7 @@
         "worstElo": null,
         "finalElo": null
       }
-    }
+    },
+    "tournamentWinner": false
   }
 ]
