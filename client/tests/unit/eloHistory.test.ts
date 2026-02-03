@@ -13,6 +13,14 @@ const makePoint = (playedAt: string | null, rating: number): EloTimelinePointLik
   score: null,
 });
 
+const makeInitialPoint = (playedAt: string, rating: number): EloTimelinePointLike => ({
+  playedAt,
+  rating,
+  opponentName: null,
+  result: "initial",
+  score: null,
+});
+
 describe("filterEloHistory", () => {
   it("keeps all points for all/all", () => {
     const history = [
@@ -33,6 +41,16 @@ describe("filterEloHistory", () => {
     const result = filterEloHistory(history, "day", "all", new Date("2026-02-03T12:00:00Z"));
     expect(result[0]).toEqual(history[1]);
     expect(result).toHaveLength(2);
+  });
+
+  it("does not duplicate the earliest point when the initial rating has a timestamp", () => {
+    const history = [
+      makeInitialPoint("2026-02-01T08:00:00Z", 1000),
+      makePoint("2026-02-02T09:00:00Z", 1015),
+    ];
+    const result = filterEloHistory(history, "month", "all", new Date("2026-02-15T12:00:00Z"));
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual(history[0]);
   });
 
   it("respects limit size with baseline", () => {

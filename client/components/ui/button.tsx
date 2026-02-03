@@ -36,12 +36,13 @@ type ButtonProps = React.ComponentPropsWithoutRef<"button"> &
   }
 
 const Button = React.forwardRef<React.ElementRef<"button">, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
         ref={ref}
         className={cn(buttonVariants({ variant, size, className }))}
+        type={asChild ? type : type ?? "button"}
         {...props}
       />
     )

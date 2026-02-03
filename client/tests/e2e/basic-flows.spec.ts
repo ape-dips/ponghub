@@ -2,8 +2,6 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 
 const AUTH_STORAGE_KEY = "ponghub:auth-token";
 
-
-
 const getAuthHeaders = async (request: APIRequestContext): Promise<Record<string, string>> => {
   const sharedSecret = process.env.PONGHUB_SHARED_SECRET?.trim();
   if (!sharedSecret) {

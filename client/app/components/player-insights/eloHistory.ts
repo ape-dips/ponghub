@@ -58,7 +58,10 @@ export const filterEloHistory = (
       .slice(-1);
     if (baseline.length > 0) {
       filteredByRange.unshift(baseline[0]);
-    } else if (history[0]) {
+    } else if (
+      history[0] &&
+      (filteredByRange.length === 0 || filteredByRange[0] !== history[0])
+    ) {
       filteredByRange.unshift(history[0]);
     }
   }

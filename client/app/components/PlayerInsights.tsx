@@ -555,6 +555,7 @@ export default function PlayerInsights({
                         type="button"
                         size="sm"
                         variant={isActive ? "default" : "secondary"}
+                        aria-pressed={isActive}
                         className={`rounded-none border-0 ${isFirst ? "rounded-l-xl" : ""} ${isLast ? "rounded-r-xl" : ""}`}
                         onClick={() => setEloHistoryLimit(option)}
                       >
@@ -581,6 +582,7 @@ export default function PlayerInsights({
                         type="button"
                         size="sm"
                         variant={isActive ? "default" : "secondary"}
+                        aria-pressed={isActive}
                         className={`rounded-none border-0 ${isFirst ? "rounded-l-xl" : ""} ${isLast ? "rounded-r-xl" : ""}`}
                         onClick={() => setEloHistoryRange(option)}
                       >
