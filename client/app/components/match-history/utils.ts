@@ -48,5 +48,5 @@ export const formatDate = (iso: string): string =>
   new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
+    hour12: false,
   }).format(new Date(iso));
