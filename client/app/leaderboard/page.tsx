@@ -6,6 +6,7 @@ import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
+import { Button } from "@/components/ui/button";
 import HideInactiveSwitch from "../components/HideInactiveSwitch";
 import HidePlacementSwitch from "../components/HidePlacementSwitch";
 
@@ -33,7 +34,7 @@ const percentageFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-const formatSeasonCountdown = (endDate: string | null) => {
+export const formatSeasonCountdown = (endDate: string | null) => {
   if (!endDate) {
     return null;
   }
@@ -283,33 +284,19 @@ export default async function LeaderboardPage({
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-16">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Leaderboard
-            </p>
-            <h1 className="text-3xl font-semibold text-zinc-900 sm:text-4xl">
-              Match performance snapshot
-            </h1>
-            <p className="text-sm text-zinc-600">
-              Player ratings start at {initialRating} and adjust using an ELO system as matches are logged.
-            </p>
-            {seasonCountdown ? (
-              <p className="text-sm text-zinc-500">
-                {seasonCountdown}
-              </p>
-            ) : null}
-          </div>
-        </header>
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-700 sm:flex-nowrap sm:justify-between">
-              <Link
-                href="/match"
-                className="inline-flex w-full items-center justify-center rounded-2xl bg-zinc-900 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-zinc-700 sm:w-auto"
-              >
-                Record a match
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button asChild size="lg" className="rounded-2xl text-base">
+                  <Link href="/match">Record a match</Link>
+                </Button>
+                {seasonCountdown ? (
+                  <span className="rounded-full bg-zinc-100 px-3 py-2 text-sm font-semibold text-zinc-600">
+                    {seasonCountdown}
+                  </span>
+                ) : null}
+              </div>
               <div className="flex flex-wrap items-center justify-end gap-3 text-sm text-zinc-700">
                 <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
                   <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">

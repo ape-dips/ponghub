@@ -33,13 +33,13 @@ const setAuthToken = async (page: Page, token: string) => {
 test.describe("core flows", () => {
   test("leaderboard loads", async ({ page }) => {
     await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Match performance snapshot" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Record a match" })).toBeVisible();
   });
 
   test("redirects from root and match report", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/leaderboard$/);
-    await expect(page.getByRole("heading", { name: "Match performance snapshot" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Record a match" })).toBeVisible();
 
     await page.goto("/match/report", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/match$/);
@@ -63,15 +63,17 @@ test.describe("core flows", () => {
     await historyLink.waitFor({ state: "attached" });
     await expect(historyLink).toHaveAttribute("href", "/history");
     await page.goto("/history", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Every rally logged so far" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
 
     await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Players" }).click();
-    const manageLink = page.getByRole("link", { name: "Manage" });
-    await manageLink.waitFor({ state: "attached" });
+    const playersTrigger = page.getByRole("button", { name: "Players" });
+    await playersTrigger.hover();
+    await playersTrigger.click();
+    const manageLink = page.getByRole("link", { name: /^Manage/ });
+    await expect(manageLink).toBeVisible();
     await expect(manageLink).toHaveAttribute("href", "/players");
     await page.goto("/players", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Manage the roster" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add player" })).toBeVisible();
   });
 
   test("recording a match works", async ({ request, page }) => {
@@ -100,7 +102,7 @@ test.describe("core flows", () => {
     expect(match.id).toBeTruthy();
 
     await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Match performance snapshot" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Record a match" })).toBeVisible();
   });
 
   test("recording a match via match page works", async ({ request, page }) => {
@@ -118,28 +120,46 @@ test.describe("core flows", () => {
       throw new Error("Need at least two players. Seed Redis before running tests.");
     }
 
-    const [playerOne, playerTwo] = players;
     await setAuthToken(page, token);
-    await page.goto("/match", { waitUntil: "domcontentloaded" });
+    await page.goto("/match", { waitUntil: "networkidle" });
+    await expect(page.locator('[data-name="match-form"]')).toBeVisible();
 
-    const comboboxes = page.getByRole("combobox");
-    await comboboxes.nth(0).click();
-    await comboboxes.nth(0).fill(playerOne.name);
-    await page
-      .getByRole("listbox")
-      .getByRole("button", { name: playerOne.name })
-      .click();
+    const playerOneInput = page.getByLabel("Player One");
+    await playerOneInput.click();
+    await expect(playerOneInput).toHaveAttribute("aria-expanded", "true");
+    await playerOneInput.type(" ");
+    await playerOneInput.press("Backspace");
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(() => document.querySelectorAll("[role='listbox']").length > 0);
+    const playerOneListbox = page.locator("[role='listbox']").first();
+    const playerOneOption = playerOneListbox
+      .getByRole("button")
+      .filter({ hasNotText: "Clear selection" })
+      .first();
+    await playerOneOption.click({ force: true });
+    const selectedPlayerOneName = await playerOneInput.inputValue();
+    expect(selectedPlayerOneName).toBeTruthy();
 
-    await comboboxes.nth(1).click();
-    await comboboxes.nth(1).fill(playerTwo.name);
-    await page
-      .getByRole("listbox")
-      .getByRole("button", { name: playerTwo.name })
-      .click();
+    const playerTwoInput = page.getByLabel("Player Two");
+    await playerTwoInput.click();
+    await expect(playerTwoInput).toHaveAttribute("aria-expanded", "true");
+    await playerTwoInput.type(" ");
+    await playerTwoInput.press("Backspace");
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(() => document.querySelectorAll("[role='listbox']").length > 0);
+    const playerTwoListbox = page.locator("[role='listbox']").last();
+    const playerTwoOption = playerTwoListbox
+      .getByRole("button")
+      .filter({ hasNotText: "Clear selection" })
+      .filter({ hasNotText: selectedPlayerOneName })
+      .first();
+    await playerTwoOption.click({ force: true });
+    const selectedPlayerTwoName = await playerTwoInput.inputValue();
+    expect(selectedPlayerTwoName).toBeTruthy();
 
     await page
       .locator('[data-name="winner-section"]')
-      .getByRole("button", { name: playerOne.name })
+      .getByRole("button", { name: selectedPlayerOneName })
       .click();
 
     const responsePromise = page.waitForResponse(

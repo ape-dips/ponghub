@@ -18,7 +18,6 @@ import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
-  type EloTimelinePoint,
   type HeadToHeadEntry,
 } from "@/lib/playerStats";
 import { getRatingTier } from "@/lib/ratingTiers";
@@ -30,6 +29,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  ButtonGroup,
+} from "@/components/ui/button-group";
 import {
   ChartContainer,
   ChartTooltip,
@@ -51,6 +54,12 @@ import {
   percentageFormatter,
   WEEKDAY_DISPLAY_ORDER,
 } from "@/app/components/player-insights/formatters";
+import {
+  buildEloChartData,
+  filterEloHistory,
+  type EloHistoryLimit,
+  type EloHistoryRange,
+} from "@/app/components/player-insights/eloHistory";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -80,6 +89,7 @@ type HourActivityBucket = {
 };
 
 type EloChartDatum = {
+  xValue: number;
   label: string;
   rating: number;
   ratingDelta: number;
@@ -92,6 +102,8 @@ type EloChartDatum = {
 const HEAD_TO_HEAD_ENABLED = isFeatureEnabled("headToHeadTab");
 const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 const HEAD_TO_HEAD_TOTALS_VISIBLE = MATCH_TOTALS_VISIBLE;
+const ELO_HISTORY_LIMIT_OPTIONS: readonly EloHistoryLimit[] = [10, 20, 50, "all"];
+const ELO_HISTORY_RANGE_OPTIONS: readonly EloHistoryRange[] = ["day", "week", "month", "all"];
 
 export default function PlayerInsights({
   players,
@@ -109,6 +121,9 @@ export default function PlayerInsights({
   );
 
   const fallbackPlayerId = sortedPlayers[0]?.id ?? "";
+
+  const [eloHistoryLimit, setEloHistoryLimit] = useState<EloHistoryLimit>(ELO_CHART_MATCH_LIMIT);
+  const [eloHistoryRange, setEloHistoryRange] = useState<EloHistoryRange>("all");
 
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | "">(() => {
     if (
@@ -289,40 +304,29 @@ export default function PlayerInsights({
 
   const fullEloHistory = useMemo(() => insights?.eloHistory ?? [], [insights]);
 
-  const limitedEloHistory = useMemo(() => {
-    if (fullEloHistory.length === 0) {
-      return [] as EloTimelinePoint[];
-    }
-    const sliceSize = Math.min(fullEloHistory.length, ELO_CHART_MATCH_LIMIT + 1);
-    return fullEloHistory.slice(-sliceSize);
-  }, [fullEloHistory]);
+  const limitedEloHistory = useMemo(
+    () => filterEloHistory(fullEloHistory, eloHistoryRange, eloHistoryLimit),
+    [eloHistoryLimit, eloHistoryRange, fullEloHistory],
+  );
 
-  const eloChartData = useMemo(() => {
-    if (limitedEloHistory.length === 0) {
-      return [] as EloChartDatum[];
-    }
+  const eloChartData = useMemo(
+    () =>
+      buildEloChartData(limitedEloHistory, (playedAt, result) => {
+        if (result === "initial" || !playedAt) {
+          return "Start";
+        }
+        return chartDateFormatter.format(new Date(playedAt));
+      }) as EloChartDatum[],
+    [limitedEloHistory],
+  );
 
-    return limitedEloHistory.map((point, index) => {
-      const previous = index > 0 ? limitedEloHistory[index - 1] : null;
-      const ratingDelta = previous ? point.rating - previous.rating : 0;
-      const playedAt = point.result === "initial" ? null : point.playedAt;
-      const label = point.result === "initial" || !playedAt
-        ? "Start"
-        : chartDateFormatter.format(new Date(playedAt));
-
-      return {
-        label,
-        rating: Math.round(point.rating),
-        ratingDelta,
-        opponentName: point.opponentName,
-        result: point.result,
-        playedAt,
-        score: point.score,
-      } satisfies EloChartDatum;
-    });
-  }, [limitedEloHistory]);
-
-  const chartMatchesCount = Math.max(Math.min(eloChartData.length - 1, ELO_CHART_MATCH_LIMIT), 0);
+  const chartMatchesCount = Math.max(
+    Math.min(
+      eloChartData.length - 1,
+      eloHistoryLimit === "all" ? Number.POSITIVE_INFINITY : eloHistoryLimit,
+    ),
+    0,
+  );
   const hasTimeline = eloChartData.length > 1;
   const chartDelta = hasTimeline ? eloChartData[eloChartData.length - 1].rating - eloChartData[0].rating : 0;
   const TrendIcon = chartDelta >= 0 ? TrendingUp : TrendingDown;
@@ -343,7 +347,7 @@ export default function PlayerInsights({
     const values = eloChartData.map((point) => point.rating);
     const minValue = Math.min(...values);
     const maxValue = Math.max(...values);
-    const padding = 100;
+    const padding = 10;
     const paddedMin = Math.floor((minValue - padding) / 100) * 100;
     const paddedMax = Math.ceil((maxValue + padding) / 100) * 100;
     return [paddedMin, paddedMax] as const;
@@ -539,12 +543,60 @@ export default function PlayerInsights({
                     `Log a match to start plotting ${insights.player.name}'s rating.`
                   )}
                 </CardDescription>
+                <ButtonGroup className="mt-2">
+                  {ELO_HISTORY_LIMIT_OPTIONS.map((option, index) => {
+                    const isActive = option === eloHistoryLimit;
+                    const label = option === "all" ? "All" : String(option);
+                    const isFirst = index === 0;
+                    const isLast = index === ELO_HISTORY_LIMIT_OPTIONS.length - 1;
+                    return (
+                      <Button
+                        key={option}
+                        type="button"
+                        size="sm"
+                        variant={isActive ? "default" : "secondary"}
+                        aria-pressed={isActive}
+                        className={`rounded-none border-0 ${isFirst ? "rounded-l-xl" : ""} ${isLast ? "rounded-r-xl" : ""}`}
+                        onClick={() => setEloHistoryLimit(option)}
+                      >
+                        {label}
+                      </Button>
+                    );
+                  })}
+                </ButtonGroup>
+                <ButtonGroup className="mt-2">
+                  {ELO_HISTORY_RANGE_OPTIONS.map((option, index) => {
+                    const isActive = option === eloHistoryRange;
+                    const label = option === "all"
+                      ? "All"
+                      : option === "day"
+                        ? "Day"
+                        : option === "week"
+                          ? "Week"
+                          : "Month";
+                    const isFirst = index === 0;
+                    const isLast = index === ELO_HISTORY_RANGE_OPTIONS.length - 1;
+                    return (
+                      <Button
+                        key={option}
+                        type="button"
+                        size="sm"
+                        variant={isActive ? "default" : "secondary"}
+                        aria-pressed={isActive}
+                        className={`rounded-none border-0 ${isFirst ? "rounded-l-xl" : ""} ${isLast ? "rounded-r-xl" : ""}`}
+                        onClick={() => setEloHistoryRange(option)}
+                      >
+                        {label}
+                      </Button>
+                    );
+                  })}
+                </ButtonGroup>
               </CardHeader>
               <CardContent className="pt-2">
                 {hasTimeline ? (
                   <ChartContainer
                     config={eloChartConfig}
-                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
                   >
                     <LineChart
                       accessibilityLayer
@@ -561,7 +613,10 @@ export default function PlayerInsights({
                         tickFormatter={(value: number) => numberFormatter.format(Math.round(value))}
                       />
                       <XAxis
-                        dataKey="label"
+                        dataKey="xValue"
+                        type="number"
+                        domain={["dataMin", "dataMax"]}
+                        allowDecimals={false}
                         tickLine={false}
                         axisLine={false}
                         tickMargin={8}
@@ -648,7 +703,7 @@ export default function PlayerInsights({
                 {dayOfWeekActivity.maxCount > 0 ? (
                   <ChartContainer
                     config={weekdayChartConfig}
-                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-48 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
                   >
                     <BarChart
                       accessibilityLayer
@@ -717,7 +772,7 @@ export default function PlayerInsights({
                 {hourlyActivity.maxCount > 0 ? (
                   <ChartContainer
                     config={hourlyChartConfig}
-                    className="w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
                   >
                     <BarChart
                       accessibilityLayer

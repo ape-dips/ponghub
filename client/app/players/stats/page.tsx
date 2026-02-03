@@ -141,20 +141,6 @@ export default async function PlayerStatsPage({ searchParams }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-16">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Player stats
-            </p>
-            <h1 className="text-3xl font-semibold text-zinc-900 sm:text-4xl">
-              Deep dive on rivalries
-            </h1>
-            <p className="text-sm text-zinc-600">
-              Surface nemeses, streaks, and rating swings for every ping-pong warrior.
-            </p>
-          </div>
-        </header>
-
         <PlayerInsights
           players={players}
           matches={matches}
