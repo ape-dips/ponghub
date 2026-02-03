@@ -40,20 +40,6 @@ export default async function MatchHistoryPage() {
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50">
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-16">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Match history
-            </p>
-            <h1 className="text-3xl font-semibold text-zinc-900 sm:text-4xl">
-              Every rally logged so far
-            </h1>
-            <p className="text-sm text-zinc-600">
-              Review past clashes, update mistakes, or clean up results.
-            </p>
-          </div>
-        </header>
-
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
           <MatchHistoryManager initialMatches={matches} players={players} />
         </section>

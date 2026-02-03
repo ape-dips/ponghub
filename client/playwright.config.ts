@@ -36,6 +36,8 @@ const sharedSecret = loadSharedSecret();
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
+  workers: 4,
+  fullyParallel: true,
   expect: {
     timeout: 10_000,
   },

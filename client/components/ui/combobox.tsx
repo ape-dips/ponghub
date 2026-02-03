@@ -127,7 +127,7 @@ export function Combobox<T>({
 type ComboboxInputProps = React.ComponentPropsWithoutRef<"input">;
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(
-  ({ className, onChange, onFocus, onKeyDown, ...props }, ref) => {
+  ({ className, onChange, onFocus, onKeyDown, onMouseDown, ...props }, ref) => {
     const {
       query,
       setQuery,
@@ -200,6 +200,12 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         ref={ref}
         value={displayValue}
         disabled={disabled}
+        onMouseDown={(event) => {
+          if (!disabled) {
+            setIsOpen(true);
+          }
+          onMouseDown?.(event);
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
           setIsOpen(true);
