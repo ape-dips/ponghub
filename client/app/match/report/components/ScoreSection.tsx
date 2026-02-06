@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+
 type ScoreSectionProps = {
   winnerScore: number;
   loserScore: number;
@@ -21,10 +23,10 @@ export default function ScoreSection({
           <span className="text-xs font-semibold uppercase text-zinc-500">
             Winner points
           </span>
-          <input
+          <Input
             type="number"
             min={0}
-            className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+            className="h-12"
             value={winnerScore}
             onChange={(event) => {
               const next = Number.parseInt(event.target.value, 10);
@@ -36,10 +38,10 @@ export default function ScoreSection({
           <span className="text-xs font-semibold uppercase text-zinc-500">
             Loser points
           </span>
-          <input
+          <Input
             type="number"
             min={0}
-            className="h-12 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+            className="h-12"
             value={loserScore}
             onChange={(event) => {
               const next = Number.parseInt(event.target.value, 10);

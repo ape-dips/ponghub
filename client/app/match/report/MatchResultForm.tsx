@@ -10,6 +10,7 @@ import type {
   Player,
 } from "@/lib/types";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
@@ -418,13 +419,14 @@ export default function MatchResultForm({
             {hasValidPlayers && previewError && (
               <div className="space-y-2">
                 <p className="text-sm text-amber-600">{previewError}</p>
-                <button
+                <Button
                   type="button"
-                  className="inline-flex rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setPreviewReloadKey((key) => key + 1)}
                 >
                   Try again
-                </button>
+                </Button>
               </div>
             )}
 
@@ -513,9 +515,10 @@ export default function MatchResultForm({
           <p className="text-sm text-amber-600">{submitError}</p>
         )}
 
-        <button
+        <Button
           type="submit"
-          className="w-full rounded-full bg-zinc-900 py-3 text-base font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
+          size="lg"
+          className="w-full"
           disabled={
             isSubmitting ||
             !hasValidPlayers ||
@@ -533,7 +536,7 @@ export default function MatchResultForm({
           ) : (
             "Record result"
           )}
-        </button>
+        </Button>
 
         {isSubmitting && !submitError && (
           <p className="text-sm text-zinc-500" aria-live="polite">

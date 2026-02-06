@@ -1,5 +1,13 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
 import type { Player } from "@/lib/types";
 import type { DayFilterValue } from "./types";
@@ -77,28 +85,28 @@ export default function MatchHistoryFilters({
 
         <label className="flex min-w-48 flex-col gap-2 text-sm">
           <span className="text-xs font-semibold uppercase text-zinc-500">Day filter</span>
-          <select
-            className="h-11 rounded-lg border border-zinc-300 bg-white px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
-            value={dayFilter}
-            onChange={(event) => onDayFilterChange(event.target.value as DayFilterValue)}
-          >
-            {DAY_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Select value={dayFilter} onValueChange={onDayFilterChange}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DAY_FILTER_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
       </div>
 
-      <button
-        type="button"
-        className="inline-flex items-center justify-center rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:text-zinc-400"
+      <Button
+        variant="outline"
         onClick={onClearFilters}
         disabled={!hasActiveFilters}
       >
         Clear filters
-      </button>
+      </Button>
     </div>
   );
 }
