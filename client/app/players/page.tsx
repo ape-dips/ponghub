@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import PlayerManager from "../components/PlayerManager";
+import PageWrapper from "../components/PageWrapper";
 import { API_BASE_URL } from "@/lib/config";
 import type { Player } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "Players | Ponghub",
+};
 
 async function getPlayers(): Promise<Player[]> {
   try {
@@ -22,10 +28,12 @@ export default async function PlayersPage() {
   const players = await getPlayers();
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-16">
-        <PlayerManager initialPlayers={players} />
-      </main>
-    </div>
+    <PageWrapper
+      title="Players"
+      description="Manage players and view their information"
+      className="max-w-5xl"
+    >
+      <PlayerManager initialPlayers={players} />
+    </PageWrapper>
   );
 }

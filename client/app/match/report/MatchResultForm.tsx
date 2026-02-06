@@ -537,12 +537,6 @@ export default function MatchResultForm({
             "Record result"
           )}
         </Button>
-
-        {isSubmitting && !submitError && (
-          <p className="text-sm text-zinc-500" aria-live="polite">
-            Logging the match on the server. Hang tight!
-          </p>
-        )}
       </form>
     </div>
   );

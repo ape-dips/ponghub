@@ -50,9 +50,6 @@ export default function ScoreSection({
           />
         </label>
       </div>
-      <p className="text-xs text-zinc-500">
-        Reminder: first to 11 and win by two. Adjust the points if the rally went long.
-      </p>
     </div>
   );
 }
