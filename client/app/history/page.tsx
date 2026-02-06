@@ -46,7 +46,6 @@ export default async function MatchHistoryPage() {
   return (
     <PageWrapper
       title="Match History"
-      description="View and analyze past matches"
       className="max-w-5xl"
     >
       <article className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">

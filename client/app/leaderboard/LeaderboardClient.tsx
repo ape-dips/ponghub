@@ -65,7 +65,6 @@ export default function LeaderboardClient({
   return (
     <PageWrapper
       title="Leaderboard"
-      description="Current season rankings and player statistics"
       className="max-w-5xl"
     >
       <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">

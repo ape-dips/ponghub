@@ -30,7 +30,6 @@ export default async function PlayersPage() {
   return (
     <PageWrapper
       title="Players"
-      description="Manage players and view their information"
       className="max-w-5xl"
     >
       <PlayerManager initialPlayers={players} />
