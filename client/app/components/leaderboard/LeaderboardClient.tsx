@@ -6,10 +6,10 @@ import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player, Season } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { Button } from "@/components/ui/button";
-import HideInactiveSwitch from "../components/HideInactiveSwitch";
-import HidePlacementSwitch from "../components/HidePlacementSwitch";
-import MatchRecordModal from "../components/MatchRecordModal";
-import PageWrapper from "../components/PageWrapper";
+import HideInactiveSwitch from "../HideInactiveSwitch";
+import HidePlacementSwitch from "../HidePlacementSwitch";
+import MatchRecordModal from "../MatchRecordModal";
+import PageWrapper from "../PageWrapper";
 
 type LeaderboardClientProps = {
   players: Player[];

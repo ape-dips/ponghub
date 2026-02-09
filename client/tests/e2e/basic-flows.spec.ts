@@ -32,13 +32,13 @@ const setAuthToken = async (page: Page, token: string) => {
 
 test.describe("core flows", () => {
   test("leaderboard loads", async ({ page }) => {
-    await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
   });
 
-  test("redirects from root and match report", async ({ page }) => {
+  test("root path is leaderboard and match report", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/\/leaderboard$/);
+    await expect(page).toHaveURL("/");
     await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
 
     await page.goto("/match/report", { waitUntil: "domcontentloaded" });
@@ -47,8 +47,8 @@ test.describe("core flows", () => {
   });
 
   test("navigation menu routes to match, history, and players", async ({ page }) => {
-    // Verify the navigation menu is visible from leaderboard
-    await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
+    // Verify the navigation menu is visible from root (leaderboard)
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("button", { name: "Match" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Players" })).toBeVisible();
 
@@ -91,7 +91,7 @@ test.describe("core flows", () => {
     const match = (await matchResponse.json()) as { id?: number };
     expect(match.id).toBeTruthy();
 
-    await page.goto("/leaderboard", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
   });
 
