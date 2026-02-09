@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import PlayerManager from "../components/PlayerManager";
-import PageWrapper from "../components/PageWrapper";
+import PlayerManager from "@/components/PlayerManager";
+import PageWrapper from "@/components/PageWrapper";
 import { API_BASE_URL } from "@/lib/config";
 import type { Player } from "@/lib/types";
 

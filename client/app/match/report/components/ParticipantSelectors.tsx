@@ -1,6 +1,6 @@
 "use client";
 
-import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
+import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import type { Player } from "@/lib/types";
 
 type ParticipantSelectorsProps = {

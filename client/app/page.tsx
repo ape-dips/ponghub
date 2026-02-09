@@ -3,7 +3,7 @@ import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
-import LeaderboardClient from "./components/leaderboard/LeaderboardClient";
+import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
 
 type PlayerStats = {
   played: number;

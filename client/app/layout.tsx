@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import AppShell from "./components/AppShell";
+import AppShell from "@/components/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({

@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
+import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import type { Player } from "@/lib/types";
 import type { DayFilterValue } from "./types";
 import { DAY_FILTER_OPTIONS } from "./utils";

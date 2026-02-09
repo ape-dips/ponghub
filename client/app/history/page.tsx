@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import MatchHistoryManager from "../components/MatchHistoryManager";
-import PageWrapper from "../components/PageWrapper";
+import MatchHistoryManager from "@/components/MatchHistoryManager";
+import PageWrapper from "@/components/PageWrapper";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, Player } from "@/lib/types";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { OpponentInsight } from "@/lib/playerStats";
-import { dateFormatter, DEFAULT_LOCALE } from "@/app/components/player-insights/formatters";
+import { dateFormatter, DEFAULT_LOCALE } from "@/components/player-insights/formatters";
 
 const opponentPercentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   style: "percent",

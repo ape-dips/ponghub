@@ -15,7 +15,7 @@ import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/lib/matchValidation";
-import { useAuthGate } from "@/app/components/auth/useAuthGate";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import ScoreSection from "@/app/match/report/components/ScoreSection";
 import ParticipantSelectors from "@/app/match/report/components/ParticipantSelectors";
 import WinnerSelection from "@/app/match/report/components/WinnerSelection";

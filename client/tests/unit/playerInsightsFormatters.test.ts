@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeStreak, formatDateRangeSummary } from "@/app/components/player-insights/formatters";
+import { describeStreak, formatDateRangeSummary } from "@/components/player-insights/formatters";
 
 describe("player insights formatters", () => {
   it("returns null when date range is incomplete", () => {
