@@ -114,43 +114,46 @@ test.describe("core flows", () => {
     await page.goto("/match", { waitUntil: "networkidle" });
     await expect(page.locator('[data-name="match-form"]')).toBeVisible();
 
-    const playerOneInput = page.getByLabel("Player One");
+    // Find the form container
+    const matchForm = page.locator('[data-name="match-form"]');
+    
+    // Find the first player combobox input
+    const playerOneInput = matchForm.getByRole("combobox").first();
     await playerOneInput.click();
     await expect(playerOneInput).toHaveAttribute("aria-expanded", "true");
-    await playerOneInput.type(" ");
-    await playerOneInput.press("Backspace");
-    await page.keyboard.press("ArrowDown");
-    await page.waitForFunction(() => document.querySelectorAll("[role='listbox']").length > 0);
-    const playerOneListbox = page.locator("[role='listbox']").first();
-    const playerOneOption = playerOneListbox
-      .getByRole("button")
-      .filter({ hasNotText: "Clear selection" })
-      .first();
-    await playerOneOption.click({ force: true });
+    
+    // Wait for options to render
+    await page.waitForTimeout(500);
+    
+    // Click the first actual player (skip empty option)
+    const playerOneOption = matchForm.locator("[role='option']").nth(1);
+    await expect(playerOneOption).toBeVisible();
+    await playerOneOption.click();
+    
     const selectedPlayerOneName = await playerOneInput.inputValue();
     expect(selectedPlayerOneName).toBeTruthy();
+    expect(selectedPlayerOneName).not.toEqual("Clear selection");
 
-    const playerTwoInput = page.getByLabel("Player Two");
+    const playerTwoInput = matchForm.getByRole("combobox").nth(1);
     await playerTwoInput.click();
     await expect(playerTwoInput).toHaveAttribute("aria-expanded", "true");
-    await playerTwoInput.type(" ");
-    await playerTwoInput.press("Backspace");
-    await page.keyboard.press("ArrowDown");
-    await page.waitForFunction(() => document.querySelectorAll("[role='listbox']").length > 0);
-    const playerTwoListbox = page.locator("[role='listbox']").last();
-    const playerTwoOption = playerTwoListbox
-      .getByRole("button")
-      .filter({ hasNotText: "Clear selection" })
-      .filter({ hasNotText: selectedPlayerOneName })
-      .first();
-    await playerTwoOption.click({ force: true });
+    
+    // Wait for options to render
+    await page.waitForTimeout(500);
+    
+    // Click a different player option (nth(2) to avoid selecting same player as Player One)
+    const playerTwoOption = matchForm.locator("[role='option']").nth(2);
+    await expect(playerTwoOption).toBeVisible();
+    await playerTwoOption.click();
+    
     const selectedPlayerTwoName = await playerTwoInput.inputValue();
     expect(selectedPlayerTwoName).toBeTruthy();
+    expect(selectedPlayerTwoName).not.toEqual("Clear selection");
+    expect(selectedPlayerTwoName).not.toEqual(selectedPlayerOneName);
 
-    await page
-      .locator('[data-name="winner-section"]')
-      .getByRole("button", { name: selectedPlayerOneName })
-      .click();
+    // Set player one score higher to make them the winner
+    const playerOneScoreInput = page.locator('input[aria-label="Player One score"]');
+    await playerOneScoreInput.fill("12");
 
     const responsePromise = page.waitForResponse(
       (response) =>

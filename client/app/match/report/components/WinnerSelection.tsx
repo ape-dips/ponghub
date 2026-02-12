@@ -10,6 +10,7 @@ type WinnerSelectionProps = {
   winnerId: number | "";
   ratingChanges: Record<number, number>;
   onSelectWinner: (playerId: number) => void;
+  isAutoCalculated?: boolean;
 };
 
 export default function WinnerSelection({
@@ -19,10 +20,18 @@ export default function WinnerSelection({
   winnerId,
   ratingChanges,
   onSelectWinner,
+  isAutoCalculated = false,
 }: WinnerSelectionProps) {
   return (
     <div className="space-y-3" data-name="winner-section">
-      <span className="text-sm font-semibold text-zinc-700">Winner</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-zinc-700">Winner</span>
+        {isAutoCalculated && (
+          <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
+            Auto-calculated
+          </span>
+        )}
+      </div>
       <div className="grid gap-3 md:grid-cols-2">
         {[playerOneId, playerTwoId].map((playerId, index) => {
           if (typeof playerId !== "number") {
@@ -40,7 +49,7 @@ export default function WinnerSelection({
               key={`${player.id}-${label}`}
               type="button"
               variant={isSelected ? "default" : "outline"}
-              className="h-auto justify-start rounded-xl px-4 py-3 text-left"
+              className="h-auto justify-start rounded-xl px-4 py-3 text-left transition-all"
               onClick={() => onSelectWinner(player.id)}
             >
               <div className="w-full">

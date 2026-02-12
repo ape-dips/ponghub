@@ -11,14 +11,13 @@ import type {
 } from "@/lib/types";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/lib/matchValidation";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import ScoreSection from "@/app/match/report/components/ScoreSection";
-import ParticipantSelectors from "@/app/match/report/components/ParticipantSelectors";
-import WinnerSelection from "@/app/match/report/components/WinnerSelection";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -57,13 +56,11 @@ export default function MatchResultForm({
   const [playerTwoId, setPlayerTwoId] = useState<number | "">(
     initialPlayerTwoId ?? "",
   );
-  const [winnerScore, setWinnerScore] = useState<number>(11);
-  const [loserScore, setLoserScore] = useState<number>(9);
-  const [winnerId, setWinnerId] = useState<number | "">(
-    initialPlayerOneId && initialPlayerTwoId ? initialPlayerOneId : "",
-  );
+  const [playerOneScore, setPlayerOneScore] = useState<number>(11);
+  const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [focusedScoreField, setFocusedScoreField] = useState<"one" | "two" | null>(null);
   const [matchPreview, setMatchPreview] = useState<MatchPreview | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -91,6 +88,89 @@ export default function MatchResultForm({
   const triggerPreviewRefresh = () => {
     setPreviewReloadKey((key) => key + 1);
   };
+
+  // Handle keyboard input for score fields
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!focusedScoreField) return;
+
+      const currentScore = focusedScoreField === "one" ? playerOneScore : playerTwoScore;
+      const setScore = focusedScoreField === "one" ? setPlayerOneScore : setPlayerTwoScore;
+
+      // Number key input
+      if (event.key >= "0" && event.key <= "9") {
+        event.preventDefault();
+        const digit = Number.parseInt(event.key, 10);
+        let newScore = currentScore;
+        if (currentScore < 10) {
+          newScore = currentScore * 10 + digit;
+        } else {
+          newScore = digit;
+        }
+        newScore = Math.min(newScore, 99);
+        setScore(newScore);
+        return;
+      }
+
+      // Backspace to clear
+      if (event.key === "Backspace") {
+        event.preventDefault();
+        setScore(Math.floor(currentScore / 10));
+        return;
+      }
+
+      // Arrow keys to increment/decrement
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setScore(Math.min(currentScore + 1, 99));
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setScore(Math.max(currentScore - 1, 0));
+        return;
+      }
+
+      // Tab to switch fields
+      if (event.key === "Tab") {
+        event.preventDefault();
+        if (focusedScoreField === "one") {
+          setFocusedScoreField("two");
+        } else {
+          setFocusedScoreField("one");
+        }
+      }
+    };
+
+    if (focusedScoreField) {
+      document.addEventListener("keydown", handleKeyDown);
+      return () => document.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [focusedScoreField, playerOneScore, playerTwoScore]);
+
+  // Auto-calculate winner when scores change
+  useEffect(() => {
+    if (typeof playerOneId !== "number" || typeof playerTwoId !== "number") {
+      return;
+    }
+
+    // Winner is determined by higher score (no manual selection needed)
+  }, [playerOneId, playerTwoId]);
+
+  // Handle Enter key to submit form
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Enter" && event.ctrlKey) {
+        const form = document.querySelector('form[data-name="match-form"]') as HTMLFormElement;
+        if (form && !isSubmitting) {
+          form.dispatchEvent(new Event("submit", { bubbles: true }));
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isSubmitting]);
 
   const loadRatings = useCallback(async (): Promise<{
     ratings: Record<number, number>;
@@ -228,19 +308,17 @@ export default function MatchResultForm({
       return false;
     }
 
-    if (typeof winnerId !== "number") {
-      setSubmitError("Select who won the match.");
+    if (playerOneScore === playerTwoScore) {
+      setSubmitError("Scores must be different to determine a winner.");
       return false;
     }
 
-    if (winnerId !== playerOneId && winnerId !== playerTwoId) {
-      setSubmitError("Winner must be one of the selected players.");
-      return false;
-    }
-
-    const scoreError = validateScores(winnerScore, loserScore);
-    if (scoreError) {
-      setSubmitError(scoreError);
+    const validateScoresResult = validateScores(
+      Math.max(playerOneScore, playerTwoScore),
+      Math.min(playerOneScore, playerTwoScore),
+    );
+    if (validateScoresResult) {
+      setSubmitError(validateScoresResult);
       return false;
     }
 
@@ -261,6 +339,11 @@ export default function MatchResultForm({
     }
 
     setIsSubmitting(true);
+
+    // Determine winner based on higher score
+    const winnerId = playerOneScore > playerTwoScore ? playerOneId : playerTwoId;
+    const winnerScore = Math.max(playerOneScore, playerTwoScore);
+    const loserScore = Math.min(playerOneScore, playerTwoScore);
 
     const scores: [number, number] =
       (winnerId as number) === (playerOneId as number)
@@ -354,49 +437,113 @@ export default function MatchResultForm({
         onSubmit={handleSubmit}
         data-name="match-form"
       >
-        <ParticipantSelectors
-          players={players}
-          playerOneId={playerOneId}
-          playerTwoId={playerTwoId}
-          onPlayerOneChange={(next) => {
-            const previous = playerOneId;
-            setPlayerOneId(next);
-            if (
-              typeof previous === "number" &&
-              typeof winnerId === "number" &&
-              winnerId === previous
-            ) {
-              setWinnerId(typeof next === "number" ? next : "");
-            }
-          }}
-          onPlayerTwoChange={(next) => {
-            const previous = playerTwoId;
-            setPlayerTwoId(next);
-            if (
-              typeof previous === "number" &&
-              typeof winnerId === "number" &&
-              winnerId === previous
-            ) {
-              setWinnerId(typeof next === "number" ? next : "");
-            }
-          }}
-        />
+        <div className="grid gap-4 md:grid-cols-2" data-name="participants-and-scores">
+          {/* Player One Section */}
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-zinc-700">Player One</span>
+              <PlayerSearchSelect
+                players={players}
+                value={playerOneId}
+                onChange={setPlayerOneId}
+                placeholder="Search player"
+                allowEmptyOption
+                emptyOptionLabel="Clear selection"
+                excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
+              />
+            </label>
+            <label className="flex flex-col gap-3">
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
+                  onClick={() => setPlayerOneScore(Math.max(playerOneScore - 1, 0))}
+                  tabIndex={0}
+                >
+                  −
+                </Button>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  className="h-14 w-24 text-center text-2xl font-bold"
+                  value={playerOneScore}
+                  onChange={(event) => {
+                    const next = Number.parseInt(event.target.value, 10);
+                    setPlayerOneScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
+                  }}
+                  onFocus={() => setFocusedScoreField("one")}
+                  onBlur={() => setFocusedScoreField(null)}
+                  aria-label="Player One score"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
+                  onClick={() => setPlayerOneScore(Math.min(playerOneScore + 1, 99))}
+                  tabIndex={0}
+                >
+                  +
+                </Button>
+              </div>
+            </label>
+          </div>
 
-        <ScoreSection
-          winnerScore={winnerScore}
-          loserScore={loserScore}
-          onWinnerScoreChange={setWinnerScore}
-          onLoserScoreChange={setLoserScore}
-        />
-
-        <WinnerSelection
-          playerIndex={playerIndex}
-          playerOneId={playerOneId}
-          playerTwoId={playerTwoId}
-          winnerId={winnerId}
-          ratingChanges={ratingChanges}
-          onSelectWinner={setWinnerId}
-        />
+          {/* Player Two Section */}
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-2">
+              <span className="text-sm font-semibold text-zinc-700">Player Two</span>
+              <PlayerSearchSelect
+                players={players}
+                value={playerTwoId}
+                onChange={setPlayerTwoId}
+                placeholder="Search player"
+                allowEmptyOption
+                emptyOptionLabel="Clear selection"
+                excludedIds={typeof playerOneId === "number" ? [playerOneId] : []}
+              />
+            </label>
+            <label className="flex flex-col gap-3">
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
+                  onClick={() => setPlayerTwoScore(Math.max(playerTwoScore - 1, 0))}
+                  tabIndex={0}
+                >
+                  −
+                </Button>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  className="h-14 w-24 text-center text-2xl font-bold"
+                  value={playerTwoScore}
+                  onChange={(event) => {
+                    const next = Number.parseInt(event.target.value, 10);
+                    setPlayerTwoScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
+                  }}
+                  onFocus={() => setFocusedScoreField("two")}
+                  onBlur={() => setFocusedScoreField(null)}
+                  aria-label="Player Two score"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
+                  onClick={() => setPlayerTwoScore(Math.min(playerTwoScore + 1, 99))}
+                  tabIndex={0}
+                >
+                  +
+                </Button>
+              </div>
+            </label>
+          </div>
+        </div>
 
         <div className="space-y-3" data-name="preview-section">
           <span className="text-sm font-semibold text-zinc-700">
@@ -445,15 +592,13 @@ export default function MatchResultForm({
                     return (
                       <div
                         key={player.id}
-                        className="rounded-lg bg-white px-4 py-3 shadow-sm"
+                        className="rounded-lg bg-white px-4 py-3 shadow-sm text-center"
                         data-name="preview-player-card"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-0.5">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                              {player.name}
-                            </p>
-                          </div>
+                        <div className="flex items-center justify-center gap-3 mb-2">
+                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                            {player.name}
+                          </p>
                           {isNemesis && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-rose-600">
                               Nemesis
@@ -469,7 +614,7 @@ export default function MatchResultForm({
                           {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
                         </p>
                         <div className="mt-3">
-                          <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+                          <p className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-900">
                             <span
                               className={`inline-flex h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
                               aria-hidden="true"
@@ -493,7 +638,7 @@ export default function MatchResultForm({
                 </div>
 
                 <div
-                  className="rounded-lg bg-white px-4 py-3 shadow-sm"
+                  className="rounded-lg bg-white px-4 py-3 shadow-sm text-center"
                   data-name="preview-head-to-head"
                 >
                   <p className="text-xs uppercase text-zinc-500">Head to head</p>
@@ -515,28 +660,33 @@ export default function MatchResultForm({
           <p className="text-sm text-amber-600">{submitError}</p>
         )}
 
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          disabled={
-            isSubmitting ||
-            !hasValidPlayers ||
-            typeof winnerId !== "number"
-          }
-        >
-          {isSubmitting ? (
-            <span className="flex items-center justify-center gap-2">
-              <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                aria-hidden="true"
-              />
-              Recording…
-            </span>
-          ) : (
-            "Record result"
-          )}
-        </Button>
+        <div className="space-y-2">
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={
+              isSubmitting ||
+              !hasValidPlayers ||
+              playerOneScore === playerTwoScore
+            }
+          >
+            {isSubmitting ? (
+              <span className="flex items-center justify-center gap-2">
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  aria-hidden="true"
+                />
+                Recording…
+              </span>
+            ) : (
+              "Record result"
+            )}
+          </Button>
+          <p className="text-xs text-center text-zinc-400">
+            Tip: Press <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Ctrl</kbd> + <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Enter</kbd> to submit
+          </p>
+        </div>
       </form>
     </div>
   );

@@ -32,8 +32,11 @@ Minimum required variables in `.env.local`:
 Minimum required variables:
 
 - `KV_REST_API_URL`
-- `KV_REST_API_READ_ONLY_TOKEN` (read-only requests)
-- `KV_REST_API_TOKEN` (write requests)
+- `KV_REST_API_TOKEN` (read and write requests)
+
+**Token Strategy:** Set different tokens per environment for security:
+- **Preview/Development:** Use a read-only token to protect shared backend
+- **Production:** Use a write-capable token for full access
 
 `KV_URL` is not used by the current REST client.
 

@@ -72,6 +72,8 @@ export function Combobox<T>({
       setQuery(resolvedSelected ? resolveLabel(resolvedSelected) : "");
     } else {
       setHighlightedIndex(0);
+      // Clear query when opening dropdown to show all options
+      setQuery("");
     }
   }, [isOpen, resolvedSelected, resolveLabel]);
 
@@ -124,10 +126,12 @@ export function Combobox<T>({
   );
 }
 
-type ComboboxInputProps = React.ComponentPropsWithoutRef<"input">;
+type ComboboxInputProps = React.ComponentPropsWithoutRef<"input"> & {
+  showClear?: boolean;
+};
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(
-  ({ className, onChange, onFocus, onKeyDown, onMouseDown, ...props }, ref) => {
+  ({ className, onChange, onFocus, onKeyDown, onMouseDown, showClear = false, ...props }, ref) => {
     const {
       query,
       setQuery,
@@ -189,44 +193,55 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       onKeyDown?.(event);
     };
 
-    const displayValue = isOpen
-      ? query
-      : selectedItem
-        ? getItemLabel(selectedItem)
-        : "";
+    const displayValue = isOpen ? query : selectedItem ? getItemLabel(selectedItem) : "";
 
     return (
-      <input
-        ref={ref}
-        value={displayValue}
-        disabled={disabled}
-        onMouseDown={(event) => {
-          if (!disabled) {
+      <div className="relative w-full">
+        <input
+          ref={ref}
+          value={displayValue}
+          disabled={disabled}
+          onMouseDown={(event) => {
+            if (!disabled) {
+              setIsOpen(true);
+            }
+            onMouseDown?.(event);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
             setIsOpen(true);
-          }
-          onMouseDown?.(event);
-        }}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setIsOpen(true);
-          onChange?.(event);
-        }}
-        onFocus={(event) => {
-          setIsOpen(true);
-          setQuery(selectedItem ? getItemLabel(selectedItem) : "");
-          onFocus?.(event);
-        }}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          "h-11 w-full rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100",
-          className,
+            onChange?.(event);
+          }}
+          onFocus={(event) => {
+            setIsOpen(true);
+            onFocus?.(event);
+          }}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            "h-11 w-full rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100",
+            className,
+          )}
+          aria-controls={listboxId}
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+          role="combobox"
+          {...props}
+        />
+        {showClear && selectedItem && (
+          <button
+            type="button"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+            onClick={() => {
+              // Reset the query to show all options
+              setQuery("");
+              setIsOpen(true);
+            }}
+            aria-label="Clear selection"
+          >
+            ×
+          </button>
         )}
-        aria-controls={listboxId}
-        aria-expanded={isOpen}
-        aria-autocomplete="list"
-        role="combobox"
-        {...props}
-      />
+      </div>
     );
   },
 );

@@ -35,7 +35,8 @@ describe("PlayerSearchSelect", () => {
     await user.clear(input);
 
     const listbox = screen.getByRole("listbox");
-    await user.click(within(listbox).getByRole("button", { name: "Clear selection" }));
+    const clearButton = within(listbox).getAllByRole("button")[0];
+    await user.click(clearButton);
 
     expect(handleChange).toHaveBeenCalledWith("");
   });
