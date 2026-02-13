@@ -84,7 +84,6 @@ export default function PlayerSearchSelect({
       <ComboboxInput
         placeholder={placeholder}
         showClear={allowEmptyOption}
-        showTrigger={false}
         className="text-center"
       />
       <ComboboxContent>

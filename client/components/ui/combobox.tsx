@@ -227,7 +227,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           role="combobox"
           {...props}
         />
-        {showClear && selectedItem && (
+        {showClear && selectedItem != null && (
           <button
             type="button"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
