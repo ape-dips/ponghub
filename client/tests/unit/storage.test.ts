@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type RedisMock = {
   redisRead: {
@@ -32,9 +32,20 @@ const getRedisMocks = async (): Promise<RedisMock> => {
 };
 
 describe("KvStorage loadList resilience", () => {
+  const memoryCacheEnv = process.env.PONGHUB_ENABLE_MEMORY_CACHE;
+
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
+    process.env.PONGHUB_ENABLE_MEMORY_CACHE = "1";
+  });
+
+  afterEach(() => {
+    if (memoryCacheEnv === undefined) {
+      delete process.env.PONGHUB_ENABLE_MEMORY_CACHE;
+    } else {
+      process.env.PONGHUB_ENABLE_MEMORY_CACHE = memoryCacheEnv;
+    }
   });
 
   it("returns an empty list when stored value is an empty string", async () => {

@@ -1,11 +1,12 @@
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonNoStore, jsonWithCache } from "@/lib/server/http";
+import { handleApiError, jsonNoStore, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { playerService } = await createServices();
-    return jsonWithCache(playerService.listPlayers());
+    const cacheOpts = getCacheHeadersForRequest(request);
+    return jsonWithCache(playerService.listPlayers(), undefined, cacheOpts);
   } catch (error) {
     return handleApiError(error);
   }

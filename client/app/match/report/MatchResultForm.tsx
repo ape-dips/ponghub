@@ -667,6 +667,11 @@ export default function MatchResultForm({
               "Record result"
             )}
           </Button>
+          {playerOneScore === playerTwoScore && (
+            <p className="text-xs text-center text-zinc-500">
+              Adjust one score to set the winner.
+            </p>
+          )}
           <p className="text-xs text-center text-zinc-400">
             Tip: Press <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Ctrl</kbd> + <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Enter</kbd> to submit
           </p>

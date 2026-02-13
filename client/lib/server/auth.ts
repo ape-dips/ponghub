@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { UnauthorizedError } from "@/lib/server/errors";
 
 const AUTH_HEADER_NAME = "X-Ponghub-Token";
-const SHARED_SECRET = (process.env.PONGHUB_SHARED_SECRET ?? "").trim();
+const getSharedSecret = (): string => (process.env.PONGHUB_SHARED_SECRET ?? "").trim();
 const AUTH_SECRET =
   process.env.PONGHUB_AUTH_SECRET ??
   process.env.FLASK_SECRET_KEY ??
@@ -42,7 +42,7 @@ function signToken(payload: string): string {
 }
 
 export function authEnabled(): boolean {
-  return Boolean(SHARED_SECRET);
+  return Boolean(getSharedSecret());
 }
 
 export function getAuthHeaderName(): string {
@@ -92,11 +92,12 @@ export function isTokenValid(token: string): boolean {
 }
 
 export function sharedSecretMatches(candidate: string): boolean {
-  if (!SHARED_SECRET) {
+  const sharedSecret = getSharedSecret();
+  if (!sharedSecret) {
     return false;
   }
   const left = Buffer.from(candidate);
-  const right = Buffer.from(SHARED_SECRET);
+  const right = Buffer.from(sharedSecret);
   if (left.length !== right.length) {
     return false;
   }

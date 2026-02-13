@@ -12,6 +12,16 @@ const SEASONS_KEY = "seasons";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const listCache = new Map<string, { value: unknown[]; expiresAt: number }>();
 
+const isTruthy = (value: string | undefined): boolean => {
+  if (!value) {
+    return false;
+  }
+  const normalized = value.trim().toLowerCase();
+  return normalized !== "0" && normalized !== "false" && normalized !== "no" && normalized !== "off";
+};
+
+const isMemoryCacheEnabled = (): boolean => isTruthy(process.env.PONGHUB_ENABLE_MEMORY_CACHE);
+
 function cloneList<T>(value: T[]): T[] {
   if (typeof structuredClone === "function") {
     return structuredClone(value) as T[];
@@ -20,6 +30,9 @@ function cloneList<T>(value: T[]): T[] {
 }
 
 function getCachedList<T>(key: string): T[] | null {
+  if (!isMemoryCacheEnabled()) {
+    return null;
+  }
   const cached = listCache.get(key);
   if (!cached) {
     return null;
@@ -35,6 +48,9 @@ function getCachedList<T>(key: string): T[] | null {
 }
 
 function setCachedList<T>(key: string, value: T[]): void {
+  if (!isMemoryCacheEnabled()) {
+    return;
+  }
   listCache.set(key, {
     value: cloneList(value),
     expiresAt: Date.now() + CACHE_TTL_MS,
@@ -160,6 +176,15 @@ async function saveList<T>(key: string, values: T[]): Promise<void> {
 }
 
 export class KvStorage {
+  clearListCache(key: string): void {
+    listCache.delete(key);
+  }
+
+  clearRelatedCaches(): void {
+    listCache.delete(PLAYERS_KEY);
+    listCache.delete(MATCHES_KEY);
+  }
+
   async loadPlayers(): Promise<PlayerRecord[]> {
     return loadList<PlayerRecord>(PLAYERS_KEY);
   }

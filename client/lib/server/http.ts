@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { HttpError, ServerError } from "@/lib/server/errors";
+import { authEnabled, extractAuthToken, isTokenValid } from "@/lib/server/auth";
 
 const DEFAULT_CDN_TTL_SECONDS = 5;
 const DEFAULT_SWR_SECONDS = 30;
@@ -10,6 +11,7 @@ type CacheOptions = {
   cdnTtlSeconds?: number;
   staleWhileRevalidateSeconds?: number;
   browserTtlSeconds?: number;
+  noStore?: boolean;
 };
 
 const isTruthy = (value: string | undefined): boolean => {
@@ -27,6 +29,38 @@ const isCacheDisabled = (): boolean => {
   return isTruthy(process.env.PONGHUB_DISABLE_CDN_CACHE);
 };
 
+export function getCacheHeadersForRequest(request: Request): CacheOptions {
+  const cacheControl = request.headers.get("cache-control") ?? "";
+  const pragma = request.headers.get("pragma") ?? "";
+  const cacheControlValue = cacheControl.trim().toLowerCase();
+  const pragmaValue = pragma.trim().toLowerCase();
+  const requestDisablesCache =
+    cacheControlValue.includes("no-cache") ||
+    cacheControlValue.includes("no-store") ||
+    cacheControlValue.includes("max-age=0") ||
+    pragmaValue.includes("no-cache");
+  if (requestDisablesCache) {
+    return {
+      cdnTtlSeconds: 0,
+      browserTtlSeconds: 0,
+      staleWhileRevalidateSeconds: 0,
+      noStore: true,
+    };
+  }
+  const authToken = extractAuthToken(request);
+  if (authEnabled() && authToken && isTokenValid(authToken)) {
+    // Authenticated: no caching, always fetch fresh
+    return {
+      cdnTtlSeconds: 0,
+      browserTtlSeconds: 0,
+      staleWhileRevalidateSeconds: 0,
+      noStore: true,
+    };
+  }
+  // Unauthenticated: aggressive caching to protect quota
+  return { cdnTtlSeconds: 300, staleWhileRevalidateSeconds: 600, browserTtlSeconds: 0 };
+}
+
 export function applyNoStore(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "no-store");
   return response;
@@ -36,6 +70,9 @@ export function applyCdnCache(
   response: NextResponse,
   options: CacheOptions = {},
 ): NextResponse {
+  if (options.noStore) {
+    return applyNoStore(response);
+  }
   if (isCacheDisabled()) {
     return applyNoStore(response);
   }

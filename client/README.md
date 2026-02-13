@@ -1,5 +1,9 @@
 PongHub is a Next.js 16 app-router project with API routes (BFF) backed by Vercel KV (Upstash Redis).
 
+## Caching and storage
+
+The BFF reads/writes lists from Vercel KV (Upstash Redis). An optional in-memory list cache exists for local reuse but is disabled by default to avoid stale data across server instances. CDN caching is applied only for unauthenticated reads; authenticated reads are `no-store`.
+
 ## Getting Started
 
 First, run the development server:
@@ -45,6 +49,7 @@ Minimum required variables:
 - `PONGHUB_SHARED_SECRET` (enables write auth; if empty, auth is disabled)
 - `PONGHUB_AUTH_SECRET` (signing key override)
 - `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
+- `PONGHUB_ENABLE_MEMORY_CACHE` (optional; set to `1` to enable in-memory list cache)
 
 ### Local Redis (Docker)
 
