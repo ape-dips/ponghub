@@ -4,6 +4,7 @@ describe("401 response handling", () => {
   const mockFetch = vi.fn();
   const mockHandleUnauthorized = vi.fn();
   const mockAuthHeaders = { "X-Ponghub-Token": "test-token" };
+  const originalFetch = global.fetch;
 
   beforeEach(() => {
     global.fetch = mockFetch as typeof fetch;
@@ -12,6 +13,7 @@ describe("401 response handling", () => {
   });
 
   afterEach(() => {
+    global.fetch = originalFetch;
     vi.clearAllMocks();
   });
 
@@ -97,6 +99,7 @@ describe("401 response handling", () => {
 
       if (response.status === 401) {
         mockHandleUnauthorized();
+        expect(mockHandleUnauthorized).toHaveBeenCalledTimes(1);
         return; // Early return prevents further processing
       }
 
@@ -105,7 +108,8 @@ describe("401 response handling", () => {
         throw new Error(message || "Failed to delete match");
       }
 
-      expect(mockHandleUnauthorized).toHaveBeenCalledTimes(1);
+      // This should not be reached - test fails if we get here
+      expect(true).toBe(false);
     });
 
     it("handles non-401 errors normally when updating match", async () => {
@@ -153,6 +157,7 @@ describe("401 response handling", () => {
 
       if (response.status === 401) {
         mockHandleUnauthorized();
+        expect(mockHandleUnauthorized).toHaveBeenCalledTimes(1);
         return; // Prevents further processing
       }
 
@@ -161,7 +166,8 @@ describe("401 response handling", () => {
         throw new Error(message || "Failed to add player");
       }
 
-      expect(mockHandleUnauthorized).toHaveBeenCalledTimes(1);
+      // This should not be reached - test fails if we get here
+      expect(true).toBe(false);
     });
 
     it("handles errors when deleting player on non-401 failure", async () => {

@@ -72,7 +72,13 @@ export default function LeaderboardClient({
             Actions and filters
           </h2>
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="lg" className="flex-1 min-w-fit max-w-xs rounded-2xl text-base" onClick={() => setIsMatchRecordOpen(true)}>
+            <Button
+              size="lg"
+              className="flex-1 min-w-fit max-w-xs rounded-2xl text-base"
+              onClick={() => setIsMatchRecordOpen(true)}
+              aria-label="Record a match"
+              title="Record a match"
+            >
               New
             </Button>
             <div className="flex flex-1 min-w-fit max-w-xs items-center gap-3">

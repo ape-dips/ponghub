@@ -67,7 +67,7 @@ export default function AppNavigationMenu() {
         <NavigationMenuItem>
           <NavigationMenuTrigger>Players</NavigationMenuTrigger>
           <NavigationMenuContent>
-            <ul className="grid w-70 gap-2 p-3">
+            <ul className="grid w-[280px] gap-2 p-3">
               {navSections.players.map((item) => (
                 <ListItem key={item.title} href={item.href} title={item.title}>
                   {item.description}

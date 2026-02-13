@@ -33,13 +33,13 @@ const setAuthToken = async (page: Page, token: string) => {
 test.describe("core flows", () => {
   test("leaderboard loads", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "New" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
   });
 
   test("root path is leaderboard and match report", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("button", { name: "New" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
 
     await page.goto("/match/report", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/match$/);
@@ -92,7 +92,7 @@ test.describe("core flows", () => {
     expect(match.id).toBeTruthy();
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "New" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
   });
 
   test("recording a match via match page works", async ({ request, page }) => {

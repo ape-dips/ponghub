@@ -129,27 +129,4 @@ describe("useAuthGate", () => {
 
     expect(mockLogout).toHaveBeenCalledWith({ promptLogin: true });
   });
-
-  it("handleUnauthorized calls logout even if message parameter is provided", () => {
-    const mockLogout = vi.fn();
-    vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
-      token: "test-token",
-      status: "authenticated",
-      isAuthEnabled: true,
-      login: vi.fn(),
-      logout: mockLogout,
-      openLogin: vi.fn(),
-      closeLogin: vi.fn(),
-      isLoginOpen: false,
-    });
-
-    const { result } = renderHook(() => useAuthGate());
-
-    // Message parameter is accepted but no longer used
-    expect(() => {
-      result.current.handleUnauthorized();
-    }).not.toThrow();
-
-    expect(mockLogout).toHaveBeenCalledWith({ promptLogin: true });
-  });
 });

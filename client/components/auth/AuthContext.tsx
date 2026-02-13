@@ -227,7 +227,7 @@ function AuthDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/60 px-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
         <h2 className="text-lg font-semibold text-zinc-900">Enter access code</h2>
         <p className="mt-1 text-sm text-zinc-500">
