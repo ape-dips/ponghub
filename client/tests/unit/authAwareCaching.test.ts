@@ -4,22 +4,14 @@ import { generateAuthToken, isTokenValid, extractAuthToken } from "@/lib/server/
 
 describe("auth-aware caching", () => {
   describe("getCacheHeadersForRequest", () => {
-    it("returns no-cache headers for unauthenticated requests", () => {
+    it("returns aggressive cache headers for unauthenticated requests", () => {
       const request = new Request("http://localhost:3000/api/test");
       const headers = getCacheHeadersForRequest(request);
 
+      // Unauth = aggressive caching: 5 min CDN + 10 min SWR
       expect(headers.cdnTtlSeconds).toBe(300);
       expect(headers.staleWhileRevalidateSeconds).toBe(600);
       expect(headers.browserTtlSeconds).toBe(0);
-    });
-
-    it("returns aggressive cache for requests without auth header", () => {
-      const request = new Request("http://localhost:3000/api/test");
-      const headers = getCacheHeadersForRequest(request);
-
-      // Unauthenticated = aggressive cache
-      expect(headers.cdnTtlSeconds).toBeGreaterThan(0);
-      expect(headers.staleWhileRevalidateSeconds).toBeGreaterThan(0);
     });
 
     it("returns no-cache headers for authenticated requests with valid token", () => {
