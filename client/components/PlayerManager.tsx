@@ -53,7 +53,8 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
 
       if (!response.ok) {
@@ -115,7 +116,8 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
 
       if (!response.ok) {
@@ -159,7 +161,8 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
       if (!response.ok) {
         const message = await response.text();

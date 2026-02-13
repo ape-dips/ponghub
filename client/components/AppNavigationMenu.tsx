@@ -14,7 +14,7 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 
-const navSections = {
+export const navSections = {
   match: [
     {
       title: "New",
@@ -43,7 +43,7 @@ const navSections = {
 
 export default function AppNavigationMenu() {
   return (
-    <NavigationMenu className="flex w-full justify-start">
+    <NavigationMenu className="hidden md:flex w-full justify-start">
       <NavigationMenuList className="justify-start">
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
@@ -55,7 +55,7 @@ export default function AppNavigationMenu() {
         <NavigationMenuItem>
           <NavigationMenuTrigger>Match</NavigationMenuTrigger>
           <NavigationMenuContent>
-            <ul className="grid w-[240px] gap-2 p-3">
+            <ul className="grid w-60 gap-2 p-3">
               {navSections.match.map((item) => (
                 <ListItem key={item.title} href={item.href} title={item.title}>
                   {item.description}

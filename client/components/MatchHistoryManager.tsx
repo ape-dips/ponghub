@@ -180,7 +180,8 @@ export default function MatchHistoryManager({
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
 
       if (!response.ok) {
@@ -315,7 +316,8 @@ export default function MatchHistoryManager({
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
 
       if (!response.ok) {

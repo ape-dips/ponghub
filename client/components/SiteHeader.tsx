@@ -3,14 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import AuthControls from "./AuthControls";
-import AppNavigationMenu from "./AppNavigationMenu";
+import AppNavigationMenu, { navSections } from "./AppNavigationMenu";
+import { MobileNavDrawer } from "./MobileNavDrawer";
 
 export default function SiteHeader() {
   return (
     <header className="site-header pointer-events-auto">
       <div className="site-header__inner pointer-events-auto">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-center gap-4">
-          <Link href="/" className="site-header__brand" aria-label="PongHub home">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className="site-header__brand shrink-0" aria-label="PongHub home">
             <Image
               src="/ponghub-logo.svg"
               alt="PongHub logo"
@@ -19,9 +20,17 @@ export default function SiteHeader() {
               priority
             />
           </Link>
+          
           <AppNavigationMenu />
-          <div className="site-header__actions">
+
+          <div className="site-header__actions flex items-center gap-2">
             <AuthControls />
+            <MobileNavDrawer
+              sections={[
+                { label: 'Match', items: navSections.match },
+                { label: 'Players', items: navSections.players },
+              ]}
+            />
           </div>
         </div>
       </div>
