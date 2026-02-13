@@ -29,6 +29,18 @@ const isCacheDisabled = (): boolean => {
 };
 
 export function getCacheHeadersForRequest(request: Request): CacheOptions {
+  const cacheControl = request.headers.get("cache-control") ?? "";
+  const pragma = request.headers.get("pragma") ?? "";
+  const cacheControlValue = cacheControl.trim().toLowerCase();
+  const pragmaValue = pragma.trim().toLowerCase();
+  const requestDisablesCache =
+    cacheControlValue.includes("no-cache") ||
+    cacheControlValue.includes("no-store") ||
+    cacheControlValue.includes("max-age=0") ||
+    pragmaValue.includes("no-cache");
+  if (requestDisablesCache) {
+    return { cdnTtlSeconds: 0, browserTtlSeconds: 0, staleWhileRevalidateSeconds: 0 };
+  }
   const authToken = extractAuthToken(request);
   if (authToken && isTokenValid(authToken)) {
     // Authenticated: no caching, always fetch fresh

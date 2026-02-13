@@ -57,7 +57,7 @@ export default function MatchResultForm({
     initialPlayerTwoId ?? "",
   );
   const [playerOneScore, setPlayerOneScore] = useState<number>(11);
-  const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
+  const [playerTwoScore, setPlayerTwoScore] = useState<number>(11);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [matchPreview, setMatchPreview] = useState<MatchPreview | null>(null);

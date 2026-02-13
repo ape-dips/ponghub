@@ -14,6 +14,20 @@ describe("auth-aware caching", () => {
       expect(headers.browserTtlSeconds).toBe(0);
     });
 
+    it("returns no-cache headers when request disables caching", () => {
+      const request = new Request("http://localhost:3000/api/test", {
+        headers: {
+          "Cache-Control": "no-cache",
+        },
+      });
+
+      const headers = getCacheHeadersForRequest(request);
+
+      expect(headers.cdnTtlSeconds).toBe(0);
+      expect(headers.browserTtlSeconds).toBe(0);
+      expect(headers.staleWhileRevalidateSeconds).toBe(0);
+    });
+
     it("returns no-cache headers for authenticated requests with valid token", () => {
       const token = generateAuthToken();
       const request = new Request("http://localhost:3000/api/test", {

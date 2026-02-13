@@ -8,6 +8,10 @@ Simple table tennis tracker built with Next.js (app router) and a Vercel KV (Ups
 - TypeScript + Tailwind UI components
 - Vercel KV (Upstash Redis) for persistence
 
+## Caching and storage
+
+The BFF reads/writes lists from Vercel KV (Upstash Redis). An optional in-memory list cache exists for fast local reuse, but it is disabled by default to avoid stale data across server instances. CDN caching is applied only for unauthenticated reads; authenticated reads are `no-store`.
+
 ## Prerequisites
 
 - Node.js 20 with `pnpm` (Corepack included in Node 20)
@@ -39,6 +43,7 @@ Minimum required variables:
 - `PONGHUB_SHARED_SECRET` (enables write auth; if empty, auth is disabled)
 - `PONGHUB_AUTH_SECRET` (signing key override)
 - `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
+- `PONGHUB_ENABLE_MEMORY_CACHE` (optional; set to `1` to enable in-memory list cache)
 
 ## Authentication
 
