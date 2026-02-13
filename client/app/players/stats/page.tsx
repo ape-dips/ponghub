@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PlayerInsights from "@/app/components/PlayerInsights";
+import PlayerInsights from "@/components/PlayerInsights";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 

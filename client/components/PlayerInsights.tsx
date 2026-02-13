@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
+import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
@@ -39,8 +39,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import InsightStat from "@/app/components/player-insights/InsightStat";
-import { usePlayerMatchups } from "@/app/components/player-insights/usePlayerMatchups";
+import InsightStat from "@/components/player-insights/InsightStat";
+import { usePlayerMatchups } from "@/components/player-insights/usePlayerMatchups";
 import {
   chartDateFormatter,
   chartDateTimeFormatter,
@@ -53,13 +53,13 @@ import {
   numberFormatter,
   percentageFormatter,
   WEEKDAY_DISPLAY_ORDER,
-} from "@/app/components/player-insights/formatters";
+} from "@/components/player-insights/formatters";
 import {
   buildEloChartData,
   filterEloHistory,
   type EloHistoryLimit,
   type EloHistoryRange,
-} from "@/app/components/player-insights/eloHistory";
+} from "@/components/player-insights/eloHistory";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 

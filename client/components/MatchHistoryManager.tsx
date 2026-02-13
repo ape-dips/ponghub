@@ -5,12 +5,12 @@ import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { MatchRecord, Player, UpdateMatchRequest } from "@/lib/types";
-import { useAuthGate } from "@/app/components/auth/useAuthGate";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import { validateScores } from "@/lib/matchValidation";
-import MatchHistoryFilters from "@/app/components/match-history/MatchHistoryFilters";
-import MatchHistoryList from "@/app/components/match-history/MatchHistoryList";
-import type { DayFilterValue, MatchDraft } from "@/app/components/match-history/types";
-import { getDayFilterRange } from "@/app/components/match-history/utils";
+import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters";
+import MatchHistoryList from "@/components/match-history/MatchHistoryList";
+import type { DayFilterValue, MatchDraft } from "@/components/match-history/types";
+import { getDayFilterRange } from "@/components/match-history/utils";
 
 type MatchHistoryManagerProps = {
   initialMatches: MatchRecord[];

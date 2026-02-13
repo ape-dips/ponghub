@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import PlayerSearchSelect from "@/app/components/PlayerSearchSelect";
+import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 
 const players = [
   { id: 1, name: "Pam" },
@@ -35,7 +35,8 @@ describe("PlayerSearchSelect", () => {
     await user.clear(input);
 
     const listbox = screen.getByRole("listbox");
-    await user.click(within(listbox).getByRole("button", { name: "Clear selection" }));
+    const clearButton = within(listbox).getAllByRole("button")[0];
+    await user.click(clearButton);
 
     expect(handleChange).toHaveBeenCalledWith("");
   });

@@ -1,6 +1,12 @@
-import MatchHistoryManager from "../components/MatchHistoryManager";
+import type { Metadata } from "next";
+import MatchHistoryManager from "@/components/MatchHistoryManager";
+import PageWrapper from "@/components/PageWrapper";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, Player } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "Match History | Ponghub",
+};
 
 async function getPlayers(): Promise<Player[]> {
   try {
@@ -38,12 +44,13 @@ export default async function MatchHistoryPage() {
   const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-6 py-16">
-        <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-          <MatchHistoryManager initialMatches={matches} players={players} />
-        </section>
-      </main>
-    </div>
+    <PageWrapper
+      title="Match History"
+      className="max-w-5xl"
+    >
+      <article className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+        <MatchHistoryManager initialMatches={matches} players={players} />
+      </article>
+    </PageWrapper>
   );
 }

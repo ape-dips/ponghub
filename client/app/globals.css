@@ -49,11 +49,12 @@
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 70;
   padding: 1.5rem 1.5rem 0;
   pointer-events: auto;
-  background: rgba(250, 250, 250, 0.92);
+  background: hsl(var(--background) / 0.95);
   backdrop-filter: blur(12px);
+  border-bottom: 1px solid hsl(var(--border) / 0.5);
 }
 
 .site-header__inner {
@@ -74,7 +75,9 @@
 }
 
 .site-main {
-  padding-top: 1.5rem;
+  min-height: calc(100vh - 5rem);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 .sr-only {

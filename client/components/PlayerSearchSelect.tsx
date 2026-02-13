@@ -78,12 +78,16 @@ export default function PlayerSearchSelect({
       items={options}
       value={selectedOption}
       onValueChange={(option) => onChange(option.id)}
-      getItemLabel={(option) => option.label}
+      getItemLabel={(option) => option.displayLabel}
       disabled={disabled}
     >
-      <ComboboxInput placeholder={placeholder} />
+      <ComboboxInput
+        placeholder={placeholder}
+        showClear={allowEmptyOption}
+        className="text-center"
+      />
       <ComboboxContent>
-        <ComboboxEmpty>No players found. Keep typing...</ComboboxEmpty>
+        <ComboboxEmpty>No players found.</ComboboxEmpty>
         <ComboboxList<PlayerOption>>
           {(option) => (
             <ComboboxItem key={String(option.id)} value={option}>

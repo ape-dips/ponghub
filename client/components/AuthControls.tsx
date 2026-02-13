@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "./auth/AuthContext";
 
 export default function AuthControls() {
@@ -33,21 +34,17 @@ export default function AuthControls() {
   }
 
   return isAuthenticated ? (
-    <button
-      type="button"
+    <Button
       onClick={handleSignOut}
-      className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:border-zinc-500 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-60"
       disabled={isLoggingOut}
+      variant="outline"
+      size="sm"
     >
       {isLoggingOut ? "Signing out..." : "Sign out"}
-    </button>
+    </Button>
   ) : (
-    <button
-      type="button"
-      onClick={openLogin}
-      className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700"
-    >
+    <Button onClick={openLogin} size="sm">
       Sign in
-    </button>
+    </Button>
   );
 }

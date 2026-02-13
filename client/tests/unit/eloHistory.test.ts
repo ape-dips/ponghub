@@ -3,7 +3,7 @@ import {
   buildEloChartData,
   filterEloHistory,
   type EloTimelinePointLike,
-} from "@/app/components/player-insights/eloHistory";
+} from "@/components/player-insights/eloHistory";
 
 const makePoint = (playedAt: string | null, rating: number): EloTimelinePointLike => ({
   playedAt,

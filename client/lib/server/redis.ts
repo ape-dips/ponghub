@@ -5,8 +5,7 @@ import { createClient } from "redis";
 import { ServerError } from "@/lib/server/errors";
 
 const REST_URL = (process.env.KV_REST_API_URL ?? "").trim();
-const READ_TOKEN = (process.env.KV_REST_API_READ_ONLY_TOKEN ?? "").trim();
-const WRITE_TOKEN = (process.env.KV_REST_API_TOKEN ?? "").trim();
+const TOKEN = (process.env.KV_REST_API_TOKEN ?? "").trim();
 const KV_DEBUG = (process.env.KV_DEBUG ?? "").trim();
 const LOCAL_REDIS_URL = (process.env.REDIS_URL ?? "").trim();
 const FORCE_LOCAL_REDIS = (process.env.KV_USE_LOCAL_REDIS ?? "").trim();
@@ -107,18 +106,11 @@ if (useLocalRedis) {
 		logDebug("KV_REST_API_URL is not a valid URL");
 	}
 
-	logDebug(`Read token present: ${Boolean(READ_TOKEN)}`);
-	logDebug(`Write token present: ${Boolean(WRITE_TOKEN)}`);
+	logDebug(`KV token present: ${Boolean(TOKEN)}`);
 
-	redisRead = new Redis({
-		url,
-		token: requireEnvValue("KV_REST_API_READ_ONLY_TOKEN", READ_TOKEN),
-	});
-
-	redisWrite = new Redis({
-		url,
-		token: requireEnvValue("KV_REST_API_TOKEN", WRITE_TOKEN),
-	});
+	const kvToken = requireEnvValue("KV_REST_API_TOKEN", TOKEN);
+	redisRead = new Redis({ url, token: kvToken });
+	redisWrite = new Redis({ url, token: kvToken });
 }
 
 export { redisRead, redisWrite };

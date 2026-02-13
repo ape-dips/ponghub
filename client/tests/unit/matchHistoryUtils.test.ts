@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, getDayFilterRange } from "@/app/components/match-history/utils";
+import { formatDate, getDayFilterRange } from "@/components/match-history/utils";
 
 const buildExpectedStart = (value: Date) => {
   const next = new Date(value);

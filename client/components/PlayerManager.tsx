@@ -4,9 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
 import type { Player } from "@/lib/types";
-import { useAuthGate } from "@/app/components/auth/useAuthGate";
-import PlayerAddForm from "@/app/components/player-manager/PlayerAddForm";
-import PlayerList from "@/app/components/player-manager/PlayerList";
+import { useAuthGate } from "@/components/auth/useAuthGate";
+import PlayerAddForm from "@/components/player-manager/PlayerAddForm";
+import PlayerList from "@/components/player-manager/PlayerList";
 
 type PlayerManagerProps = {
   initialPlayers: Player[];

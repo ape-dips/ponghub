@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 
 type QuickMatchup = {
@@ -35,21 +36,24 @@ export default function QuickMatchupsPanel({
         ) : (
           <div className="space-y-2" data-name="match-quick-select-list">
             {matchups.map((matchup) => (
-              <button
+              <Button
                 key={matchup.key}
                 type="button"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm font-medium text-zinc-800 transition hover:border-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+                variant="outline"
+                className="h-auto w-full justify-start px-3 py-2 text-left font-medium"
                 onClick={() => onSelect(matchup.key)}
               >
-                <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-                  Quick select
-                </span>
-                <span className="mt-1 block">
-                  {renderButtonLabel
-                    ? renderButtonLabel(matchup)
-                    : `${matchup.playerOneName} vs ${matchup.playerTwoName}`}
-                </span>
-              </button>
+                <div className="w-full">
+                  <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+                    Quick select
+                  </span>
+                  <span className="mt-1 block">
+                    {renderButtonLabel
+                      ? renderButtonLabel(matchup)
+                      : `${matchup.playerOneName} vs ${matchup.playerTwoName}`}
+                  </span>
+                </div>
+              </Button>
             ))}
           </div>
         )}
