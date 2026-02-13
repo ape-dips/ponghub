@@ -21,10 +21,9 @@ export async function POST(request: Request) {
       return jsonNoStore({ error: "Name must be provided" }, { status: 400 });
     }
 
-    const { playerService, matchService, storage } = await createServices();
+    const { playerService, matchService } = await createServices();
     const created = await playerService.createPlayer(name);
     await playerService.ensureProfiles(matchService.getMatches(), true);
-    storage.clearRelatedCaches();
     return jsonNoStore(created, { status: 201 });
   } catch (error) {
     return handleApiError(error);

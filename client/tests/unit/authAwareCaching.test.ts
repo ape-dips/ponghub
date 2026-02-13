@@ -1,8 +1,22 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getCacheHeadersForRequest } from "@/lib/server/http";
 import { generateAuthToken, isTokenValid, extractAuthToken } from "@/lib/server/auth";
 
 describe("auth-aware caching", () => {
+  const sharedSecretEnv = process.env.PONGHUB_SHARED_SECRET;
+
+  beforeEach(() => {
+    process.env.PONGHUB_SHARED_SECRET = "test-secret";
+  });
+
+  afterEach(() => {
+    if (sharedSecretEnv === undefined) {
+      delete process.env.PONGHUB_SHARED_SECRET;
+    } else {
+      process.env.PONGHUB_SHARED_SECRET = sharedSecretEnv;
+    }
+  });
+
   describe("getCacheHeadersForRequest", () => {
     it("returns aggressive cache headers for unauthenticated requests", () => {
       const request = new Request("http://localhost:3000/api/test");

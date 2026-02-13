@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { HttpError, ServerError } from "@/lib/server/errors";
-import { extractAuthToken, isTokenValid } from "@/lib/server/auth";
+import { authEnabled, extractAuthToken, isTokenValid } from "@/lib/server/auth";
 
 const DEFAULT_CDN_TTL_SECONDS = 5;
 const DEFAULT_SWR_SECONDS = 30;
@@ -11,6 +11,7 @@ type CacheOptions = {
   cdnTtlSeconds?: number;
   staleWhileRevalidateSeconds?: number;
   browserTtlSeconds?: number;
+  noStore?: boolean;
 };
 
 const isTruthy = (value: string | undefined): boolean => {
@@ -39,12 +40,22 @@ export function getCacheHeadersForRequest(request: Request): CacheOptions {
     cacheControlValue.includes("max-age=0") ||
     pragmaValue.includes("no-cache");
   if (requestDisablesCache) {
-    return { cdnTtlSeconds: 0, browserTtlSeconds: 0, staleWhileRevalidateSeconds: 0 };
+    return {
+      cdnTtlSeconds: 0,
+      browserTtlSeconds: 0,
+      staleWhileRevalidateSeconds: 0,
+      noStore: true,
+    };
   }
   const authToken = extractAuthToken(request);
-  if (authToken && isTokenValid(authToken)) {
+  if (authEnabled() && authToken && isTokenValid(authToken)) {
     // Authenticated: no caching, always fetch fresh
-    return { cdnTtlSeconds: 0, browserTtlSeconds: 0, staleWhileRevalidateSeconds: 0 };
+    return {
+      cdnTtlSeconds: 0,
+      browserTtlSeconds: 0,
+      staleWhileRevalidateSeconds: 0,
+      noStore: true,
+    };
   }
   // Unauthenticated: aggressive caching to protect quota
   return { cdnTtlSeconds: 300, staleWhileRevalidateSeconds: 600, browserTtlSeconds: 0 };
@@ -59,6 +70,9 @@ export function applyCdnCache(
   response: NextResponse,
   options: CacheOptions = {},
 ): NextResponse {
+  if (options.noStore) {
+    return applyNoStore(response);
+  }
   if (isCacheDisabled()) {
     return applyNoStore(response);
   }

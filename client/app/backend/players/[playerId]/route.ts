@@ -21,10 +21,9 @@ export async function PUT(
       return jsonError("Name must be provided", 400);
     }
 
-    const { playerService, matchService, storage } = await createServices();
+    const { playerService, matchService } = await createServices();
     const updated = await playerService.updatePlayer(playerId, name);
     await playerService.ensureProfiles(matchService.getMatches(), true);
-    storage.clearRelatedCaches();
     return jsonNoStore(updated);
   } catch (error) {
     return handleApiError(error);
@@ -43,14 +42,13 @@ export async function DELETE(
       return jsonError("Player not found", 404);
     }
 
-    const { playerService, matchService, storage } = await createServices();
+    const { playerService, matchService } = await createServices();
     if (matchService.getMatches().some((match) => match.players.includes(playerId))) {
       return jsonError("Cannot delete a player that has recorded matches", 409);
     }
 
     await playerService.deletePlayer(playerId);
     await playerService.ensureProfiles(matchService.getMatches(), true);
-    storage.clearRelatedCaches();
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);

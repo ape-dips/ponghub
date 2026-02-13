@@ -16,9 +16,8 @@ export async function POST(request: Request) {
   try {
     requireAuthToken(request);
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const { matchController, storage } = await createServices();
+    const { matchController } = await createServices();
     const match = await matchController.recordMatch(payload);
-    storage.clearRelatedCaches();
     return jsonNoStore(match, { status: 201 });
   } catch (error) {
     return handleApiError(error);
