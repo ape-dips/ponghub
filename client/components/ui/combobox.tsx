@@ -133,6 +133,7 @@ type ComboboxInputProps = React.ComponentPropsWithoutRef<"input"> & {
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(
   ({ className, onChange, onFocus, onKeyDown, onMouseDown, showClear = false, ...props }, ref) => {
     const {
+      items,
       query,
       setQuery,
       isOpen,
@@ -232,9 +233,13 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
             type="button"
             className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
             onClick={() => {
-              // Reset the query to show all options
-              setQuery("");
-              setIsOpen(true);
+              // Clear the selection by selecting the first item (which should be the empty option if available)
+              if (filteredItems.length > 0) {
+                selectItem(filteredItems[0]);
+              } else if (items.length > 0) {
+                selectItem(items[0]);
+              }
+              setIsOpen(false);
             }}
             aria-label="Clear selection"
           >

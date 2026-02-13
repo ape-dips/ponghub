@@ -60,7 +60,6 @@ export default function MatchResultForm({
   const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [focusedScoreField, setFocusedScoreField] = useState<"one" | "two" | null>(null);
   const [matchPreview, setMatchPreview] = useState<MatchPreview | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -90,71 +89,56 @@ export default function MatchResultForm({
   };
 
   // Handle keyboard input for score fields
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!focusedScoreField) return;
+  const createScoreKeyDownHandler = (field: "one" | "two") => (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const currentScore = field === "one" ? playerOneScore : playerTwoScore;
+    const setScore = field === "one" ? setPlayerOneScore : setPlayerTwoScore;
 
-      const currentScore = focusedScoreField === "one" ? playerOneScore : playerTwoScore;
-      const setScore = focusedScoreField === "one" ? setPlayerOneScore : setPlayerTwoScore;
-
-      // Number key input
-      if (event.key >= "0" && event.key <= "9") {
-        event.preventDefault();
-        const digit = Number.parseInt(event.key, 10);
-        let newScore = currentScore;
-        if (currentScore < 10) {
-          newScore = currentScore * 10 + digit;
-        } else {
-          newScore = digit;
-        }
-        newScore = Math.min(newScore, 99);
-        setScore(newScore);
-        return;
-      }
-
-      // Backspace to clear
-      if (event.key === "Backspace") {
-        event.preventDefault();
-        setScore(Math.floor(currentScore / 10));
-        return;
-      }
-
-      // Arrow keys to increment/decrement
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setScore(Math.min(currentScore + 1, 99));
-        return;
-      }
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setScore(Math.max(currentScore - 1, 0));
-        return;
-      }
-
-      // Tab to switch fields
-      if (event.key === "Tab") {
-        event.preventDefault();
-        if (focusedScoreField === "one") {
-          setFocusedScoreField("two");
-        } else {
-          setFocusedScoreField("one");
-        }
-      }
-    };
-
-    if (focusedScoreField) {
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
+    // Number key input
+    if (event.key >= "0" && event.key <= "9") {
+      event.preventDefault();
+      const digit = Number.parseInt(event.key, 10);
+      let newScore = currentScore < 10 ? currentScore * 10 + digit : digit;
+      newScore = Math.min(newScore, 99);
+      setScore(newScore);
+      return;
     }
-  }, [focusedScoreField, playerOneScore, playerTwoScore]);
+
+    // Backspace to clear
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      setScore(Math.floor(currentScore / 10));
+      return;
+    }
+
+    // Arrow keys to increment/decrement
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setScore(Math.min(currentScore + 1, 99));
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setScore(Math.max(currentScore - 1, 0));
+      return;
+    }
+
+    // Shift+Tab or Tab to switch fields
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const nextField = field === "one" ? playerTwoScoreInputRef : playerOneScoreInputRef;
+      nextField.current?.focus();
+    }
+  };
+
+  // Refs for switching between score fields
+  const playerOneScoreInputRef = useRef<HTMLInputElement>(null);
+  const playerTwoScoreInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-calculate winner when scores change
   useEffect(() => {
     if (typeof playerOneId !== "number" || typeof playerTwoId !== "number") {
       return;
     }
-
-    // Winner is determined by higher score (no manual selection needed)
   }, [playerOneId, playerTwoId]);
 
   // Handle Enter key to submit form
@@ -465,6 +449,7 @@ export default function MatchResultForm({
                   −
                 </Button>
                 <Input
+                  ref={playerOneScoreInputRef}
                   type="text"
                   inputMode="numeric"
                   className="h-14 w-24 text-center text-2xl font-bold"
@@ -473,8 +458,7 @@ export default function MatchResultForm({
                     const next = Number.parseInt(event.target.value, 10);
                     setPlayerOneScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
                   }}
-                  onFocus={() => setFocusedScoreField("one")}
-                  onBlur={() => setFocusedScoreField(null)}
+                  onKeyDown={createScoreKeyDownHandler("one")}
                   aria-label="Player One score"
                 />
                 <Button
@@ -518,6 +502,7 @@ export default function MatchResultForm({
                   −
                 </Button>
                 <Input
+                  ref={playerTwoScoreInputRef}
                   type="text"
                   inputMode="numeric"
                   className="h-14 w-24 text-center text-2xl font-bold"
@@ -526,8 +511,7 @@ export default function MatchResultForm({
                     const next = Number.parseInt(event.target.value, 10);
                     setPlayerTwoScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
                   }}
-                  onFocus={() => setFocusedScoreField("two")}
-                  onBlur={() => setFocusedScoreField(null)}
+                  onKeyDown={createScoreKeyDownHandler("two")}
                   aria-label="Player Two score"
                 />
                 <Button

@@ -122,10 +122,7 @@ test.describe("core flows", () => {
     await playerOneInput.click();
     await expect(playerOneInput).toHaveAttribute("aria-expanded", "true");
     
-    // Wait for options to render
-    await page.waitForTimeout(500);
-    
-    // Click the first actual player (skip empty option)
+    // Click the first actual player (skip empty option) - await expect will wait for visibility
     const playerOneOption = matchForm.locator("[role='option']").nth(1);
     await expect(playerOneOption).toBeVisible();
     await playerOneOption.click();
@@ -138,10 +135,7 @@ test.describe("core flows", () => {
     await playerTwoInput.click();
     await expect(playerTwoInput).toHaveAttribute("aria-expanded", "true");
     
-    // Wait for options to render
-    await page.waitForTimeout(500);
-    
-    // Click a different player option (nth(2) to avoid selecting same player as Player One)
+    // Click a different player option (nth(2) to avoid selecting same player as Player One) - await expect will wait for visibility
     const playerTwoOption = matchForm.locator("[role='option']").nth(2);
     await expect(playerTwoOption).toBeVisible();
     await playerTwoOption.click();

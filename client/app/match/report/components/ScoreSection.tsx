@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
 
 type ScoreSectionProps = {
   playerOneName?: string;
@@ -22,75 +22,52 @@ export default function ScoreSection({
   playerTwoScore,
   onPlayerOneScoreChange,
   onPlayerTwoScoreChange,
-  focusedField,
   onFocusField,
 }: ScoreSectionProps) {
   const playerOneInputRef = useRef<HTMLInputElement>(null);
   const playerTwoInputRef = useRef<HTMLInputElement>(null);
 
   // Handle keyboard input for the focused score field
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!focusedField) return;
+  const createScoreKeyDownHandler = (field: "one" | "two") => (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const currentScore = field === "one" ? playerOneScore : playerTwoScore;
+    const setScore = field === "one" ? onPlayerOneScoreChange : onPlayerTwoScoreChange;
 
-      const currentScore = focusedField === "one" ? playerOneScore : playerTwoScore;
-      const setScore =
-        focusedField === "one" ? onPlayerOneScoreChange : onPlayerTwoScoreChange;
-
-      // Number key input
-      if (event.key >= "0" && event.key <= "9") {
-        event.preventDefault();
-        const digit = Number.parseInt(event.key, 10);
-        // Allow single digit or two digit numbers
-        let newScore = currentScore;
-        if (currentScore < 10) {
-          newScore = currentScore * 10 + digit;
-        } else {
-          newScore = digit;
-        }
-        // Cap at 99
-        newScore = Math.min(newScore, 99);
-        setScore(newScore);
-        return;
-      }
-
-      // Backspace to clear
-      if (event.key === "Backspace") {
-        event.preventDefault();
-        setScore(Math.floor(currentScore / 10));
-        return;
-      }
-
-      // Arrow keys to increment/decrement
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setScore(Math.min(currentScore + 1, 99));
-        return;
-      }
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setScore(Math.max(currentScore - 1, 0));
-        return;
-      }
-
-      // Tab to switch fields
-      if (event.key === "Tab") {
-        event.preventDefault();
-        if (focusedField === "one") {
-          onFocusField?.("two");
-          playerTwoInputRef.current?.focus();
-        } else {
-          onFocusField?.("one");
-          playerOneInputRef.current?.focus();
-        }
-      }
-    };
-
-    if (focusedField) {
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
+    // Number key input
+    if (event.key >= "0" && event.key <= "9") {
+      event.preventDefault();
+      const digit = Number.parseInt(event.key, 10);
+      const newScore = currentScore < 10 ? currentScore * 10 + digit : digit;
+      setScore(Math.min(newScore, 99));
+      return;
     }
-  }, [focusedField, playerOneScore, playerTwoScore, onPlayerOneScoreChange, onPlayerTwoScoreChange, onFocusField]);
+
+    // Backspace to clear
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      setScore(Math.floor(currentScore / 10));
+      return;
+    }
+
+    // Arrow keys to increment/decrement
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setScore(Math.min(currentScore + 1, 99));
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setScore(Math.max(currentScore - 1, 0));
+      return;
+    }
+
+    // Shift+Tab or Tab to switch fields
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const nextField = field === "one" ? playerTwoInputRef : playerOneInputRef;
+      onFocusField?.(field === "one" ? "two" : "one");
+      nextField.current?.focus();
+    }
+  };
 
   return (
     <div className="space-y-4" data-name="score-section">
@@ -120,6 +97,7 @@ export default function ScoreSection({
               }}
               onFocus={() => onFocusField?.("one")}
               onBlur={() => onFocusField?.(null)}
+              onKeyDown={createScoreKeyDownHandler("one")}
               aria-label={`${playerOneName} score`}
             />
             <Button
@@ -160,6 +138,7 @@ export default function ScoreSection({
               }}
               onFocus={() => onFocusField?.("two")}
               onBlur={() => onFocusField?.(null)}
+              onKeyDown={createScoreKeyDownHandler("two")}
               aria-label={`${playerTwoName} score`}
             />
             <Button
