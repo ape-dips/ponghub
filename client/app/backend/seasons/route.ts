@@ -1,10 +1,11 @@
 import { createServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonWithCache } from "@/lib/server/http";
+import { handleApiError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { seasonsService } = await createServices();
-    return jsonWithCache(seasonsService.listSeasons());
+    const cacheOpts = getCacheHeadersForRequest(request);
+    return jsonWithCache(seasonsService.listSeasons(), undefined, cacheOpts);
   } catch (error) {
     return handleApiError(error);
   }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { HttpError, ServerError } from "@/lib/server/errors";
+import { extractAuthToken, isTokenValid } from "@/lib/server/auth";
 
 const DEFAULT_CDN_TTL_SECONDS = 5;
 const DEFAULT_SWR_SECONDS = 30;
@@ -26,6 +27,16 @@ const isCacheDisabled = (): boolean => {
   }
   return isTruthy(process.env.PONGHUB_DISABLE_CDN_CACHE);
 };
+
+export function getCacheHeadersForRequest(request: Request): CacheOptions {
+  const authToken = extractAuthToken(request);
+  if (authToken && isTokenValid(authToken)) {
+    // Authenticated: no caching, always fetch fresh
+    return { cdnTtlSeconds: 0, browserTtlSeconds: 0, staleWhileRevalidateSeconds: 0 };
+  }
+  // Unauthenticated: aggressive caching to protect quota
+  return { cdnTtlSeconds: 300, staleWhileRevalidateSeconds: 600, browserTtlSeconds: 0 };
+}
 
 export function applyNoStore(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "no-store");

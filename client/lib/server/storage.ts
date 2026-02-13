@@ -160,6 +160,15 @@ async function saveList<T>(key: string, values: T[]): Promise<void> {
 }
 
 export class KvStorage {
+  clearListCache(key: string): void {
+    listCache.delete(key);
+  }
+
+  clearRelatedCaches(): void {
+    listCache.delete(PLAYERS_KEY);
+    listCache.delete(MATCHES_KEY);
+  }
+
   async loadPlayers(): Promise<PlayerRecord[]> {
     return loadList<PlayerRecord>(PLAYERS_KEY);
   }
