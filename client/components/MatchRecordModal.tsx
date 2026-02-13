@@ -4,6 +4,7 @@ import type { MmrConfig, Player } from "@/lib/types";
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import MatchResultForm from "@/app/match/report/MatchResultForm";
 
@@ -31,6 +32,7 @@ export default function MatchRecordModal({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto p-0">
+        <DialogTitle className="sr-only">Record Match Result</DialogTitle>
         <MatchResultForm
           players={players}
           mmrConfig={mmrConfig}

@@ -352,7 +352,8 @@ export default function MatchResultForm({
       });
 
       if (response.status === 401) {
-        handleUnauthorized(authPrompt);
+        handleUnauthorized();
+        return;
       }
 
       if (!response.ok) {

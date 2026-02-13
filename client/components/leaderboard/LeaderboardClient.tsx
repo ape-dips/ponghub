@@ -6,8 +6,7 @@ import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player, Season } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { Button } from "@/components/ui/button";
-import HideInactiveSwitch from "../HideInactiveSwitch";
-import HidePlacementSwitch from "../HidePlacementSwitch";
+import LeaderboardSettings from "../LeaderboardSettings";
 import MatchRecordModal from "../MatchRecordModal";
 import PageWrapper from "../PageWrapper";
 
@@ -72,32 +71,17 @@ export default function LeaderboardClient({
           <h2 id="controls-heading" className="sr-only">
             Actions and filters
           </h2>
-          <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-700 sm:flex-nowrap sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <Button size="lg" className="rounded-2xl text-base" onClick={() => setIsMatchRecordOpen(true)}>
-                Record a match
-              </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="lg" className="flex-1 min-w-fit max-w-xs rounded-2xl text-base" onClick={() => setIsMatchRecordOpen(true)}>
+              New
+            </Button>
+            <div className="flex flex-1 min-w-fit max-w-xs items-center gap-3">
               {seasonCountdown ? (
                 <span className="rounded-full bg-zinc-100 px-3 py-2 text-sm font-semibold text-zinc-600">
                   {seasonCountdown}
                 </span>
               ) : null}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-3 text-sm text-zinc-700">
-              <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
-                <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
-                  Hide inactive
-                </span>
-                <HideInactiveSwitch />
-              </div>
-              {placementRulesActive ? (
-                <div className="flex items-center gap-3 rounded-full bg-zinc-100 px-3 py-2">
-                  <span className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-600">
-                    Hide placement
-                  </span>
-                  <HidePlacementSwitch />
-                </div>
-              ) : null}
+              <LeaderboardSettings placementRulesActive={placementRulesActive} />
             </div>
           </div>
         </section>

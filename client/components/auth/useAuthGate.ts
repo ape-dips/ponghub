@@ -10,7 +10,7 @@ export type AuthGate = {
   isAuthEnabled: boolean;
   ensureAuthenticated: (message?: string) => boolean;
   authHeaders: Record<string, string>;
-  handleUnauthorized: (message?: string) => never;
+  handleUnauthorized: () => void;
 };
 
 export function useAuthGate(defaultMessage?: string): AuthGate {
@@ -34,9 +34,8 @@ export function useAuthGate(defaultMessage?: string): AuthGate {
   const authHeaders: Record<string, string> =
     isAuthEnabled && token ? { [AUTH_HEADER_NAME]: token } : {};
 
-  const handleUnauthorized = (message?: string): never => {
+  const handleUnauthorized = (): void => {
     logout({ promptLogin: true });
-    throw new Error(message ?? defaultMessage ?? DEFAULT_PROMPT);
   };
 
   return { token, isAuthEnabled, ensureAuthenticated, authHeaders, handleUnauthorized };
