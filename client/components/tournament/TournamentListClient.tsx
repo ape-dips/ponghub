@@ -1,10 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { TournamentCard } from "@/components/tournament/TournamentCard";
 import { CreateTournamentDialog } from "@/components/tournament/CreateTournamentDialog";
-import { useAuth } from "@/components/auth/AuthContext";
 import type { Tournament, Player } from "@/lib/types";
 
 type TournamentListClientProps = {
@@ -18,9 +15,6 @@ export function TournamentListClient({
   players,
   currentSeasonId,
 }: TournamentListClientProps) {
-  const { status } = useAuth();
-  const [showCreate, setShowCreate] = useState(false);
-
   const playerIdentities = players.map((p) => ({ id: p.id, name: p.name }));
 
   return (
@@ -31,27 +25,16 @@ export function TournamentListClient({
             ? "No tournaments yet."
             : `${initialTournaments.length} tournament${initialTournaments.length === 1 ? "" : "s"}`}
         </p>
-        {status === "authenticated" && (
-          <Button onClick={() => setShowCreate(true)} size="sm">
-            + New Tournament
-          </Button>
-        )}
+        <CreateTournamentDialog
+          players={players}
+          currentSeasonId={currentSeasonId}
+        />
       </div>
 
       {initialTournaments.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-16 text-center">
           <p className="text-zinc-500">No tournaments yet.</p>
-          {status === "authenticated" ? (
-            <Button
-              variant="ghost"
-              className="mt-2"
-              onClick={() => setShowCreate(true)}
-            >
-              Create the first one →
-            </Button>
-          ) : (
-            <p className="mt-1 text-sm text-zinc-400">Sign in to create a tournament.</p>
-          )}
+          <p className="mt-1 text-sm text-zinc-400">Create the first one above.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -63,14 +46,6 @@ export function TournamentListClient({
             />
           ))}
         </div>
-      )}
-
-      {showCreate && (
-        <CreateTournamentDialog
-          players={players}
-          currentSeasonId={currentSeasonId}
-          onClose={() => setShowCreate(false)}
-        />
       )}
     </div>
   );

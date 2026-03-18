@@ -1,103 +1,118 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { API_BASE_URL } from "@/lib/config";
+import type { Player, Tournament } from "@/lib/types";
+import { useAuthGate } from "@/components/auth/useAuthGate";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/components/auth/AuthContext";
-import { API_BASE_URL } from "@/lib/config";
-import type { Player } from "@/lib/types";
-
-function nextPowerOfTwo(n: number): number {
-  let p = 1;
-  while (p < n) p *= 2;
-  return p;
-}
 
 type CreateTournamentDialogProps = {
   players: Player[];
   currentSeasonId: string;
-  onClose: () => void;
+  onCreated?: (tournament: Tournament) => void;
 };
+
+function getPlayerRating(player: Player, currentSeasonId: string): number {
+  const currentSeasonStats = player.seasons?.[currentSeasonId];
+  if (typeof currentSeasonStats?.finalElo === "number") {
+    return Math.round(currentSeasonStats.finalElo);
+  }
+  const seasonStats = Object.values(player.seasons ?? {});
+  return Math.round(Math.max(...seasonStats.map((s) => s.finalElo ?? 1000), 1000));
+}
 
 export function CreateTournamentDialog({
   players,
   currentSeasonId,
-  onClose,
+  onCreated,
 }: CreateTournamentDialogProps) {
-  const { token } = useAuth();
   const router = useRouter();
+  const authPrompt = "Sign in to create tournaments";
+  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [query, setQuery] = useState("");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Sort players by ELO descending for the checklist
-  const sortedPlayers = useMemo(() => {
-    return [...players].sort((a, b) => {
-      const eloA = a.seasons?.[currentSeasonId]?.finalElo ?? 0;
-      const eloB = b.seasons?.[currentSeasonId]?.finalElo ?? 0;
-      return eloB - eloA;
-    });
-  }, [players, currentSeasonId]);
+  const filteredPlayers = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return [...players]
+      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
+      .filter((p) => !normalizedQuery || p.name.toLowerCase().includes(normalizedQuery));
+  }, [players, query]);
 
-  const toggle = (id: number) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const seededPreview = useMemo(
+    () =>
+      players
+        .filter((p) => selectedIds.includes(p.id))
+        .sort(
+          (a, b) =>
+            getPlayerRating(b, currentSeasonId) - getPlayerRating(a, currentSeasonId),
+        ),
+    [players, selectedIds, currentSeasonId],
+  );
+
+  const togglePlayer = (playerId: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId],
+    );
   };
 
-  // Seeding preview: selected players sorted by ELO
-  const seededPlayers = useMemo(() => {
-    return sortedPlayers.filter((p) => selectedIds.has(p.id));
-  }, [sortedPlayers, selectedIds]);
-
-  const N = seededPlayers.length;
-  const byes = N > 0 ? nextPowerOfTwo(N) - N : 0;
+  const resetDialog = () => {
+    setName("");
+    setQuery("");
+    setSelectedIds([]);
+    setOpen(false);
+  };
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      toast.error("Please enter a tournament name");
+      toast.error("Enter a tournament name.");
       return;
     }
-    if (selectedIds.size < 2) {
-      toast.error("Select at least 2 players");
+    if (selectedIds.length < 2) {
+      toast.error("Select at least two participants.");
       return;
     }
+    if (!ensureAuthenticated(authPrompt)) return;
 
     setIsSubmitting(true);
     try {
       const response = await fetch(`${API_BASE_URL}/tournaments`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { "X-Ponghub-Token": token } : {}),
-        },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
           name: name.trim(),
-          participantIds: seededPlayers.map((p) => p.id),
+          participantIds: seededPreview.map((p) => p.id),
         }),
       });
 
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(data.error ?? "Failed to create tournament");
       }
 
-      const tournament = (await response.json()) as { id: string };
-      toast.success("Tournament created!");
-      onClose();
+      const tournament = (await response.json()) as Tournament;
+      toast.success(`Created ${tournament.name}`);
+      onCreated?.(tournament);
+      resetDialog();
       router.push(`/tournament/${tournament.id}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create tournament");
@@ -107,92 +122,115 @@ export function CreateTournamentDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg p-8">
-        <DialogHeader>
-          <DialogTitle>Create Tournament</DialogTitle>
-        </DialogHeader>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm">+ New Tournament</Button>
+      </DialogTrigger>
+      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden border-zinc-200 bg-zinc-50 p-0">
+        <div className="grid min-h-0 flex-1 md:grid-cols-[1.4fr_1fr]">
+          {/* Left column */}
+          <div className="flex flex-col gap-5 overflow-hidden border-b border-zinc-200 p-6 md:border-b-0 md:border-r">
+            <DialogHeader className="shrink-0 space-y-2 text-left">
+              <DialogTitle>Create a Tournament</DialogTitle>
+            </DialogHeader>
 
-        <div className="space-y-5 py-2">
-          {/* Name */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-zinc-700">Name</label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Office Spring 2026"
-              autoFocus
-            />
-          </div>
+            <div className="shrink-0 space-y-2">
+              <label className="text-sm font-medium text-zinc-900" htmlFor="tournament-name">
+                Tournament Name
+              </label>
+              <Input
+                id="tournament-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Office Spring Open"
+                autoFocus
+              />
+            </div>
 
-          {/* Player checklist */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-zinc-700">
-              Participants{selectedIds.size > 0 && ` (${selectedIds.size} selected)`}
-            </label>
-            <div className="rounded-lg border border-zinc-200 divide-y divide-zinc-100 max-h-56 overflow-y-auto">
-              {sortedPlayers.map((player) => {
-                const elo = player.seasons?.[currentSeasonId]?.finalElo ?? null;
-                const checked = selectedIds.has(player.id);
-                return (
-                  <label
-                    key={player.id}
-                    className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-zinc-50 transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggle(player.id)}
-                      className="h-4 w-4 rounded border-zinc-300 accent-zinc-900"
-                    />
-                    <span className="flex-1 text-sm font-medium text-zinc-800">{player.name}</span>
-                    {elo !== null && (
-                      <span className="text-xs text-zinc-400 tabular-nums">{elo} ELO</span>
-                    )}
-                  </label>
-                );
-              })}
+            <div className="shrink-0 space-y-2">
+              <label className="text-sm font-medium text-zinc-900" htmlFor="tournament-player-filter">
+                Filter Players
+              </label>
+              <Input
+                id="tournament-player-filter"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name"
+              />
+            </div>
+
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <div className="flex shrink-0 items-center justify-between">
+                <p className="text-sm font-medium text-zinc-900">Participants</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+                  {selectedIds.length} selected
+                </p>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-3">
+                {filteredPlayers.map((player) => {
+                  const isSelected = selectedIds.includes(player.id);
+                  return (
+                    <button
+                      key={player.id}
+                      type="button"
+                      onClick={() => togglePlayer(player.id)}
+                      className={`flex shrink-0 items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+                        isSelected
+                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          : "border-zinc-200 bg-zinc-50 text-zinc-900 hover:border-zinc-400 hover:bg-zinc-100"
+                      }`}
+                    >
+                      <span className="font-medium">{player.name}</span>
+                      <span className={`text-xs ${isSelected ? "text-zinc-300" : "text-zinc-500"}`}>
+                        ELO {getPlayerRating(player, currentSeasonId)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Seeding preview */}
-          {seededPlayers.length >= 2 && (
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 space-y-1">
-              <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-2">
-                Seeding preview
+          {/* Right column */}
+          <div className="flex flex-col gap-5 overflow-hidden p-6">
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+                Seed Preview
               </p>
-              {seededPlayers.map((player, i) => {
-                const seed = i + 1;
-                const getsBye = seed <= byes;
-                const elo = player.seasons?.[currentSeasonId]?.finalElo ?? null;
-                return (
-                  <div key={player.id} className="flex items-center gap-2 text-sm">
-                    <span className="w-5 text-zinc-400 text-xs font-mono">{seed}.</span>
-                    <span className="font-medium text-zinc-800 flex-1">{player.name}</span>
-                    {elo !== null && (
-                      <span className="text-xs text-zinc-400">{elo} ELO</span>
-                    )}
-                    {getsBye && (
-                      <span className="text-xs text-emerald-600 font-medium">BYE</span>
-                    )}
-                  </div>
-                );
-              })}
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-4">
+                {seededPreview.length === 0 ? (
+                  <p className="text-sm text-zinc-500">No players selected.</p>
+                ) : (
+                  seededPreview.map((player, i) => (
+                    <div
+                      key={player.id}
+                      className="flex shrink-0 items-center justify-between rounded-xl bg-zinc-50 px-3 py-2"
+                    >
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">
+                          Seed {i + 1}
+                        </p>
+                        <p className="font-medium text-zinc-900">{player.name}</p>
+                      </div>
+                      <p className="text-sm text-zinc-500">
+                        ELO {getPlayerRating(player, currentSeasonId)}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          )}
-        </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleCreate}
-            disabled={!name.trim() || selectedIds.size < 2 || isSubmitting}
-          >
-            {isSubmitting ? "Creating..." : "Create →"}
-          </Button>
-        </DialogFooter>
+            <DialogFooter className="shrink-0 flex-col gap-2 border-t border-zinc-200 pt-5 sm:flex-col sm:space-x-0">
+              <Button variant="outline" onClick={resetDialog} disabled={isSubmitting}>
+                Cancel
+              </Button>
+              <Button onClick={handleCreate} disabled={isSubmitting}>
+                {isSubmitting ? "Creating..." : "Create Tournament"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
