@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
-import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
+import type { MatchRecord, MmrConfig, Player, Season, Tournament } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
 
@@ -98,6 +98,18 @@ async function getCurrentSeason(): Promise<Season | null> {
   }
 }
 
+async function getTournaments(): Promise<Tournament[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/tournaments`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return [];
+    return response.json();
+  } catch {
+    return [];
+  }
+}
+
 async function getSeasons(): Promise<Season[]> {
   try {
     const response = await fetch(`${API_BASE_URL}/seasons`, {
@@ -119,12 +131,18 @@ export default async function LeaderboardPage({
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [players, matches, season, seasons] = await Promise.all([
+  const [players, matches, season, seasons, tournaments] = await Promise.all([
     getPlayers(),
     getMatches(),
     getCurrentSeason(),
     getSeasons(),
+    getTournaments(),
   ]);
+
+  const latestTournamentWinnerId = tournaments
+    .filter((t) => t.status === "completed" && t.winnerId !== undefined)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
+    ?.winnerId ?? null;
   const placementRulesActive = isFeatureEnabled("placementRules");
   const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
   const streakThreshold = getNumericConfig(
@@ -237,7 +255,7 @@ export default async function LeaderboardPage({
         winRate,
         currentWinStreak,
         lastPlayedAt,
-        tournamentWinner: Boolean(player.tournamentWinner),
+        tournamentWinner: latestTournamentWinnerId !== null && player.id === latestTournamentWinnerId,
       };
     })
     .filter((row) => {
