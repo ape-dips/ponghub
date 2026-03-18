@@ -256,7 +256,7 @@ describe("recordMatchResult", () => {
     await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1", stubs.matchService);
 
     const afterFirst = (stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[]);
-    const staleMatchRecordId = afterFirst[0]?.matches[0]?.matchRecordId!;
+    const staleMatchRecordId = afterFirst[0]!.matches[0]!.matchRecordId;
     expect(typeof staleMatchRecordId).toBe("number");
 
     // Second recording (edit) — different winner

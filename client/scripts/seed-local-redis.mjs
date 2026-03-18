@@ -1,6 +1,7 @@
 import { createClient } from "redis";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
+const KEY_PREFIX = process.env.KEY_PREFIX ?? "";
 
 const cast = [
   "Michael",
@@ -137,12 +138,12 @@ const seed = async () => {
     const matches = buildMatches();
     const seasons = buildSeasons();
 
-    await client.set("players", JSON.stringify(players));
-    await client.set("matches", JSON.stringify(matches));
-    await client.set("seasons", JSON.stringify(seasons));
+    await client.set(`${KEY_PREFIX}players`, JSON.stringify(players));
+    await client.set(`${KEY_PREFIX}matches`, JSON.stringify(matches));
+    await client.set(`${KEY_PREFIX}seasons`, JSON.stringify(seasons));
 
     console.info(
-      `Seeded ${players.length} players and ${matches.length} matches into ${REDIS_URL}.`,
+      `Seeded ${players.length} players and ${matches.length} matches into ${REDIS_URL} (prefix: "${KEY_PREFIX}").`,
     );
   } finally {
     await client.disconnect();

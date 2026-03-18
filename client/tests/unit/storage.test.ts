@@ -31,6 +31,59 @@ const getRedisMocks = async (): Promise<RedisMock> => {
   return (await import("@/lib/server/redis")) as RedisMock;
 };
 
+describe("KvStorage key prefixing", () => {
+  const originalVercelEnv = process.env.VERCEL_ENV;
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    if (originalVercelEnv === undefined) {
+      delete process.env.VERCEL_ENV;
+    } else {
+      process.env.VERCEL_ENV = originalVercelEnv;
+    }
+  });
+
+  it("uses preview: prefix when VERCEL_ENV is preview", async () => {
+    process.env.VERCEL_ENV = "preview";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    const storage = new KvStorage();
+    await storage.loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("preview:matches");
+  });
+
+  it("uses no prefix when VERCEL_ENV is production", async () => {
+    process.env.VERCEL_ENV = "production";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    const storage = new KvStorage();
+    await storage.loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
+  });
+
+  it("uses no prefix when VERCEL_ENV is unset", async () => {
+    delete process.env.VERCEL_ENV;
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    const storage = new KvStorage();
+    await storage.loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
+  });
+});
+
 describe("KvStorage loadList resilience", () => {
   const memoryCacheEnv = process.env.PONGHUB_ENABLE_MEMORY_CACHE;
 

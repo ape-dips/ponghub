@@ -31,14 +31,15 @@ PongHub is a table tennis match tracking app. Players record matches, and the sy
 All commands run from the `client/` directory using `pnpm`:
 
 ```bash
-pnpm dev                # Start dev server on :3000
-pnpm redis:up           # Start local Redis via Docker (required for dev)
-pnpm redis:seed         # Seed sample data into local Redis
-pnpm test:unit          # Vitest unit tests
-pnpm test:unit:watch    # Watch mode
-pnpm test:e2e           # Playwright e2e tests
-pnpm lint               # ESLint
-pnpm verify             # lint + test + build (full CI check — run before committing)
+pnpm dev                    # Start dev server on :3000
+pnpm redis:up               # Start local Redis via Docker (required for dev)
+pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
+pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
+pnpm test:unit              # Vitest unit tests
+pnpm test:unit:watch        # Watch mode
+pnpm test:e2e               # Playwright e2e tests
+pnpm lint                   # ESLint
+pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
 
 Run a single test file:
@@ -102,6 +103,26 @@ PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
 PONGHUB_ENABLE_MEMORY_CACHE=1
 ```
 
+## Redis Environments
+
+`lib/server/storage.ts` uses `VERCEL_ENV` to namespace Redis keys, preventing preview
+deployments from sharing production data:
+
+| Environment | `VERCEL_ENV` | Key prefix | Example |
+|-------------|-------------|------------|---------|
+| Local dev | unset | _(none)_ | `tournaments` |
+| Vercel preview | `preview` | `preview:` | `preview:tournaments` |
+| Vercel production | `production` | _(none)_ | `tournaments` |
+
+**Seeding preview data** (run whenever you need fresh preview data):
+```bash
+vercel env pull --environment production --yes .env.production.local
+pnpm redis:seed:preview
+rm .env.production.local
+```
+The preview keys are pre-seeded with the Office cast (17 players, 145 matches, 2 seasons).
+Never commit `.env.production.local` — it contains production secrets.
+
 ## Important Patterns
 
 - **Server-only code** lives in `lib/server/`. Never import from client components.
@@ -113,3 +134,35 @@ PONGHUB_ENABLE_MEMORY_CACHE=1
 ## Data Archive
 
 `data_archive/` contains historical season exports committed by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). Backup only — not source-of-truth.
+
+## Claude Code — Plugins & MCP Servers
+
+### Active MCP Servers
+
+| Server | What it provides |
+|--------|-----------------|
+| **Vercel MCP** (`mcp__plugin_vercel_vercel__*`) | Live access to Vercel projects, deployments, runtime logs, env var names, domains. Use to inspect production state without leaving the editor. |
+| **GitHub MCP** (`mcp__plugin_github_github__*`) | PR creation/review, issue management, branch operations, commit history. |
+| **Claude in Chrome** (`mcp__claude-in-chrome__*`) | Full browser automation — navigate pages, read DOM, execute JS, capture console errors and network requests. Useful for verifying UI behavior on production or local dev servers. Chrome must be open with the extension active. |
+
+### Vercel Plugin Skills
+
+The Vercel plugin injects ecosystem knowledge automatically. Invoke explicitly when needed:
+
+| Skill | When to use |
+|-------|-------------|
+| `vercel:nextjs` | App Router patterns, Server Components, Route Handlers, caching |
+| `vercel:vercel-storage` | Upstash Redis / KV usage |
+| `vercel:shadcn` | Component work in `components/ui/` |
+| `vercel:agent-browser-verify` | Visual gut-check after `pnpm dev` |
+| `vercel:verification` | Full end-to-end flow check (browser → API → Redis → response) |
+| `vercel:deployments-cicd` | Deploy, promote, rollback on Vercel |
+| `vercel:investigation-mode` | Systematic debugging: runtime logs → browser → deploy/env |
+
+### Vercel Project
+
+- **Project name:** `ponghub` (`prj_h5G9osrBsu5icyN618xA35a9riwM`)
+- **Team:** `aksel-pettersens-projects` (`team_cPPXsXQgZqpsKaRCiXIjm6uG`)
+- **Production domain:** `ponghub.no`
+- **Upstash instance:** `mutual-dove-40327.upstash.io`
+- **`client/.vercel/project.json`** must point to `ponghub` — re-run `vercel link --project ponghub` from `client/` if it gets reset.
