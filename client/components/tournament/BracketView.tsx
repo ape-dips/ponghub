@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthContext";
 import { RecordMatchDialog } from "@/components/tournament/RecordMatchDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
+import { normalizeScores } from "@/lib/tournamentUtils";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -27,15 +28,6 @@ function groupByRound(matches: TournamentMatch[]): TournamentMatch[][] {
     );
   }
   return rounds;
-}
-
-/** Normalises scores that may be in the old flat format [p1, p2] or the new nested format [[p1, p2], ...] */
-function normalizeScores(scores: unknown): [number, number][] {
-  if (!Array.isArray(scores) || scores.length === 0) return [];
-  // Old format: first element is a number → [11, 9]
-  if (typeof scores[0] === "number") return [[scores[0] as number, scores[1] as number]];
-  // New format: [[11, 9], ...]
-  return scores as [number, number][];
 }
 
 // ─── MatchCard ───────────────────────────────────────────────────────────────
@@ -114,8 +106,10 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
       p1DisplayScore = normalizedScores[0]?.[0];
       p2DisplayScore = normalizedScores[0]?.[1];
     } else {
-      p1DisplayScore = normalizedScores.filter(([p1, p2]) => p1 > p2).length;
-      p2DisplayScore = normalizedScores.filter(([p1, p2]) => p2 > p1).length;
+      for (const [p1, p2] of normalizedScores) {
+        if (p1 > p2) p1DisplayScore = (p1DisplayScore ?? 0) + 1;
+        else if (p2 > p1) p2DisplayScore = (p2DisplayScore ?? 0) + 1;
+      }
     }
   }
 
@@ -179,9 +173,8 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
   const [showWinnerCard, setShowWinnerCard] = useState(false);
 
   const canRecord = authStatus === "authenticated";
-  const playerMap = new Map(players.map((p) => [p.id, p.name]));
-
-  const rounds = groupByRound(tournament.matches);
+  const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
+  const rounds = useMemo(() => groupByRound(tournament.matches), [tournament.matches]);
   const numRounds = rounds.length;
   const firstRoundCount = rounds[0]?.length ?? 1;
   const ROW_HEIGHT = 120;

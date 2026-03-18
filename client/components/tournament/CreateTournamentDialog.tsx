@@ -54,16 +54,12 @@ export function CreateTournamentDialog({
       .filter((p) => !normalizedQuery || p.name.toLowerCase().includes(normalizedQuery));
   }, [players, query]);
 
-  const seededPreview = useMemo(
-    () =>
-      players
-        .filter((p) => selectedIds.includes(p.id))
-        .sort(
-          (a, b) =>
-            getPlayerRating(b, currentSeasonId) - getPlayerRating(a, currentSeasonId),
-        ),
-    [players, selectedIds, currentSeasonId],
-  );
+  const seededPreview = useMemo(() => {
+    const ratings = new Map(players.map((p) => [p.id, getPlayerRating(p, currentSeasonId)]));
+    return players
+      .filter((p) => selectedIds.includes(p.id))
+      .sort((a, b) => (ratings.get(b.id) ?? 0) - (ratings.get(a.id) ?? 0));
+  }, [players, selectedIds, currentSeasonId]);
 
   const togglePlayer = (playerId: number) => {
     setSelectedIds((prev) =>

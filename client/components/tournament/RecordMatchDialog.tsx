@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings } from "@/lib/elo";
+import { normalizeScores } from "@/lib/tournamentUtils";
 import type { Player, Season, MatchRecord, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
 
 type RatingChange = { name: string; delta: number };
@@ -33,7 +34,7 @@ export function RecordMatchDialog({
   onSaved,
 }: RecordMatchDialogProps) {
   const { token } = useAuth();
-  const playerMap = new Map(players.map((p) => [p.id, p.name]));
+  const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   const p1Name = match.playerOneId ? (playerMap.get(match.playerOneId) ?? "Player 1") : "TBD";
   const p2Name = match.playerTwoId ? (playerMap.get(match.playerTwoId) ?? "Player 2") : "TBD";
@@ -43,12 +44,6 @@ export function RecordMatchDialog({
   const [format, setFormat] = useState<"bo1" | "bo3" | "bo5">(match.format ?? "bo1");
   const bestOf = format === "bo5" ? 5 : format === "bo3" ? 3 : 1;
   const winsNeeded = Math.ceil(bestOf / 2);
-
-  const normalizeScores = (scores: unknown): [number, number][] => {
-    if (!Array.isArray(scores) || scores.length === 0) return [];
-    if (typeof scores[0] === "number") return [[scores[0] as number, scores[1] as number]];
-    return scores as [number, number][];
-  };
 
   const initGames = (): GameScore[] => {
     const normalized = normalizeScores(match.scores);
@@ -70,15 +65,18 @@ export function RecordMatchDialog({
 
   const inputRefs = useRef<(HTMLInputElement | null)[][]>([]);
 
-  // Series state
-  const completedGames = games.filter((g) => g.p1 !== g.p2);
-  const p1Wins = completedGames.filter((g) => g.p1 > g.p2).length;
-  const p2Wins = completedGames.filter((g) => g.p2 > g.p1).length;
-  const seriesWinnerId =
-    p1Wins >= winsNeeded ? match.playerOneId :
-    p2Wins >= winsNeeded ? match.playerTwoId : null;
-  const isValid = seriesWinnerId !== null;
-  const winnerName = isValid && seriesWinnerId ? playerMap.get(seriesWinnerId) : null;
+  // Series state (memoized — derived from games + winsNeeded)
+  const { p1Wins, p2Wins, seriesWinnerId, isValid, winnerName } = useMemo(() => {
+    const completed = games.filter((g) => g.p1 !== g.p2);
+    const p1Wins = completed.filter((g) => g.p1 > g.p2).length;
+    const p2Wins = completed.filter((g) => g.p2 > g.p1).length;
+    const seriesWinnerId =
+      p1Wins >= winsNeeded ? match.playerOneId :
+      p2Wins >= winsNeeded ? match.playerTwoId : null;
+    const isValid = seriesWinnerId !== null;
+    const winnerName = isValid && seriesWinnerId ? playerMap.get(seriesWinnerId) : null;
+    return { p1Wins, p2Wins, seriesWinnerId, isValid, winnerName };
+  }, [games, winsNeeded, match.playerOneId, match.playerTwoId, playerMap]);
 
   // Auto-add next game row when last game has a result and series isn't over
   useEffect(() => {
