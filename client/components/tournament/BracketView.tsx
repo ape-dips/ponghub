@@ -1,12 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthContext";
 import { RecordMatchDialog } from "@/components/tournament/RecordMatchDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
 import { normalizeScores } from "@/lib/tournamentUtils";
+import { API_BASE_URL } from "@/lib/config";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -167,12 +170,35 @@ type BracketViewProps = {
 };
 
 export function BracketView({ initialTournament, players }: BracketViewProps) {
-  const { status: authStatus } = useAuth();
+  const { status: authStatus, token } = useAuth();
+  const router = useRouter();
   const [tournament, setTournament] = useState(initialTournament);
   const [activeMatch, setActiveMatch] = useState<TournamentMatch | null>(null);
   const [showWinnerCard, setShowWinnerCard] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const canRecord = authStatus === "authenticated";
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/tournaments/${tournament.id}`, {
+        method: "DELETE",
+        headers: { ...(token ? { "X-Ponghub-Token": token } : {}) },
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Failed to delete tournament");
+      }
+      toast.success("Tournament deleted");
+      router.push("/tournament");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete tournament");
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  };
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => groupByRound(tournament.matches), [tournament.matches]);
   const numRounds = rounds.length;
@@ -248,6 +274,19 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
         </p>
       )}
 
+      {/* Delete button */}
+      {canRecord && (
+        <div className="mt-6 flex justify-end">
+          <Button
+            variant="ghost"
+            className="text-red-500 hover:text-red-600 hover:bg-red-50"
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            Delete tournament
+          </Button>
+        </div>
+      )}
+
       {activeMatch && (
         <RecordMatchDialog
           tournament={tournament}
@@ -260,6 +299,33 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
             if (updated.status === "completed") setShowWinnerCard(true);
           }}
         />
+      )}
+
+      {showDeleteConfirm && (
+        <Dialog open onOpenChange={(open) => !open && !isDeleting && setShowDeleteConfirm(false)}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>Delete tournament?</DialogTitle>
+            <p className="text-sm text-zinc-500">
+              <span className="font-semibold text-zinc-700">{tournament.name}</span> will be permanently deleted. This cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2 mt-2">
+              <Button
+                variant="ghost"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {showWinnerCard && tournament.winnerId && (
