@@ -29,6 +29,7 @@ export default function SiteHeader() {
               sections={[
                 { label: 'Match', items: navSections.match },
                 { label: 'Players', items: navSections.players },
+                { label: 'Tournament', items: [{ title: 'Tournaments', href: '/tournament', description: 'Manage and view brackets.' }] },
               ]}
             />
           </div>
