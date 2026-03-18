@@ -149,7 +149,6 @@ export class PlayerService {
       id: player.id,
       name: player.name,
       seasons: serializedSeasons,
-      tournamentWinner: Boolean(player.tournamentWinner),
     };
   }
 

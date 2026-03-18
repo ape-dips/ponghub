@@ -44,7 +44,6 @@ export type Season = {
 
 export type Player = PlayerIdentity & {
   seasons: Record<string, PlayerAggregateStats>;
-  tournamentWinner?: boolean;
 };
 
 export type PlayerLastGame = {

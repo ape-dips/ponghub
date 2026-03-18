@@ -54,7 +54,7 @@ function generateBracket(participantIds: number[]): TournamentMatch[] {
       playerOneId: p1Id,
       playerTwoId: p2Id,
       winnerId: isBye ? (p1Id ?? undefined) : undefined,
-      scores: isBye ? [0, 0] : undefined,
+      scores: isBye ? [[0, 0]] : undefined,
       isBye,
     });
   }
@@ -134,6 +134,9 @@ export class TournamentService {
     }
     if (participantIds.length > 64) {
       throw new BadRequestError("Maximum 64 participants allowed");
+    }
+    if (new Set(participantIds).size !== participantIds.length) {
+      throw new BadRequestError("Duplicate participant IDs are not allowed");
     }
 
     // Validate all participants exist
