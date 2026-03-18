@@ -203,13 +203,18 @@ export class TournamentService {
     // If editing an existing result: clear downstream and delete stale match records
     if (match.winnerId !== undefined) {
       const staleRecordIds: number[] = [];
-      if (match.matchRecordId !== undefined) {
-        staleRecordIds.push(match.matchRecordId);
+      // Support both new array format and legacy single-id from older data
+      const legacyId = (match as Record<string, unknown>).matchRecordId as number | undefined;
+      if (match.matchRecordIds?.length) {
+        staleRecordIds.push(...match.matchRecordIds);
+      } else if (legacyId !== undefined) {
+        staleRecordIds.push(legacyId);
       }
       this.collectAndClearDownstream(tournament, match, staleRecordIds);
       match.winnerId = undefined;
       match.scores = undefined;
-      match.matchRecordId = undefined;
+      match.matchRecordIds = undefined;
+      delete (match as Record<string, unknown>).matchRecordId;
 
       for (const id of staleRecordIds) {
         try {
@@ -220,32 +225,32 @@ export class TournamentService {
       }
     }
 
-    // Walk through games to find the deciding game (series ends the moment winsNeeded is reached)
+    // Record one match entry per game played (stopping once the series is decided)
     const bestOf = format === "bo5" ? 5 : format === "bo3" ? 3 : 1;
     const winsNeeded = Math.ceil(bestOf / 2);
     let p1Wins = 0;
     let p2Wins = 0;
-    let decidingScores: [number, number] = scores[scores.length - 1];
-    for (const [p1, p2] of scores) {
-      if (p1 > p2) p1Wins++;
-      else if (p2 > p1) p2Wins++;
-      decidingScores = [p1, p2];
+    const recordedIds: number[] = [];
+    for (const [p1Score, p2Score] of scores) {
+      if (p1Score === p2Score) continue;
+      const gameWinnerId = p1Score > p2Score ? match.playerOneId : match.playerTwoId;
+      if (p1Score > p2Score) p1Wins++;
+      else p2Wins++;
+      const gameRecord = await matchService.recordMatch({
+        playerOneId: match.playerOneId,
+        playerTwoId: match.playerTwoId,
+        winnerId: gameWinnerId,
+        scores: [p1Score, p2Score] as [number, number],
+      });
+      recordedIds.push(gameRecord.id);
       if (p1Wins >= winsNeeded || p2Wins >= winsNeeded) break;
     }
-
-    // Create a real match record using the deciding game's scores (valid ping-pong scores)
-    const matchRecord = await matchService.recordMatch({
-      playerOneId: match.playerOneId,
-      playerTwoId: match.playerTwoId,
-      winnerId,
-      scores: decidingScores,
-    });
 
     // Update tournament match
     match.winnerId = winnerId;
     match.scores = scores;
     match.format = format;
-    match.matchRecordId = matchRecord.id;
+    match.matchRecordIds = recordedIds;
 
     // Advance winner to next round
     const nextMatch = tournament.matches.find(
@@ -294,13 +299,17 @@ export class TournamentService {
 
     // If next match had a result, cascade further before clearing it
     if (nextMatch.winnerId !== undefined) {
-      if (nextMatch.matchRecordId !== undefined) {
-        matchRecordIds.push(nextMatch.matchRecordId);
+      const legacyId = (nextMatch as Record<string, unknown>).matchRecordId as number | undefined;
+      if (nextMatch.matchRecordIds?.length) {
+        matchRecordIds.push(...nextMatch.matchRecordIds);
+      } else if (legacyId !== undefined) {
+        matchRecordIds.push(legacyId);
       }
       this.collectAndClearDownstream(tournament, nextMatch, matchRecordIds);
       nextMatch.winnerId = undefined;
       nextMatch.scores = undefined;
-      nextMatch.matchRecordId = undefined;
+      nextMatch.matchRecordIds = undefined;
+      delete (nextMatch as Record<string, unknown>).matchRecordId;
     }
   }
 

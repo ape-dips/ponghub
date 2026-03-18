@@ -5,6 +5,7 @@ import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerRecord, RawSeasonStats } from "@/lib/server/types";
 import type { MatchRecord, Player, PlayerMatchup, PlayerMatchupStats } from "@/lib/types";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
+import { calculateEloRatings } from "@/lib/elo";
 import {
   defaultStats,
   type MatchupSnapshot,
@@ -361,13 +362,26 @@ export class PlayerService {
 
   async ensureProfiles(matches: MatchRecord[], persist = false): Promise<void> {
     let changed = false;
-    const currentSeasonId = String(this.seasonsService.getActiveSeason().id ?? 1);
+    const activeSeason = this.seasonsService.getActiveSeason();
+    const currentSeasonId = String(activeSeason.id ?? 1);
+    const mmrConfig = activeSeason.mmr;
+
+    const eloByPlayer = calculateEloRatings(
+      this.players.map((p) => this.serializePlayer(p)),
+      matches,
+      mmrConfig,
+    );
 
     for (const player of this.players) {
       const stats = this.deriveStatsSnapshot(player.id, matches);
+      const finalElo = eloByPlayer.get(player.id) ?? null;
       const seasons = player.seasons ?? {};
       const existingSeason = seasons[currentSeasonId] ?? {};
-      const merged = { ...existingSeason, ...stats };
+      const merged = {
+        ...existingSeason,
+        ...stats,
+        ...(finalElo !== null ? { finalElo } : {}),
+      };
       const isDifferent = JSON.stringify(existingSeason) !== JSON.stringify(merged);
 
       if (isDifferent) {

@@ -116,7 +116,7 @@ export type TournamentMatch = {
   scores?: [number, number][];
   format?: TournamentFormat;
   isBye: boolean;
-  matchRecordId?: number;
+  matchRecordIds?: number[];
 };
 
 export type Tournament = {

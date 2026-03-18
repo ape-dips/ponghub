@@ -116,7 +116,13 @@ export default async function LeaderboardPage({
 
   const mmrConfig: MmrConfig | undefined = season?.mmr;
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
-  const ratingByPlayer = calculateEloRatings(players, matches, mmrConfig);
+  const currentSeasonIdStr = String(season?.id ?? 1);
+  const storedEloComplete = players.every(
+    (p) => typeof p.seasons?.[currentSeasonIdStr]?.finalElo === "number",
+  );
+  const ratingByPlayer = storedEloComplete
+    ? new Map(players.map((p) => [p.id, p.seasons![currentSeasonIdStr]!.finalElo as number]))
+    : calculateEloRatings(players, matches, mmrConfig);
   const seasonCountdown = formatSeasonCountdown(season?.endDate ?? null);
 
   const currentSeasonId = season?.id ?? null;

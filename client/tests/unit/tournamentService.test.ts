@@ -225,7 +225,7 @@ describe("recordMatchResult", () => {
     expect(updated.winnerId).toBe(winnerId);
   });
 
-  it("creates a match record for the deciding game", async () => {
+  it("creates one match record per game played in the series", async () => {
     const { stubs, tournament, svc } = await setupWithTournament();
     const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
 
@@ -233,10 +233,15 @@ describe("recordMatchResult", () => {
       tournament.id, match.id, match.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
     );
 
-    expect(stubs.recordMatch).toHaveBeenCalledTimes(1);
-    // Deciding game is the third game [11, 8]
-    const call = stubs.recordMatch.mock.calls[0]?.[0] as { scores: [number, number] };
-    expect(call.scores).toEqual([11, 8]);
+    // All 3 games recorded, not just the deciding one
+    expect(stubs.recordMatch).toHaveBeenCalledTimes(3);
+    const calls = stubs.recordMatch.mock.calls.map((c) => (c[0] as { scores: [number, number]; winnerId: number }));
+    expect(calls[0]!.scores).toEqual([11, 7]);
+    expect(calls[0]!.winnerId).toBe(match.playerOneId);  // p1 wins game 1
+    expect(calls[1]!.scores).toEqual([9, 11]);
+    expect(calls[1]!.winnerId).toBe(match.playerTwoId);  // p2 wins game 2
+    expect(calls[2]!.scores).toEqual([11, 8]);
+    expect(calls[2]!.winnerId).toBe(match.playerOneId);  // p1 wins game 3 (deciding)
   });
 
   it("on edit: clears downstream matches and deletes stale match records", async () => {
@@ -256,8 +261,9 @@ describe("recordMatchResult", () => {
     await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1", stubs.matchService);
 
     const afterFirst = (stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[]);
-    const staleMatchRecordId = afterFirst[0]!.matches[0]!.matchRecordId;
-    expect(typeof staleMatchRecordId).toBe("number");
+    const staleMatchRecordIds = afterFirst[0]!.matches[0]!.matchRecordIds;
+    expect(Array.isArray(staleMatchRecordIds)).toBe(true);
+    expect(staleMatchRecordIds?.length).toBe(1);
 
     // Second recording (edit) — different winner
     const svc3 = await TournamentService.create(
@@ -267,6 +273,97 @@ describe("recordMatchResult", () => {
     );
     await svc3.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
 
-    expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordId);
+    expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordIds![0]);
+  });
+
+  it("on edit of a Bo3: deletes all 3 stale match records", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Bo3 Edit", [1, 2]);
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+
+    const svc2 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+    const final = t.matches[0]!;
+    // Record a full Bo3 (3 games played)
+    await svc2.recordMatchResult(
+      t.id, final.id, final.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
+    );
+
+    const afterFirst = stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[];
+    const staleIds = afterFirst[0]!.matches[0]!.matchRecordIds!;
+    expect(staleIds).toHaveLength(3);
+
+    // Re-record with different winner
+    stubs.deleteMatch.mockClear();
+    const svc3 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(afterFirst), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+    await svc3.recordMatchResult(
+      t.id, final.id, final.playerTwoId!, [[9, 11], [11, 9], [9, 11]], "bo3", stubs.matchService,
+    );
+
+    // All 3 stale records must be deleted
+    expect(stubs.deleteMatch).toHaveBeenCalledTimes(3);
+    for (const id of staleIds) {
+      expect(stubs.deleteMatch).toHaveBeenCalledWith(id);
+    }
+  });
+
+  it("on edit: handles legacy matchRecordId (singular) from old data", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Legacy Test", [1, 2]);
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+
+    // Simulate old Redis data that has matchRecordId (singular) instead of matchRecordIds
+    const legacyTournaments = saved.map((tournament) => ({
+      ...tournament,
+      matches: tournament.matches.map((m) =>
+        m.round === 0 ? { ...m, winnerId: t.matches[0]!.playerOneId, matchRecordId: 42 } : m,
+      ),
+    }));
+
+    const svc2 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(legacyTournaments), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+    const final = t.matches[0]!;
+    await svc2.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
+
+    expect(stubs.deleteMatch).toHaveBeenCalledWith(42);
+  });
+});
+
+// ─── deleteTournament ─────────────────────────────────────────────────────────
+
+describe("deleteTournament", () => {
+  it("removes the tournament from storage", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("To Delete", [1, 2]);
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+
+    const svc2 = await createService(stubs, saved);
+    stubs.saveTournaments.mockClear();
+
+    await svc2.deleteTournament(t.id);
+
+    expect(stubs.saveTournaments).toHaveBeenCalledTimes(1);
+    const remaining = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+    expect(remaining).toHaveLength(0);
+  });
+
+  it("throws NotFoundError for an unknown tournament id", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+
+    await expect(svc.deleteTournament("does-not-exist")).rejects.toThrow(/not found/i);
   });
 });
