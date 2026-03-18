@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import PlayerInsights from "@/components/PlayerInsights";
-import { API_BASE_URL } from "@/lib/config";
+import { API_BASE_URL, apiFetch } from "@/lib/config";
 import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
 
 type HeadToHeadSortParam = "games" | "wins" | "losses";
 
 async function getPlayers(): Promise<Player[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/players`, {
+    const response = await apiFetch(`${API_BASE_URL}/players`, {
       cache: "no-store",
     });
 
@@ -23,7 +23,7 @@ async function getPlayers(): Promise<Player[]> {
 
 async function getMatches(): Promise<MatchRecord[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/matches`, {
+    const response = await apiFetch(`${API_BASE_URL}/matches`, {
       cache: "no-store",
     });
 
@@ -39,7 +39,7 @@ async function getMatches(): Promise<MatchRecord[]> {
 
 async function getCurrentSeason(): Promise<Season | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+    const response = await apiFetch(`${API_BASE_URL}/seasons/current`, {
       cache: "no-store",
     });
 

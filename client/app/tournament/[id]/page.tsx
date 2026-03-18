@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
 import { BracketView } from "@/components/tournament/BracketView";
-import { API_BASE_URL } from "@/lib/config";
+import { API_BASE_URL, apiFetch } from "@/lib/config";
 import type { Tournament, Player } from "@/lib/types";
 
 async function getTournament(id: string): Promise<Tournament | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/tournaments/${id}`, { cache: "no-store" });
+    const response = await apiFetch(`${API_BASE_URL}/tournaments/${id}`, { cache: "no-store" });
     if (!response.ok) return null;
     return response.json();
   } catch {
@@ -18,7 +18,7 @@ async function getTournament(id: string): Promise<Tournament | null> {
 
 async function getPlayers(): Promise<Player[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/players`, { cache: "no-store" });
+    const response = await apiFetch(`${API_BASE_URL}/players`, { cache: "no-store" });
     if (!response.ok) return [];
     return response.json();
   } catch {

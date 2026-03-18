@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
+import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT, apiFetch } from "@/lib/config";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MatchRecord, MmrConfig, Player, Season, Tournament } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
@@ -52,7 +52,7 @@ export const formatSeasonCountdown = (endDate: string | null) => {
 
 async function getPlayers(): Promise<Player[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/players`, {
+    const response = await apiFetch(`${API_BASE_URL}/players`, {
       cache: "no-store",
     });
 
@@ -68,7 +68,7 @@ async function getPlayers(): Promise<Player[]> {
 
 async function getMatches(): Promise<MatchRecord[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/matches`, {
+    const response = await apiFetch(`${API_BASE_URL}/matches`, {
       cache: "no-store",
     });
 
@@ -84,7 +84,7 @@ async function getMatches(): Promise<MatchRecord[]> {
 
 async function getCurrentSeason(): Promise<Season | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/seasons/current`, {
+    const response = await apiFetch(`${API_BASE_URL}/seasons/current`, {
       cache: "no-store",
     });
 
@@ -100,7 +100,7 @@ async function getCurrentSeason(): Promise<Season | null> {
 
 async function getTournaments(): Promise<Tournament[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/tournaments`, {
+    const response = await apiFetch(`${API_BASE_URL}/tournaments`, {
       cache: "no-store",
     });
     if (!response.ok) return [];
@@ -112,7 +112,7 @@ async function getTournaments(): Promise<Tournament[]> {
 
 async function getSeasons(): Promise<Season[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/seasons`, {
+    const response = await apiFetch(`${API_BASE_URL}/seasons`, {
       cache: "no-store",
     });
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import MatchHistoryManager from "@/components/MatchHistoryManager";
 import PageWrapper from "@/components/PageWrapper";
-import { API_BASE_URL } from "@/lib/config";
+import { API_BASE_URL, apiFetch } from "@/lib/config";
 import type { MatchRecord, Player } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 async function getPlayers(): Promise<Player[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/players`, {
+    const response = await apiFetch(`${API_BASE_URL}/players`, {
       cache: "no-store",
     });
 
@@ -26,7 +26,7 @@ async function getPlayers(): Promise<Player[]> {
 
 async function getMatches(): Promise<MatchRecord[]> {
   try {
-    const response = await fetch(`${API_BASE_URL}/matches`, {
+    const response = await apiFetch(`${API_BASE_URL}/matches`, {
       cache: "no-store",
     });
 
