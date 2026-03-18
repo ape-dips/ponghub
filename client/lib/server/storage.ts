@@ -5,10 +5,11 @@ import { ServerError } from "@/lib/server/errors";
 import type { MatchRecord, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
-const PLAYERS_KEY = "players";
-const MATCHES_KEY = "matches";
-const SEASONS_KEY = "seasons";
-const TOURNAMENTS_KEY = "tournaments";
+const KEY_PREFIX = process.env.VERCEL_ENV === "preview" ? "preview:" : "";
+const PLAYERS_KEY = `${KEY_PREFIX}players`;
+const MATCHES_KEY = `${KEY_PREFIX}matches`;
+const SEASONS_KEY = `${KEY_PREFIX}seasons`;
+const TOURNAMENTS_KEY = `${KEY_PREFIX}tournaments`;
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const listCache = new Map<string, { value: unknown[]; expiresAt: number }>();

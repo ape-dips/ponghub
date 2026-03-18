@@ -7,6 +7,7 @@
     "redis:up": "docker compose -f ../docker-compose.redis.yml up -d",
     "redis:down": "docker compose -f ../docker-compose.redis.yml down",
     "redis:seed": "node ./scripts/seed-local-redis.mjs",
+    "redis:seed:preview": "node --env-file=.env.production.local ./scripts/seed-preview-upstash.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
