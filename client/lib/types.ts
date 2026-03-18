@@ -105,6 +105,8 @@ export type UpdateMatchRequest = CreateMatchRequest & {
 
 export type TournamentStatus = "active" | "completed";
 
+export type TournamentFormat = "bo1" | "bo3" | "bo5";
+
 export type TournamentMatch = {
   id: string;
   round: number;
@@ -112,7 +114,8 @@ export type TournamentMatch = {
   playerOneId: number | null;
   playerTwoId: number | null;
   winnerId?: number;
-  scores?: [number, number];
+  scores?: [number, number][];
+  format?: TournamentFormat;
   isBye: boolean;
   matchRecordId?: number;
 };
@@ -134,5 +137,6 @@ export type CreateTournamentRequest = {
 
 export type RecordTournamentMatchRequest = {
   winnerId: number;
-  scores: [number, number];
+  scores: [number, number][];
+  format: TournamentFormat;
 };

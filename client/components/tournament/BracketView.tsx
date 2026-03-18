@@ -29,6 +29,15 @@ function groupByRound(matches: TournamentMatch[]): TournamentMatch[][] {
   return rounds;
 }
 
+/** Normalises scores that may be in the old flat format [p1, p2] or the new nested format [[p1, p2], ...] */
+function normalizeScores(scores: unknown): [number, number][] {
+  if (!Array.isArray(scores) || scores.length === 0) return [];
+  // Old format: first element is a number → [11, 9]
+  if (typeof scores[0] === "number") return [[scores[0] as number, scores[1] as number]];
+  // New format: [[11, 9], ...]
+  return scores as [number, number][];
+}
+
 // ─── MatchCard ───────────────────────────────────────────────────────────────
 
 type MatchCardProps = {
@@ -81,6 +90,7 @@ function PlayerSlot({
 }
 
 function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
+  const format = match.format ?? "bo1";
   const p1Name = match.playerOneId
     ? (playerMap.get(match.playerOneId) ?? "Unknown")
     : "TBD";
@@ -94,6 +104,20 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
     match.playerOneId !== null &&
     match.playerTwoId !== null &&
     canRecord;
+
+  // Compute display scores: raw game score for Bo1, series wins for Bo3/Bo5
+  let p1DisplayScore: number | undefined;
+  let p2DisplayScore: number | undefined;
+  const normalizedScores = normalizeScores(match.scores);
+  if (normalizedScores.length > 0) {
+    if (format === "bo1") {
+      p1DisplayScore = normalizedScores[0]?.[0];
+      p2DisplayScore = normalizedScores[0]?.[1];
+    } else {
+      p1DisplayScore = normalizedScores.filter(([p1, p2]) => p1 > p2).length;
+      p2DisplayScore = normalizedScores.filter(([p1, p2]) => p2 > p1).length;
+    }
+  }
 
   if (match.isBye) {
     return (
@@ -120,14 +144,14 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
           playerId={match.playerOneId}
           name={p1Name}
           isWinner={isCompleted && match.winnerId === match.playerOneId}
-          score={match.scores?.[0]}
+          score={p1DisplayScore}
         />
         <div className="mx-3 border-t border-zinc-100" />
         <PlayerSlot
           playerId={match.playerTwoId}
           name={p2Name}
           isWinner={isCompleted && match.winnerId === match.playerTwoId}
-          score={match.scores?.[1]}
+          score={p2DisplayScore}
         />
       </div>
       {isClickable && (
@@ -160,7 +184,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
   const rounds = groupByRound(tournament.matches);
   const numRounds = rounds.length;
   const firstRoundCount = rounds[0]?.length ?? 1;
-  const ROW_HEIGHT = 88;
+  const ROW_HEIGHT = 120;
 
   return (
     <div className="overflow-x-auto pb-4">

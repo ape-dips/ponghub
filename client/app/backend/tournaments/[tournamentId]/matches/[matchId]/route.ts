@@ -14,17 +14,17 @@ export async function PUT(
 
     const winnerId = Number(payload.winnerId);
     const scores = payload.scores;
+    const format = ["bo1", "bo3", "bo5"].includes(payload.format ?? "") ? payload.format! : "bo1";
 
     if (!Number.isFinite(winnerId) || winnerId <= 0) {
       return jsonNoStore({ error: "Valid winnerId is required" }, { status: 400 });
     }
     if (
       !Array.isArray(scores) ||
-      scores.length !== 2 ||
-      !Number.isFinite(scores[0]) ||
-      !Number.isFinite(scores[1])
+      scores.length === 0 ||
+      !scores.every((g) => Array.isArray(g) && g.length === 2 && Number.isFinite(g[0]) && Number.isFinite(g[1]))
     ) {
-      return jsonNoStore({ error: "Scores must be an array of two numbers" }, { status: 400 });
+      return jsonNoStore({ error: "Scores must be an array of [p1, p2] game pairs" }, { status: 400 });
     }
 
     const { tournamentService, matchService } = await createServices();
@@ -32,7 +32,8 @@ export async function PUT(
       tournamentId,
       matchId,
       winnerId,
-      [Number(scores[0]), Number(scores[1])],
+      scores.map(([p1, p2]) => [Number(p1), Number(p2)] as [number, number]),
+      format,
       matchService,
     );
     return jsonNoStore(tournament);

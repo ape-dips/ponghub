@@ -15,6 +15,7 @@ import { calculateEloRatings } from "@/lib/elo";
 import type { Player, Season, MatchRecord, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
 
 type RatingChange = { name: string; delta: number };
+type GameScore = { p1: number; p2: number };
 
 type RecordMatchDialogProps = {
   tournament: Tournament;
@@ -38,45 +39,87 @@ export function RecordMatchDialog({
   const p2Name = match.playerTwoId ? (playerMap.get(match.playerTwoId) ?? "Player 2") : "TBD";
 
   const isEditing = match.winnerId !== undefined;
-  const [p1Score, setP1Score] = useState(match.scores?.[0] ?? 11);
-  const [p2Score, setP2Score] = useState(match.scores?.[1] ?? 9);
+
+  const [format, setFormat] = useState<"bo1" | "bo3" | "bo5">(match.format ?? "bo1");
+  const bestOf = format === "bo5" ? 5 : format === "bo3" ? 3 : 1;
+  const winsNeeded = Math.ceil(bestOf / 2);
+
+  const normalizeScores = (scores: unknown): [number, number][] => {
+    if (!Array.isArray(scores) || scores.length === 0) return [];
+    if (typeof scores[0] === "number") return [[scores[0] as number, scores[1] as number]];
+    return scores as [number, number][];
+  };
+
+  const initGames = (): GameScore[] => {
+    const normalized = normalizeScores(match.scores);
+    if (normalized.length > 0) {
+      return normalized.map(([p1, p2]) => ({ p1, p2 }));
+    }
+    return [bestOf === 1 ? { p1: 11, p2: 9 } : { p1: 0, p2: 0 }];
+  };
+
+  const [games, setGames] = useState<GameScore[]>(initGames);
+
+  const handleFormatChange = (f: "bo1" | "bo3" | "bo5") => {
+    setFormat(f);
+    setGames([f === "bo1" ? { p1: 11, p2: 9 } : { p1: 0, p2: 0 }]);
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savedTournament, setSavedTournament] = useState<Tournament | null>(null);
   const [ratingChanges, setRatingChanges] = useState<RatingChange[] | null>(null);
 
-  const p1Ref = useRef<HTMLInputElement>(null);
-  const p2Ref = useRef<HTMLInputElement>(null);
+  const inputRefs = useRef<(HTMLInputElement | null)[][]>([]);
 
-  const isValid = p1Score !== p2Score;
-  const winnerId = p1Score > p2Score ? match.playerOneId : match.playerTwoId;
-  const winnerName = isValid && winnerId ? playerMap.get(winnerId) : null;
+  // Series state
+  const completedGames = games.filter((g) => g.p1 !== g.p2);
+  const p1Wins = completedGames.filter((g) => g.p1 > g.p2).length;
+  const p2Wins = completedGames.filter((g) => g.p2 > g.p1).length;
+  const seriesWinnerId =
+    p1Wins >= winsNeeded ? match.playerOneId :
+    p2Wins >= winsNeeded ? match.playerTwoId : null;
+  const isValid = seriesWinnerId !== null;
+  const winnerName = isValid && seriesWinnerId ? playerMap.get(seriesWinnerId) : null;
 
-  const createKeyDownHandler = (field: "one" | "two") => (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const current = field === "one" ? p1Score : p2Score;
-    const setScore = field === "one" ? setP1Score : setP2Score;
-
-    if (e.key >= "0" && e.key <= "9") {
-      e.preventDefault();
-      const digit = Number.parseInt(e.key, 10);
-      setScore(Math.min(current < 10 ? current * 10 + digit : digit, 99));
-      return;
+  // Auto-add next game row when last game has a result and series isn't over
+  useEffect(() => {
+    if (savedTournament) return;
+    const lastGame = games[games.length - 1];
+    if (lastGame.p1 !== lastGame.p2 && !isValid && games.length < bestOf) {
+      setGames((prev) => [...prev, { p1: 0, p2: 0 }]);
     }
-    if (e.key === "Backspace") { e.preventDefault(); setScore(Math.floor(current / 10)); return; }
-    if (e.key === "ArrowUp") { e.preventDefault(); setScore(Math.min(current + 1, 99)); return; }
-    if (e.key === "ArrowDown") { e.preventDefault(); setScore(Math.max(current - 1, 0)); return; }
-    if (e.key === "Tab") {
-      e.preventDefault();
-      (field === "one" ? p2Ref : p1Ref).current?.focus();
-    }
+  }, [games, isValid, bestOf, savedTournament]);
+
+  const updateGame = (index: number, field: "p1" | "p2", value: number) => {
+    setGames((prev) => prev.map((g, i) => i === index ? { ...g, [field]: value } : g));
   };
+
+  const makeKeyDownHandler = (gameIdx: number, field: "p1" | "p2") =>
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      const current = games[gameIdx]?.[field] ?? 0;
+      const set = (v: number) => updateGame(gameIdx, field, v);
+
+      if (e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        set(Math.min(current < 10 ? current * 10 + Number(e.key) : Number(e.key), 99));
+        return;
+      }
+      if (e.key === "Backspace") { e.preventDefault(); set(Math.floor(current / 10)); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); set(Math.min(current + 1, 99)); return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); set(Math.max(current - 1, 0)); return; }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const nextField = field === "p1" ? "p2" : "p1";
+        const nextGame = field === "p2" ? gameIdx + 1 : gameIdx;
+        inputRefs.current[nextGame]?.[nextField === "p1" ? 0 : 1]?.focus();
+      }
+    };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValid || !winnerId) return;
+    if (!isValid || !seriesWinnerId) return;
     setIsSubmitting(true);
 
     try {
-      // Fetch pre-submit data: all players, match history, season config
       const [playersRes, matchesRes, seasonRes] = await Promise.all([
         fetch(`${API_BASE_URL}/players`),
         fetch(`${API_BASE_URL}/matches`),
@@ -86,11 +129,12 @@ export function RecordMatchDialog({
       const beforeMatches: MatchRecord[] = matchesRes.ok ? await matchesRes.json() : [];
       const season: Season | null = seasonRes.ok ? await seasonRes.json() : null;
       const mmrConfig = season?.mmr;
-
-      // Compute before ELO from full match history
       const beforeRatings = calculateEloRatings(allPlayers, beforeMatches, mmrConfig);
 
-      // Record the result
+      const completedScores = games
+        .filter((g) => g.p1 !== g.p2)
+        .map((g) => [g.p1, g.p2] as [number, number]);
+
       const response = await fetch(
         `${API_BASE_URL}/tournaments/${tournament.id}/matches/${match.id}`,
         {
@@ -99,7 +143,7 @@ export function RecordMatchDialog({
             "Content-Type": "application/json",
             ...(token ? { "X-Ponghub-Token": token } : {}),
           },
-          body: JSON.stringify({ winnerId, scores: [p1Score, p2Score] }),
+          body: JSON.stringify({ winnerId: seriesWinnerId, scores: completedScores, format }),
         },
       );
 
@@ -112,7 +156,6 @@ export function RecordMatchDialog({
       toast.success("Result recorded");
       setSavedTournament(updated);
 
-      // Fetch updated match history and compute after ELO
       if (allPlayers.length > 0 && match.playerOneId && match.playerTwoId) {
         const afterMatchesRes = await fetch(`${API_BASE_URL}/matches`);
         const afterMatches: MatchRecord[] = afterMatchesRes.ok ? await afterMatchesRes.json() : [];
@@ -159,56 +202,95 @@ export function RecordMatchDialog({
             {isEditing ? "Edit Match Result" : "Record Match Result"}
           </h2>
 
-          <div className="grid grid-cols-2 gap-4">
-            {/* Player 1 */}
-            <div className="flex flex-col gap-3">
-              <span className="text-sm font-semibold text-zinc-700 truncate">{p1Name}</span>
-              <div className="flex items-center justify-center gap-2">
-                <Button type="button" variant="outline" size="lg" className="shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setP1Score(Math.max(p1Score - 1, 0))} disabled={!!savedTournament}>−</Button>
-                <Input ref={p1Ref} type="text" inputMode="numeric"
-                  className="h-14 w-20 text-center text-2xl font-bold"
-                  value={p1Score}
-                  onChange={(e) => { const n = Number.parseInt(e.target.value, 10); setP1Score(Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
-                  onKeyDown={createKeyDownHandler("one")}
-                  readOnly={!!savedTournament}
-                  autoFocus
-                />
-                <Button type="button" variant="outline" size="lg" className="shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setP1Score(Math.min(p1Score + 1, 99))} disabled={!!savedTournament}>+</Button>
-              </div>
+          {/* Format picker */}
+          {!savedTournament && (
+            <div className="flex gap-2">
+              {(["bo1", "bo3", "bo5"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => handleFormatChange(f)}
+                  className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
+                    format === f
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+                  }`}
+                >
+                  {f === "bo1" ? "Best of 1" : f === "bo3" ? "Best of 3" : "Best of 5"}
+                </button>
+              ))}
             </div>
+          )}
 
-            {/* Player 2 */}
-            <div className="flex flex-col gap-3">
-              <span className="text-sm font-semibold text-zinc-700 truncate">{p2Name}</span>
-              <div className="flex items-center justify-center gap-2">
-                <Button type="button" variant="outline" size="lg" className="shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setP2Score(Math.max(p2Score - 1, 0))} disabled={!!savedTournament}>−</Button>
-                <Input ref={p2Ref} type="text" inputMode="numeric"
-                  className="h-14 w-20 text-center text-2xl font-bold"
-                  value={p2Score}
-                  onChange={(e) => { const n = Number.parseInt(e.target.value, 10); setP2Score(Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
-                  onKeyDown={createKeyDownHandler("two")}
-                  readOnly={!!savedTournament}
-                />
-                <Button type="button" variant="outline" size="lg" className="shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setP2Score(Math.min(p2Score + 1, 99))} disabled={!!savedTournament}>+</Button>
-              </div>
-            </div>
+          {/* Column headers */}
+          <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-2">
+            <span className="text-sm font-semibold text-zinc-700 truncate text-center">{p1Name}</span>
+            <span />
+            <span className="text-sm font-semibold text-zinc-700 truncate text-center">{p2Name}</span>
           </div>
 
-          {/* Winner / error */}
-          <div className="min-h-[1.25rem] text-center text-sm">
-            {winnerName && !savedTournament && (
-              <span className="text-zinc-500">
-                Winner: <span className="font-semibold text-zinc-800">{winnerName}</span>
-              </span>
-            )}
-            {!isValid && !savedTournament && (
-              <span className="text-red-500">Scores cannot be equal</span>
-            )}
+          {/* Game rows */}
+          <div className="space-y-3">
+            {games.map((game, i) => {
+              if (!inputRefs.current[i]) inputRefs.current[i] = [null, null];
+              const gameOver = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
+              const thisDone = game.p1 !== game.p2;
+              // Dim rows after series is decided
+              const dimmed = gameOver && !thisDone;
+              return (
+                <div key={i} className={`grid grid-cols-[1fr_3rem_1fr] items-center gap-2 ${dimmed ? "opacity-30 pointer-events-none" : ""}`}>
+                  <Input
+                    ref={(el) => { if (inputRefs.current[i]) inputRefs.current[i][0] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    className="h-12 text-center text-xl font-bold"
+                    value={game.p1}
+                    onChange={(e) => { const n = Number.parseInt(e.target.value, 10); updateGame(i, "p1", Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
+                    onKeyDown={makeKeyDownHandler(i, "p1")}
+                    readOnly={!!savedTournament}
+                    autoFocus={i === 0}
+                  />
+                  <span className="text-center text-xs text-zinc-400">
+                    {bestOf > 1 ? `G${i + 1}` : "vs"}
+                  </span>
+                  <Input
+                    ref={(el) => { if (inputRefs.current[i]) inputRefs.current[i][1] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    className="h-12 text-center text-xl font-bold"
+                    value={game.p2}
+                    onChange={(e) => { const n = Number.parseInt(e.target.value, 10); updateGame(i, "p2", Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
+                    onKeyDown={makeKeyDownHandler(i, "p2")}
+                    readOnly={!!savedTournament}
+                  />
+                </div>
+              );
+            })}
           </div>
+
+          {/* Series score (Bo3/Bo5) */}
+          {bestOf > 1 && (p1Wins > 0 || p2Wins > 0) && (
+            <div className="text-center text-sm text-zinc-500">
+              Series: <span className="font-semibold text-zinc-800">{p1Wins} – {p2Wins}</span>
+              {winnerName && !savedTournament && (
+                <> · Winner: <span className="font-semibold text-zinc-800">{winnerName}</span></>
+              )}
+            </div>
+          )}
+
+          {/* Winner / error (Bo1) */}
+          {bestOf === 1 && (
+            <div className="min-h-[1.25rem] text-center text-sm">
+              {winnerName && !savedTournament && (
+                <span className="text-zinc-500">
+                  Winner: <span className="font-semibold text-zinc-800">{winnerName}</span>
+                </span>
+              )}
+              {!isValid && !savedTournament && (
+                <span className="text-red-500">Scores cannot be equal</span>
+              )}
+            </div>
+          )}
 
           {/* ELO changes */}
           {ratingChanges && (

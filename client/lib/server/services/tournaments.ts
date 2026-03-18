@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { BadRequestError, NotFoundError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
-import type { Tournament, TournamentMatch } from "@/lib/types";
+import type { Tournament, TournamentFormat, TournamentMatch } from "@/lib/types";
 import type { MatchService } from "@/lib/server/services/matches";
 import type { PlayerService } from "@/lib/server/services/players";
 import type { SeasonsService } from "@/lib/server/services/seasons";
@@ -173,7 +173,8 @@ export class TournamentService {
     tournamentId: string,
     matchId: string,
     winnerId: number,
-    scores: [number, number],
+    scores: [number, number][],
+    format: TournamentFormat,
     matchService: MatchService,
   ): Promise<Tournament> {
     const tournaments = await this.storage.loadTournaments();
@@ -216,17 +217,31 @@ export class TournamentService {
       }
     }
 
-    // Create a real match record (affects ELO)
+    // Walk through games to find the deciding game (series ends the moment winsNeeded is reached)
+    const bestOf = format === "bo5" ? 5 : format === "bo3" ? 3 : 1;
+    const winsNeeded = Math.ceil(bestOf / 2);
+    let p1Wins = 0;
+    let p2Wins = 0;
+    let decidingScores: [number, number] = scores[scores.length - 1];
+    for (const [p1, p2] of scores) {
+      if (p1 > p2) p1Wins++;
+      else if (p2 > p1) p2Wins++;
+      decidingScores = [p1, p2];
+      if (p1Wins >= winsNeeded || p2Wins >= winsNeeded) break;
+    }
+
+    // Create a real match record using the deciding game's scores (valid ping-pong scores)
     const matchRecord = await matchService.recordMatch({
       playerOneId: match.playerOneId,
       playerTwoId: match.playerTwoId,
       winnerId,
-      scores,
+      scores: decidingScores,
     });
 
     // Update tournament match
     match.winnerId = winnerId;
     match.scores = scores;
+    match.format = format;
     match.matchRecordId = matchRecord.id;
 
     // Advance winner to next round
