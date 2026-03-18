@@ -5,6 +5,7 @@ import PageWrapper from "@/components/PageWrapper";
 import { BracketView } from "@/components/tournament/BracketView";
 import { createServices } from "@/lib/server/services/factory";
 
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -13,7 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const { tournamentService } = await createServices();
-  const tournament = await tournamentService.getTournament(id).catch(() => null);
+  let tournament = null;
+  try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   return {
     title: tournament ? `${tournament.name} | Ponghub` : "Tournament | Ponghub",
   };
@@ -26,10 +28,9 @@ export default async function TournamentDetailPage({
 }) {
   const { id } = await params;
   const { tournamentService, playerService } = await createServices();
-  const [tournament, players] = await Promise.all([
-    tournamentService.getTournament(id).catch(() => null),
-    playerService.listPlayers(),
-  ]);
+  let tournament = null;
+  try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
+  const players = await playerService.listPlayers();
 
   if (!tournament) {
     notFound();

@@ -1,5 +1,7 @@
 import MatchResultForm from "./report/MatchResultForm";
 import { createServices } from "@/lib/server/services/factory";
+
+export const dynamic = "force-dynamic";
 import type { MmrConfig } from "@/lib/types";
 
 export default async function MatchPage() {

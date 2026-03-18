@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import MatchHistoryManager from "@/components/MatchHistoryManager";
 import PageWrapper from "@/components/PageWrapper";
 import { createServices } from "@/lib/server/services/factory";
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Match History | Ponghub",
 };

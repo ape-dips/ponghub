@@ -4,6 +4,8 @@ import PageWrapper from "@/components/PageWrapper";
 import { createServices } from "@/lib/server/services/factory";
 
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Players | Ponghub",
 };

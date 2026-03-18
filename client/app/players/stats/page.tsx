@@ -6,19 +6,8 @@ import type { MmrConfig } from "@/lib/types";
 type HeadToHeadSortParam = "games" | "wins" | "losses";
 
 type PageProps = {
-  searchParams?:
-    | Promise<Record<string, string | string[] | undefined>>
-    | Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
-
-function isPromise<T>(value: unknown): value is Promise<T> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "then" in (value as Record<string, unknown>) &&
-    typeof (value as Record<string, unknown>).then === "function"
-  );
-}
 
 function parsePlayerId(searchParams: Record<string, string | string[] | undefined>): number | undefined {
   const raw = searchParams.player;
@@ -52,16 +41,10 @@ function parseHeadToHeadSort(
   return undefined;
 }
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
-  const resolvedSearchParamsRaw =
-    searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)
-      ? await searchParams
-      : searchParams;
-
-  const resolvedSearchParams = (
-    resolvedSearchParamsRaw ?? {}
-  ) as Record<string, string | string[] | undefined>;
-
+  const resolvedSearchParams = (await searchParams) ?? {};
   const selectedPlayerId = parsePlayerId(resolvedSearchParams);
   if (selectedPlayerId === undefined) {
     return { title: "Player stats | Ponghub" };
@@ -77,20 +60,12 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 export default async function PlayerStatsPage({ searchParams }: PageProps) {
   const { playerService, matchService, seasonsService } = await createServices();
-  const [players, matches, season] = await Promise.all([
+  const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),
     seasonsService.getActiveSeason(),
+    searchParams ?? Promise.resolve({}),
   ]);
-
-  const resolvedSearchParamsRaw =
-    searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)
-      ? await searchParams
-      : searchParams;
-
-  const resolvedSearchParams = (
-    resolvedSearchParamsRaw ?? {}
-  ) as Record<string, string | string[] | undefined>;
 
   const initialPlayerId = parsePlayerId(resolvedSearchParams);
   const initialHeadToHeadSort = parseHeadToHeadSort(resolvedSearchParams);

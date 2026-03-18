@@ -13,6 +13,8 @@ type PlayerStats = {
   opponents: Set<number>;
 };
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Leaderboard | Ponghub",
 };
