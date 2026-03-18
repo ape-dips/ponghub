@@ -225,7 +225,7 @@ describe("recordMatchResult", () => {
     expect(updated.winnerId).toBe(winnerId);
   });
 
-  it("creates a match record for the deciding game", async () => {
+  it("creates one match record per game played in the series", async () => {
     const { stubs, tournament, svc } = await setupWithTournament();
     const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
 
@@ -233,10 +233,15 @@ describe("recordMatchResult", () => {
       tournament.id, match.id, match.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
     );
 
-    expect(stubs.recordMatch).toHaveBeenCalledTimes(1);
-    // Deciding game is the third game [11, 8]
-    const call = stubs.recordMatch.mock.calls[0]?.[0] as { scores: [number, number] };
-    expect(call.scores).toEqual([11, 8]);
+    // All 3 games recorded, not just the deciding one
+    expect(stubs.recordMatch).toHaveBeenCalledTimes(3);
+    const calls = stubs.recordMatch.mock.calls.map((c) => (c[0] as { scores: [number, number]; winnerId: number }));
+    expect(calls[0]!.scores).toEqual([11, 7]);
+    expect(calls[0]!.winnerId).toBe(match.playerOneId);  // p1 wins game 1
+    expect(calls[1]!.scores).toEqual([9, 11]);
+    expect(calls[1]!.winnerId).toBe(match.playerTwoId);  // p2 wins game 2
+    expect(calls[2]!.scores).toEqual([11, 8]);
+    expect(calls[2]!.winnerId).toBe(match.playerOneId);  // p1 wins game 3 (deciding)
   });
 
   it("on edit: clears downstream matches and deletes stale match records", async () => {
@@ -256,8 +261,9 @@ describe("recordMatchResult", () => {
     await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1", stubs.matchService);
 
     const afterFirst = (stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[]);
-    const staleMatchRecordId = afterFirst[0]!.matches[0]!.matchRecordId;
-    expect(typeof staleMatchRecordId).toBe("number");
+    const staleMatchRecordIds = afterFirst[0]!.matches[0]!.matchRecordIds;
+    expect(Array.isArray(staleMatchRecordIds)).toBe(true);
+    expect(staleMatchRecordIds?.length).toBe(1);
 
     // Second recording (edit) — different winner
     const svc3 = await TournamentService.create(
@@ -267,6 +273,6 @@ describe("recordMatchResult", () => {
     );
     await svc3.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
 
-    expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordId);
+    expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordIds![0]);
   });
 });
