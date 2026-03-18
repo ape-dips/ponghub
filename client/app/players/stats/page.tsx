@@ -1,57 +1,9 @@
 import type { Metadata } from "next";
 import PlayerInsights from "@/components/PlayerInsights";
-import { API_BASE_URL, apiFetch } from "@/lib/config";
-import type { MatchRecord, MmrConfig, Player, Season } from "@/lib/types";
+import { createServices } from "@/lib/server/services/factory";
+import type { MmrConfig } from "@/lib/types";
 
 type HeadToHeadSortParam = "games" | "wins" | "losses";
-
-async function getPlayers(): Promise<Player[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/players`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getMatches(): Promise<MatchRecord[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/matches`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getCurrentSeason(): Promise<Season | null> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/seasons/current`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
-}
 
 type PageProps = {
   searchParams?:
@@ -115,7 +67,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return { title: "Player stats | Ponghub" };
   }
 
-  const players = await getPlayers();
+  const { playerService } = await createServices();
+  const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
     title: selectedPlayer ? `${selectedPlayer.name} | Ponghub` : "Player stats | Ponghub",
@@ -123,7 +76,12 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 }
 
 export default async function PlayerStatsPage({ searchParams }: PageProps) {
-  const [players, matches, season] = await Promise.all([getPlayers(), getMatches(), getCurrentSeason()]);
+  const { playerService, matchService, seasonsService } = await createServices();
+  const [players, matches, season] = await Promise.all([
+    playerService.listPlayers(),
+    matchService.listMatches(),
+    seasonsService.getActiveSeason(),
+  ]);
 
   const resolvedSearchParamsRaw =
     searchParams && isPromise<Record<string, string | string[] | undefined>>(searchParams)

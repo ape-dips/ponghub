@@ -40,15 +40,6 @@ const serverDefaultBaseUrl =
 export const API_BASE_URL =
   typeof window === "undefined" ? serverDefaultBaseUrl : clientDefaultBaseUrl;
 
-export const apiFetch: typeof fetch = (input, init = {}) => {
-  if (typeof window !== "undefined") return fetch(input, init);
-  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  if (!bypass) return fetch(input, init);
-  const headers = new Headers(init.headers);
-  headers.set("x-vercel-protection-bypass", bypass);
-  return fetch(input, { ...init, headers });
-};
-
 export const SCREENSAVER_IDLE_TIMEOUT_MS = parseNumber(
   process.env.NEXT_PUBLIC_SCREENSAVER_IDLE_TIMEOUT_MS,
   60_000,

@@ -3,28 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
 import { BracketView } from "@/components/tournament/BracketView";
-import { API_BASE_URL, apiFetch } from "@/lib/config";
-import type { Tournament, Player } from "@/lib/types";
+import { createServices } from "@/lib/server/services/factory";
 
-async function getTournament(id: string): Promise<Tournament | null> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/tournaments/${id}`, { cache: "no-store" });
-    if (!response.ok) return null;
-    return response.json();
-  } catch {
-    return null;
-  }
-}
-
-async function getPlayers(): Promise<Player[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/players`, { cache: "no-store" });
-    if (!response.ok) return [];
-    return response.json();
-  } catch {
-    return [];
-  }
-}
 
 export async function generateMetadata({
   params,
@@ -32,7 +12,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const tournament = await getTournament(id);
+  const { tournamentService } = await createServices();
+  const tournament = await tournamentService.getTournament(id).catch(() => null);
   return {
     title: tournament ? `${tournament.name} | Ponghub` : "Tournament | Ponghub",
   };
@@ -44,7 +25,11 @@ export default async function TournamentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [tournament, players] = await Promise.all([getTournament(id), getPlayers()]);
+  const { tournamentService, playerService } = await createServices();
+  const [tournament, players] = await Promise.all([
+    tournamentService.getTournament(id).catch(() => null),
+    playerService.listPlayers(),
+  ]);
 
   if (!tournament) {
     notFound();

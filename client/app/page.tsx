@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { API_BASE_URL, LEADERBOARD_STREAK_THRESHOLD_DEFAULT, apiFetch } from "@/lib/config";
+import { LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
+import { createServices } from "@/lib/server/services/factory";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
-import type { MatchRecord, MmrConfig, Player, Season, Tournament } from "@/lib/types";
+import type { MmrConfig } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
+import { formatSeasonCountdown } from "@/lib/formatters";
 import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
 
 type PlayerStats = {
@@ -17,126 +19,19 @@ export const metadata: Metadata = {
 
 const INACTIVE_TIMER = 1209600; // seconds (14 days)
 
-export const formatSeasonCountdown = (endDate: string | null) => {
-  if (!endDate) {
-    return null;
-  }
-
-  const endTime = new Date(endDate).getTime();
-  if (!Number.isFinite(endTime)) {
-    return null;
-  }
-
-  const now = Date.now();
-  const remainingMs = endTime - now;
-  if (remainingMs <= 0) {
-    return "Season complete";
-  }
-
-  const totalMinutes = Math.floor(remainingMs / (60 * 1000));
-  const totalHours = Math.floor(totalMinutes / 60);
-  const totalDays = Math.floor(totalHours / 24);
-
-  if (totalDays > 2) {
-    return `${totalDays} days left`;
-  }
-
-  if (totalHours > 4) {
-    return `${totalHours} hours left`;
-  }
-
-  const hours = Math.max(totalHours, 0);
-  const minutes = Math.max(totalMinutes - hours * 60, 0);
-  return `${hours}:${String(minutes).padStart(2, "0")} left`;
-};
-
-async function getPlayers(): Promise<Player[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/players`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getMatches(): Promise<MatchRecord[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/matches`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getCurrentSeason(): Promise<Season | null> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/seasons/current`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
-}
-
-async function getTournaments(): Promise<Tournament[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/tournaments`, {
-      cache: "no-store",
-    });
-    if (!response.ok) return [];
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getSeasons(): Promise<Season[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/seasons`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
 export default async function LeaderboardPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { playerService, matchService, seasonsService, tournamentService } =
+    await createServices();
   const [players, matches, season, seasons, tournaments] = await Promise.all([
-    getPlayers(),
-    getMatches(),
-    getCurrentSeason(),
-    getSeasons(),
-    getTournaments(),
+    playerService.listPlayers(),
+    matchService.listMatches(),
+    seasonsService.getActiveSeason(),
+    seasonsService.listSeasons(),
+    tournamentService.listTournaments(),
   ]);
 
   const latestTournamentWinnerId = tournaments
