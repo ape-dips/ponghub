@@ -116,7 +116,7 @@ export default async function LeaderboardPage({
 
   const mmrConfig: MmrConfig | undefined = season?.mmr;
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
-  const currentSeasonIdStr = String(currentSeasonId ?? 1);
+  const currentSeasonIdStr = String(season?.id ?? 1);
   const storedEloComplete = players.every(
     (p) => typeof p.seasons?.[currentSeasonIdStr]?.finalElo === "number",
   );

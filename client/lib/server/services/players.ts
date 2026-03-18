@@ -366,7 +366,11 @@ export class PlayerService {
     const currentSeasonId = String(activeSeason.id ?? 1);
     const mmrConfig = activeSeason.mmr;
 
-    const eloByPlayer = calculateEloRatings(this.players, matches, mmrConfig);
+    const eloByPlayer = calculateEloRatings(
+      this.players.map((p) => this.serializePlayer(p)),
+      matches,
+      mmrConfig,
+    );
 
     for (const player of this.players) {
       const stats = this.deriveStatsSnapshot(player.id, matches);
