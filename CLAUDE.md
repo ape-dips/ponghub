@@ -2,129 +2,114 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Next.js API Reference
+
+**Important:** Your training data for Next.js APIs may be outdated. This project uses Next.js 16 (App Router). Before using any Next.js API, always check the local docs in `.next-docs/` first.
+
+Key docs for this project (all under `.next-docs/01-app/`):
+
+| Topic | Path |
+|-------|------|
+| Server & Client Components | `01-getting-started/05-server-and-client-components.mdx` |
+| Fetching Data | `01-getting-started/07-fetching-data.mdx` |
+| Caching & Revalidating | `01-getting-started/09-caching-and-revalidating.mdx` |
+| Route Handlers | `01-getting-started/15-route-handlers.mdx` |
+| `use client` / `use server` | `03-api-reference/01-directives/` |
+| cookies, headers, redirect | `03-api-reference/04-functions/` |
+| `next.config.js` options | `03-api-reference/05-config/01-next-config-js/` |
+| Auth patterns | `02-guides/authentication.mdx` |
+| BFF pattern | `02-guides/backend-for-frontend.mdx` |
+| Forms & mutations | `02-guides/forms.mdx` |
+| Caching guide | `02-guides/caching.mdx` |
+
 ## Project Overview
 
-PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. The app is built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
+PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. Built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
 
 ## Commands
 
-All commands are run from the `client/` directory using `pnpm`.
+All commands run from the `client/` directory using `pnpm`:
 
 ```bash
-# Development
-pnpm dev               # Start dev server on :3000
-pnpm redis:up          # Start local Redis via Docker (required for dev)
-pnpm redis:seed        # Seed sample data into local Redis
-
-# Testing
-pnpm test:unit         # Run unit tests (Vitest)
-pnpm test:unit:watch   # Watch mode
-pnpm test:e2e          # Run Playwright e2e tests
-pnpm test              # Run all tests
-
-# Quality
-pnpm lint              # ESLint
-pnpm verify            # lint + test + build (full CI check)
-pnpm build             # Production build
+pnpm dev                # Start dev server on :3000
+pnpm redis:up           # Start local Redis via Docker (required for dev)
+pnpm redis:seed         # Seed sample data into local Redis
+pnpm test:unit          # Vitest unit tests
+pnpm test:unit:watch    # Watch mode
+pnpm test:e2e           # Playwright e2e tests
+pnpm lint               # ESLint
+pnpm verify             # lint + test + build (full CI check — run before committing)
 ```
 
-### Running a single test
-
+Run a single test file:
 ```bash
-pnpm test:unit -- --reporter=verbose <test-file-pattern>
-# e.g.: pnpm test:unit -- tests/unit/elo.test.ts
+pnpm test:unit -- tests/unit/elo.test.ts
 ```
 
 ## Architecture
 
-### Data Flow
+**Data flow:** Browser → `/backend/*` Route Handlers → Service Layer → KvStorage → Redis
 
-```
-Browser → Next.js Route Handlers (/backend/*) → Service Layer → KvStorage → Redis
-```
-
-The `/backend/*` API routes act as a **Backend-for-Frontend (BFF)**. All Redis access is server-only — the client never talks to Redis directly.
+The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access is server-only.
 
 ### Key Directories (`client/`)
 
 | Path | Purpose |
 |------|---------|
-| `app/backend/` | API route handlers (authentication, CRUD endpoints) |
-| `app/(pages)/` | Next.js page routes using React Server Components |
-| `lib/server/` | Server-only code (`"use server"`) — services, storage, auth |
-| `lib/server/services/` | Business logic: `players.ts`, `matches.ts`, `seasons.ts` |
+| `app/backend/` | API route handlers (auth, CRUD endpoints) |
+| `app/` | Next.js page routes (match, players, standings, history, tournament) |
+| `lib/server/` | Server-only code — services, storage, auth |
+| `lib/server/services/` | Business logic: `players`, `matches`, `seasons`, `tournaments` |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
-| `lib/types.ts` | Shared domain types used across client and server |
+| `lib/types.ts` | Shared domain types across client and server |
+| `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library |
-| `features/` | Domain-driven feature logic (matches, players) |
-| `tests/unit/` | Vitest unit tests |
-| `tests/e2e/` | Playwright end-to-end tests |
 
 ### Services
 
-- **KvStorage** — Redis abstraction; optional in-memory cache (10-min TTL, disabled by default via `PONGHUB_ENABLE_MEMORY_CACHE`)
-- **PlayerService** — Loads/normalizes player records; aggregates season stats from match history
-- **MatchService** — CRUD for matches; generates sequential IDs; triggers player profile updates
+- **KvStorage** — Redis abstraction; optional in-memory cache (10-min TTL, off by default via `PONGHUB_ENABLE_MEMORY_CACHE`)
+- **PlayerService** — Loads/normalizes players; aggregates season stats from match history
+- **MatchService** — CRUD for matches; generates sequential IDs; triggers player updates
 - **SeasonsService** — Active/historical season management; per-season MMR settings
+- **TournamentService** — Single-elimination bracket management; seeding, byes, round advancement
 - **MatchController** — Coordinates match recording, head-to-head stats, and preview data
 
 ### Authentication
 
-Custom HMAC-SHA256 token-based auth (not a third-party library):
-1. User submits shared secret code → POST `/backend/auth/login`
-2. Server validates with `crypto.timingSafeEqual()`, signs a token
-3. Client stores token in localStorage, sends as `X-Ponghub-Token` header
-4. All write endpoints call `requireAuthToken()` — reads are unauthenticated
+Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/auth/login` → server signs token → client stores in `localStorage`, sends as `X-Ponghub-Token`. All write endpoints call `requireAuthToken()`. Reads are unauthenticated. Auth is disabled when `PONGHUB_SHARED_SECRET` is unset.
 
 ### Rating System
 
-ELO variant defined in `lib/elo.ts`:
-- Initial rating: 400 (configurable per season)
-- Base K-factor: 64, scaled 1.0×–1.5× by score margin
-- Ratings are **recalculated on demand** from full match history — not stored per player
-
-### Player Stats
-
-Stats are aggregated from match history per season, not persisted independently. The `PlayerService` replays all season matches to compute `wins`, `losses`, `finalElo`, `bestElo`, `worstElo`, and `matchups` (head-to-head records).
+ELO variant in `lib/elo.ts`: initial rating 400 (configurable per season), base K-factor 64 scaled 1.0×–1.5× by score margin. **Ratings are recalculated on demand from full match history — not stored per player.**
 
 ## Environment Variables
 
-### Local Development
-
 ```env
+# Local dev
 KV_USE_LOCAL_REDIS=1
 REDIS_URL=redis://localhost:6379
-```
 
-### Required for Production
-
-```env
+# Production
 KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
 PONGHUB_AUTH_SECRET=      # Token signing key
+
+# Optional
+PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
+PONGHUB_ENABLE_MEMORY_CACHE=1
 ```
-
-### Optional
-
-```env
-PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800   # Default: 7 days
-PONGHUB_ENABLE_MEMORY_CACHE=1           # In-memory list cache
-NEXT_PUBLIC_API_BASE_URL=/backend       # Client-side API prefix
-NEXT_PUBLIC_ELO_BASE_COEFFICIENT=64
-NEXT_PUBLIC_RATING_TIER_BASE=150
-NEXT_PUBLIC_RATING_TIER_INCREMENT=100
-```
-
-## Data Archive
-
-`data_archive/` contains historical season exports committed to git by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). This is a backup mechanism, not source-of-truth for the app.
 
 ## Important Patterns
 
-- **Server-only code** lives in `lib/server/` and is marked with `"use server"`. Never import server-only modules from client components.
-- **Stats are derived, not stored.** Match records are the source of truth; player stats are computed from them on read.
-- **Legacy data normalization** happens in `PlayerService.loadPlayers()` — old player record formats are upgraded on load.
+- **Server-only code** lives in `lib/server/`. Never import from client components.
+- **Stats are derived, not stored.** Match records are source of truth; player stats are computed on read.
+- **Legacy normalization** happens in `PlayerService.loadPlayers()` — old formats are upgraded on load.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
+- **Data freshness**: Use `cache: "no-store"` in server components for leaderboard/player data.
+
+## Data Archive
+
+`data_archive/` contains historical season exports committed by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). Backup only — not source-of-truth.
