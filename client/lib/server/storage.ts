@@ -2,12 +2,13 @@ import "server-only";
 
 import { redisRead, redisWrite } from "@/lib/server/redis";
 import { ServerError } from "@/lib/server/errors";
-import type { MatchRecord, Season } from "@/lib/types";
+import type { MatchRecord, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
 const PLAYERS_KEY = "players";
 const MATCHES_KEY = "matches";
 const SEASONS_KEY = "seasons";
+const TOURNAMENTS_KEY = "tournaments";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const listCache = new Map<string, { value: unknown[]; expiresAt: number }>();
@@ -211,5 +212,13 @@ export class KvStorage {
 
   async saveSeasons(seasons: Season[]): Promise<void> {
     await saveList(SEASONS_KEY, seasons);
+  }
+
+  async loadTournaments(): Promise<Tournament[]> {
+    return loadList<Tournament>(TOURNAMENTS_KEY);
+  }
+
+  async saveTournaments(tournaments: Tournament[]): Promise<void> {
+    await saveList(TOURNAMENTS_KEY, tournaments);
   }
 }

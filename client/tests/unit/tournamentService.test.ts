@@ -1,0 +1,272 @@
+import { describe, expect, it, vi } from "vitest";
+import type { KvStorage } from "@/lib/server/storage";
+import type { PlayerService } from "@/lib/server/services/players";
+import type { SeasonsService } from "@/lib/server/services/seasons";
+import type { MatchService } from "@/lib/server/services/matches";
+import type { MatchRecord, Tournament } from "@/lib/types";
+import { TournamentService } from "@/lib/server/services/tournaments";
+
+// ─── Stubs ───────────────────────────────────────────────────────────────────
+
+const player = (id: number, elo = 1000) => ({
+  id,
+  name: `Player ${id}`,
+  seasons: { "1": { finalElo: elo, wins: 0, losses: 0, matchups: {} } },
+});
+
+function makeStubs(playerIds: number[] = [1, 2, 3, 4, 5, 6]) {
+  const players = playerIds.map((id, i) => player(id, 1000 - i * 50));
+
+  const playerService = {
+    getPlayer: (id: number) => players.find((p) => p.id === id),
+    listPlayers: () => players,
+  } as unknown as PlayerService;
+
+  const seasonsService = {
+    getActiveSeason: () => ({ id: 1, name: null, startDate: null, endDate: null, isActive: true }),
+  } as unknown as SeasonsService;
+
+  const saveTournaments = vi.fn().mockResolvedValue(undefined);
+  const storage = {
+    loadTournaments: vi.fn().mockResolvedValue([]),
+    saveTournaments,
+  } as unknown as KvStorage;
+
+  let matchIdCounter = 100;
+  const deleteMatch = vi.fn().mockResolvedValue(undefined);
+  const recordMatch = vi.fn().mockImplementation(() =>
+    Promise.resolve({ id: ++matchIdCounter } as MatchRecord),
+  );
+  const matchService = { recordMatch, deleteMatch } as unknown as MatchService;
+
+  return { playerService, seasonsService, storage, saveTournaments, matchService, recordMatch, deleteMatch };
+}
+
+async function createService(stubs: ReturnType<typeof makeStubs>, existing: Tournament[] = []) {
+  const s = {
+    ...stubs.storage,
+    loadTournaments: vi.fn().mockResolvedValue(existing),
+  } as unknown as KvStorage;
+  return TournamentService.create(s, stubs.playerService, stubs.seasonsService);
+}
+
+// ─── Bracket generation ───────────────────────────────────────────────────────
+
+describe("bracket generation", () => {
+  it("2 players → 1 final match, no byes", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Test", [1, 2]);
+
+    expect(t.matches).toHaveLength(1);
+    const [final] = t.matches;
+    expect(final.isBye).toBe(false);
+    expect(final.round).toBe(0);
+    expect(final.winnerId).toBeUndefined();
+  });
+
+  it("4 players → 3 matches (2 round-0 + 1 final), no byes", async () => {
+    const stubs = makeStubs([1, 2, 3, 4]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Test", [1, 2, 3, 4]);
+
+    expect(t.matches).toHaveLength(3);
+    const round0 = t.matches.filter((m) => m.round === 0);
+    const round1 = t.matches.filter((m) => m.round === 1);
+    expect(round0).toHaveLength(2);
+    expect(round1).toHaveLength(1);
+    expect(round0.every((m) => !m.isBye)).toBe(true);
+  });
+
+  it("6 players → top 2 seeds get byes, others play round 0", async () => {
+    const stubs = makeStubs([1, 2, 3, 4, 5, 6]);
+    const svc = await createService(stubs);
+    // participantIds sent in ELO order; service re-sorts them — they're already sorted here
+    const t = await svc.createTournament("Test", [1, 2, 3, 4, 5, 6]);
+
+    const byes = t.matches.filter((m) => m.isBye);
+    const round0Real = t.matches.filter((m) => m.round === 0 && !m.isBye);
+
+    // bracketSize = 8; byes = 2 → 2 bye matches + 2 real round-0 matches
+    expect(byes).toHaveLength(2);
+    expect(round0Real).toHaveLength(2);
+  });
+
+  it("bye matches have winnerId set and auto-advance into round 1", async () => {
+    const stubs = makeStubs([1, 2, 3, 4, 5, 6]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Test", [1, 2, 3, 4, 5, 6]);
+
+    const byes = t.matches.filter((m) => m.isBye);
+    for (const bye of byes) {
+      expect(bye.winnerId).toBe(bye.playerOneId);
+    }
+
+    // Their winners should already appear as playerOneId/Two in round-1 matches
+    const round1 = t.matches.filter((m) => m.round === 1);
+    const byeWinnerIds = byes.map((b) => b.winnerId);
+    const round1Players = round1.flatMap((m) => [m.playerOneId, m.playerTwoId]);
+    for (const id of byeWinnerIds) {
+      expect(round1Players).toContain(id);
+    }
+  });
+
+  it("8 players → clean bracket with no byes", async () => {
+    const stubs = makeStubs([1, 2, 3, 4, 5, 6, 7, 8]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Test", [1, 2, 3, 4, 5, 6, 7, 8]);
+
+    expect(t.matches).toHaveLength(7); // 4 + 2 + 1
+    expect(t.matches.some((m) => m.isBye)).toBe(false);
+  });
+});
+
+// ─── createTournament validation ─────────────────────────────────────────────
+
+describe("createTournament", () => {
+  it("rejects an empty name", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    await expect(svc.createTournament("  ", [1, 2])).rejects.toThrow(/name is required/i);
+  });
+
+  it("rejects fewer than 2 participants", async () => {
+    const stubs = makeStubs([1]);
+    const svc = await createService(stubs);
+    await expect(svc.createTournament("Test", [1])).rejects.toThrow(/at least 2/i);
+  });
+
+  it("rejects unknown player ids", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    await expect(svc.createTournament("Test", [1, 99])).rejects.toThrow(/player 99 not found/i);
+  });
+
+  it("persists the tournament to storage", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    await svc.createTournament("Office Open", [1, 2]);
+    expect(stubs.saveTournaments).toHaveBeenCalledTimes(1);
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.name).toBe("Office Open");
+    expect(saved[0]?.status).toBe("active");
+  });
+});
+
+// ─── recordMatchResult ────────────────────────────────────────────────────────
+
+describe("recordMatchResult", () => {
+  async function setupWithTournament() {
+    const stubs = makeStubs([1, 2, 3, 4]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Test", [1, 2, 3, 4]);
+
+    // Reload service with the saved tournament so storage.loadTournaments returns it
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+    const svc2 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+
+    return { stubs, tournament: t, svc: svc2 };
+  }
+
+  it("sets winnerId, scores, format on the match", async () => {
+    const { stubs, tournament, svc } = await setupWithTournament();
+    const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
+    const winnerId = match.playerOneId!;
+
+    const updated = await svc.recordMatchResult(
+      tournament.id, match.id, winnerId, [[11, 7]], "bo1", stubs.matchService,
+    );
+
+    const recorded = updated.matches.find((m) => m.id === match.id)!;
+    expect(recorded.winnerId).toBe(winnerId);
+    expect(recorded.scores).toEqual([[11, 7]]);
+    expect(recorded.format).toBe("bo1");
+  });
+
+  it("advances winner into the correct next-round slot", async () => {
+    const { stubs, tournament, svc } = await setupWithTournament();
+    const match = tournament.matches.find((m) => m.round === 0 && m.position === 0 && !m.isBye)!;
+    const winnerId = match.playerOneId!;
+
+    const updated = await svc.recordMatchResult(
+      tournament.id, match.id, winnerId, [[11, 9]], "bo1", stubs.matchService,
+    );
+
+    const nextRound = updated.matches.find((m) => m.round === 1 && m.position === 0)!;
+    // position 0 is even → fills playerOneId of next match
+    expect(nextRound.playerOneId).toBe(winnerId);
+  });
+
+  it("completes tournament and sets winnerId when final is decided", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Final Only", [1, 2]);
+
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+    const svc2 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+
+    const final = t.matches[0]!;
+    const winnerId = final.playerOneId!;
+
+    const updated = await svc2.recordMatchResult(
+      t.id, final.id, winnerId, [[11, 5]], "bo1", stubs.matchService,
+    );
+
+    expect(updated.status).toBe("completed");
+    expect(updated.winnerId).toBe(winnerId);
+  });
+
+  it("creates a match record for the deciding game", async () => {
+    const { stubs, tournament, svc } = await setupWithTournament();
+    const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
+
+    await svc.recordMatchResult(
+      tournament.id, match.id, match.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
+    );
+
+    expect(stubs.recordMatch).toHaveBeenCalledTimes(1);
+    // Deciding game is the third game [11, 8]
+    const call = stubs.recordMatch.mock.calls[0]?.[0] as { scores: [number, number] };
+    expect(call.scores).toEqual([11, 8]);
+  });
+
+  it("on edit: clears downstream matches and deletes stale match records", async () => {
+    const stubs = makeStubs([1, 2]);
+    const svc = await createService(stubs);
+    const t = await svc.createTournament("Edit Test", [1, 2]);
+
+    const saved = stubs.saveTournaments.mock.calls[0]?.[0] as Tournament[];
+
+    // First recording
+    const svc2 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+    const final = t.matches[0]!;
+    await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1", stubs.matchService);
+
+    const afterFirst = (stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[]);
+    const staleMatchRecordId = afterFirst[0]?.matches[0]?.matchRecordId!;
+    expect(typeof staleMatchRecordId).toBe("number");
+
+    // Second recording (edit) — different winner
+    const svc3 = await TournamentService.create(
+      { loadTournaments: vi.fn().mockResolvedValue(afterFirst), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
+      stubs.playerService,
+      stubs.seasonsService,
+    );
+    await svc3.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
+
+    expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordId);
+  });
+});

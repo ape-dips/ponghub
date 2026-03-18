@@ -76,6 +76,13 @@ export default function AppNavigationMenu() {
             </ul>
           </NavigationMenuContent>
         </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/tournament" className={navigationMenuTriggerStyle()}>
+              Tournament
+            </Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
       </NavigationMenuList>
       <NavigationMenuIndicator />
       <NavigationMenuViewport />

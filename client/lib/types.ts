@@ -44,7 +44,6 @@ export type Season = {
 
 export type Player = PlayerIdentity & {
   seasons: Record<string, PlayerAggregateStats>;
-  tournamentWinner?: boolean;
 };
 
 export type PlayerLastGame = {
@@ -101,4 +100,42 @@ export type CreateMatchRequest = {
 
 export type UpdateMatchRequest = CreateMatchRequest & {
   playedAt?: string;
+};
+
+export type TournamentStatus = "active" | "completed";
+
+export type TournamentFormat = "bo1" | "bo3" | "bo5";
+
+export type TournamentMatch = {
+  id: string;
+  round: number;
+  position: number;
+  playerOneId: number | null;
+  playerTwoId: number | null;
+  winnerId?: number;
+  scores?: [number, number][];
+  format?: TournamentFormat;
+  isBye: boolean;
+  matchRecordId?: number;
+};
+
+export type Tournament = {
+  id: string;
+  name: string;
+  createdAt: string;
+  status: TournamentStatus;
+  participantIds: number[];
+  matches: TournamentMatch[];
+  winnerId?: number;
+};
+
+export type CreateTournamentRequest = {
+  name: string;
+  participantIds: number[];
+};
+
+export type RecordTournamentMatchRequest = {
+  winnerId: number;
+  scores: [number, number][];
+  format: TournamentFormat;
 };
