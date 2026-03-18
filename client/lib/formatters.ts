@@ -1,0 +1,32 @@
+export const formatSeasonCountdown = (endDate: string | null): string | null => {
+  if (!endDate) {
+    return null;
+  }
+
+  const endTime = new Date(endDate).getTime();
+  if (!Number.isFinite(endTime)) {
+    return null;
+  }
+
+  const now = Date.now();
+  const remainingMs = endTime - now;
+  if (remainingMs <= 0) {
+    return "Season complete";
+  }
+
+  const totalMinutes = Math.floor(remainingMs / (60 * 1000));
+  const totalHours = Math.floor(totalMinutes / 60);
+  const totalDays = Math.floor(totalHours / 24);
+
+  if (totalDays > 2) {
+    return `${totalDays} days left`;
+  }
+
+  if (totalHours > 4) {
+    return `${totalHours} hours left`;
+  }
+
+  const hours = Math.max(totalHours, 0);
+  const minutes = Math.max(totalMinutes - hours * 60, 0);
+  return `${hours}:${String(minutes).padStart(2, "0")} left`;
+};

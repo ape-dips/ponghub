@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatSeasonCountdown } from "@/app/page";
+import { formatSeasonCountdown } from "@/lib/formatters";
 
 describe("formatSeasonCountdown", () => {
   afterEach(() => {

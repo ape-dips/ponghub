@@ -1,48 +1,18 @@
 import type { Metadata } from "next";
 import MatchHistoryManager from "@/components/MatchHistoryManager";
 import PageWrapper from "@/components/PageWrapper";
-import { API_BASE_URL, apiFetch } from "@/lib/config";
-import type { MatchRecord, Player } from "@/lib/types";
+import { createServices } from "@/lib/server/services/factory";
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Match History | Ponghub",
 };
-
-async function getPlayers(): Promise<Player[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/players`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
-async function getMatches(): Promise<MatchRecord[]> {
-  try {
-    const response = await apiFetch(`${API_BASE_URL}/matches`, {
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
-}
-
 export default async function MatchHistoryPage() {
-  const [players, matches] = await Promise.all([getPlayers(), getMatches()]);
-
+  const { playerService, matchService } = await createServices();
+  const [players, matches] = await Promise.all([
+    playerService.listPlayers(),
+    matchService.listMatches(),
+  ]);
   return (
     <PageWrapper
       title="Match History"
@@ -53,4 +23,5 @@ export default async function MatchHistoryPage() {
       </article>
     </PageWrapper>
   );
+
 }
