@@ -135,6 +135,7 @@ export default function MatchResultForm({
   const playerOneScoreInputRef = useRef<HTMLInputElement>(null);
   const playerTwoScoreInputRef = useRef<HTMLInputElement>(null);
   const playerOneSearchRef = useRef<HTMLInputElement>(null);
+  const playerTwoSearchRef = useRef<HTMLInputElement>(null);
 
   // Auto-calculate winner when scores change
   useEffect(() => {
@@ -164,15 +165,34 @@ export default function MatchResultForm({
       const state = getWinnerAndLoser(playerOneScore, playerTwoScore);
       if (!state) return;
 
-      if (event.key === "ArrowLeft") {
-        if (state.loserScore === 0) return;
-        const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore - 1);
-        setPlayerOneScore(p1);
-        setPlayerTwoScore(p2);
-      } else if (event.key === "ArrowRight") {
-        const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore + 1);
-        setPlayerOneScore(p1);
-        setPlayerTwoScore(p2);
+      if (event.key === "ArrowRight") {
+        // Favor P2: cross to P2-wins at minimum margin, or increase P2's existing lead
+        if (state.winner === 1) {
+          if (state.loserScore >= 9) {
+            const [p1, p2] = computeScoresFromLoser(2, state.loserScore);
+            setPlayerOneScore(p1); setPlayerTwoScore(p2);
+          } else {
+            const [p1, p2] = computeScoresFromLoser(1, state.loserScore + 1);
+            setPlayerOneScore(p1); setPlayerTwoScore(p2);
+          }
+        } else if (state.loserScore > 0) {
+          const [p1, p2] = computeScoresFromLoser(2, state.loserScore - 1);
+          setPlayerOneScore(p1); setPlayerTwoScore(p2);
+        }
+      } else if (event.key === "ArrowLeft") {
+        // Favor P1: cross to P1-wins at minimum margin, or increase P1's existing lead
+        if (state.winner === 2) {
+          if (state.loserScore >= 9) {
+            const [p1, p2] = computeScoresFromLoser(1, state.loserScore);
+            setPlayerOneScore(p1); setPlayerTwoScore(p2);
+          } else {
+            const [p1, p2] = computeScoresFromLoser(2, state.loserScore + 1);
+            setPlayerOneScore(p1); setPlayerTwoScore(p2);
+          }
+        } else if (state.loserScore > 0) {
+          const [p1, p2] = computeScoresFromLoser(1, state.loserScore - 1);
+          setPlayerOneScore(p1); setPlayerTwoScore(p2);
+        }
       } else {
         const [p1, p2] = computeScoresFromLoser(state.winner === 1 ? 2 : 1, state.loserScore);
         setPlayerOneScore(p1);
@@ -461,7 +481,10 @@ export default function MatchResultForm({
                 ref={playerOneSearchRef}
                 players={players}
                 value={playerOneId}
-                onChange={setPlayerOneId}
+                onChange={(id) => {
+                  setPlayerOneId(id);
+                  if (id !== "") playerTwoSearchRef.current?.focus();
+                }}
                 placeholder="Search player"
                 allowEmptyOption
                 emptyOptionLabel="Clear selection"
@@ -514,6 +537,7 @@ export default function MatchResultForm({
             <label className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-zinc-700">Player Two</span>
               <PlayerSearchSelect
+                ref={playerTwoSearchRef}
                 players={players}
                 value={playerTwoId}
                 onChange={setPlayerTwoId}
@@ -709,8 +733,9 @@ export default function MatchResultForm({
           )}
           <p className="text-xs text-center text-zinc-400">
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">←</kbd>{" "}
+            P1 &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">→</kbd>{" "}
-            adjust score &middot;{" "}
+            P2 &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Space</kbd>{" "}
             swap winner &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Enter</kbd>{" "}

@@ -180,8 +180,7 @@ test.describe("core flows", () => {
     expect(p1Name).toBeTruthy();
     expect(p1Name).not.toBe("Clear selection");
 
-    // Tab to Player 2
-    await page.keyboard.press("Tab");
+    // Selecting P1 auto-advances focus to P2 (no Tab needed)
     await expect(playerTwoInput).toBeFocused();
 
     // Player 2: type, Enter to select — must not trigger spurious submit
@@ -199,18 +198,17 @@ test.describe("core flows", () => {
     await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
   });
 
-  test("score hotkeys — ArrowLeft decrements loser score, Space swaps winner, ArrowRight increments", async ({ page }) => {
+  test("score hotkeys — ArrowLeft favors P1, ArrowRight favors P2, Space swaps winner", async ({ page }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
 
     const form = page.locator('[data-name="match-form"]');
     const p1Score = page.locator('input[aria-label="Player One score"]');
     const p2Score = page.locator('input[aria-label="Player Two score"]');
 
-    // Select both players by keyboard so we can use hotkeys
+    // Select both players by keyboard so we can use hotkeys (P1 → P2 auto-advances)
     await form.getByRole("combobox").first().click();
     await page.keyboard.type("mi");
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Tab");
     await page.keyboard.type("dw");
     await page.keyboard.press("Enter");
     await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
@@ -219,7 +217,7 @@ test.describe("core flows", () => {
     await expect(p1Score).toHaveValue("11");
     await expect(p2Score).toHaveValue("9");
 
-    // ArrowLeft: loser score 9 → 8 (winner stays 11)
+    // ArrowLeft favors P1: P1 wins by more (loser score 9 → 8, winner unchanged)
     await page.keyboard.press("ArrowLeft");
     await expect(p1Score).toHaveValue("11");
     await expect(p2Score).toHaveValue("8");
@@ -229,22 +227,16 @@ test.describe("core flows", () => {
     await expect(p1Score).toHaveValue("8");
     await expect(p2Score).toHaveValue("11");
 
-    // ArrowRight: loser score 8 → 9 (winner stays 11)
+    // ArrowRight favors P2: P2 already winning, so P2 wins by more (loser score 8 → 7)
     await page.keyboard.press("ArrowRight");
-    await expect(p1Score).toHaveValue("9");
+    await expect(p1Score).toHaveValue("7");
     await expect(p2Score).toHaveValue("11");
 
-    // ArrowLeft at loser score 0 is a no-op
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    // After 9 presses, loser score should be 0 (not negative)
+    // ArrowRight at loser score 0 is a no-op (P2 wins 11-0, can't win by more)
+    for (let i = 0; i < 9; i++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    // After enough presses, loser score should be 0 (not negative)
     const loserScore = Math.min(
       parseInt(await p1Score.inputValue()),
       parseInt(await p2Score.inputValue()),
@@ -285,11 +277,10 @@ test.describe("core flows", () => {
     const form = page.locator('[data-name="match-form"]');
     const playerOneInput = form.getByRole("combobox").first();
 
-    // Select both players via keyboard
+    // Select both players via keyboard (P1 → P2 auto-advances)
     await playerOneInput.click();
     await page.keyboard.type("mi");
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Tab");
     await page.keyboard.type("dw");
     await page.keyboard.press("Enter");
     await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
