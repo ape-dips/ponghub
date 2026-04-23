@@ -18,7 +18,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/lib/matchValidation";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { computeScoresFromLoser, getWinnerAndLoser } from "@/lib/matchScores";
+import { stepScore } from "@/lib/matchScores";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -162,24 +162,9 @@ export default function MatchResultForm({
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== " ") return;
       event.preventDefault();
 
-      const state = getWinnerAndLoser(playerOneScore, playerTwoScore);
-      if (!state) return;
-
-      if (event.key === "ArrowLeft") {
-        // Widen gap: winner wins by more
-        if (state.loserScore > 0) {
-          const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore - 1);
-          setPlayerOneScore(p1); setPlayerTwoScore(p2);
-        }
-      } else if (event.key === "ArrowRight") {
-        // Close gap / enter deuce: loser scores one more point
-        const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore + 1);
-        setPlayerOneScore(p1); setPlayerTwoScore(p2);
-      } else {
-        const [p1, p2] = computeScoresFromLoser(state.winner === 1 ? 2 : 1, state.loserScore);
-        setPlayerOneScore(p1);
-        setPlayerTwoScore(p2);
-      }
+      const [p1, p2] = stepScore(event.key, playerOneScore, playerTwoScore);
+      setPlayerOneScore(p1);
+      setPlayerTwoScore(p2);
     };
 
     document.addEventListener("keydown", handleKeyDown, true);

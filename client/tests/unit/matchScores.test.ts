@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeScoresFromLoser, getWinnerAndLoser } from "@/lib/matchScores";
+import { computeScoresFromLoser, getWinnerAndLoser, stepScore } from "@/lib/matchScores";
 
 describe("getWinnerAndLoser", () => {
   it("returns winner=1 when p1 leads", () => {
@@ -77,6 +77,76 @@ describe("computeScoresFromLoser", () => {
       const [p1, p2] = computeScoresFromLoser(original.winner, original.loserScore);
       const roundTripped = getWinnerAndLoser(p1, p2);
       expect(roundTripped).toEqual(original);
+    });
+  });
+});
+
+describe("stepScore", () => {
+  describe("ArrowLeft — widen gap (loserScore--)", () => {
+    it("P1 wins: 11-7 → 11-6", () => {
+      expect(stepScore("ArrowLeft", 11, 7)).toEqual([11, 6]);
+    });
+
+    it("P1 wins: 11-9 → 11-8 (at minimum non-deuce margin)", () => {
+      expect(stepScore("ArrowLeft", 11, 9)).toEqual([11, 8]);
+    });
+
+    it("P1 wins: 12-10 → 11-9 (steps back out of deuce)", () => {
+      expect(stepScore("ArrowLeft", 12, 10)).toEqual([11, 9]);
+    });
+
+    it("P2 wins: 7-11 → 6-11", () => {
+      expect(stepScore("ArrowLeft", 7, 11)).toEqual([6, 11]);
+    });
+
+    it("P1 wins 11-0: no-op at floor", () => {
+      expect(stepScore("ArrowLeft", 11, 0)).toEqual([11, 0]);
+    });
+
+    it("P2 wins 0-11: no-op at floor", () => {
+      expect(stepScore("ArrowLeft", 0, 11)).toEqual([0, 11]);
+    });
+  });
+
+  describe("ArrowRight — close gap / enter deuce (loserScore++)", () => {
+    it("P1 wins: 11-7 → 11-8", () => {
+      expect(stepScore("ArrowRight", 11, 7)).toEqual([11, 8]);
+    });
+
+    it("P1 wins: 11-9 → 12-10 (enters deuce)", () => {
+      expect(stepScore("ArrowRight", 11, 9)).toEqual([12, 10]);
+    });
+
+    it("P1 wins: 12-10 → 13-11 (deuce progression)", () => {
+      expect(stepScore("ArrowRight", 12, 10)).toEqual([13, 11]);
+    });
+
+    it("P2 wins: 8-11 → 9-11", () => {
+      expect(stepScore("ArrowRight", 8, 11)).toEqual([9, 11]);
+    });
+
+    it("P2 wins: 9-11 → 10-12 (enters deuce)", () => {
+      expect(stepScore("ArrowRight", 9, 11)).toEqual([10, 12]);
+    });
+  });
+
+  describe("Space — swap winner, keep loserScore", () => {
+    it("P1 wins: 11-9 → 9-11", () => {
+      expect(stepScore(" ", 11, 9)).toEqual([9, 11]);
+    });
+
+    it("P2 wins: 7-11 → 11-7", () => {
+      expect(stepScore(" ", 7, 11)).toEqual([11, 7]);
+    });
+
+    it("deuce P1 wins: 12-10 → 10-12", () => {
+      expect(stepScore(" ", 12, 10)).toEqual([10, 12]);
+    });
+  });
+
+  describe("tied scores — no-op", () => {
+    it("returns scores unchanged when tied (no valid winner)", () => {
+      expect(stepScore("ArrowLeft", 10, 10)).toEqual([10, 10]);
     });
   });
 });
