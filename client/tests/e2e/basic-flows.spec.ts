@@ -198,7 +198,7 @@ test.describe("core flows", () => {
     await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
   });
 
-  test("score hotkeys — ArrowLeft favors P1, ArrowRight favors P2, Space swaps winner", async ({ page }) => {
+  test("score hotkeys — ArrowLeft widens gap, ArrowRight closes gap, Space swaps winner", async ({ page }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
 
     const form = page.locator('[data-name="match-form"]');
@@ -217,7 +217,7 @@ test.describe("core flows", () => {
     await expect(p1Score).toHaveValue("11");
     await expect(p2Score).toHaveValue("9");
 
-    // ArrowLeft favors P1: P1 wins by more (loser score 9 → 8, winner unchanged)
+    // ArrowLeft: widen gap → loser score 9 → 8 (winner unchanged)
     await page.keyboard.press("ArrowLeft");
     await expect(p1Score).toHaveValue("11");
     await expect(p2Score).toHaveValue("8");
@@ -227,14 +227,14 @@ test.describe("core flows", () => {
     await expect(p1Score).toHaveValue("8");
     await expect(p2Score).toHaveValue("11");
 
-    // ArrowRight favors P2: P2 already winning, so P2 wins by more (loser score 8 → 7)
+    // ArrowRight: close gap → loser score 8 → 9 (winner unchanged)
     await page.keyboard.press("ArrowRight");
-    await expect(p1Score).toHaveValue("7");
+    await expect(p1Score).toHaveValue("9");
     await expect(p2Score).toHaveValue("11");
 
-    // ArrowRight at loser score 0 is a no-op (P2 wins 11-0, can't win by more)
-    for (let i = 0; i < 9; i++) {
-      await page.keyboard.press("ArrowRight");
+    // ArrowLeft at loser score 0 is a no-op (maximum gap)
+    for (let i = 0; i < 11; i++) {
+      await page.keyboard.press("ArrowLeft");
     }
     // After enough presses, loser score should be 0 (not negative)
     const loserScore = Math.min(

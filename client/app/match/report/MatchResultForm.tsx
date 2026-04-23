@@ -165,20 +165,16 @@ export default function MatchResultForm({
       const state = getWinnerAndLoser(playerOneScore, playerTwoScore);
       if (!state) return;
 
-      if (event.key === "ArrowRight") {
-        // Favor P2: give P2 one more point (loserScore++ when P1 wins, loserScore-- when P2 wins)
-        const nextLoser = state.winner === 1 ? state.loserScore + 1 : state.loserScore - 1;
-        if (nextLoser >= 0) {
-          const [p1, p2] = computeScoresFromLoser(state.winner, nextLoser);
+      if (event.key === "ArrowLeft") {
+        // Widen gap: winner wins by more
+        if (state.loserScore > 0) {
+          const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore - 1);
           setPlayerOneScore(p1); setPlayerTwoScore(p2);
         }
-      } else if (event.key === "ArrowLeft") {
-        // Favor P1: give P1 one more point (loserScore-- when P1 wins, loserScore++ when P2 wins)
-        const nextLoser = state.winner === 2 ? state.loserScore + 1 : state.loserScore - 1;
-        if (nextLoser >= 0) {
-          const [p1, p2] = computeScoresFromLoser(state.winner, nextLoser);
-          setPlayerOneScore(p1); setPlayerTwoScore(p2);
-        }
+      } else if (event.key === "ArrowRight") {
+        // Close gap / enter deuce: loser scores one more point
+        const [p1, p2] = computeScoresFromLoser(state.winner, state.loserScore + 1);
+        setPlayerOneScore(p1); setPlayerTwoScore(p2);
       } else {
         const [p1, p2] = computeScoresFromLoser(state.winner === 1 ? 2 : 1, state.loserScore);
         setPlayerOneScore(p1);
@@ -719,9 +715,8 @@ export default function MatchResultForm({
           )}
           <p className="text-xs text-center text-zinc-400">
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">←</kbd>{" "}
-            P1 &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">→</kbd>{" "}
-            P2 &middot;{" "}
+            gap &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Space</kbd>{" "}
             swap winner &middot;{" "}
             <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Enter</kbd>{" "}
