@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { forwardRef, useMemo } from "react";
 import type { Player } from "@/lib/types";
 import {
   Combobox,
@@ -22,6 +22,7 @@ type PlayerSearchSelectProps = {
   allowEmptyOption?: boolean;
   emptyOptionLabel?: string;
   excludedIds?: number[];
+  autoFocus?: boolean;
 };
 
 type PlayerOption = {
@@ -30,72 +31,79 @@ type PlayerOption = {
   displayLabel: string;
 };
 
-export default function PlayerSearchSelect({
-  players,
-  value,
-  onChange,
-  placeholder = "Search players...",
-  disabled = false,
-  allowEmptyOption = false,
-  emptyOptionLabel = "Any player",
-  excludedIds = [],
-}: PlayerSearchSelectProps) {
-  const sortedPlayers = useMemo(
-    () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
-    [players],
-  );
+const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>(
+  function PlayerSearchSelect({
+    players,
+    value,
+    onChange,
+    placeholder = "Search players...",
+    disabled = false,
+    allowEmptyOption = false,
+    emptyOptionLabel = "Any player",
+    excludedIds = [],
+    autoFocus = false,
+  }: PlayerSearchSelectProps, ref) {
+    const sortedPlayers = useMemo(
+      () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
+      [players],
+    );
 
-  const options = useMemo<PlayerOption[]>(() => {
-    const shouldExclude = (playerId: number) =>
-      excludedIds.includes(playerId) && !(typeof value === "number" && value === playerId);
+    const options = useMemo<PlayerOption[]>(() => {
+      const shouldExclude = (playerId: number) =>
+        excludedIds.includes(playerId) && !(typeof value === "number" && value === playerId);
 
-    const playersList = sortedPlayers.filter((player) => {
-      if (shouldExclude(player.id)) {
-        return false;
+      const playersList = sortedPlayers.filter((player) => {
+        if (shouldExclude(player.id)) {
+          return false;
+        }
+        return true;
+      });
+      const optionsList = playersList.map((player) => ({
+        id: player.id,
+        label: player.name,
+        displayLabel: player.name,
+      }));
+
+      if (allowEmptyOption) {
+        return [{ id: "", label: "", displayLabel: emptyOptionLabel }, ...optionsList];
       }
-      return true;
-    });
-    const optionsList = playersList.map((player) => ({
-      id: player.id,
-      label: player.name,
-      displayLabel: player.name,
-    }));
 
-    if (allowEmptyOption) {
-      return [{ id: "", label: "", displayLabel: emptyOptionLabel }, ...optionsList];
-    }
+      return optionsList;
+    }, [allowEmptyOption, emptyOptionLabel, excludedIds, sortedPlayers, value]);
 
-    return optionsList;
-  }, [allowEmptyOption, emptyOptionLabel, excludedIds, sortedPlayers, value]);
+    const selectedOption = useMemo<PlayerOption | null>(
+      () => options.find((option) => option.id === value) ?? null,
+      [options, value],
+    );
 
-  const selectedOption = useMemo<PlayerOption | null>(
-    () => options.find((option) => option.id === value) ?? null,
-    [options, value],
-  );
+    return (
+      <Combobox
+        items={options}
+        value={selectedOption}
+        onValueChange={(option) => onChange(option.id)}
+        getItemLabel={(option) => option.displayLabel}
+        disabled={disabled}
+      >
+        <ComboboxInput
+          ref={ref}
+          placeholder={placeholder}
+          showClear={allowEmptyOption}
+          className="text-center"
+          autoFocus={autoFocus}
+        />
+        <ComboboxContent>
+          <ComboboxEmpty>No players found.</ComboboxEmpty>
+          <ComboboxList<PlayerOption>>
+            {(option) => (
+              <ComboboxItem key={String(option.id)} value={option}>
+                {option.displayLabel}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+    );
+  },
+);
 
-  return (
-    <Combobox
-      items={options}
-      value={selectedOption}
-      onValueChange={(option) => onChange(option.id)}
-      getItemLabel={(option) => option.displayLabel}
-      disabled={disabled}
-    >
-      <ComboboxInput
-        placeholder={placeholder}
-        showClear={allowEmptyOption}
-        className="text-center"
-      />
-      <ComboboxContent>
-        <ComboboxEmpty>No players found.</ComboboxEmpty>
-        <ComboboxList<PlayerOption>>
-          {(option) => (
-            <ComboboxItem key={String(option.id)} value={option}>
-              {option.displayLabel}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
-  );
-}
+export default PlayerSearchSelect;
