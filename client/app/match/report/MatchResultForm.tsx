@@ -166,31 +166,17 @@ export default function MatchResultForm({
       if (!state) return;
 
       if (event.key === "ArrowRight") {
-        // Favor P2: cross to P2-wins at minimum margin, or increase P2's existing lead
-        if (state.winner === 1) {
-          if (state.loserScore >= 9) {
-            const [p1, p2] = computeScoresFromLoser(2, state.loserScore);
-            setPlayerOneScore(p1); setPlayerTwoScore(p2);
-          } else {
-            const [p1, p2] = computeScoresFromLoser(1, state.loserScore + 1);
-            setPlayerOneScore(p1); setPlayerTwoScore(p2);
-          }
-        } else if (state.loserScore > 0) {
-          const [p1, p2] = computeScoresFromLoser(2, state.loserScore - 1);
+        // Favor P2: give P2 one more point (loserScore++ when P1 wins, loserScore-- when P2 wins)
+        const nextLoser = state.winner === 1 ? state.loserScore + 1 : state.loserScore - 1;
+        if (nextLoser >= 0) {
+          const [p1, p2] = computeScoresFromLoser(state.winner, nextLoser);
           setPlayerOneScore(p1); setPlayerTwoScore(p2);
         }
       } else if (event.key === "ArrowLeft") {
-        // Favor P1: cross to P1-wins at minimum margin, or increase P1's existing lead
-        if (state.winner === 2) {
-          if (state.loserScore >= 9) {
-            const [p1, p2] = computeScoresFromLoser(1, state.loserScore);
-            setPlayerOneScore(p1); setPlayerTwoScore(p2);
-          } else {
-            const [p1, p2] = computeScoresFromLoser(2, state.loserScore + 1);
-            setPlayerOneScore(p1); setPlayerTwoScore(p2);
-          }
-        } else if (state.loserScore > 0) {
-          const [p1, p2] = computeScoresFromLoser(1, state.loserScore - 1);
+        // Favor P1: give P1 one more point (loserScore-- when P1 wins, loserScore++ when P2 wins)
+        const nextLoser = state.winner === 2 ? state.loserScore + 1 : state.loserScore - 1;
+        if (nextLoser >= 0) {
+          const [p1, p2] = computeScoresFromLoser(state.winner, nextLoser);
           setPlayerOneScore(p1); setPlayerTwoScore(p2);
         }
       } else {
