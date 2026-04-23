@@ -148,7 +148,9 @@ export default function MatchResultForm({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Fires in capture phase — aria-expanded reflects live state before React re-renders
-      if ((event.target as HTMLElement).getAttribute("aria-expanded") === "true") return;
+      if (event.target instanceof HTMLElement && event.target.getAttribute("aria-expanded") === "true") return;
+      // Let buttons handle Space/Enter natively (submit button click, etc.)
+      if (event.target instanceof HTMLButtonElement) return;
 
       if (event.key === "Enter" && !event.isComposing) {
         const form = document.querySelector('form[data-name="match-form"]') as HTMLFormElement;

@@ -106,4 +106,6 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
   },
 );
 
+PlayerSearchSelect.displayName = "PlayerSearchSelect";
+
 export default PlayerSearchSelect;

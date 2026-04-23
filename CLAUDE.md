@@ -57,7 +57,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 
 **Path alias:** `@/*` maps to `client/*` — use it for all imports within the app.
 
-**Turbopack is disabled** (`NEXT_DISABLE_TURBOPACK=1` in `next.config.ts`). The app uses Webpack in dev.
+**Dev bundler:** Turbopack is the Next.js default; `next.config.ts` does not override it.
 
 ### Key Directories (`client/`)
 
