@@ -41,6 +41,9 @@
 # vercel
 **/.vercel
 
+# local Claude Code settings (machine-specific, not shared)
+.claude/settings.local.json
+
 **/.pytest_cache/
 
 # typescript

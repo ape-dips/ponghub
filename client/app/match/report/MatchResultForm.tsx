@@ -156,7 +156,7 @@ export default function MatchResultForm({
         const form = document.querySelector('form[data-name="match-form"]') as HTMLFormElement;
         if (form && !isSubmitting) {
           event.preventDefault();
-          form.dispatchEvent(new Event("submit", { bubbles: true }));
+          form.requestSubmit();
         }
         return;
       }
