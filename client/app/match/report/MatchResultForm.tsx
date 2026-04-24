@@ -18,6 +18,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/lib/matchValidation";
 import { useAuthGate } from "@/components/auth/useAuthGate";
+import { stepScore } from "@/lib/matchScores";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -133,6 +134,8 @@ export default function MatchResultForm({
   // Refs for switching between score fields
   const playerOneScoreInputRef = useRef<HTMLInputElement>(null);
   const playerTwoScoreInputRef = useRef<HTMLInputElement>(null);
+  const playerOneSearchRef = useRef<HTMLInputElement>(null);
+  const playerTwoSearchRef = useRef<HTMLInputElement>(null);
 
   // Auto-calculate winner when scores change
   useEffect(() => {
@@ -141,20 +144,34 @@ export default function MatchResultForm({
     }
   }, [playerOneId, playerTwoId]);
 
-  // Handle Enter key to submit form
+  // Global keyboard shortcuts: Enter to submit, ←/→ to navigate score axis, Space to flip winner
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Enter" && event.ctrlKey) {
+      // Fires in capture phase — aria-expanded reflects live state before React re-renders
+      if (event.target instanceof HTMLElement && event.target.getAttribute("aria-expanded") === "true") return;
+      // Let buttons handle Space/Enter natively (submit button click, etc.)
+      if (event.target instanceof HTMLButtonElement) return;
+
+      if (event.key === "Enter" && !event.isComposing) {
         const form = document.querySelector('form[data-name="match-form"]') as HTMLFormElement;
         if (form && !isSubmitting) {
+          event.preventDefault();
           form.dispatchEvent(new Event("submit", { bubbles: true }));
         }
+        return;
       }
+
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== " ") return;
+      event.preventDefault();
+
+      const [p1, p2] = stepScore(event.key, playerOneScore, playerTwoScore);
+      setPlayerOneScore(p1);
+      setPlayerTwoScore(p2);
     };
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isSubmitting]);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [playerOneScore, playerTwoScore, isSubmitting]);
 
   const loadRatings = useCallback(async (): Promise<{
     ratings: Record<number, number>;
@@ -371,6 +388,8 @@ export default function MatchResultForm({
         className: "text-base",
       });
 
+      playerOneSearchRef.current?.focus();
+
       const previousRatings = ratings;
       const { ratings: updatedRatings, matches: updatedMatchHistory } = await loadRatings();
 
@@ -428,13 +447,18 @@ export default function MatchResultForm({
             <label className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-zinc-700">Player One</span>
               <PlayerSearchSelect
+                ref={playerOneSearchRef}
                 players={players}
                 value={playerOneId}
-                onChange={setPlayerOneId}
+                onChange={(id) => {
+                  setPlayerOneId(id);
+                  if (id !== "") playerTwoSearchRef.current?.focus();
+                }}
                 placeholder="Search player"
                 allowEmptyOption
                 emptyOptionLabel="Clear selection"
                 excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
+                autoFocus
               />
             </label>
             <label className="flex flex-col gap-3">
@@ -445,7 +469,7 @@ export default function MatchResultForm({
                   size="lg"
                   className="flex-shrink-0 px-4 py-2 text-xl font-bold"
                   onClick={() => setPlayerOneScore(Math.max(playerOneScore - 1, 0))}
-                  tabIndex={0}
+                  tabIndex={-1}
                 >
                   −
                 </Button>
@@ -453,6 +477,7 @@ export default function MatchResultForm({
                   ref={playerOneScoreInputRef}
                   type="text"
                   inputMode="numeric"
+                  tabIndex={-1}
                   className="h-14 w-24 text-center text-2xl font-bold"
                   value={playerOneScore}
                   onChange={(event) => {
@@ -468,7 +493,7 @@ export default function MatchResultForm({
                   size="lg"
                   className="flex-shrink-0 px-4 py-2 text-xl font-bold"
                   onClick={() => setPlayerOneScore(Math.min(playerOneScore + 1, 99))}
-                  tabIndex={0}
+                  tabIndex={-1}
                 >
                   +
                 </Button>
@@ -481,6 +506,7 @@ export default function MatchResultForm({
             <label className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-zinc-700">Player Two</span>
               <PlayerSearchSelect
+                ref={playerTwoSearchRef}
                 players={players}
                 value={playerTwoId}
                 onChange={setPlayerTwoId}
@@ -498,7 +524,7 @@ export default function MatchResultForm({
                   size="lg"
                   className="flex-shrink-0 px-4 py-2 text-xl font-bold"
                   onClick={() => setPlayerTwoScore(Math.max(playerTwoScore - 1, 0))}
-                  tabIndex={0}
+                  tabIndex={-1}
                 >
                   −
                 </Button>
@@ -506,6 +532,7 @@ export default function MatchResultForm({
                   ref={playerTwoScoreInputRef}
                   type="text"
                   inputMode="numeric"
+                  tabIndex={-1}
                   className="h-14 w-24 text-center text-2xl font-bold"
                   value={playerTwoScore}
                   onChange={(event) => {
@@ -521,7 +548,7 @@ export default function MatchResultForm({
                   size="lg"
                   className="flex-shrink-0 px-4 py-2 text-xl font-bold"
                   onClick={() => setPlayerTwoScore(Math.min(playerTwoScore + 1, 99))}
-                  tabIndex={0}
+                  tabIndex={-1}
                 >
                   +
                 </Button>
@@ -674,7 +701,13 @@ export default function MatchResultForm({
             </p>
           )}
           <p className="text-xs text-center text-zinc-400">
-            Tip: Press <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Ctrl</kbd> + <kbd className="px-2 py-1 bg-zinc-100 rounded text-zinc-700 font-semibold">Enter</kbd> to submit
+            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">←</kbd>{" "}
+            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">→</kbd>{" "}
+            gap &middot;{" "}
+            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Space</kbd>{" "}
+            swap winner &middot;{" "}
+            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Enter</kbd>{" "}
+            submit
           </p>
         </div>
       </form>

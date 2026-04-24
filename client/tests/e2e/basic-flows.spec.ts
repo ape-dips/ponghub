@@ -160,6 +160,147 @@ test.describe("core flows", () => {
     expect(response.ok()).toBeTruthy();
   });
 
+  test("keyboard player selection does not trigger spurious form submit", async ({ page }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+
+    const form = page.locator('[data-name="match-form"]');
+    const playerOneInput = form.getByRole("combobox").first();
+    const playerTwoInput = form.getByRole("combobox").nth(1);
+    const errorText = page.getByText("Pick two different players to record the match.");
+
+    // Player 1: type to filter, Enter to select — must not trigger spurious submit
+    await playerOneInput.click();
+    await page.keyboard.type("mi"); // "Michael" in seeded data
+    await expect(form.locator("[role='option']").first()).toBeVisible();
+
+    await page.keyboard.press("Enter");
+
+    await expect(errorText).not.toBeVisible();
+    const p1Name = await playerOneInput.inputValue();
+    expect(p1Name).toBeTruthy();
+    expect(p1Name).not.toBe("Clear selection");
+
+    // Selecting P1 auto-advances focus to P2 (no Tab needed)
+    await expect(playerTwoInput).toBeFocused();
+
+    // Player 2: type, Enter to select — must not trigger spurious submit
+    await page.keyboard.type("dw"); // "Dwight" in seeded data
+    await expect(form.locator("[role='option']").first()).toBeVisible();
+
+    await page.keyboard.press("Enter");
+
+    await expect(errorText).not.toBeVisible();
+    const p2Name = await playerTwoInput.inputValue();
+    expect(p2Name).toBeTruthy();
+    expect(p2Name).not.toBe(p1Name);
+
+    // Both players selected — match preview should load
+    await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
+  });
+
+  test("score hotkeys — ArrowLeft widens gap, ArrowRight closes gap, Space swaps winner", async ({ page }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+
+    const form = page.locator('[data-name="match-form"]');
+    const p1Score = page.locator('input[aria-label="Player One score"]');
+    const p2Score = page.locator('input[aria-label="Player Two score"]');
+
+    // Select both players by keyboard so we can use hotkeys (P1 → P2 auto-advances)
+    await form.getByRole("combobox").first().click();
+    await page.keyboard.type("mi");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("dw");
+    await page.keyboard.press("Enter");
+    await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
+
+    // Default scores are 11-9 (P1 wins)
+    await expect(p1Score).toHaveValue("11");
+    await expect(p2Score).toHaveValue("9");
+
+    // ArrowLeft: widen gap → loser score 9 → 8 (winner unchanged)
+    await page.keyboard.press("ArrowLeft");
+    await expect(p1Score).toHaveValue("11");
+    await expect(p2Score).toHaveValue("8");
+
+    // Space: swap winner → P1=8, P2=11
+    await page.keyboard.press(" ");
+    await expect(p1Score).toHaveValue("8");
+    await expect(p2Score).toHaveValue("11");
+
+    // ArrowRight: close gap → loser score 8 → 9 (winner unchanged)
+    await page.keyboard.press("ArrowRight");
+    await expect(p1Score).toHaveValue("9");
+    await expect(p2Score).toHaveValue("11");
+
+    // ArrowLeft at loser score 0 is a no-op (maximum gap)
+    for (let i = 0; i < 11; i++) {
+      await page.keyboard.press("ArrowLeft");
+    }
+    // After enough presses, loser score should be 0 (not negative)
+    const loserScore = Math.min(
+      parseInt(await p1Score.inputValue()),
+      parseInt(await p2Score.inputValue()),
+    );
+    expect(loserScore).toBe(0);
+  });
+
+  test("tab order skips score inputs — P1 → P2 → Submit", async ({ page }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+
+    const form = page.locator('[data-name="match-form"]');
+    const playerOneInput = form.getByRole("combobox").first();
+    const playerTwoInput = form.getByRole("combobox").nth(1);
+    const submitButton = page.getByRole("button", { name: "Record result" });
+
+    await playerOneInput.click();
+
+    // Tab: P1 → P2 (score inputs and +/- buttons are tabIndex=-1)
+    await page.keyboard.press("Tab");
+    await expect(playerTwoInput).toBeFocused();
+
+    // Tab: P2 → Submit
+    await page.keyboard.press("Tab");
+    await expect(submitButton).toBeFocused();
+  });
+
+  test("keyboard Enter submits match and returns focus to Player 1", async ({ request, page }) => {
+    // Set auth token if the shared secret is configured; local dev works without it
+    const sharedSecret = process.env.PONGHUB_SHARED_SECRET?.trim();
+    if (sharedSecret) {
+      const authHeaders = await getAuthHeaders(request);
+      const token = authHeaders["X-Ponghub-Token"];
+      if (token) await setAuthToken(page, token);
+    }
+
+    await page.goto("/match", { waitUntil: "networkidle" });
+
+    const form = page.locator('[data-name="match-form"]');
+    const playerOneInput = form.getByRole("combobox").first();
+
+    // Select both players via keyboard (P1 → P2 auto-advances)
+    await playerOneInput.click();
+    await page.keyboard.type("mi");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("dw");
+    await page.keyboard.press("Enter");
+    await expect(form.locator('[data-name="preview-details"]')).toBeVisible();
+
+    // Press Enter to submit
+    const responsePromise = page.waitForResponse(
+      (res) => res.url().includes("/backend/matches") && res.request().method() === "POST",
+    );
+    await page.keyboard.press("Enter");
+
+    const response = await responsePromise;
+    expect(response.ok()).toBeTruthy();
+
+    // Success toast
+    await expect(page.getByText(/Final score/)).toBeVisible();
+
+    // Focus returns to Player 1 input after successful submit
+    await expect(playerOneInput).toBeFocused();
+  });
+
   test("backend responses are no-store in dev", async ({ request }) => {
     const playersResponse = await request.get("/backend/players");
     await expect(playersResponse).toBeOK();

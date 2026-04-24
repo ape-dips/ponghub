@@ -131,7 +131,7 @@ type ComboboxInputProps = React.ComponentPropsWithoutRef<"input"> & {
 };
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(
-  ({ className, onChange, onFocus, onKeyDown, onMouseDown, showClear = false, ...props }, ref) => {
+  ({ className, onChange, onFocus, onBlur, onKeyDown, onMouseDown, showClear = false, ...props }, ref) => {
     const {
       items,
       query,
@@ -180,6 +180,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           onKeyDown?.(event);
           return;
         }
+        event.stopPropagation();
         const clampedIndex = Math.min(
           Math.max(highlightedIndex, 0),
           filteredItems.length - 1,
@@ -214,8 +215,11 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
             onChange?.(event);
           }}
           onFocus={(event) => {
-            setIsOpen(true);
             onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsOpen(false);
+            onBlur?.(event);
           }}
           onKeyDown={handleKeyDown}
           className={cn(
@@ -231,6 +235,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         {showClear && selectedItem != null && (
           <button
             type="button"
+            tabIndex={-1}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
             onClick={() => {
               // Clear the selection by selecting the first item (which should be the empty option if available)
@@ -327,6 +332,7 @@ export function ComboboxItem<T>({ value, className, children, ...props }: Combob
     <li role="option" aria-selected={isSelected}>
       <button
         type="button"
+        tabIndex={-1}
         className={cn(
           "flex w-full items-center justify-between px-4 py-2 text-left text-sm transition",
           isHighlighted ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",

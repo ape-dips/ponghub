@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   Combobox,
   ComboboxContent,
+  ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
+
+afterEach(() => {
+  cleanup();
+});
 
 describe("combobox", () => {
   it("filters options and selects an item", async () => {
@@ -41,5 +46,210 @@ describe("combobox", () => {
 
     await user.click(within(listbox).getByRole("button", { name: "Gamma" }));
     expect(input).toHaveValue("Gamma");
+  });
+
+  it("Enter selects the highlighted item and calls onValueChange", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const items = ["Alpha", "Beta", "Gamma"];
+
+    render(
+      <Combobox items={items} onValueChange={onValueChange}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.type(input, "al"); // only "Alpha" matches
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+
+    expect(onValueChange).toHaveBeenCalledWith("Alpha");
+    expect(screen.queryByRole("listbox")).toBeNull(); // dropdown closes
+    // In controlled mode (onValueChange provided, no value prop) the parent
+    // is responsible for updating value — the input reverts to "" until then
+  });
+
+  it("ArrowDown navigates to the next item; Enter selects it", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta", "Gamma"];
+
+    render(
+      <Combobox items={items}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input); // opens dropdown, index=0 (Alpha) highlighted
+
+    await user.keyboard("{ArrowDown}"); // index=1 (Beta)
+    await user.keyboard("{Enter}");
+
+    expect(input).toHaveValue("Beta");
+  });
+
+  it("ArrowUp does not go below index 0", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta"];
+
+    render(
+      <Combobox items={items}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+
+    // Press ArrowUp from first item — should stay at Alpha
+    await user.keyboard("{ArrowUp}");
+    await user.keyboard("{Enter}");
+
+    expect(input).toHaveValue("Alpha");
+  });
+
+  it("ArrowDown on closed dropdown opens it without navigating", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta"];
+
+    render(
+      <Combobox items={items}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.keyboard("{Escape}"); // close first
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await user.keyboard("{ArrowDown}"); // should re-open
+
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("Escape closes the dropdown", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta"];
+
+    render(
+      <Combobox items={items}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("blurring the input (Tab away) closes the dropdown", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta"];
+
+    render(
+      <div>
+        <Combobox items={items}>
+          <ComboboxInput placeholder="Search" />
+          <ComboboxContent>
+            <ComboboxList<string>>
+              {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
+        <button type="button">Next</button>
+      </div>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    await user.tab(); // moves focus to "Next" button, triggering blur on input
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("shows ComboboxEmpty when no options match the query", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta"];
+
+    render(
+      <Combobox items={items}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxEmpty>No results found</ComboboxEmpty>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.type(input, "xyz");
+
+    expect(screen.getByText("No results found")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alpha" })).toBeNull();
+  });
+
+  it("opening the dropdown clears the query to show all options", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta", "Gamma"];
+
+    render(
+      <Combobox items={items} value="Alpha" getItemLabel={(s) => s}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    // Input shows the selected value when closed
+    expect(input).toHaveValue("Alpha");
+
+    // Clicking opens dropdown and clears query to show all items
+    await user.click(input);
+    const listbox = screen.getByRole("listbox");
+    // The selected item renders a "Selected" badge, making its accessible name "AlphaSelected"
+    expect(within(listbox).getByRole("button", { name: /Alpha/ })).toBeInTheDocument();
+    expect(within(listbox).getByRole("button", { name: "Beta" })).toBeInTheDocument();
+    expect(within(listbox).getByRole("button", { name: "Gamma" })).toBeInTheDocument();
   });
 });

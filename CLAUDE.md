@@ -37,7 +37,9 @@ pnpm redis:seed             # Seed sample data into local Redis (Office cast, lo
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest unit tests
 pnpm test:unit:watch        # Watch mode
-pnpm test:e2e               # Playwright e2e tests
+pnpm test:e2e               # Playwright e2e tests (headless)
+pnpm test:e2e:ui            # Playwright interactive UI mode
+pnpm test                   # Run both unit and e2e
 pnpm lint                   # ESLint
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
@@ -53,20 +55,34 @@ pnpm test:unit -- tests/unit/elo.test.ts
 
 The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access is server-only.
 
+**Path alias:** `@/*` maps to `client/*` — use it for all imports within the app.
+
+**Dev bundler:** Turbopack is the Next.js default; `next.config.ts` does not override it.
+
 ### Key Directories (`client/`)
 
 | Path | Purpose |
 |------|---------|
-| `app/backend/` | API route handlers (auth, CRUD endpoints) |
+| `app/backend/` | API route handlers (auth, matches, players, seasons, tournaments, matchup, admin) |
 | `app/` | Next.js page routes (match, players, standings, history, tournament) |
 | `lib/server/` | Server-only code — services, storage, auth |
 | `lib/server/services/` | Business logic: `players`, `matches`, `seasons`, `tournaments` |
+| `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
+| `lib/server/controllers/matches.ts` | Orchestrates match recording, head-to-head stats, and preview data |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
+| `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
+| `lib/featureToggles.ts` | Feature flag system (reads from env/storage) |
+| `lib/ratingTiers.ts` | Maps ELO ratings to named tiers (e.g. Bronze, Silver) |
+| `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
+| `lib/env.ts` | Typed env var parsing with defaults |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
-| `components/ui/` | shadcn/ui component library |
+| `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
+| `scripts/` | Standalone seed scripts (`seed-local-redis.mjs`, `seed-preview-upstash.mjs`) |
+| `tests/unit/` | Vitest unit tests (~25 files, includes component and service tests) |
+| `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
 
 ### Services
 
@@ -130,6 +146,7 @@ Never commit `.env.production.local` — it contains production secrets.
 - **Legacy normalization** happens in `PlayerService.loadPlayers()` — old formats are upgraded on load.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
 - **Data freshness**: Use `cache: "no-store"` in server components for leaderboard/player data.
+- **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.
 
 ## Data Archive
 
