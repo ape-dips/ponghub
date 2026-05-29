@@ -16,8 +16,8 @@ export async function PUT(
     }
 
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const { matchController } = await getServices();
-    const match = await matchController.updateMatch(matchId, payload);
+    const { matchService } = await getServices();
+    const match = await matchService.updateMatch(matchId, payload);
     return jsonNoStore(match, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -36,8 +36,8 @@ export async function DELETE(
       return jsonError("Match was not found", 404);
     }
 
-    const { matchController } = await getServices();
-    await matchController.deleteMatch(matchId);
+    const { matchService } = await getServices();
+    await matchService.deleteMatch(matchId);
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);

@@ -17,8 +17,8 @@ export async function GET(request: Request) {
       return jsonError("Both player_one and player_two query params are required", 400);
     }
 
-    const { matchController } = await getServices();
-    const payload = matchController.matchupPreview(playerOne, playerTwo);
+    const { matchService } = await getServices();
+    const payload = matchService.matchupPreview(playerOne, playerTwo);
     const cacheOpts = getCacheHeadersForRequest(request);
     return jsonWithCache(payload, undefined, cacheOpts);
   } catch (error) {

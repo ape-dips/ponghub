@@ -1,8 +1,8 @@
 import "server-only";
 
-import { NotFoundError, ServerError } from "@/lib/server/errors";
+import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
-import type { MatchRecord } from "@/lib/types";
+import type { MatchPreview, MatchRecord, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import type { PlayerStatsResult } from "@/lib/server/services/players";
 import { parseIso } from "@/lib/server/utils";
 import { coercePlayedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
@@ -12,6 +12,9 @@ type PlayerServiceDep = {
   recalculateStats: (matches: MatchRecord[]) => PlayerStatsResult;
   applyStats: (result: PlayerStatsResult) => void;
   persistStats: (result: PlayerStatsResult) => Promise<void>;
+  serializeForMatchPreview(playerId: number, matches: MatchRecord[]): Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
+  buildHeadToHead(playerOneId: number, playerTwoId: number, matches: MatchRecord[]): HeadToHeadStats;
+  currentSeasonId(): number | string;
 };
 
 export class MatchService {
@@ -174,5 +177,19 @@ export class MatchService {
 
   getMatches(): MatchRecord[] {
     return this.matches;
+  }
+
+  matchupPreview(playerOneId: number, playerTwoId: number): MatchPreview {
+    if (playerOneId === playerTwoId) {
+      throw new BadRequestError("Players must be different");
+    }
+
+    const matches = this.getMatches();
+    const playerOne = this.playerService.serializeForMatchPreview(playerOneId, matches);
+    const playerTwo = this.playerService.serializeForMatchPreview(playerTwoId, matches);
+    const headToHead = this.playerService.buildHeadToHead(playerOneId, playerTwoId, matches);
+    const seasonId = this.playerService.currentSeasonId();
+
+    return { playerOne, playerTwo, headToHead, seasonId };
   }
 }
