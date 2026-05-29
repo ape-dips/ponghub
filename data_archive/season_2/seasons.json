@@ -19,6 +19,20 @@
     "startDate": "2026-01-30T22:26:30.2521463+01:00",
     "endDate": "2026-05-29T14:30:00.0000000+01:00",
     "isActive": true,
+    "seasonWinnerId": 3,
+    "mmr": {
+      "minMargin": 2,
+      "maxMargin": 11,
+      "baseCoefficient": 32,
+      "initialRating": 1000
+    }
+  },
+  {
+    "id": 3,
+    "name": "Season 3",
+    "startDate": "2026-05-29T14:30:00.0000001+01:00",
+    "endDate": "2026-09-25T14:30:00.0000000+01:00",
+    "isActive": false,
     "mmr": {
       "minMargin": 2,
       "maxMargin": 11,
