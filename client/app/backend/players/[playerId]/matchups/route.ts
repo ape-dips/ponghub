@@ -1,4 +1,4 @@
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
 
 export async function GET(
@@ -12,7 +12,7 @@ export async function GET(
       return jsonError("Player not found", 404);
     }
 
-    const { playerService, matchService } = await createServices();
+    const { playerService, matchService } = await getServices();
     const payload = playerService.getPlayerMatchups(playerId, matchService.getMatches());
     const cacheOpts = getCacheHeadersForRequest(request);
     return jsonWithCache(payload, undefined, cacheOpts);

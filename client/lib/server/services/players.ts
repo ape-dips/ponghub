@@ -14,8 +14,18 @@ import {
   serializeMatchups,
 } from "@/lib/server/services/playerRecordUtils";
 
+export type PlayerStatEntry = {
+  seasonId: string;
+  matchesPlayed: number;
+  wins: number;
+  losses: number;
+  matchups: Record<string, MatchupSnapshot>;
+  finalElo: number | null;
+};
+
+export type PlayerStatsResult = Map<number, PlayerStatEntry>;
+
 export class PlayerService {
-  private playersNeedPersist = false;
   players: PlayerRecord[];
 
   private constructor(
@@ -38,25 +48,22 @@ export class PlayerService {
   private async loadPlayers(): Promise<PlayerRecord[]> {
     const players: PlayerRecord[] = [];
     const records = await this.storage.loadPlayers();
+    let changed = false;
     for (const record of records) {
       const normalized = this.normalizePlayerRecord(record as PlayerRecord);
       if (JSON.stringify(normalized) !== JSON.stringify(record)) {
-        this.playersNeedPersist = true;
+        changed = true;
       }
       players.push(normalized);
     }
-    if (this.playersNeedPersist) {
+    if (changed) {
       await this.savePlayers(players);
     }
     return players;
   }
 
   private async savePlayers(players: PlayerRecord[] = this.players): Promise<void> {
-    if (!this.playersNeedPersist) {
-      return;
-    }
     await this.storage.savePlayers(players);
-    this.playersNeedPersist = false;
   }
 
 
@@ -185,7 +192,6 @@ export class PlayerService {
     };
 
     this.players.push(player);
-    this.playersNeedPersist = true;
     await this.savePlayers();
     return this.serializePlayer(player);
   }
@@ -206,7 +212,6 @@ export class PlayerService {
     }
 
     player.name = trimmed;
-    this.playersNeedPersist = true;
     await this.savePlayers();
     return this.serializePlayer(player);
   }
@@ -218,7 +223,6 @@ export class PlayerService {
     }
 
     this.players.splice(index, 1);
-    this.playersNeedPersist = true;
     await this.savePlayers();
   }
 
@@ -360,8 +364,7 @@ export class PlayerService {
     };
   }
 
-  async ensureProfiles(matches: MatchRecord[], persist = false): Promise<void> {
-    let changed = false;
+  recalculateStats(matches: MatchRecord[]): PlayerStatsResult {
     const activeSeason = this.seasonsService.getActiveSeason();
     const currentSeasonId = String(activeSeason.id ?? 1);
     const mmrConfig = activeSeason.mmr;
@@ -372,28 +375,41 @@ export class PlayerService {
       mmrConfig,
     );
 
+    const result: PlayerStatsResult = new Map();
     for (const player of this.players) {
       const stats = this.deriveStatsSnapshot(player.id, matches);
       const finalElo = eloByPlayer.get(player.id) ?? null;
+      result.set(player.id, {
+        seasonId: currentSeasonId,
+        matchesPlayed: stats.matchesPlayed,
+        wins: stats.wins,
+        losses: stats.losses,
+        matchups: stats.matchups,
+        finalElo,
+      });
+    }
+    return result;
+  }
+
+  applyStats(result: PlayerStatsResult): void {
+    for (const player of this.players) {
+      const computed = result.get(player.id);
+      if (!computed) continue;
+      const { seasonId, finalElo, ...stats } = computed;
       const seasons = player.seasons ?? {};
-      const existingSeason = seasons[currentSeasonId] ?? {};
+      const existingSeason = seasons[seasonId] ?? {};
       const merged = {
         ...existingSeason,
         ...stats,
         ...(finalElo !== null ? { finalElo } : {}),
       };
-      const isDifferent = JSON.stringify(existingSeason) !== JSON.stringify(merged);
-
-      if (isDifferent) {
-        player.seasons = { ...seasons, [currentSeasonId]: merged };
-        changed = true;
-      }
+      player.seasons = { ...seasons, [seasonId]: merged };
     }
+  }
 
-    if (persist && (changed || this.playersNeedPersist)) {
-      this.playersNeedPersist = true;
-      await this.savePlayers();
-    }
+  async persistStats(result: PlayerStatsResult): Promise<void> {
+    this.applyStats(result);
+    await this.savePlayers();
   }
 
   serializeForMatchPreview(playerId: number, matches: MatchRecord[]): Player & {

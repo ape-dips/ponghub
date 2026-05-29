@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { KvStorage } from "@/lib/server/storage";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { PlayerRecord } from "@/lib/server/types";
+import type { MatchRecord } from "@/lib/types";
 import { PlayerService } from "@/lib/server/services/players";
 
 const createSeasonStub = (): SeasonsService =>
@@ -55,5 +56,74 @@ describe("PlayerService normalization", () => {
     expect("achievement_unlocked" in (saved[0] as Record<string, unknown>)).toBe(false);
     expect("achievements" in (saved[0] as Record<string, unknown>)).toBe(false);
     expect("title" in (saved[0] as Record<string, unknown>)).toBe(false);
+  });
+});
+
+describe("PlayerService.recalculateStats", () => {
+  it("returns computed ELO and match stats without any Redis calls", async () => {
+    const savePlayers = vi.fn().mockResolvedValue(undefined);
+    const storage = {
+      loadPlayers: vi.fn().mockResolvedValue([
+        { id: 1, name: "Alice", seasons: {}, tournamentWinner: false },
+        { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
+      ]),
+      savePlayers,
+    } as unknown as KvStorage;
+
+    const service = await PlayerService.create(storage, createSeasonStub());
+    savePlayers.mockClear();
+
+    const matches: MatchRecord[] = [
+      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
+    ];
+
+    const result = service.recalculateStats(matches);
+
+    expect(savePlayers).not.toHaveBeenCalled();
+
+    const alice = result.get(1);
+    const bob = result.get(2);
+
+    expect(alice).toBeDefined();
+    expect(alice!.wins).toBe(1);
+    expect(alice!.losses).toBe(1);
+    expect(alice!.matchesPlayed).toBe(2);
+    expect(typeof alice!.finalElo).toBe("number");
+    expect(alice!.seasonId).toBe("1");
+
+    expect(bob).toBeDefined();
+    expect(bob!.wins).toBe(1);
+    expect(bob!.losses).toBe(1);
+    expect(bob!.matchesPlayed).toBe(2);
+    expect(typeof bob!.finalElo).toBe("number");
+  });
+
+  it("applies computed stats to in-memory player state without persisting", async () => {
+    const savePlayers = vi.fn().mockResolvedValue(undefined);
+    const storage = {
+      loadPlayers: vi.fn().mockResolvedValue([
+        { id: 1, name: "Alice", seasons: {}, tournamentWinner: false },
+        { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
+      ]),
+      savePlayers,
+    } as unknown as KvStorage;
+
+    const service = await PlayerService.create(storage, createSeasonStub());
+    savePlayers.mockClear();
+
+    const matches: MatchRecord[] = [
+      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+    ];
+
+    const result = service.recalculateStats(matches);
+    service.applyStats(result);
+
+    expect(savePlayers).not.toHaveBeenCalled();
+
+    const players = service.listPlayers();
+    const alice = players.find((p) => p.id === 1);
+    expect(alice?.seasons["1"]?.wins).toBe(1);
+    expect(alice?.seasons["1"]?.losses).toBe(0);
   });
 });

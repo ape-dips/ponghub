@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PlayerManager from "@/components/PlayerManager";
 import PageWrapper from "@/components/PageWrapper";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlayersPage() {
-  const { playerService } = await createServices();
+  const { playerService } = await getServices();
   const players = await playerService.listPlayers();
 
   return (

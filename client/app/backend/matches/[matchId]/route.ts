@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -16,7 +16,7 @@ export async function PUT(
     }
 
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const { matchController } = await createServices();
+    const { matchController } = await getServices();
     const match = await matchController.updateMatch(matchId, payload);
     return jsonNoStore(match, { status: 200 });
   } catch (error) {
@@ -36,7 +36,7 @@ export async function DELETE(
       return jsonError("Match was not found", 404);
     }
 
-    const { matchController } = await createServices();
+    const { matchController } = await getServices();
     await matchController.deleteMatch(matchId);
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {

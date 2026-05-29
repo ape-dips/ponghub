@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PlayerInsights from "@/components/PlayerInsights";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import type { MmrConfig } from "@/lib/types";
 
 type HeadToHeadSortParam = "games" | "wins" | "losses";
@@ -50,7 +50,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return { title: "Player stats | Ponghub" };
   }
 
-  const { playerService } = await createServices();
+  const { playerService } = await getServices();
   const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
@@ -59,7 +59,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 }
 
 export default async function PlayerStatsPage({ searchParams }: PageProps) {
-  const { playerService, matchService, seasonsService } = await createServices();
+  const { playerService, matchService, seasonsService } = await getServices();
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

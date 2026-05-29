@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MmrConfig } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
@@ -27,7 +27,7 @@ export default async function LeaderboardPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { playerService, matchService, seasonsService, tournamentService } =
-    await createServices();
+    await getServices();
   const [players, matches, season, seasons, tournaments] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

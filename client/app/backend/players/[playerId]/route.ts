@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -21,9 +21,9 @@ export async function PUT(
       return jsonError("Name must be provided", 400);
     }
 
-    const { playerService, matchService } = await createServices();
+    const { playerService, matchService } = await getServices();
     const updated = await playerService.updatePlayer(playerId, name);
-    await playerService.ensureProfiles(matchService.getMatches(), true);
+    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
     return jsonNoStore(updated);
   } catch (error) {
     return handleApiError(error);
@@ -42,13 +42,13 @@ export async function DELETE(
       return jsonError("Player not found", 404);
     }
 
-    const { playerService, matchService } = await createServices();
+    const { playerService, matchService } = await getServices();
     if (matchService.getMatches().some((match) => match.players.includes(playerId))) {
       return jsonError("Cannot delete a player that has recorded matches", 409);
     }
 
     await playerService.deletePlayer(playerId);
-    await playerService.ensureProfiles(matchService.getMatches(), true);
+    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);

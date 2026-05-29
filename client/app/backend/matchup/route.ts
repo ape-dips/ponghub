@@ -1,4 +1,4 @@
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
 
 export async function GET(request: Request) {
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       return jsonError("Both player_one and player_two query params are required", 400);
     }
 
-    const { matchController } = await createServices();
+    const { matchController } = await getServices();
     const payload = matchController.matchupPreview(playerOne, playerTwo);
     const cacheOpts = getCacheHeadersForRequest(request);
     return jsonWithCache(payload, undefined, cacheOpts);

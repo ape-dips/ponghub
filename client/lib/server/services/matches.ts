@@ -3,19 +3,27 @@ import "server-only";
 import { NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
 import type { MatchRecord } from "@/lib/types";
+import type { PlayerStatsResult } from "@/lib/server/services/players";
 import { parseIso } from "@/lib/server/utils";
 import { coercePlayedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
+
+type PlayerServiceDep = {
+  getPlayer: (id: number) => unknown;
+  recalculateStats: (matches: MatchRecord[]) => PlayerStatsResult;
+  applyStats: (result: PlayerStatsResult) => void;
+  persistStats: (result: PlayerStatsResult) => Promise<void>;
+};
 
 export class MatchService {
   matches: MatchRecord[];
 
-  private constructor(private storage: KvStorage, private playerService: { getPlayer: (id: number) => unknown; ensureProfiles: (matches: MatchRecord[], persist: boolean) => Promise<void> }) {
+  private constructor(private storage: KvStorage, private playerService: PlayerServiceDep) {
     this.matches = [];
   }
 
   static async create(
     storage: KvStorage,
-    playerService: { getPlayer: (id: number) => unknown; ensureProfiles: (matches: MatchRecord[], persist: boolean) => Promise<void> },
+    playerService: PlayerServiceDep,
   ): Promise<MatchService> {
     const service = new MatchService(storage, playerService);
     service.matches = await storage.loadMatches();
@@ -67,7 +75,7 @@ export class MatchService {
     }
 
     try {
-      await this.playerService.ensureProfiles(this.matches, true);
+      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
     } catch (error) {
       this.matches.pop();
       try {
@@ -75,7 +83,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      await this.playerService.ensureProfiles(this.matches, false);
+      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
 
@@ -112,12 +120,12 @@ export class MatchService {
       match.scores = previousState.scores as [number, number];
       match.winner = previousState.winner;
       match.played_at = previousState.played_at;
-      await this.playerService.ensureProfiles(this.matches, false);
+      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
 
     try {
-      await this.playerService.ensureProfiles(this.matches, true);
+      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
     } catch (error) {
       match.players = previousState.players as [number, number];
       match.scores = previousState.scores as [number, number];
@@ -128,7 +136,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      await this.playerService.ensureProfiles(this.matches, false);
+      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
 
@@ -151,7 +159,7 @@ export class MatchService {
     }
 
     try {
-      await this.playerService.ensureProfiles(this.matches, true);
+      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
     } catch (error) {
       this.matches.splice(index, 0, removedMatch);
       try {
@@ -159,7 +167,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      await this.playerService.ensureProfiles(this.matches, false);
+      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
   }
