@@ -1,16 +1,7 @@
-import { ELO_BASE_COEFFICIENT } from "./config";
+import { DEFAULT_MMR_CONFIG, INITIAL_RATING } from "./config";
 import type { MatchRecord, MmrConfig, Player } from "./types";
 
-export const INITIAL_RATING = 400;
-const MIN_MARGIN_FOR_MULTIPLIER = 2;
-const MAX_MARGIN_FOR_MULTIPLIER = 11;
-
-const DEFAULT_MMR_CONFIG: MmrConfig = {
-  initialRating: INITIAL_RATING,
-  baseCoefficient: ELO_BASE_COEFFICIENT,
-  minMargin: MIN_MARGIN_FOR_MULTIPLIER,
-  maxMargin: MAX_MARGIN_FOR_MULTIPLIER,
-};
+export { INITIAL_RATING };
 
 function resolveMmrConfig(config?: MmrConfig): MmrConfig {
   if (!config) {
