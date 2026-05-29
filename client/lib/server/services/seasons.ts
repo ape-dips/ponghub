@@ -1,14 +1,8 @@
 import "server-only";
 
+import { DEFAULT_MMR_CONFIG } from "@/lib/config";
 import type { KvStorage } from "@/lib/server/storage";
 import type { MmrConfig, Season } from "@/lib/types";
-
-const DEFAULT_MMR_CONFIG: MmrConfig = {
-  initialRating: 400,
-  baseCoefficient: 32,
-  minMargin: 2,
-  maxMargin: 11,
-};
 
 export class SeasonsService {
   seasons: Season[];

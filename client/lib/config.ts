@@ -1,3 +1,5 @@
+import type { MmrConfig } from "./types";
+
 const parseNumber = (rawValue: string | undefined, fallback: number): number => {
   if (!rawValue) {
     return fallback;
@@ -69,3 +71,16 @@ export const RATING_TIER_INCREMENT = parsedTierIncrement > 0 ? parsedTierIncreme
 
 export const LEADERBOARD_STREAK_THRESHOLD_DEFAULT = 3;
 export const STANDINGS_STREAK_THRESHOLD_DEFAULT = LEADERBOARD_STREAK_THRESHOLD_DEFAULT;
+
+export const INITIAL_RATING = 400;
+
+// Canonical MMR defaults. baseCoefficient is 64 (not 32) because lib/elo.ts
+// has always sourced this value from ELO_BASE_COEFFICIENT in this file, so
+// 64 is what has run in production. The 32 in lib/server/services/seasons.ts
+// was a stale local copy.
+export const DEFAULT_MMR_CONFIG: MmrConfig = {
+  initialRating: INITIAL_RATING,
+  baseCoefficient: ELO_BASE_COEFFICIENT,
+  minMargin: 2,
+  maxMargin: 11,
+};
