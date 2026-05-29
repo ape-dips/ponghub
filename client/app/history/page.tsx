@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import MatchHistoryManager from "@/components/MatchHistoryManager";
 import PageWrapper from "@/components/PageWrapper";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Match History | Ponghub",
 };
 export default async function MatchHistoryPage() {
-  const { playerService, matchService } = await createServices();
+  const { playerService, matchService } = await getServices();
   const [players, matches] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

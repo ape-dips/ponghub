@@ -1,11 +1,11 @@
 import MatchResultForm from "./report/MatchResultForm";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 
 export const dynamic = "force-dynamic";
 import type { MmrConfig } from "@/lib/types";
 
 export default async function MatchPage() {
-  const { playerService, seasonsService } = await createServices();
+  const { playerService, seasonsService } = await getServices();
   const [players, season] = await Promise.all([
     playerService.listPlayers(),
     seasonsService.getActiveSeason(),

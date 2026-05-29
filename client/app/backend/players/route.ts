@@ -1,10 +1,10 @@
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
 export async function GET(request: Request) {
   try {
-    const { playerService } = await createServices();
+    const { playerService } = await getServices();
     const cacheOpts = getCacheHeadersForRequest(request);
     return jsonWithCache(playerService.listPlayers(), undefined, cacheOpts);
   } catch (error) {
@@ -21,9 +21,9 @@ export async function POST(request: Request) {
       return jsonNoStore({ error: "Name must be provided" }, { status: 400 });
     }
 
-    const { playerService, matchService } = await createServices();
+    const { playerService, matchService } = await getServices();
     const created = await playerService.createPlayer(name);
-    await playerService.ensureProfiles(matchService.getMatches(), true);
+    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
     return jsonNoStore(created, { status: 201 });
   } catch (error) {
     return handleApiError(error);

@@ -1,4 +1,4 @@
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 import type { RecordTournamentMatchRequest } from "@/lib/types";
@@ -27,7 +27,7 @@ export async function PUT(
       return jsonNoStore({ error: "Scores must be an array of [p1, p2] game pairs" }, { status: 400 });
     }
 
-    const { tournamentService, matchService } = await createServices();
+    const { tournamentService, matchService } = await getServices();
     const tournament = await tournamentService.recordMatchResult(
       tournamentId,
       matchId,

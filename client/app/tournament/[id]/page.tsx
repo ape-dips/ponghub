@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
 import { BracketView } from "@/components/tournament/BracketView";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const { tournamentService } = await createServices();
+  const { tournamentService } = await getServices();
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   return {
@@ -27,7 +27,7 @@ export default async function TournamentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { tournamentService, playerService } = await createServices();
+  const { tournamentService, playerService } = await getServices();
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   const players = await playerService.listPlayers();

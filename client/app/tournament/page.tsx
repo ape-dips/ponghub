@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PageWrapper from "@/components/PageWrapper";
 import { TournamentListClient } from "@/components/tournament/TournamentListClient";
-import { createServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TournamentPage() {
-  const { tournamentService, playerService, seasonsService } = await createServices();
+  const { tournamentService, playerService, seasonsService } = await getServices();
   const [tournaments, players, season] = await Promise.all([
     tournamentService.listTournaments(),
     playerService.listPlayers(),
