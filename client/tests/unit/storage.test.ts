@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InMemoryRedisClient } from "@/lib/server/redis-client";
+import { KvStorage } from "@/lib/server/storage";
 
 type RedisMock = {
   redisRead: {
@@ -223,5 +225,48 @@ describe("KvStorage loadList resilience", () => {
     const cachedAfterBypass = await storage.loadMatches();
     expect(cachedAfterBypass).toEqual(freshMatches);
     expect(redis.redisRead.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("KvStorage with InMemoryRedisClient", () => {
+  it("round-trips data without a Redis connection", async () => {
+    const storage = new KvStorage(new InMemoryRedisClient());
+    const match = {
+      id: 1,
+      played_at: "2025-01-01T00:00:00.000Z",
+      players: [1, 2] as [number, number],
+      winner: 1,
+      scores: [11, 9] as [number, number],
+    };
+
+    await storage.saveMatches([match]);
+    const loaded = await storage.loadMatches();
+
+    expect(loaded).toEqual([match]);
+  });
+
+  it("returns empty list for keys that have not been written", async () => {
+    const storage = new KvStorage(new InMemoryRedisClient());
+    expect(await storage.loadMatches()).toEqual([]);
+    expect(await storage.loadPlayers()).toEqual([]);
+    expect(await storage.loadSeasons()).toEqual([]);
+    expect(await storage.loadTournaments()).toEqual([]);
+  });
+
+  it("each KvStorage instance with its own InMemoryRedisClient is isolated", async () => {
+    const storageA = new KvStorage(new InMemoryRedisClient());
+    const storageB = new KvStorage(new InMemoryRedisClient());
+    const match = {
+      id: 42,
+      played_at: "2025-06-01T00:00:00.000Z",
+      players: [3, 4] as [number, number],
+      winner: 3,
+      scores: [11, 5] as [number, number],
+    };
+
+    await storageA.saveMatches([match]);
+
+    expect(await storageA.loadMatches()).toEqual([match]);
+    expect(await storageB.loadMatches()).toEqual([]);
   });
 });

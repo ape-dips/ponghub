@@ -1,7 +1,6 @@
 import "server-only";
 
-import { redisRead, redisWrite } from "@/lib/server/redis";
-import { ServerError } from "@/lib/server/errors";
+import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
 import type { MatchRecord, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
@@ -59,125 +58,43 @@ function setCachedList<T>(key: string, value: T[]): void {
   });
 }
 
-async function loadList<T>(
-  key: string,
-  options: { bypassCache?: boolean } = {},
-): Promise<T[]> {
-  if (!options.bypassCache) {
-    const cached = getCachedList<T>(key);
-    if (cached) {
-      return cached;
-    }
+export class KvStorage {
+  private client: RedisClient;
+
+  constructor(client?: RedisClient) {
+    this.client = client ?? new UpstashRedisClient();
   }
 
-  let data: T[] | string | null;
-  try {
-    data = await redisRead.get<T[] | string>(key);
-  } catch (error) {
-    if (process.env.KV_DEBUG) {
-      console.error(`[KV DEBUG] Failed to read ${key}:`, error);
-    }
-    throw error;
-  }
-  if (typeof data === "string") {
-    if (!data.trim()) {
-      if (process.env.KV_DEBUG) {
-        console.warn(`[KV DEBUG] ${key} contains an empty string; treating as empty list`);
+  private async loadList<T>(
+    key: string,
+    options: { bypassCache?: boolean } = {},
+  ): Promise<T[]> {
+    if (!options.bypassCache) {
+      const cached = getCachedList<T>(key);
+      if (cached) {
+        return cached;
       }
+    }
+
+    const data = await this.client.get<T>(key);
+    if (data === null) {
       return [];
     }
-    try {
-      const parsed = JSON.parse(data) as unknown;
-      if (Array.isArray(parsed)) {
-        setCachedList(key, parsed as T[]);
-        if (process.env.KV_DEBUG) {
-          console.info(`[KV DEBUG] ${key} parsed from JSON string, length=${parsed.length}`);
-        }
-        return cloneList(parsed as T[]);
-      }
-      throw new ServerError(`${key} must contain a list`);
-    } catch (error) {
-      if (process.env.KV_DEBUG) {
-        console.error(`[KV DEBUG] Failed to parse ${key} JSON string`, error);
-      }
-      try {
-        const jsonValue = await redisRead.json.get(key);
-        if (Array.isArray(jsonValue)) {
-          if (process.env.KV_DEBUG) {
-            console.info(`[KV DEBUG] ${key} recovered via RedisJSON, length=${jsonValue.length}`);
-          }
-          setCachedList(key, jsonValue as T[]);
-          return cloneList(jsonValue as T[]);
-        }
-      } catch {
-        // ignore RedisJSON fallback errors
-      }
-      if (process.env.KV_DEBUG) {
-        console.warn(`[KV DEBUG] ${key} could not be parsed; treating as empty list`);
-      }
-      return [];
-    }
-  }
-
-  if (!data) {
+    setCachedList(key, data);
     if (process.env.KV_DEBUG) {
-      let typeInfo = "unknown";
-      try {
-        typeInfo = await redisRead.type(key);
-      } catch {
-        // ignore type lookup failures
-      }
-      console.warn(`[KV DEBUG] ${key} is empty or missing (type: ${typeInfo})`);
+      console.info(`[KV DEBUG] ${key} cached, length=${data.length}`);
     }
-    try {
-      const jsonValue = await redisRead.json.get(key);
-      if (Array.isArray(jsonValue)) {
-        if (process.env.KV_DEBUG) {
-          console.info(`[KV DEBUG] ${key} loaded via RedisJSON, length=${jsonValue.length}`);
-        }
-        setCachedList(key, jsonValue as T[]);
-        return cloneList(jsonValue as T[]);
-      }
-    } catch {
-      // ignore RedisJSON fallback errors
-    }
-    let typeInfo = "unknown";
-    try {
-      typeInfo = await redisRead.type(key);
-    } catch {
-      // ignore
-    }
-    if (typeInfo && typeInfo !== "none") {
-      throw new ServerError(`${key} exists but could not be read (type: ${typeInfo})`);
-    }
-    return [];
+    return cloneList(data);
   }
-  setCachedList(key, data);
-  if (process.env.KV_DEBUG) {
-    console.info(`[KV DEBUG] ${key} loaded, length=${data.length}`);
-  }
-  if (!Array.isArray(data)) {
-    throw new ServerError(`${key} must contain a list`);
-  }
-  return data;
-}
 
-async function saveList<T>(key: string, values: T[]): Promise<void> {
-  try {
+  private async saveList<T>(key: string, values: T[]): Promise<void> {
     if (process.env.KV_DEBUG) {
       console.info(`[KV DEBUG] Persisting ${key}, length=${values.length}`);
     }
-    await redisWrite.set(key, values);
+    await this.client.set(key, values);
     setCachedList(key, values);
-  } catch (error) {
-    if (process.env.KV_DEBUG) {
-      console.error(`[KV DEBUG] Failed to write ${key}:`, error);
-    }
-    throw error;
   }
-}
 
-export class KvStorage {
   clearListCache(key: string): void {
     listCache.delete(key);
   }
@@ -185,41 +102,43 @@ export class KvStorage {
   clearRelatedCaches(): void {
     listCache.delete(PLAYERS_KEY);
     listCache.delete(MATCHES_KEY);
+    listCache.delete(SEASONS_KEY);
+    listCache.delete(TOURNAMENTS_KEY);
   }
 
   async loadPlayers(): Promise<PlayerRecord[]> {
-    return loadList<PlayerRecord>(PLAYERS_KEY);
+    return this.loadList<PlayerRecord>(PLAYERS_KEY);
   }
 
   async savePlayers(players: PlayerRecord[]): Promise<void> {
-    await saveList(PLAYERS_KEY, players);
+    await this.saveList(PLAYERS_KEY, players);
   }
 
   async loadMatches(): Promise<MatchRecord[]> {
-    return loadList<MatchRecord>(MATCHES_KEY);
+    return this.loadList<MatchRecord>(MATCHES_KEY);
   }
 
   async loadMatchesFresh(): Promise<MatchRecord[]> {
-    return loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
+    return this.loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
   }
 
   async saveMatches(matches: MatchRecord[]): Promise<void> {
-    await saveList(MATCHES_KEY, matches);
+    await this.saveList(MATCHES_KEY, matches);
   }
 
   async loadSeasons(): Promise<Season[]> {
-    return loadList<Season>(SEASONS_KEY);
+    return this.loadList<Season>(SEASONS_KEY);
   }
 
   async saveSeasons(seasons: Season[]): Promise<void> {
-    await saveList(SEASONS_KEY, seasons);
+    await this.saveList(SEASONS_KEY, seasons);
   }
 
   async loadTournaments(): Promise<Tournament[]> {
-    return loadList<Tournament>(TOURNAMENTS_KEY);
+    return this.loadList<Tournament>(TOURNAMENTS_KEY);
   }
 
   async saveTournaments(tournaments: Tournament[]): Promise<void> {
-    await saveList(TOURNAMENTS_KEY, tournaments);
+    await this.saveList(TOURNAMENTS_KEY, tournaments);
   }
 }
