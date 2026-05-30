@@ -5,7 +5,9 @@ import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player, Season } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import LeaderboardSettings from "../LeaderboardSettings";
 import MatchRecordModal from "../MatchRecordModal";
 import PageWrapper from "../PageWrapper";
@@ -60,6 +62,13 @@ export default function LeaderboardClient({
   previousSeasonWinnerId,
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
+  const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
+  const isLocked = isAuthEnabled && !token;
+
+  const handleNewClick = () => {
+    if (!ensureAuthenticated("Sign in to record matches")) return;
+    setIsMatchRecordOpen(true);
+  };
 
   return (
     <PageWrapper
@@ -74,10 +83,14 @@ export default function LeaderboardClient({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               size="lg"
-              className="flex-1 min-w-fit max-w-xs rounded-2xl text-base"
-              onClick={() => setIsMatchRecordOpen(true)}
+              className={cn(
+                "flex-1 min-w-fit max-w-xs rounded-2xl text-base",
+                isLocked && "opacity-50 cursor-not-allowed",
+              )}
+              onClick={handleNewClick}
               aria-label="Record a match"
-              title="Record a match"
+              aria-disabled={isLocked || undefined}
+              title={isLocked ? "Sign in to record matches" : "Record a match"}
             >
               New
             </Button>
