@@ -203,7 +203,7 @@ export default function MatchResultForm({
       const headToHeadMatches = matchHistory
         .filter((match) => match.players.includes(playerId) && match.players.includes(opponentId))
         .sort(
-          (a, b) => new Date(b.played_at).getTime() - new Date(a.played_at).getTime(),
+          (a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime(),
         );
 
       let consecutiveLosses = 0;

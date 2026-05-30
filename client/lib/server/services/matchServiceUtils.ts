@@ -1,1 +1,1 @@
-export { coercePlayedAt, validateMatchPayload } from "@/features/matches/application/matchPayload";
+export { coerceRecordedAt, validateMatchPayload } from "@/features/matches/application/matchPayload";

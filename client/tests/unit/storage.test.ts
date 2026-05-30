@@ -122,7 +122,7 @@ describe("KvStorage loadList resilience", () => {
     const recovered = [
       {
         id: 1,
-        played_at: "2025-01-01T00:00:00.000Z",
+        recorded_at: "2025-01-01T00:00:00.000Z",
         players: [1, 2],
         winner: 1,
         scores: [11, 9],
@@ -155,7 +155,7 @@ describe("KvStorage loadList resilience", () => {
     const cachedMatches = [
       {
         id: 1,
-        played_at: "2025-01-01T00:00:00.000Z",
+        recorded_at: "2025-01-01T00:00:00.000Z",
         players: [1, 2],
         winner: 1,
         scores: [11, 9],
@@ -164,7 +164,7 @@ describe("KvStorage loadList resilience", () => {
     const freshMatches = [
       {
         id: 2,
-        played_at: "2025-01-02T00:00:00.000Z",
+        recorded_at: "2025-01-02T00:00:00.000Z",
         players: [2, 3],
         winner: 2,
         scores: [11, 8],
@@ -193,7 +193,7 @@ describe("KvStorage loadList resilience", () => {
     const cachedMatches = [
       {
         id: 3,
-        played_at: "2025-01-03T00:00:00.000Z",
+        recorded_at: "2025-01-03T00:00:00.000Z",
         players: [3, 4],
         winner: 3,
         scores: [11, 7],
@@ -202,7 +202,7 @@ describe("KvStorage loadList resilience", () => {
     const freshMatches = [
       {
         id: 4,
-        played_at: "2025-01-04T00:00:00.000Z",
+        recorded_at: "2025-01-04T00:00:00.000Z",
         players: [4, 5],
         winner: 5,
         scores: [9, 11],
@@ -233,7 +233,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
     const storage = new KvStorage(new InMemoryRedisClient());
     const match = {
       id: 1,
-      played_at: "2025-01-01T00:00:00.000Z",
+      recorded_at: "2025-01-01T00:00:00.000Z",
       players: [1, 2] as [number, number],
       winner: 1,
       scores: [11, 9] as [number, number],
@@ -258,7 +258,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
     const storageB = new KvStorage(new InMemoryRedisClient());
     const match = {
       id: 42,
-      played_at: "2025-06-01T00:00:00.000Z",
+      recorded_at: "2025-06-01T00:00:00.000Z",
       players: [3, 4] as [number, number],
       winner: 3,
       scores: [11, 5] as [number, number],

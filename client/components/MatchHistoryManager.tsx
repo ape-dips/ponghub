@@ -47,7 +47,7 @@ export default function MatchHistoryManager({
     () =>
       [...matches].sort(
         (a, b) =>
-          new Date(b.played_at).getTime() - new Date(a.played_at).getTime(),
+          new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime(),
       ),
     [matches],
   );
@@ -67,7 +67,7 @@ export default function MatchHistoryManager({
       }
 
       if (requiresDayCheck) {
-        const matchDate = new Date(match.played_at);
+        const matchDate = new Date(match.recorded_at);
         if (dayStart && matchDate < dayStart) {
           return false;
         }

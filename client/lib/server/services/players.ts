@@ -253,7 +253,7 @@ export class PlayerService {
     let lastGame: PlayerMatchupStats["lastGame"] = null;
     if (playerMatches.length > 0) {
       const mostRecent = [...playerMatches].sort((a, b) =>
-        (a.played_at ?? "").localeCompare(b.played_at ?? ""),
+        (a.recorded_at ?? "").localeCompare(b.recorded_at ?? ""),
       )[playerMatches.length - 1];
       const opponentId = mostRecent.players?.find((id) => id !== playerId);
       const opponent = opponentId ? this.getPlayer(opponentId) : undefined;
@@ -261,7 +261,7 @@ export class PlayerService {
 
       lastGame = {
         matchId: mostRecent.id,
-        playedAt: mostRecent.played_at,
+        playedAt: mostRecent.recorded_at,
         opponent: opponent ? this.serializePlayer(opponent) : null,
         didWin: mostRecent.winner === playerId,
         playerScore: scores[playerId] ?? null,
@@ -288,7 +288,7 @@ export class PlayerService {
     let lastGame: { matchId: number; playedAt: string; winnerId: number; winnerName: string; scores: [number, number] } | null = null;
     if (meetings.length > 0) {
       const mostRecent = [...meetings].sort((a, b) =>
-        (a.played_at ?? "").localeCompare(b.played_at ?? ""),
+        (a.recorded_at ?? "").localeCompare(b.recorded_at ?? ""),
       )[meetings.length - 1];
       const scores = this.scoresByPlayer(mostRecent);
       const winnerId = mostRecent.winner;
@@ -296,7 +296,7 @@ export class PlayerService {
 
       lastGame = {
         matchId: mostRecent.id,
-        playedAt: mostRecent.played_at,
+        playedAt: mostRecent.recorded_at,
         winnerId,
         winnerName: winnerRecord?.name ?? "Unknown",
         scores: [scores[playerOneId] ?? 0, scores[playerTwoId] ?? 0],
@@ -336,7 +336,7 @@ export class PlayerService {
       record.wins += didWin ? 1 : 0;
       record.losses += didWin ? 0 : 1;
 
-      const playedAt = typeof match.played_at === "string" ? match.played_at : null;
+      const playedAt = typeof match.recorded_at === "string" ? match.recorded_at : null;
       const matchId = Number.isFinite(match.id) ? match.id : null;
 
       if (playedAt && (!record.lastPlayedAt || playedAt > record.lastPlayedAt)) {

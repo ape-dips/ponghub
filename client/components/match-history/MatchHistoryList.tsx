@@ -48,7 +48,7 @@ export default function MatchHistoryList({
         const isSaving = savingMatchId === match.id;
         const isDeleting = deletingMatchId === match.id;
 
-        const listKey = `${match.id}-${match.played_at}`;
+        const listKey = `${match.id}-${match.recorded_at}`;
 
         if (isEditing && draft) {
           return (
@@ -171,7 +171,7 @@ export default function MatchHistoryList({
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-zinc-500">Recorded on {formatDate(match.played_at)}</p>
+                  <p className="text-xs text-zinc-500">Recorded on {formatDate(match.recorded_at)}</p>
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
@@ -207,7 +207,7 @@ export default function MatchHistoryList({
               <p className="text-sm text-zinc-600">
                 Winner: <span className="font-medium">{winner?.name ?? "Unknown"}</span>
               </p>
-              <p className="text-xs text-zinc-500">{formatDate(match.played_at)}</p>
+              <p className="text-xs text-zinc-500">{formatDate(match.recorded_at)}</p>
             </div>
             <div className="flex items-center gap-2">
               <button

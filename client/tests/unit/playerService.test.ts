@@ -74,8 +74,8 @@ describe("PlayerService.recalculateStats", () => {
     savePlayers.mockClear();
 
     const matches: MatchRecord[] = [
-      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
-      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
+      { id: 1, recorded_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+      { id: 2, recorded_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
     ];
 
     const result = service.recalculateStats(matches);
@@ -113,7 +113,7 @@ describe("PlayerService.recalculateStats", () => {
     savePlayers.mockClear();
 
     const matches: MatchRecord[] = [
-      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+      { id: 1, recorded_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
     ];
 
     const result = service.recalculateStats(matches);
