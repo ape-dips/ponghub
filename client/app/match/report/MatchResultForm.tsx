@@ -75,15 +75,8 @@ export default function MatchResultForm({
     typeof playerTwoId === "number" &&
     playerOneId !== playerTwoId;
 
-  const headToHeadTotals = matchPreview?.headToHead.totalMatches ?? 0;
-  const playerOneHeadToHeadWinRate =
-    matchPreview && headToHeadTotals > 0
-      ? matchPreview.headToHead.playerOneWins / headToHeadTotals
-      : 0;
-  const playerTwoHeadToHeadWinRate =
-    matchPreview && headToHeadTotals > 0
-      ? matchPreview.headToHead.playerTwoWins / headToHeadTotals
-      : 0;
+  const playerOneHeadToHeadWinRate = matchPreview?.headToHead.playerOneWinRate ?? 0;
+  const playerTwoHeadToHeadWinRate = matchPreview?.headToHead.playerTwoWinRate ?? 0;
 
   const triggerPreviewRefresh = () => {
     setPreviewReloadKey((key) => key + 1);
@@ -656,11 +649,11 @@ export default function MatchResultForm({
                   <p className="text-xs uppercase text-zinc-500">Head to head</p>
                   <p className="text-lg font-semibold text-zinc-900">
                     {MATCH_TOTALS_VISIBLE
-                      ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins}-${matchPreview.headToHead.playerTwoWins} ${matchPreview.playerTwo.name}`
+                      ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins ?? 0}-${matchPreview.headToHead.playerTwoWins ?? 0} ${matchPreview.playerTwo.name}`
                       : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
                   </p>
                   <p className="text-xs text-zinc-500">
-                    {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches}` : "Head-to-head win rate"}
+                    {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
                   </p>
                 </div>
               </div>

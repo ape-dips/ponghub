@@ -127,3 +127,63 @@ describe("PlayerService.recalculateStats", () => {
     expect(alice?.seasons["1"]?.losses).toBe(0);
   });
 });
+
+describe("PlayerService.buildHeadToHead", () => {
+  const createService = async (players: { id: number; name: string }[]) => {
+    const storage = {
+      loadPlayers: vi.fn().mockResolvedValue(players.map((p) => ({ ...p, seasons: {} }))),
+      savePlayers: vi.fn().mockResolvedValue(undefined),
+    } as unknown as KvStorage;
+    return PlayerService.create(storage, createSeasonStub());
+  };
+
+  it("includes computed win rates in the result", async () => {
+    const service = await createService([
+      { id: 1, name: "Alice" },
+      { id: 2, name: "Bob" },
+    ]);
+
+    const matches: MatchRecord[] = [
+      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 7] },
+      { id: 3, played_at: "2024-01-03T00:00:00.000Z", players: [1, 2], winner: 2, scores: [9, 11] },
+    ];
+
+    const result = service.buildHeadToHead(1, 2, matches);
+
+    expect(result.totalMatches).toBe(3);
+    expect(result.playerOneWins).toBe(2);
+    expect(result.playerTwoWins).toBe(1);
+    expect(result.playerOneWinRate).toBeCloseTo(2 / 3);
+    expect(result.playerTwoWinRate).toBeCloseTo(1 / 3);
+  });
+
+  it("returns zero win rates when no matches have been played", async () => {
+    const service = await createService([
+      { id: 1, name: "Alice" },
+      { id: 2, name: "Bob" },
+    ]);
+
+    const result = service.buildHeadToHead(1, 2, []);
+
+    expect(result.totalMatches).toBe(0);
+    expect(result.playerOneWinRate).toBe(0);
+    expect(result.playerTwoWinRate).toBe(0);
+    expect(result.lastGame).toBeNull();
+  });
+
+  it("win rates sum to 1 when all matches are played", async () => {
+    const service = await createService([
+      { id: 1, name: "Alice" },
+      { id: 2, name: "Bob" },
+    ]);
+
+    const matches: MatchRecord[] = [
+      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
+    ];
+
+    const result = service.buildHeadToHead(1, 2, matches);
+    expect(result.playerOneWinRate + result.playerTwoWinRate).toBeCloseTo(1);
+  });
+});
