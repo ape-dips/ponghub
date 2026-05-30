@@ -1,0 +1,49 @@
+name: Claude Triage Follow-up
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  followup:
+    if: |
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(toJson(github.event.issue.labels.*.name), 'needs-info') &&
+      !contains(toJson(github.event.issue.labels.*.name), 'ready-for-agent')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Re-evaluate issue after author response
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Re-evaluate GitHub issue #${{ github.event.issue.number }} — the author has replied with more information.
+
+            Read the full issue thread (title, body, and all comments) using:
+              gh issue view ${{ github.event.issue.number }} --comments
+
+            You are a triage agent for PongHub — a table tennis match tracker (Next.js 16 App Router, Vercel KV/Redis, TypeScript, pnpm).
+
+            Decide whether the issue now has enough detail to implement:
+
+            **If now clear enough:**
+            1. Run: gh issue edit ${{ github.event.issue.number }} --remove-label "needs-info" --add-label "ready-for-agent"
+            2. Post a short comment confirming it's queued, e.g. "Thanks — that's enough context. Queued for implementation."
+
+            **If still unclear:**
+            1. Keep the "needs-info" label (do not change labels).
+            2. Post a follow-up comment with only the remaining unanswered questions.
+               End with: "Reply here and I'll re-evaluate once you've answered."
+
+            Do not add "ready-for-agent" if there are still blocking unknowns.
