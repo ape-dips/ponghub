@@ -58,6 +58,13 @@ function setCachedList<T>(key: string, value: T[]): void {
   });
 }
 
+function normalizeMatch(match: MatchRecord & { played_at?: string }): MatchRecord {
+  if (!match.recorded_at && match.played_at) {
+    return { ...match, recorded_at: match.played_at, played_at: undefined } as MatchRecord;
+  }
+  return match;
+}
+
 export class KvStorage {
   private client: RedisClient;
 
@@ -115,11 +122,13 @@ export class KvStorage {
   }
 
   async loadMatches(): Promise<MatchRecord[]> {
-    return this.loadList<MatchRecord>(MATCHES_KEY);
+    const matches = await this.loadList<MatchRecord>(MATCHES_KEY);
+    return matches.map(normalizeMatch);
   }
 
   async loadMatchesFresh(): Promise<MatchRecord[]> {
-    return this.loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
+    const matches = await this.loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
+    return matches.map(normalizeMatch);
   }
 
   async saveMatches(matches: MatchRecord[]): Promise<void> {

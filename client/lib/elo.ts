@@ -67,7 +67,7 @@ export function calculateEloRatings(
   }
 
   const orderedMatches = [...matches].sort(
-    (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
   );
 
   for (const match of orderedMatches) {

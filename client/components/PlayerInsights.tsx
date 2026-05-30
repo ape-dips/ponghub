@@ -945,7 +945,7 @@ export default function PlayerInsights({
                         <tr key={row.opponentId} className="hover:bg-zinc-50">
                           <td className="px-3 py-3 font-semibold text-zinc-900">
                             <Link
-                              href={`/players/stats?player=${row.opponentId}&sort=${
+                              href={`/players/insights?player=${row.opponentId}&sort=${
                                 HEAD_TO_HEAD_TOTALS_VISIBLE ? headToHeadSort : "winRate"
                               }`}
                               className="underline-offset-4 hover:text-zinc-700 hover:underline"

@@ -138,7 +138,7 @@ export default function LeaderboardClient({
                     <td className="px-3 py-3 text-base text-zinc-900">
                       <div className="flex flex-col">
                         <Link
-                          href={`/players/stats?player=${row.id}`}
+                          href={`/players/insights?player=${row.id}`}
                           className="group inline-flex items-center font-semibold"
                         >
                           <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
@@ -193,7 +193,7 @@ export default function LeaderboardClient({
                       <>
                         <td className="px-3 py-3">
                           <Link
-                            href={`/players/stats?player=${row.id}&sort=games`}
+                            href={`/players/insights?player=${row.id}&sort=games`}
                             className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
                             aria-label={`View ${row.name}'s head-to-head ledger sorted by games played`}
                           >
@@ -202,7 +202,7 @@ export default function LeaderboardClient({
                         </td>
                         <td className="px-3 py-3">
                           <Link
-                            href={`/players/stats?player=${row.id}&sort=wins`}
+                            href={`/players/insights?player=${row.id}&sort=wins`}
                             className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
                             aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}
                           >
@@ -211,7 +211,7 @@ export default function LeaderboardClient({
                         </td>
                         <td className="px-3 py-3">
                           <Link
-                            href={`/players/stats?player=${row.id}&sort=losses`}
+                            href={`/players/insights?player=${row.id}&sort=losses`}
                             className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
                             aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}
                           >
