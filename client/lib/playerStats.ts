@@ -81,7 +81,7 @@ export function computePlayerInsights(
 
   const playerIndex = new Map(players.map((item) => [item.id, item] as const));
   const sortedMatches = [...matches].sort(
-    (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
   );
 
   const playerMatches = sortedMatches.filter((match) => match.players.includes(playerId));
@@ -118,7 +118,7 @@ export function computePlayerInsights(
       losses += 1;
     }
 
-    const playedDate = new Date(match.played_at);
+    const playedDate = new Date(match.recorded_at);
     const playedTime = playedDate.getTime();
     if (!Number.isNaN(playedTime)) {
       const dayIndex = playedDate.getDay();
@@ -141,13 +141,13 @@ export function computePlayerInsights(
 
     if (didWin) {
       if (currentStreakCount === 0) {
-        currentStreakStart = match.played_at;
+        currentStreakStart = match.recorded_at;
       }
       currentStreakCount += 1;
       if (currentStreakCount > bestStreakCount) {
         bestStreakCount = currentStreakCount;
         bestStreakStart = currentStreakStart;
-        bestStreakEnd = match.played_at;
+        bestStreakEnd = match.recorded_at;
       }
     } else {
       currentStreakCount = 0;
@@ -175,7 +175,7 @@ export function computePlayerInsights(
             ? 0
             : (existing.losses + (didWin ? 0 : 1)) /
               (existing.total + 1),
-        lastPlayedAt: match.played_at,
+        lastPlayedAt: match.recorded_at,
       } satisfies OpponentInsight;
 
       opponentRecords.set(opponentId, updated);
@@ -317,12 +317,12 @@ function buildEloTimeline(
   const timeline: EloTimelinePoint[] = [];
 
   const sortedMatches = [...matches].sort(
-    (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
   );
 
   timeline.push({
     matchId: -1,
-    playedAt: sortedMatches[0]?.played_at ?? "",
+    playedAt: sortedMatches[0]?.recorded_at ?? "",
     rating: ratings.get(trackedPlayerId) ?? initialRating,
     opponentId: null,
     opponentName: null,
@@ -359,7 +359,7 @@ function buildEloTimeline(
 
       timeline.push({
         matchId: match.id,
-        playedAt: match.played_at,
+        playedAt: match.recorded_at,
         rating: ratingAfter,
         opponentId,
         opponentName: opponent?.name ?? "Unknown",

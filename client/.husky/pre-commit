@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+
+cd "$(git rev-parse --show-toplevel)/client"
+
+pnpm lint
+pnpm test:unit
+
+if [ "${SKIP_BUILD}" != "1" ]; then
+  pnpm build
+fi

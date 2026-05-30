@@ -85,7 +85,7 @@ export type MatchPreview = {
 
 export type MatchRecord = {
   id: number;
-  played_at: string;
+  recorded_at: string;
   players: [number, number];
   winner: number;
   scores: [number, number];

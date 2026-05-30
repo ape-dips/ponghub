@@ -24,7 +24,7 @@ describe("elo ratings", () => {
     const matches: MatchRecord[] = [
       {
         id: 1,
-        played_at: new Date().toISOString(),
+        recorded_at: new Date().toISOString(),
         players: [1, 2],
         winner: 1,
         scores: [11, 7],

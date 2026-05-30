@@ -5,7 +5,7 @@ import type { KvStorage } from "@/lib/server/storage";
 import type { MatchPreview, MatchRecord, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import type { PlayerStatsResult } from "@/lib/server/services/players";
 import { parseIso } from "@/lib/server/utils";
-import { coercePlayedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
+import { coerceRecordedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
 
 type PlayerServiceDep = {
   getPlayer: (id: number) => unknown;
@@ -48,7 +48,7 @@ export class MatchService {
 
   listMatches(): MatchRecord[] {
     return [...this.matches].sort(
-      (a, b) => parseIso(b.played_at).getTime() - parseIso(a.played_at).getTime(),
+      (a, b) => parseIso(b.recorded_at).getTime() - parseIso(a.recorded_at).getTime(),
     );
   }
 
@@ -62,7 +62,7 @@ export class MatchService {
 
     const match: MatchRecord = {
       id: this.nextMatchId(),
-      played_at: new Date().toISOString(),
+      recorded_at: new Date().toISOString(),
       players: [playerOneId, playerTwoId],
       winner: winnerLookup,
       scores,
@@ -108,13 +108,13 @@ export class MatchService {
       players: [...match.players],
       scores: [...match.scores],
       winner: match.winner,
-      played_at: match.played_at,
+      recorded_at: match.recorded_at,
     };
 
     match.players = [playerOneId, playerTwoId];
     match.scores = scores;
     match.winner = winnerLookup;
-    match.played_at = coercePlayedAt(payload, previousState.played_at);
+    match.recorded_at = coerceRecordedAt(payload, previousState.recorded_at);
 
     try {
       await this.persistMatches();
@@ -122,7 +122,7 @@ export class MatchService {
       match.players = previousState.players as [number, number];
       match.scores = previousState.scores as [number, number];
       match.winner = previousState.winner;
-      match.played_at = previousState.played_at;
+      match.recorded_at = previousState.recorded_at;
       this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
@@ -133,7 +133,7 @@ export class MatchService {
       match.players = previousState.players as [number, number];
       match.scores = previousState.scores as [number, number];
       match.winner = previousState.winner;
-      match.played_at = previousState.played_at;
+      match.recorded_at = previousState.recorded_at;
       try {
         await this.persistMatches();
       } catch {

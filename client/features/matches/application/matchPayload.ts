@@ -73,21 +73,26 @@ export const validateMatchPayload = (
   };
 };
 
-export const coercePlayedAt = (payload: Record<string, unknown>, existing?: string | null): string => {
-  if (!("playedAt" in payload) && !("played_at" in payload)) {
+export const coerceRecordedAt = (payload: Record<string, unknown>, existing?: string | null): string => {
+  const hasField =
+    "recordedAt" in payload ||
+    "recorded_at" in payload ||
+    "playedAt" in payload ||
+    "played_at" in payload;
+  if (!hasField) {
     return existing ?? new Date().toISOString();
   }
 
-  const playedAtValue = (payload.playedAt ?? payload.played_at) as unknown;
-  if (typeof playedAtValue !== "string") {
-    throw new BadRequestError("playedAt must be an ISO 8601 string when provided");
+  const value = (payload.recordedAt ?? payload.recorded_at ?? payload.playedAt ?? payload.played_at) as unknown;
+  if (typeof value !== "string") {
+    throw new BadRequestError("recordedAt must be an ISO 8601 string when provided");
   }
 
   try {
-    parseIso(playedAtValue);
+    parseIso(value);
   } catch (error) {
-    throw new BadRequestError(`Invalid playedAt timestamp: ${String(error)}`);
+    throw new BadRequestError(`Invalid recordedAt timestamp: ${String(error)}`);
   }
 
-  return playedAtValue;
+  return value;
 };

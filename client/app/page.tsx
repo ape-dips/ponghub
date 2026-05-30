@@ -74,7 +74,7 @@ export default async function LeaderboardPage({
   }
 
   const matchesByPlayedAtAsc = [...matches].sort(
-    (a, b) => new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
   );
 
   for (const match of matchesByPlayedAtAsc) {
@@ -108,8 +108,8 @@ export default async function LeaderboardPage({
         currentWinStreakByPlayer.set(playerId, 0);
       }
 
-      if (typeof match.played_at === "string" && match.played_at) {
-        lastPlayedAtByPlayer.set(playerId, match.played_at);
+      if (typeof match.recorded_at === "string" && match.recorded_at) {
+        lastPlayedAtByPlayer.set(playerId, match.recorded_at);
       }
     }
   }

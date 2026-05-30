@@ -67,7 +67,7 @@ const buildMatches = () => {
       const scores = playerOneWins ? [11, loserScore] : [loserScore, 11];
       matches.push({
         id: matchId,
-        played_at: toIso(startTime + offset),
+        recorded_at: toIso(startTime + offset),
         players: [playerOneId, playerTwoId],
         winner: winnerId,
         scores,
@@ -91,7 +91,7 @@ const buildMatches = () => {
     opponents.forEach((opponent) => {
       matches.push({
         id: matchId,
-        played_at: toIso(startTime + offset),
+        recorded_at: toIso(startTime + offset),
         players: [player.id, opponent.id],
         winner: player.id,
         scores: [11, Math.floor(Math.random() * 6)],
