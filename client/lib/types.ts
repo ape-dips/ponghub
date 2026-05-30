@@ -70,9 +70,11 @@ export type HeadToHeadLastGame = {
 };
 
 export type HeadToHeadStats = {
-  totalMatches: number;
-  playerOneWins: number;
-  playerTwoWins: number;
+  totalMatches?: number;
+  playerOneWins?: number;
+  playerTwoWins?: number;
+  playerOneWinRate: number;
+  playerTwoWinRate: number;
   lastGame: HeadToHeadLastGame | null;
 };
 

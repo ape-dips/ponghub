@@ -1,5 +1,6 @@
 import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
+import { isFeatureEnabled } from "@/lib/featureToggles";
 
 export async function GET(
   request: Request,
@@ -13,7 +14,17 @@ export async function GET(
     }
 
     const { playerService, matchService } = await getServices();
-    const payload = playerService.getPlayerMatchups(playerId, matchService.getMatches());
+    const matchups = playerService.getPlayerMatchups(playerId, matchService.getMatches());
+    const matchTotalsEnabled = isFeatureEnabled("leaderboardMatchTotals");
+    const payload = matchTotalsEnabled
+      ? matchups
+      : matchups.map((m) => ({
+          opponentId: m.opponentId,
+          opponentName: m.opponentName,
+          winRate: m.winRate,
+          lastPlayedAt: m.lastPlayedAt,
+          lastMatchId: m.lastMatchId,
+        }));
     const cacheOpts = getCacheHeadersForRequest(request);
     return jsonWithCache(payload, undefined, cacheOpts);
   } catch (error) {

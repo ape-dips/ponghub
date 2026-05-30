@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
 import type { MatchRecord, PlayerMatchup } from "@/lib/types";
+import { isFeatureEnabled } from "@/lib/featureToggles";
+
+const MATCH_TOTALS_ENABLED = isFeatureEnabled("leaderboardMatchTotals");
 
 type MatchupsState = {
   selectedMatchups?: PlayerMatchup[];
@@ -17,7 +20,7 @@ export function usePlayerMatchups(
   const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
 
   useEffect(() => {
-    if (typeof selectedPlayerId !== "number") {
+    if (!MATCH_TOTALS_ENABLED || typeof selectedPlayerId !== "number") {
       return;
     }
 
@@ -57,6 +60,10 @@ export function usePlayerMatchups(
       cancelled = true;
     };
   }, [selectedPlayerId, matches]);
+
+  if (!MATCH_TOTALS_ENABLED) {
+    return { selectedMatchups: undefined, isLoadingMatchups: false };
+  }
 
   return {
     selectedMatchups:

@@ -4,7 +4,6 @@ import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors
 import type { KvStorage } from "@/lib/server/storage";
 import type { MatchPreview, MatchRecord, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import type { PlayerStatsResult } from "@/lib/server/services/players";
-import { parseIso } from "@/lib/server/utils";
 import { coerceRecordedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
 
 type PlayerServiceDep = {
@@ -47,9 +46,11 @@ export class MatchService {
 
 
   listMatches(): MatchRecord[] {
-    return [...this.matches].sort(
-      (a, b) => parseIso(b.recorded_at).getTime() - parseIso(a.recorded_at).getTime(),
-    );
+    const toTime = (isoValue: string): number => {
+      const t = new Date(isoValue).getTime();
+      return Number.isFinite(t) ? t : 0;
+    };
+    return [...this.matches].sort((a, b) => toTime(b.recorded_at) - toTime(a.recorded_at));
   }
 
   async recordMatch(payload: Record<string, unknown>): Promise<MatchRecord> {

@@ -303,10 +303,13 @@ export class PlayerService {
       };
     }
 
+    const totalMatches = meetings.length;
     return {
-      totalMatches: meetings.length,
+      totalMatches,
       playerOneWins,
       playerTwoWins,
+      playerOneWinRate: totalMatches > 0 ? playerOneWins / totalMatches : 0,
+      playerTwoWinRate: totalMatches > 0 ? playerTwoWins / totalMatches : 0,
       lastGame,
     };
   }
