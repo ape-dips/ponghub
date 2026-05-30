@@ -45,7 +45,7 @@ const FEATURE_REGISTRY = {
   },
   leaderboardMatchTotals: {
     description: "Surface total games, wins, and losses in the leaderboard table.",
-    defaultEnabled: true,
+    defaultEnabled: false,
     envValue:
       process.env.NEXT_PUBLIC_TOGGLE_LEADERBOARD_MATCH_TOTALS ??
       process.env.NEXT_PUBLIC_TOGGLE_STANDINGS_MATCH_TOTALS,
