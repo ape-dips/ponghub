@@ -301,6 +301,54 @@ test.describe("core flows", () => {
     await expect(playerOneInput).toBeFocused();
   });
 
+  test("robots.txt disallows all crawlers and named ML bots", async ({ request }) => {
+    const response = await request.get("/robots.txt");
+    await expect(response).toBeOK();
+    const body = await response.text();
+
+    expect(body).toContain("User-agent: *");
+    expect(body).toContain("Disallow: /");
+
+    const mlBots = [
+      "GPTBot",
+      "ChatGPT-User",
+      "CCBot",
+      "anthropic-ai",
+      "Claude-Web",
+      "cohere-ai",
+      "Google-Extended",
+      "PerplexityBot",
+      "Bytespider",
+      "Diffbot",
+    ];
+    for (const bot of mlBots) {
+      expect(body).toContain(`User-agent: ${bot}`);
+    }
+  });
+
+  test("HTML pages carry noindex meta robots tag", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const metaContent = await page
+      .locator('meta[name="robots"]')
+      .getAttribute("content");
+    expect(metaContent).not.toBeNull();
+    expect(metaContent).toContain("noindex");
+    expect(metaContent).toContain("nofollow");
+    expect(metaContent).toContain("noarchive");
+    expect(metaContent).toContain("nosnippet");
+  });
+
+  test("all responses carry X-Robots-Tag header", async ({ request }) => {
+    const htmlResponse = await request.get("/");
+    expect(htmlResponse.headers()["x-robots-tag"]).toContain("noindex");
+
+    const apiResponse = await request.get("/backend/players");
+    expect(apiResponse.headers()["x-robots-tag"]).toContain("noindex");
+
+    const robotsResponse = await request.get("/robots.txt");
+    expect(robotsResponse.headers()["x-robots-tag"]).toContain("noindex");
+  });
+
   test("backend responses are no-store in dev", async ({ request }) => {
     const playersResponse = await request.get("/backend/players");
     await expect(playersResponse).toBeOK();
