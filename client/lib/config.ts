@@ -69,6 +69,11 @@ const parsedTierIncrement = parseNumber(
 
 export const RATING_TIER_INCREMENT = parsedTierIncrement > 0 ? parsedTierIncrement : 300;
 
+export const INACTIVE_THRESHOLD_DAYS = parseNumber(
+  process.env.PONGHUB_INACTIVE_THRESHOLD_DAYS,
+  14,
+);
+
 export const LEADERBOARD_STREAK_THRESHOLD_DEFAULT = 3;
 export const STANDINGS_STREAK_THRESHOLD_DEFAULT = LEADERBOARD_STREAK_THRESHOLD_DEFAULT;
 

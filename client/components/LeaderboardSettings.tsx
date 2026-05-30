@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -39,8 +39,38 @@ export default function LeaderboardSettings({
   const hideInactive = resolveHideInactive(searchParams);
   const hidePlacement = resolveHidePlacement(searchParams);
 
+  // On mount, sync any saved cookie preferences into the URL if not already set.
+  // This keeps the toggle display in sync with what the server rendered via cookies.
+  useEffect(() => {
+    const urlHideInactive = searchParams.get('hideInactive');
+    const urlHidePlacement = searchParams.get('hidePlacement');
+    if (urlHideInactive !== null && urlHidePlacement !== null) return;
+
+    const cookieMap: Record<string, string> = {};
+    document.cookie.split('; ').filter(Boolean).forEach((c) => {
+      const [k, ...rest] = c.split('=');
+      if (k) cookieMap[k] = rest.join('=');
+    });
+
+    const nextParams = new URLSearchParams(searchParams.toString());
+    let changed = false;
+    if (urlHideInactive === null && cookieMap.hideInactive !== undefined) {
+      nextParams.set('hideInactive', cookieMap.hideInactive);
+      changed = true;
+    }
+    if (urlHidePlacement === null && cookieMap.hidePlacement !== undefined) {
+      nextParams.set('hidePlacement', cookieMap.hidePlacement);
+      changed = true;
+    }
+    if (changed) {
+      router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleHideInactiveToggle = useCallback(
     (checked: boolean) => {
+      document.cookie = `hideInactive=${checked}; path=/; max-age=31536000`;
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set('hideInactive', checked ? 'true' : 'false');
       const query = nextParams.toString();
@@ -52,6 +82,7 @@ export default function LeaderboardSettings({
 
   const handleHidePlacementToggle = useCallback(
     (checked: boolean) => {
+      document.cookie = `hidePlacement=${checked}; path=/; max-age=31536000`;
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set('hidePlacement', checked ? 'true' : 'false');
       const query = nextParams.toString();
