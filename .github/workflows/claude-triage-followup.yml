@@ -28,22 +28,38 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            Re-evaluate GitHub issue #${{ github.event.issue.number }} — the author has replied with more information.
+            Re-evaluate GitHub issue #${{ github.event.issue.number }} — the author has replied.
 
-            Read the full issue thread (title, body, and all comments) using:
+            First, read the full thread:
               gh issue view ${{ github.event.issue.number }} --comments
 
-            You are a triage agent for PongHub — a table tennis match tracker (Next.js 16 App Router, Vercel KV/Redis, TypeScript, pnpm).
+            You are a triage agent for PongHub — a private table tennis match tracker.
+            Tech stack: Next.js 16 App Router, Vercel KV (Upstash Redis), TypeScript, pnpm.
 
-            Decide whether the issue now has enough detail to implement:
+            Decide whether all blocking questions are now answered:
 
-            **If now clear enough:**
+            **If the issue is now clear enough to implement:**
             1. Run: gh issue edit ${{ github.event.issue.number }} --remove-label "needs-info" --add-label "ready-for-agent"
-            2. Post a short comment confirming it's queued, e.g. "Thanks — that's enough context. Queued for implementation."
+            2. Post a brief comment: "✅ Thanks — queued for implementation."
 
-            **If still unclear:**
+            **If there are still blocking unknowns, ask follow-up questions using this mobile-friendly format:**
             1. Keep the "needs-info" label (do not change labels).
-            2. Post a follow-up comment with only the remaining unanswered questions.
-               End with: "Reply here and I'll re-evaluate once you've answered."
+            2. Post a follow-up comment — only the remaining unanswered questions, same format as before:
 
-            Do not add "ready-for-agent" if there are still blocking unknowns.
+            ---
+            Still need a couple of things. Reply with just the numbers — no need to write much.
+
+            **1. [Short question]**
+            1. Option A
+            2. Option B
+
+            **2. [Yes/no question]**
+            Yes / No
+
+            ---
+
+            Rules:
+            - Only ask about gaps not answered in the thread so far.
+            - Max 3 questions per round, prefer options over free text.
+            - End with: "_Reply here and I'll re-evaluate once you've answered._"
+            - Do not add "ready-for-agent" if there are still blocking unknowns.
