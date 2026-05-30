@@ -54,3 +54,6 @@
 .next-docs/
 
 .vercel
+
+# git worktrees created by Claude Code agents
+.worktrees/
