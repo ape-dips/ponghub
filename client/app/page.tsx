@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
+import { INACTIVE_THRESHOLD_DAYS, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
+import { cookies } from "next/headers";
 import { getServices } from "@/lib/server/services/factory";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MmrConfig } from "@/lib/types";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   title: "Leaderboard | Ponghub",
 };
 
-const INACTIVE_TIMER = 1209600; // seconds (14 days)
+const INACTIVE_TIMER = INACTIVE_THRESHOLD_DAYS * 86400;
 
 export default async function LeaderboardPage({
   searchParams,
@@ -49,19 +50,17 @@ export default async function LeaderboardPage({
   );
 
   const resolvedSearchParams = (await searchParams) ?? {};
+  const cookieStore = await cookies();
+
   const hideInactiveParam = resolvedSearchParams.hideInactive;
-  const hideInactive = hideInactiveParam === undefined
-    ? true
-    : Array.isArray(hideInactiveParam)
-      ? hideInactiveParam.includes("true")
-      : hideInactiveParam === "true";
+  const hideInactive = hideInactiveParam !== undefined
+    ? (Array.isArray(hideInactiveParam) ? hideInactiveParam.includes("true") : hideInactiveParam === "true")
+    : (cookieStore.get("hideInactive")?.value ?? "true") === "true";
 
   const hidePlacementParam = resolvedSearchParams.hidePlacement;
-  const hidePlacement = hidePlacementParam === undefined
-    ? true
-    : Array.isArray(hidePlacementParam)
-      ? hidePlacementParam.includes("true")
-      : hidePlacementParam === "true";
+  const hidePlacement = hidePlacementParam !== undefined
+    ? (Array.isArray(hidePlacementParam) ? hidePlacementParam.includes("true") : hidePlacementParam === "true")
+    : (cookieStore.get("hidePlacement")?.value ?? "true") === "true";
   const lastPlayedCutoff = new Date().getTime() - INACTIVE_TIMER * 1000;
 
   const statsByPlayer = new Map<number, PlayerStats>();
