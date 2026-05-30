@@ -27,6 +27,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
             actions: read
+          allowed_bots: 'claude'
           claude_args: '--allowedTools "Bash,Edit,Write,Read,Glob,Grep"'
           prompt: |
             Implement GitHub issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
