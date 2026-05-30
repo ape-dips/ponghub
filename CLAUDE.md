@@ -32,7 +32,7 @@ All commands run from the `client/` directory using `pnpm`:
 
 ```bash
 pnpm dev                    # Start dev server on :3000
-pnpm redis:up               # Start local Redis via Docker (required for dev)
+pnpm redis:up               # Start local Redis via Podman (required for dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest unit tests
@@ -151,6 +151,10 @@ Never commit `.env.production.local` — it contains production secrets.
 ## Data Archive
 
 `data_archive/` contains historical season exports committed by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). Backup only — not source-of-truth.
+
+## GitHub Issues
+
+When creating issues (via `gh` CLI or GitHub MCP), always add appropriate labels before finishing. Available labels: `bug`, `enhancement`, `documentation`, `good first issue`, `help wanted`, `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`.
 
 ## Claude Code — Plugins & MCP Servers
 
