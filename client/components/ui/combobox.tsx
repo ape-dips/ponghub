@@ -72,8 +72,6 @@ export function Combobox<T>({
       setQuery(resolvedSelected ? resolveLabel(resolvedSelected) : "");
     } else {
       setHighlightedIndex(0);
-      // Clear query when opening dropdown to show all options
-      setQuery("");
     }
   }, [isOpen, resolvedSelected, resolveLabel]);
 
@@ -153,6 +151,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         return;
       }
       if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        setQuery("");
         setIsOpen(true);
         return;
       }
@@ -205,6 +204,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           disabled={disabled}
           onMouseDown={(event) => {
             if (!disabled) {
+              setQuery("");
               setIsOpen(true);
             }
             onMouseDown?.(event);

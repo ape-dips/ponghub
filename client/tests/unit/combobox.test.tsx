@@ -225,6 +225,35 @@ describe("combobox", () => {
     expect(screen.queryByRole("button", { name: "Alpha" })).toBeNull();
   });
 
+  it("first character typed is not dropped when dropdown opens via typing", async () => {
+    const user = userEvent.setup();
+    const items = ["Andy", "Bob", "Charlie"];
+
+    render(
+      <Combobox items={items} getItemLabel={(s) => s}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    // Focus without clicking (Tab) to avoid onMouseDown clearing the query
+    input.focus();
+
+    // Type "Andy" — previously the "A" was dropped, leaving "ndy" as the query
+    await user.type(input, "Andy");
+
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getByRole("button", { name: "Andy" })).toBeInTheDocument();
+    // Charlie and Bob should be filtered out
+    expect(within(listbox).queryByRole("button", { name: "Bob" })).toBeNull();
+    expect(within(listbox).queryByRole("button", { name: "Charlie" })).toBeNull();
+  });
+
   it("opening the dropdown clears the query to show all options", async () => {
     const user = userEvent.setup();
     const items = ["Alpha", "Beta", "Gamma"];
