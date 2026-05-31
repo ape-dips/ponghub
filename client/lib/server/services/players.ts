@@ -32,6 +32,7 @@ export class PlayerService {
     private storage: KvStorage,
     private seasonsService: SeasonsService,
     players: PlayerRecord[],
+    private readonly getMatchRecords: () => MatchRecord[],
   ) {
     this.players = players;
   }
@@ -39,8 +40,9 @@ export class PlayerService {
   static async create(
     storage: KvStorage,
     seasonsService: SeasonsService,
+    getMatchRecords: () => MatchRecord[],
   ): Promise<PlayerService> {
-    const service = new PlayerService(storage, seasonsService, []);
+    const service = new PlayerService(storage, seasonsService, [], getMatchRecords);
     service.players = await service.loadPlayers();
     return service;
   }
@@ -177,7 +179,7 @@ export class PlayerService {
     return serializeMatchups(snapshot.matchups, (opponentId) => this.getPlayer(opponentId)?.name);
   }
 
-  async createPlayer(name: string, matches: MatchRecord[]): Promise<Player> {
+  async createPlayer(name: string): Promise<Player> {
     const trimmed = name.trim();
     if (this.players.some((player) => player.name.toLowerCase() === trimmed.toLowerCase())) {
       throw new ConflictError("A player with that name already exists");
@@ -193,11 +195,11 @@ export class PlayerService {
 
     this.players.push(player);
     await this.savePlayers();
-    await this.recalculateAndPersistStats(matches);
+    await this.recalculateAndPersistStats(this.getMatchRecords());
     return this.serializePlayer(player);
   }
 
-  async updatePlayer(playerId: number, name: string, matches: MatchRecord[]): Promise<Player> {
+  async updatePlayer(playerId: number, name: string): Promise<Player> {
     const player = this.getPlayer(playerId);
     if (!player) {
       throw new NotFoundError("Player not found");
@@ -214,14 +216,19 @@ export class PlayerService {
 
     player.name = trimmed;
     await this.savePlayers();
-    await this.recalculateAndPersistStats(matches);
+    await this.recalculateAndPersistStats(this.getMatchRecords());
     return this.serializePlayer(player);
   }
 
-  async deletePlayer(playerId: number, matches: MatchRecord[]): Promise<void> {
+  async deletePlayer(playerId: number): Promise<void> {
     const index = this.players.findIndex((player) => player.id === playerId);
     if (index === -1) {
       throw new NotFoundError("Player not found");
+    }
+
+    const matches = this.getMatchRecords();
+    if (matches.some((match) => match.players.includes(playerId))) {
+      throw new ConflictError("Cannot delete a player that has recorded matches");
     }
 
     this.players.splice(index, 1);
