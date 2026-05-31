@@ -177,7 +177,7 @@ export class PlayerService {
     return serializeMatchups(snapshot.matchups, (opponentId) => this.getPlayer(opponentId)?.name);
   }
 
-  async createPlayer(name: string): Promise<Player> {
+  async createPlayer(name: string, matches: MatchRecord[]): Promise<Player> {
     const trimmed = name.trim();
     if (this.players.some((player) => player.name.toLowerCase() === trimmed.toLowerCase())) {
       throw new ConflictError("A player with that name already exists");
@@ -193,10 +193,11 @@ export class PlayerService {
 
     this.players.push(player);
     await this.savePlayers();
+    await this.recalculateAndPersistStats(matches);
     return this.serializePlayer(player);
   }
 
-  async updatePlayer(playerId: number, name: string): Promise<Player> {
+  async updatePlayer(playerId: number, name: string, matches: MatchRecord[]): Promise<Player> {
     const player = this.getPlayer(playerId);
     if (!player) {
       throw new NotFoundError("Player not found");
@@ -213,10 +214,11 @@ export class PlayerService {
 
     player.name = trimmed;
     await this.savePlayers();
+    await this.recalculateAndPersistStats(matches);
     return this.serializePlayer(player);
   }
 
-  async deletePlayer(playerId: number): Promise<void> {
+  async deletePlayer(playerId: number, matches: MatchRecord[]): Promise<void> {
     const index = this.players.findIndex((player) => player.id === playerId);
     if (index === -1) {
       throw new NotFoundError("Player not found");
@@ -224,9 +226,10 @@ export class PlayerService {
 
     this.players.splice(index, 1);
     await this.savePlayers();
+    await this.recalculateAndPersistStats(matches);
   }
 
-  nextPlayerId(): number {
+  private nextPlayerId(): number {
     return this.players.length ? Math.max(...this.players.map((player) => player.id)) + 1 : 1;
   }
 
@@ -245,7 +248,7 @@ export class PlayerService {
     return mapping;
   }
 
-  buildPlayerStats(playerId: number, matches: MatchRecord[]): PlayerMatchupStats {
+  private buildPlayerStats(playerId: number, matches: MatchRecord[]): PlayerMatchupStats {
     const playerMatches = matches.filter((match) => match.players?.includes(playerId));
     const wins = playerMatches.filter((match) => match.winner === playerId).length;
     const losses = playerMatches.length - wins;
@@ -314,7 +317,7 @@ export class PlayerService {
     };
   }
 
-  buildPlayerMatchups(playerId: number, matches: MatchRecord[]): Record<string, MatchupSnapshot> {
+  private buildPlayerMatchups(playerId: number, matches: MatchRecord[]): Record<string, MatchupSnapshot> {
     const matchups: Record<string, MatchupSnapshot> = {};
 
     for (const match of matches) {
@@ -353,7 +356,7 @@ export class PlayerService {
     return matchups;
   }
 
-  deriveStatsSnapshot(playerId: number, matches: MatchRecord[]) {
+  private deriveStatsSnapshot(playerId: number, matches: MatchRecord[]) {
     const computed = this.buildPlayerStats(playerId, matches);
     const wins = computed.wins;
     const losses = computed.losses;
@@ -367,7 +370,7 @@ export class PlayerService {
     };
   }
 
-  recalculateStats(matches: MatchRecord[]): PlayerStatsResult {
+  private recalculateStats(matches: MatchRecord[]): PlayerStatsResult {
     const activeSeason = this.seasonsService.getActiveSeason();
     const currentSeasonId = String(activeSeason.id ?? 1);
     const mmrConfig = activeSeason.mmr;
@@ -394,7 +397,7 @@ export class PlayerService {
     return result;
   }
 
-  applyStats(result: PlayerStatsResult): void {
+  private applyStats(result: PlayerStatsResult): void {
     for (const player of this.players) {
       const computed = result.get(player.id);
       if (!computed) continue;
@@ -410,9 +413,17 @@ export class PlayerService {
     }
   }
 
-  async persistStats(result: PlayerStatsResult): Promise<void> {
+  private async persistStats(result: PlayerStatsResult): Promise<void> {
     this.applyStats(result);
     await this.savePlayers();
+  }
+
+  async recalculateAndPersistStats(matches: MatchRecord[]): Promise<void> {
+    await this.persistStats(this.recalculateStats(matches));
+  }
+
+  recalculateAndApplyStats(matches: MatchRecord[]): void {
+    this.applyStats(this.recalculateStats(matches));
   }
 
   serializeForMatchPreview(playerId: number, matches: MatchRecord[]): Player & {

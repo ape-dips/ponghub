@@ -22,8 +22,7 @@ export async function POST(request: Request) {
     }
 
     const { playerService, matchService } = await getServices();
-    const created = await playerService.createPlayer(name);
-    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
+    const created = await playerService.createPlayer(name, matchService.getMatches());
     return jsonNoStore(created, { status: 201 });
   } catch (error) {
     return handleApiError(error);

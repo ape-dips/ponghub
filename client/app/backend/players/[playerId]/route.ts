@@ -22,8 +22,7 @@ export async function PUT(
     }
 
     const { playerService, matchService } = await getServices();
-    const updated = await playerService.updatePlayer(playerId, name);
-    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
+    const updated = await playerService.updatePlayer(playerId, name, matchService.getMatches());
     return jsonNoStore(updated);
   } catch (error) {
     return handleApiError(error);
@@ -43,12 +42,12 @@ export async function DELETE(
     }
 
     const { playerService, matchService } = await getServices();
-    if (matchService.getMatches().some((match) => match.players.includes(playerId))) {
+    const matches = matchService.getMatches();
+    if (matches.some((match) => match.players.includes(playerId))) {
       return jsonError("Cannot delete a player that has recorded matches", 409);
     }
 
-    await playerService.deletePlayer(playerId);
-    await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
+    await playerService.deletePlayer(playerId, matches);
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);
