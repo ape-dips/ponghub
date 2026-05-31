@@ -32,7 +32,7 @@ export class PlayerService {
     private storage: KvStorage,
     private seasonsService: SeasonsService,
     players: PlayerRecord[],
-    private readonly getMatchRecords: () => MatchRecord[],
+    private readonly getMatchRecords: () => Match[],
   ) {
     this.players = players;
   }
@@ -40,7 +40,7 @@ export class PlayerService {
   static async create(
     storage: KvStorage,
     seasonsService: SeasonsService,
-    getMatchRecords: () => MatchRecord[],
+    getMatchRecords: () => Match[],
   ): Promise<PlayerService> {
     const service = new PlayerService(storage, seasonsService, [], getMatchRecords);
     service.players = await service.loadPlayers();
