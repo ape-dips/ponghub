@@ -19,11 +19,22 @@ let servicesPromise: Promise<Services> | null = null;
 async function buildServices(): Promise<Services> {
   const storage = new KvStorage();
   const seasonsService = await SeasonsService.create(storage);
-  const playerService = await PlayerService.create(storage, seasonsService);
+
+  // Forward ref: PlayerService is constructed before MatchService, but needs to call
+  // matchService.getMatches() from its lifecycle methods. The ref is set immediately
+  // after MatchService is created; lifecycle methods are only called from route handlers,
+  // never during initialization.
+  let getMatches: (() => ReturnType<MatchService["getMatches"]>) | null = null;
+  const playerService = await PlayerService.create(storage, seasonsService, () => {
+    if (!getMatches) throw new Error("MatchService not yet initialized");
+    return getMatches();
+  });
   const matchService = await MatchService.create(storage, playerService);
+  getMatches = () => matchService.getMatches();
+
   const tournamentService = await TournamentService.create(storage, playerService, seasonsService, matchService);
 
-  await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
+  await playerService.recalculateAndPersistStats(matchService.getMatches());
 
   return { storage, seasonsService, playerService, matchService, tournamentService };
 }

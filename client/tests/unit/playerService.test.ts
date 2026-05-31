@@ -59,8 +59,8 @@ describe("PlayerService normalization", () => {
   });
 });
 
-describe("PlayerService.recalculateStats", () => {
-  it("returns computed ELO and match stats without any Redis calls", async () => {
+describe("PlayerService.recalculateAndPersistStats", () => {
+  it("persists computed ELO and match stats to storage", async () => {
     const savePlayers = vi.fn().mockResolvedValue(undefined);
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue([
@@ -78,28 +78,26 @@ describe("PlayerService.recalculateStats", () => {
       { id: 2, recorded_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
     ];
 
-    const result = service.recalculateStats(matches);
+    await service.recalculateAndPersistStats(matches);
 
-    expect(savePlayers).not.toHaveBeenCalled();
+    expect(savePlayers).toHaveBeenCalledTimes(1);
 
-    const alice = result.get(1);
-    const bob = result.get(2);
+    const players = service.listPlayers();
+    const alice = players.find((p) => p.id === 1);
+    const bob = players.find((p) => p.id === 2);
 
     expect(alice).toBeDefined();
-    expect(alice!.wins).toBe(1);
-    expect(alice!.losses).toBe(1);
-    expect(alice!.matchesPlayed).toBe(2);
-    expect(typeof alice!.finalElo).toBe("number");
-    expect(alice!.seasonId).toBe("1");
+    expect(alice!.seasons["1"]?.wins).toBe(1);
+    expect(alice!.seasons["1"]?.losses).toBe(1);
+    expect(typeof alice!.seasons["1"]?.finalElo).toBe("number");
 
     expect(bob).toBeDefined();
-    expect(bob!.wins).toBe(1);
-    expect(bob!.losses).toBe(1);
-    expect(bob!.matchesPlayed).toBe(2);
-    expect(typeof bob!.finalElo).toBe("number");
+    expect(bob!.seasons["1"]?.wins).toBe(1);
+    expect(bob!.seasons["1"]?.losses).toBe(1);
+    expect(typeof bob!.seasons["1"]?.finalElo).toBe("number");
   });
 
-  it("applies computed stats to in-memory player state without persisting", async () => {
+  it("recalculateAndApplyStats updates in-memory state without persisting", async () => {
     const savePlayers = vi.fn().mockResolvedValue(undefined);
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue([
@@ -116,8 +114,7 @@ describe("PlayerService.recalculateStats", () => {
       { id: 1, recorded_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
     ];
 
-    const result = service.recalculateStats(matches);
-    service.applyStats(result);
+    service.recalculateAndApplyStats(matches);
 
     expect(savePlayers).not.toHaveBeenCalled();
 
