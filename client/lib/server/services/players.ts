@@ -12,7 +12,7 @@ import {
   normalizeEloSnapshot,
   normalizeMatchups,
   serializeMatchups,
-} from "@/lib/server/services/playerRecordUtils";
+} from "@/features/players/domain/playerRecordUtils";
 
 export type PlayerStatEntry = {
   seasonId: string;

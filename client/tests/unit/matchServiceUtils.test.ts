@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
+import { validateMatchPayload } from "@/features/matches/application/matchPayload";
 
 const getPlayer = (id: number) => (id === 1 || id === 2 ? { id } : undefined);
 
