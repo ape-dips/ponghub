@@ -122,6 +122,11 @@ export default function PlayerInsights({
 
   const fallbackPlayerId = sortedPlayers[0]?.id ?? "";
 
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const [eloHistoryLimit, setEloHistoryLimit] = useState<EloHistoryLimit>(ELO_CHART_MATCH_LIMIT);
   const [eloHistoryRange, setEloHistoryRange] = useState<EloHistoryRange>("all");
 
@@ -594,6 +599,9 @@ export default function PlayerInsights({
               </CardHeader>
               <CardContent className="pt-2">
                 {hasTimeline ? (
+                  !isMounted ? (
+                    <div className="h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                  ) : (
                   <ChartContainer
                     config={eloChartConfig}
                     className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
@@ -680,6 +688,7 @@ export default function PlayerInsights({
                       />
                     </LineChart>
                   </ChartContainer>
+                  )
                 ) : (
                   <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
                     Not enough matches yet to chart rating movement. Record a few games to unlock the trendline.
@@ -701,6 +710,9 @@ export default function PlayerInsights({
               </CardHeader>
               <CardContent className="pt-2">
                 {dayOfWeekActivity.maxCount > 0 ? (
+                  !isMounted ? (
+                    <div className="h-48 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                  ) : (
                   <ChartContainer
                     config={weekdayChartConfig}
                     className="aspect-auto h-48 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
@@ -749,6 +761,7 @@ export default function PlayerInsights({
                       </Bar>
                     </BarChart>
                   </ChartContainer>
+                  )
                 ) : (
                   <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
                     Add weekday matches to highlight cadence.
@@ -770,6 +783,9 @@ export default function PlayerInsights({
               </CardHeader>
               <CardContent className="pt-2">
                 {hourlyActivity.maxCount > 0 ? (
+                  !isMounted ? (
+                    <div className="h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                  ) : (
                   <ChartContainer
                     config={hourlyChartConfig}
                     className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
@@ -811,6 +827,7 @@ export default function PlayerInsights({
                       <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ChartContainer>
+                  )
                 ) : (
                   <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
                     Log a few matches to visualize the daily rhythm.
