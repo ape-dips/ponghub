@@ -3,14 +3,12 @@ import "server-only";
 import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
 import type { Match, MatchPreview, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
-import type { PlayerStatsResult } from "@/lib/server/services/players";
 import { coerceRecordedAt, validateMatchPayload } from "@/features/matches/application/matchPayload";
 
 type PlayerServiceDep = {
   getPlayer: (id: number) => unknown;
-  recalculateStats: (matches: Match[]) => PlayerStatsResult;
-  applyStats: (result: PlayerStatsResult) => void;
-  persistStats: (result: PlayerStatsResult) => Promise<void>;
+  recalculateAndPersistStats: (matches: Match[]) => Promise<void>;
+  recalculateAndApplyStats: (matches: Match[]) => void;
   serializeForMatchPreview(playerId: number, matches: Match[]): Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
   buildHeadToHead(playerOneId: number, playerTwoId: number, matches: Match[]): HeadToHeadStats;
   currentSeasonId(): number | string;
@@ -79,7 +77,7 @@ export class MatchService {
     }
 
     try {
-      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
+      await this.playerService.recalculateAndPersistStats(this.matches);
     } catch (error) {
       this.matches.pop();
       try {
@@ -87,7 +85,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
+      this.playerService.recalculateAndApplyStats(this.matches);
       throw error;
     }
 
@@ -124,12 +122,12 @@ export class MatchService {
       match.scores = previousState.scores;
       match.winnerId = previousState.winnerId;
       match.recordedAt = previousState.recordedAt;
-      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
+      this.playerService.recalculateAndApplyStats(this.matches);
       throw error;
     }
 
     try {
-      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
+      await this.playerService.recalculateAndPersistStats(this.matches);
     } catch (error) {
       match.playerIds = previousState.playerIds;
       match.scores = previousState.scores;
@@ -140,7 +138,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
+      this.playerService.recalculateAndApplyStats(this.matches);
       throw error;
     }
 
@@ -163,7 +161,7 @@ export class MatchService {
     }
 
     try {
-      await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
+      await this.playerService.recalculateAndPersistStats(this.matches);
     } catch (error) {
       this.matches.splice(index, 0, removedMatch);
       try {
@@ -171,7 +169,7 @@ export class MatchService {
       } catch {
         // ignore
       }
-      this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
+      this.playerService.recalculateAndApplyStats(this.matches);
       throw error;
     }
   }

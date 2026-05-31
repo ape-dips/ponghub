@@ -32,6 +32,7 @@ export class PlayerService {
     private storage: KvStorage,
     private seasonsService: SeasonsService,
     players: PlayerRecord[],
+    private readonly getMatchRecords: () => MatchRecord[],
   ) {
     this.players = players;
   }
@@ -39,8 +40,9 @@ export class PlayerService {
   static async create(
     storage: KvStorage,
     seasonsService: SeasonsService,
+    getMatchRecords: () => MatchRecord[],
   ): Promise<PlayerService> {
-    const service = new PlayerService(storage, seasonsService, []);
+    const service = new PlayerService(storage, seasonsService, [], getMatchRecords);
     service.players = await service.loadPlayers();
     return service;
   }
@@ -193,6 +195,7 @@ export class PlayerService {
 
     this.players.push(player);
     await this.savePlayers();
+    await this.recalculateAndPersistStats(this.getMatchRecords());
     return this.serializePlayer(player);
   }
 
@@ -213,6 +216,7 @@ export class PlayerService {
 
     player.name = trimmed;
     await this.savePlayers();
+    await this.recalculateAndPersistStats(this.getMatchRecords());
     return this.serializePlayer(player);
   }
 
@@ -222,11 +226,17 @@ export class PlayerService {
       throw new NotFoundError("Player not found");
     }
 
+    const matches = this.getMatchRecords();
+    if (matches.some((match) => match.players.includes(playerId))) {
+      throw new ConflictError("Cannot delete a player that has recorded matches");
+    }
+
     this.players.splice(index, 1);
     await this.savePlayers();
+    await this.recalculateAndPersistStats(matches);
   }
 
-  nextPlayerId(): number {
+  private nextPlayerId(): number {
     return this.players.length ? Math.max(...this.players.map((player) => player.id)) + 1 : 1;
   }
 
@@ -245,7 +255,7 @@ export class PlayerService {
     return mapping;
   }
 
-  buildPlayerStats(playerId: number, matches: Match[]): PlayerMatchupStats {
+  private buildPlayerStats(playerId: number, matches: Match[]): PlayerMatchupStats {
     const playerMatches = matches.filter((match) => match.playerIds.includes(playerId));
     const wins = playerMatches.filter((match) => match.winnerId === playerId).length;
     const losses = playerMatches.length - wins;
@@ -314,7 +324,7 @@ export class PlayerService {
     };
   }
 
-  buildPlayerMatchups(playerId: number, matches: Match[]): Record<string, MatchupSnapshot> {
+  private buildPlayerMatchups(playerId: number, matches: Match[]): Record<string, MatchupSnapshot> {
     const matchups: Record<string, MatchupSnapshot> = {};
 
     for (const match of matches) {
@@ -353,7 +363,7 @@ export class PlayerService {
     return matchups;
   }
 
-  deriveStatsSnapshot(playerId: number, matches: Match[]) {
+  private deriveStatsSnapshot(playerId: number, matches: Match[]) {
     const computed = this.buildPlayerStats(playerId, matches);
     const wins = computed.wins;
     const losses = computed.losses;
@@ -367,7 +377,7 @@ export class PlayerService {
     };
   }
 
-  recalculateStats(matches: Match[]): PlayerStatsResult {
+  private recalculateStats(matches: Match[]): PlayerStatsResult {
     const activeSeason = this.seasonsService.getActiveSeason();
     const currentSeasonId = String(activeSeason.id ?? 1);
     const mmrConfig = activeSeason.mmr;
@@ -394,7 +404,7 @@ export class PlayerService {
     return result;
   }
 
-  applyStats(result: PlayerStatsResult): void {
+  private applyStats(result: PlayerStatsResult): void {
     for (const player of this.players) {
       const computed = result.get(player.id);
       if (!computed) continue;
@@ -410,9 +420,17 @@ export class PlayerService {
     }
   }
 
-  async persistStats(result: PlayerStatsResult): Promise<void> {
+  private async persistStats(result: PlayerStatsResult): Promise<void> {
     this.applyStats(result);
     await this.savePlayers();
+  }
+
+  async recalculateAndPersistStats(matches: Match[]): Promise<void> {
+    await this.persistStats(this.recalculateStats(matches));
+  }
+
+  recalculateAndApplyStats(matches: Match[]): void {
+    this.applyStats(this.recalculateStats(matches));
   }
 
   serializeForMatchPreview(playerId: number, matches: Match[]): Player & {
