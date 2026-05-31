@@ -6,8 +6,10 @@ on:
 
 jobs:
   triage:
-    # Skip if the issue was already labeled ready-for-agent when opened
-    if: "!contains(toJson(github.event.issue.labels.*.name), 'ready-for-agent')"
+    # Skip if the issue was already labeled ready-for-agent when opened, or is flagged for local agents
+    if: |
+      !contains(toJson(github.event.issue.labels.*.name), 'ready-for-agent') &&
+      !contains(toJson(github.event.issue.labels.*.name), 'local-agent')
     runs-on: ubuntu-latest
     permissions:
       contents: read
