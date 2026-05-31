@@ -22,6 +22,10 @@ Key docs for this project (all under `.next-docs/01-app/`):
 | Forms & mutations | `02-guides/forms.mdx` |
 | Caching guide | `02-guides/caching.mdx` |
 
+## Theme System
+
+Before adding any color, font, or design token to a component, read **`client/THEME.md`**. It covers the full token architecture, when to use each semantic class, chart theming, and how to retheme the site in one line. Never write raw `oklch()`, `#hex`, or `bg-zinc-*` values directly in components.
+
 ## Project Overview
 
 PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. Built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
