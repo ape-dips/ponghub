@@ -96,6 +96,7 @@ export class TournamentService {
     private storage: KvStorage,
     private playerService: PlayerService,
     private seasonsService: SeasonsService,
+    private matchService: MatchService,
     tournaments: Tournament[],
   ) {
     this.tournaments = tournaments;
@@ -105,9 +106,10 @@ export class TournamentService {
     storage: KvStorage,
     playerService: PlayerService,
     seasonsService: SeasonsService,
+    matchService: MatchService,
   ): Promise<TournamentService> {
     const tournaments = await storage.loadTournaments();
-    return new TournamentService(storage, playerService, seasonsService, tournaments);
+    return new TournamentService(storage, playerService, seasonsService, matchService, tournaments);
   }
 
   listTournaments(): Tournament[] {
@@ -178,7 +180,6 @@ export class TournamentService {
     winnerId: number,
     scores: [number, number][],
     format: TournamentFormat,
-    matchService: MatchService,
   ): Promise<Tournament> {
     const tournaments = await this.storage.loadTournaments();
     const tournament = tournaments.find((t) => t.id === tournamentId);
@@ -218,7 +219,7 @@ export class TournamentService {
 
       for (const id of staleRecordIds) {
         try {
-          await matchService.deleteMatch(id);
+          await this.matchService.deleteMatch(id);
         } catch {
           // ignore if already gone
         }
@@ -236,7 +237,7 @@ export class TournamentService {
       const gameWinnerId = p1Score > p2Score ? match.playerOneId : match.playerTwoId;
       if (p1Score > p2Score) p1Wins++;
       else p2Wins++;
-      const gameRecord = await matchService.recordMatch({
+      const gameRecord = await this.matchService.recordMatch({
         playerOneId: match.playerOneId,
         playerTwoId: match.playerTwoId,
         winnerId: gameWinnerId,

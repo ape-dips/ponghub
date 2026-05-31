@@ -21,7 +21,7 @@ async function buildServices(): Promise<Services> {
   const seasonsService = await SeasonsService.create(storage);
   const playerService = await PlayerService.create(storage, seasonsService);
   const matchService = await MatchService.create(storage, playerService);
-  const tournamentService = await TournamentService.create(storage, playerService, seasonsService);
+  const tournamentService = await TournamentService.create(storage, playerService, seasonsService, matchService);
 
   await playerService.persistStats(playerService.recalculateStats(matchService.getMatches()));
 

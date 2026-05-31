@@ -27,14 +27,13 @@ export async function PUT(
       return jsonNoStore({ error: "Scores must be an array of [p1, p2] game pairs" }, { status: 400 });
     }
 
-    const { tournamentService, matchService } = await getServices();
+    const { tournamentService } = await getServices();
     const tournament = await tournamentService.recordMatchResult(
       tournamentId,
       matchId,
       winnerId,
       scores.map(([p1, p2]) => [Number(p1), Number(p2)] as [number, number]),
       format,
-      matchService,
     );
     return jsonNoStore(tournament);
   } catch (error) {
