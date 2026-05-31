@@ -10,7 +10,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <AuthProvider>
       <IdleScreensaver />
       <SiteHeader />
-      <main className="site-main">{children}</main>
+      <main className="min-h-[calc(100vh-4rem)]">{children}</main>
     </AuthProvider>
   );
 }

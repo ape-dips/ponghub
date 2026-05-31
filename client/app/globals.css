@@ -46,49 +46,6 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 70;
-  padding: 1rem 0 0;
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
-  pointer-events: auto;
-  background: hsl(var(--background) / 0.95);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid hsl(var(--border) / 0.5);
-}
-
-.site-header__inner {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 60px;
-  padding: 0 1rem;
-}
-
-.site-header__brand {
-  display: inline-flex;
-  pointer-events: auto;
-}
-
-.site-header__actions {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.site-main {
-  min-height: calc(100vh - 60px);
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-}
 
 /* Touch & Interaction */
 html {
