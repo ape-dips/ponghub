@@ -55,12 +55,12 @@ export default async function LeaderboardPage({
   const hideInactiveParam = resolvedSearchParams.hideInactive;
   const hideInactive = hideInactiveParam !== undefined
     ? (Array.isArray(hideInactiveParam) ? hideInactiveParam.includes("true") : hideInactiveParam === "true")
-    : (cookieStore.get("hideInactive")?.value ?? "true") === "true";
+    : (cookieStore.get("hideInactive")?.value ?? "false") === "true";
 
   const hidePlacementParam = resolvedSearchParams.hidePlacement;
   const hidePlacement = hidePlacementParam !== undefined
     ? (Array.isArray(hidePlacementParam) ? hidePlacementParam.includes("true") : hidePlacementParam === "true")
-    : (cookieStore.get("hidePlacement")?.value ?? "true") === "true";
+    : (cookieStore.get("hidePlacement")?.value ?? "false") === "true";
   const lastPlayedCutoff = new Date().getTime() - INACTIVE_TIMER * 1000;
 
   const statsByPlayer = new Map<number, PlayerStats>();

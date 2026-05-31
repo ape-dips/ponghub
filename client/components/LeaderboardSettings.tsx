@@ -19,13 +19,13 @@ interface LeaderboardSettingsProps {
 
 function resolveHideInactive(searchParams: URLSearchParams): boolean {
   const param = searchParams.get('hideInactive');
-  if (param === null) return true;
+  if (param === null) return false;
   return param === 'true';
 }
 
 function resolveHidePlacement(searchParams: URLSearchParams): boolean {
   const param = searchParams.get('hidePlacement');
-  if (param === null) return true;
+  if (param === null) return false;
   return param === 'true';
 }
 
