@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
@@ -26,11 +26,11 @@ export default function QuickMatchupsPanel({
       data-name="match-quick-select-panel"
     >
       <div className="space-y-2" data-name="match-quick-select-content">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-500">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-muted-foreground">
           Previous matchups
         </p>
         {matchups.length === 0 ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted-foreground">
             Play a few games to unlock quick match shortcuts.
           </p>
         ) : (
@@ -44,7 +44,7 @@ export default function QuickMatchupsPanel({
                 onClick={() => onSelect(matchup.key)}
               >
                 <div className="w-full">
-                  <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+                  <span className="block text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
                     Quick select
                   </span>
                   <span className="mt-1 block">

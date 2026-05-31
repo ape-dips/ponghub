@@ -6,6 +6,7 @@ import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player, Season } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { cn } from "@/lib/utils";
+import { rankStyle } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import LeaderboardSettings from "../LeaderboardSettings";
@@ -37,11 +38,6 @@ type LeaderboardClientProps = {
   previousSeasonWinnerId: number | null;
 };
 
-const RANK_STYLE_BY_PLACE: Record<number, string> = {
-  1: "text-3xl font-black text-amber-500",
-  2: "text-2xl font-extrabold text-zinc-800",
-  3: "text-xl font-bold text-zinc-700",
-};
 
 const percentageFormatter = new Intl.NumberFormat("en-US", {
   style: "percent",
@@ -75,7 +71,7 @@ export default function LeaderboardClient({
       title="Leaderboard"
       className="max-w-5xl"
     >
-      <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+      <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <section aria-labelledby="controls-heading" className="flex flex-col gap-3">
           <h2 id="controls-heading" className="sr-only">
             Actions and filters
@@ -96,7 +92,7 @@ export default function LeaderboardClient({
             </Button>
             <div className="flex flex-1 min-w-fit max-w-xs items-center gap-3">
               {seasonCountdown ? (
-                <span className="rounded-full bg-zinc-100 px-3 py-2 text-sm font-semibold text-zinc-600">
+                <span className="rounded-full bg-muted px-3 py-2 font-stats text-sm font-semibold text-muted-foreground">
                   {seasonCountdown}
                 </span>
               ) : null}
@@ -106,9 +102,9 @@ export default function LeaderboardClient({
         </section>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200" id="leaderboard-rankings">
+          <table className="min-w-full divide-y divide-border" id="leaderboard-rankings">
             <thead>
-              <tr className="text-left text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+              <tr className="text-left font-stats text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 <th className="px-3 py-2 text-center">Rank</th>
                 <th className="px-3 py-2">Player</th>
                 <th className="px-3 py-2">ELO</th>
@@ -122,20 +118,20 @@ export default function LeaderboardClient({
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 text-sm text-zinc-700">
+            <tbody className="divide-y divide-border text-sm text-foreground">
               {tableRows.map((row, index) => {
                 const rank = index + 1;
-                const rankClassName = RANK_STYLE_BY_PLACE[rank] ?? "text-sm font-semibold text-zinc-500";
+                const rankClassName = `${rankStyle.size} ${rankStyle.text}`;
                 const ratingTier = getRatingTier(row.rating, mmrConfig);
                 const lastPlayedTime = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
                 const recentlyActive = lastPlayedTime !== null && lastPlayedTime >= lastPlayedCutoff;
                 const onHotStreak = row.currentWinStreak >= streakThreshold && recentlyActive;
                 return (
-                  <tr key={row.id} className="hover:bg-zinc-50">
+                  <tr key={row.id} className="hover:bg-muted/50 even:bg-muted/20">
                     <td className="px-3 py-3 text-center">
                       <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
                     </td>
-                    <td className="px-3 py-3 text-base text-zinc-900">
+                    <td className="px-3 py-3 text-base text-foreground">
                       <div className="flex flex-col">
                         <Link
                           href={`/players/insights?player=${row.id}`}
@@ -174,7 +170,7 @@ export default function LeaderboardClient({
                         </Link>
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-semibold text-zinc-900">
+                    <td className="px-3 py-3 font-stats font-semibold text-foreground">
                       <span className="flex items-center gap-2" title={`${ratingTier.label} tier`}>
                         <span
                           className={`h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
@@ -185,7 +181,7 @@ export default function LeaderboardClient({
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <span className="font-semibold text-zinc-700">
+                      <span className="font-stats font-semibold text-foreground">
                         {percentageFormatter.format(row.winRate)}
                       </span>
                     </td>
@@ -194,7 +190,7 @@ export default function LeaderboardClient({
                         <td className="px-3 py-3">
                           <Link
                             href={`/players/insights?player=${row.id}&sort=games`}
-                            className="font-semibold text-zinc-700 underline-offset-4 hover:text-zinc-900 hover:underline"
+                            className="font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                             aria-label={`View ${row.name}'s head-to-head ledger sorted by games played`}
                           >
                             {row.played}
@@ -225,7 +221,7 @@ export default function LeaderboardClient({
               })}
               {tableRows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-sm text-zinc-500">
+                  <td colSpan={5} className="px-3 py-6 text-center text-sm text-muted-foreground">
                     No players or matches found. Add a match to populate the leaderboard.
                   </td>
                 </tr>

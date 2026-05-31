@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { FormEvent } from "react";
 import type { Match, Player } from "@/lib/types";
@@ -54,16 +54,16 @@ export default function MatchHistoryList({
           return (
             <li
               key={listKey}
-              className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 shadow-sm transition hover:border-zinc-400 hover:shadow-md"
+              className="flex flex-col gap-5 rounded-2xl border border-border bg-muted/30 p-5 shadow-sm transition hover:border-border hover:shadow-md"
             >
               <form className="space-y-5" onSubmit={(event) => onSave(event, match)}>
                 <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">Players</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Players</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-2">
-                      <span className="text-sm font-semibold text-zinc-700">Player One</span>
+                      <span className="text-sm font-semibold text-muted-foreground">Player One</span>
                       <select
-                        className="h-11 rounded-lg border border-zinc-300 bg-white px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                        className="h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none"
                         value={draft.playerOneId === "" ? "" : String(draft.playerOneId)}
                         onChange={(event) => {
                           const nextValue = event.target.value === "" ? "" : Number(event.target.value);
@@ -81,9 +81,9 @@ export default function MatchHistoryList({
                     </label>
 
                     <label className="flex flex-col gap-2">
-                      <span className="text-sm font-semibold text-zinc-700">Player Two</span>
+                      <span className="text-sm font-semibold text-muted-foreground">Player Two</span>
                       <select
-                        className="h-11 rounded-lg border border-zinc-300 bg-white px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                        className="h-11 rounded-lg border border-border bg-card px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none"
                         value={draft.playerTwoId === "" ? "" : String(draft.playerTwoId)}
                         onChange={(event) => {
                           const nextValue = event.target.value === "" ? "" : Number(event.target.value);
@@ -103,25 +103,25 @@ export default function MatchHistoryList({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">Scores</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Scores</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-2">
-                      <span className="text-xs font-semibold uppercase text-zinc-500">Player One points</span>
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">Player One points</span>
                       <input
                         type="number"
                         min={0}
-                        className="h-11 rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                        className="h-11 rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none"
                         value={draft.playerOneScore}
                         onChange={(event) => onUpdateDraftScore("playerOneScore", event.target.value)}
                         disabled={isSaving}
                       />
                     </label>
                     <label className="flex flex-col gap-2">
-                      <span className="text-xs font-semibold uppercase text-zinc-500">Player Two points</span>
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">Player Two points</span>
                       <input
                         type="number"
                         min={0}
-                        className="h-11 rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                        className="h-11 rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none"
                         value={draft.playerTwoScore}
                         onChange={(event) => onUpdateDraftScore("playerTwoScore", event.target.value)}
                         disabled={isSaving}
@@ -131,14 +131,14 @@ export default function MatchHistoryList({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">Winner</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Winner</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[draft.playerOneId, draft.playerTwoId].map((playerId, index) => {
                       if (typeof playerId !== "number") {
                         return (
                           <div
                             key={index}
-                            className="rounded-xl border border-dashed border-zinc-300 px-4 py-3 text-sm text-zinc-500"
+                            className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground"
                           >
                             Select a player to choose the winner
                           </div>
@@ -157,12 +157,12 @@ export default function MatchHistoryList({
                           className={`rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             isActive
                               ? "border-zinc-900 bg-zinc-900 text-white"
-                              : "border-zinc-300 bg-white text-zinc-900 hover:border-zinc-900"
+                              : "border-border bg-card text-foreground hover:border-ring"
                           }`}
                           onClick={() => onSelectWinner(player.id)}
                           disabled={isSaving}
                         >
-                          <p className="text-xs uppercase text-zinc-500">{label}</p>
+                          <p className="text-xs uppercase text-muted-foreground">{label}</p>
                           <p className="text-base font-semibold">{player.name}</p>
                         </button>
                       );
@@ -171,7 +171,7 @@ export default function MatchHistoryList({
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-zinc-500">Recorded on {formatDate(match.recordedAt)}</p>
+                  <p className="text-xs text-muted-foreground">Recorded on {formatDate(match.recordedAt)}</p>
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
@@ -183,7 +183,7 @@ export default function MatchHistoryList({
                     <button
                       type="button"
                       onClick={onCancelEditing}
-                      className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
+                      className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:border-ring hover:text-foreground"
                       disabled={isSaving}
                     >
                       Cancel
@@ -198,24 +198,24 @@ export default function MatchHistoryList({
         return (
           <li
             key={listKey}
-            className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 shadow-sm transition hover:border-zinc-400 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-muted/30 p-4 shadow-sm transition hover:border-border hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-6"
           >
             <div className="space-y-1">
-              <p className="text-lg font-semibold text-zinc-900">
+              <p className="text-lg font-semibold text-foreground">
                 {playerOne?.name ?? "Unknown"} {match.scores[0]}-{match.scores[1]} {playerTwo?.name ?? "Unknown"}
               </p>
-              <p className="text-sm text-zinc-600">
+              <p className="text-sm text-muted-foreground">
                 Winner: <span className="font-medium">{winner?.name ?? "Unknown"}</span>
               </p>
-              <p className="text-xs text-zinc-500">{formatDate(match.recordedAt)}</p>
+              <p className="text-xs text-muted-foreground">{formatDate(match.recordedAt)}</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className={`flex h-10 w-10 items-center justify-center rounded-full border transition disabled:cursor-not-allowed disabled:border-zinc-200 disabled:text-zinc-400 ${
+                className={`flex h-10 w-10 items-center justify-center rounded-full border transition disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground ${
                   editingMatchId !== null && editingMatchId !== match.id
-                    ? "border-zinc-200 text-zinc-400"
-                    : "border-zinc-300 text-zinc-700 hover:border-zinc-900 hover:text-zinc-900"
+                    ? "border-border text-muted-foreground"
+                    : "border-border text-muted-foreground hover:border-ring hover:text-foreground"
                 }`}
                 onClick={() => onStartEditing(match)}
                 disabled={editingMatchId !== null && editingMatchId !== match.id}

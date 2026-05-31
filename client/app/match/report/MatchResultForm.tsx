@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
@@ -423,7 +423,7 @@ export default function MatchResultForm({
       data-name="match-form-shell"
     >
       <form
-        className="w-full max-w-3xl space-y-8 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-3xl space-y-8 rounded-2xl border border-border bg-card p-8 shadow-sm"
         onSubmit={handleSubmit}
         data-name="match-form"
       >
@@ -431,7 +431,7 @@ export default function MatchResultForm({
           {/* Player One Section */}
           <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-zinc-700">Player One</span>
+              <span className="text-sm font-semibold text-muted-foreground">Player One</span>
               <PlayerSearchSelect
                 ref={playerOneSearchRef}
                 players={players}
@@ -490,7 +490,7 @@ export default function MatchResultForm({
           {/* Player Two Section */}
           <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-zinc-700">Player Two</span>
+              <span className="text-sm font-semibold text-muted-foreground">Player Two</span>
               <PlayerSearchSelect
                 ref={playerTwoSearchRef}
                 players={players}
@@ -544,21 +544,21 @@ export default function MatchResultForm({
         </div>
 
         <div className="space-y-3" data-name="preview-section">
-          <span className="text-sm font-semibold text-zinc-700">
+          <span className="text-sm font-semibold text-muted-foreground">
             Match preview
           </span>
           <div
-            className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4"
+            className="space-y-3 rounded-xl border border-border bg-muted/30 p-4"
             data-name="preview-card"
           >
             {!hasValidPlayers && (
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-muted-foreground">
                 Select two different players to see their overall stats side-by-side.
               </p>
             )}
 
             {hasValidPlayers && isPreviewLoading && (
-              <p className="text-sm text-zinc-500">Loading matchup stats…</p>
+              <p className="text-sm text-muted-foreground">Loading matchup stats…</p>
             )}
 
             {hasValidPlayers && previewError && (
@@ -590,11 +590,11 @@ export default function MatchResultForm({
                     return (
                       <div
                         key={player.id}
-                        className="rounded-lg bg-white px-4 py-3 shadow-sm text-center"
+                        className="rounded-lg bg-card px-4 py-3 shadow-sm text-center"
                         data-name="preview-player-card"
                       >
                         <div className="flex items-center justify-center gap-3 mb-2">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                             {player.name}
                           </p>
                           {isNemesis && (
@@ -603,16 +603,16 @@ export default function MatchResultForm({
                             </span>
                           )}
                         </div>
-                        <p className="text-lg font-semibold text-zinc-900">
+                        <p className="text-lg font-semibold text-foreground">
                           {MATCH_TOTALS_VISIBLE
                             ? `${player.currentSeason.wins}-${player.currentSeason.losses}`
                             : percentageFormatter.format(winRate)}
                         </p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-muted-foreground">
                           {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
                         </p>
                         <div className="mt-3">
-                          <p className="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-900">
+                          <p className="flex items-center justify-center gap-2 text-sm font-semibold text-foreground">
                             <span
                               className={`inline-flex h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
                               aria-hidden="true"
@@ -628,7 +628,7 @@ export default function MatchResultForm({
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-zinc-500">Current rating</p>
+                          <p className="text-xs text-muted-foreground">Current rating</p>
                         </div>
                       </div>
                     );
@@ -636,16 +636,16 @@ export default function MatchResultForm({
                 </div>
 
                 <div
-                  className="rounded-lg bg-white px-4 py-3 shadow-sm text-center"
+                  className="rounded-lg bg-card px-4 py-3 shadow-sm text-center"
                   data-name="preview-head-to-head"
                 >
-                  <p className="text-xs uppercase text-zinc-500">Head to head</p>
-                  <p className="text-lg font-semibold text-zinc-900">
+                  <p className="text-xs uppercase text-muted-foreground">Head to head</p>
+                  <p className="text-lg font-semibold text-foreground">
                     {MATCH_TOTALS_VISIBLE
                       ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins ?? 0}-${matchPreview.headToHead.playerTwoWins ?? 0} ${matchPreview.playerTwo.name}`
                       : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-muted-foreground">
                     {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
                   </p>
                 </div>
@@ -682,17 +682,17 @@ export default function MatchResultForm({
             )}
           </Button>
           {playerOneScore === playerTwoScore && (
-            <p className="text-xs text-center text-zinc-500">
+            <p className="text-xs text-center text-muted-foreground">
               Adjust one score to set the winner.
             </p>
           )}
-          <p className="text-xs text-center text-zinc-400">
-            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">←</kbd>{" "}
-            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">→</kbd>{" "}
+          <p className="text-xs text-center text-muted-foreground">
+            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">←</kbd>{" "}
+            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">→</kbd>{" "}
             gap &middot;{" "}
-            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Space</kbd>{" "}
+            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">Space</kbd>{" "}
             swap winner &middot;{" "}
-            <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-semibold">Enter</kbd>{" "}
+            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">Enter</kbd>{" "}
             submit
           </p>
         </div>

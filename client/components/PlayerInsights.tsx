@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -64,15 +64,15 @@ import {
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
 const ELO_CHART_CONFIG: ChartConfig = {
-  rating: { label: "ELO rating", color: "hsl(222, 47%, 18%)" },
+  rating: { label: "ELO rating", color: "var(--primary)" },
 } satisfies ChartConfig;
 
 const WEEKDAY_CHART_CONFIG: ChartConfig = {
-  day: { label: "Matches logged", color: "hsl(212, 39%, 23%)" },
+  day: { label: "Matches logged", color: "var(--primary)" },
 } satisfies ChartConfig;
 
 const HOURLY_CHART_CONFIG: ChartConfig = {
-  count: { label: "Matches logged", color: "hsl(199, 89%, 48%)" },
+  count: { label: "Matches logged", color: "var(--primary)" },
 } satisfies ChartConfig;
 
 type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
@@ -440,7 +440,7 @@ export default function PlayerInsights({
 
   if (players.length === 0) {
     return (
-      <p className="text-sm text-zinc-600">
+      <p className="text-sm text-muted-foreground">
         Add a player first to unlock the stats dashboard.
       </p>
     );
@@ -448,11 +448,11 @@ export default function PlayerInsights({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-zinc-900">Player stats</h2>
-            <p className="text-sm text-zinc-600">
+            <h2 className="text-xl font-semibold text-foreground">Player stats</h2>
+            <p className="text-sm text-muted-foreground">
               Choose a player to explore ELO trends, head-to-head highlights, and win rates.
             </p>
           </div>
@@ -515,7 +515,7 @@ export default function PlayerInsights({
             </div>
           </>
         ) : (
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-muted-foreground">
             Pick a player to view tailored stats.
           </p>
         )}
@@ -524,7 +524,7 @@ export default function PlayerInsights({
       {insights ? (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr),minmax(0,1fr)] insights-layout-grid">
-            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm lg:col-span-2">
+            <Card className="rounded-2xl border border-border bg-card shadow-sm lg:col-span-2">
               <CardHeader className="space-y-1">
                 <CardTitle className="text-lg">Historic ELO rating</CardTitle>
                 <CardDescription>
@@ -589,23 +589,23 @@ export default function PlayerInsights({
               <CardContent className="pt-2">
                 {hasTimeline ? (
                   !isMounted ? (
-                    <div className="h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                    <div className="h-56 w-full rounded-2xl border border-border bg-muted/30" aria-hidden="true" />
                   ) : (
                   <ChartContainer
                     config={eloChartConfig}
-                    className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-56 w-full rounded-2xl border border-border bg-muted/30 p-4"
                   >
                     <LineChart
                       accessibilityLayer
                       data={eloChartData}
                       margin={{ left: 40, right: 16, bottom: 12, top: 16 }}
                     >
-                      <CartesianGrid vertical={false} stroke="#d4d4d8" strokeDasharray="3 3" />
+                      <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                       <YAxis
                         tickLine={false}
                         axisLine={false}
                         width={48}
-                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                         domain={[eloMinDomain, eloMaxDomain]}
                         tickFormatter={(value: number) => numberFormatter.format(Math.round(value))}
                       />
@@ -679,14 +679,14 @@ export default function PlayerInsights({
                   </ChartContainer>
                   )
                 ) : (
-                  <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                  <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
                     Not enough matches yet to chart rating movement. Record a few games to unlock the trendline.
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm insights-weekly-card">
+            <Card className="rounded-2xl border border-border bg-card shadow-sm insights-weekly-card">
               <CardHeader className="space-y-1">
                 <CardTitle className="text-lg">Weekly cadence</CardTitle>
                 <CardDescription>
@@ -700,24 +700,24 @@ export default function PlayerInsights({
               <CardContent className="pt-2">
                 {dayOfWeekActivity.maxCount > 0 ? (
                   !isMounted ? (
-                    <div className="h-48 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                    <div className="h-48 w-full rounded-2xl border border-border bg-muted/30" aria-hidden="true" />
                   ) : (
                   <ChartContainer
                     config={weekdayChartConfig}
-                    className="aspect-auto h-48 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-48 w-full rounded-2xl border border-border bg-muted/30 p-4"
                   >
                     <BarChart
                       accessibilityLayer
                       data={dayOfWeekActivity.ordered}
                       margin={{ top: 12, left: 8, right: 8, bottom: 8 }}
                     >
-                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#d4d4d8" />
+                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--border)" />
                       <XAxis
                         dataKey="shortLabel"
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
@@ -752,14 +752,14 @@ export default function PlayerInsights({
                   </ChartContainer>
                   )
                 ) : (
-                  <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                  <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
                     Add weekday matches to highlight cadence.
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-zinc-200 bg-white shadow-sm insights-hourly-card">
+            <Card className="rounded-2xl border border-border bg-card shadow-sm insights-hourly-card">
               <CardHeader className="space-y-1">
                 <CardTitle className="text-lg">Daily rhythm</CardTitle>
                 <CardDescription>
@@ -773,11 +773,11 @@ export default function PlayerInsights({
               <CardContent className="pt-2">
                 {hourlyActivity.maxCount > 0 ? (
                   !isMounted ? (
-                    <div className="h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50" aria-hidden="true" />
+                    <div className="h-56 w-full rounded-2xl border border-border bg-muted/30" aria-hidden="true" />
                   ) : (
                   <ChartContainer
                     config={hourlyChartConfig}
-                    className="aspect-auto h-56 w-full rounded-2xl border border-zinc-100 bg-zinc-50 p-4"
+                    className="aspect-auto h-56 w-full rounded-2xl border border-border bg-muted/30 p-4"
                   >
                     <BarChart
                       accessibilityLayer
@@ -785,13 +785,13 @@ export default function PlayerInsights({
                       margin={{ top: 12, left: 8, right: 8, bottom: 8 }}
                       barCategoryGap={0}
                     >
-                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#d4d4d8" />
+                      <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--border)" />
                       <XAxis
                         dataKey={(bucket: HourActivityBucket) => formatHour(bucket.hour)}
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "#4b5563", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
@@ -818,7 +818,7 @@ export default function PlayerInsights({
                   </ChartContainer>
                   )
                 ) : (
-                  <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 text-sm text-zinc-500">
+                  <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
                     Log a few matches to visualize the daily rhythm.
                   </div>
                 )}
@@ -827,25 +827,25 @@ export default function PlayerInsights({
 
           </div>
           {HEAD_TO_HEAD_ENABLED ? (
-            <section className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm insights-headtohead-card">
+            <section className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm insights-headtohead-card">
               <header className="space-y-1">
-                <h3 className="text-lg font-semibold text-zinc-900">Head-to-head ledger</h3>
-                <p className="text-sm text-zinc-600">
+                <h3 className="text-lg font-semibold text-foreground">Head-to-head ledger</h3>
+                <p className="text-sm text-muted-foreground">
                   Every rival {insights.player.name} has faced, sorted by how many battles they&apos;ve fought.
                 </p>
               </header>
               {isLoadingMatchups ? (
-                <p className="text-sm text-zinc-500">Refreshing matchup stats…</p>
+                <p className="text-sm text-muted-foreground">Refreshing matchup stats…</p>
               ) : null}
               {headToHeadRows.length === 0 ? (
-                <p className="text-sm text-zinc-600">
+                <p className="text-sm text-muted-foreground">
                   No rivalries logged yet. Record a few matches to unlock the head-to-head breakdown.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-zinc-200 text-sm">
+                  <table className="min-w-full divide-y divide-border text-sm">
                     <thead>
-                      <tr className="text-left text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                      <tr className="text-left text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                         <th className="px-3 py-2">Opponent</th>
                         {HEAD_TO_HEAD_TOTALS_VISIBLE ? (
                           <>
@@ -855,8 +855,8 @@ export default function PlayerInsights({
                                 onClick={() => updateHeadToHeadSort("games")}
                                 className={`inline-flex items-center gap-1 font-semibold transition ${
                                   headToHeadSort === "games"
-                                    ? "text-zinc-900"
-                                    : "text-zinc-600 hover:text-zinc-900"
+                                    ? "text-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
                                 }`}
                               >
                                 Games
@@ -878,8 +878,8 @@ export default function PlayerInsights({
                                 onClick={() => updateHeadToHeadSort("wins")}
                                 className={`inline-flex items-center gap-1 font-semibold transition ${
                                   headToHeadSort === "wins"
-                                    ? "text-zinc-900"
-                                    : "text-zinc-600 hover:text-zinc-900"
+                                    ? "text-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
                                 }`}
                               >
                                 Wins
@@ -901,8 +901,8 @@ export default function PlayerInsights({
                                 onClick={() => updateHeadToHeadSort("losses")}
                                 className={`inline-flex items-center gap-1 font-semibold transition ${
                                   headToHeadSort === "losses"
-                                    ? "text-zinc-900"
-                                    : "text-zinc-600 hover:text-zinc-900"
+                                    ? "text-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
                                 }`}
                               >
                                 Losses
@@ -926,8 +926,8 @@ export default function PlayerInsights({
                               onClick={() => updateHeadToHeadSort("winRate")}
                               className={`inline-flex items-center gap-1 font-semibold transition ${
                                 headToHeadSort === "winRate"
-                                  ? "text-zinc-900"
-                                  : "text-zinc-600 hover:text-zinc-900"
+                                  ? "text-foreground"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                             >
                               Win rate
@@ -946,15 +946,15 @@ export default function PlayerInsights({
                         )}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100 text-zinc-700">
+                    <tbody className="divide-y divide-border text-muted-foreground">
                       {headToHeadRows.map((row) => (
-                        <tr key={row.opponentId} className="hover:bg-zinc-50">
-                          <td className="px-3 py-3 font-semibold text-zinc-900">
+                        <tr key={row.opponentId} className="hover:bg-muted/50">
+                          <td className="px-3 py-3 font-semibold text-foreground">
                             <Link
                               href={`/players/insights?player=${row.opponentId}&sort=${
                                 HEAD_TO_HEAD_TOTALS_VISIBLE ? headToHeadSort : "winRate"
                               }`}
-                              className="underline-offset-4 hover:text-zinc-700 hover:underline"
+                              className="underline-offset-4 hover:text-muted-foreground hover:underline"
                               aria-label={`View ${row.opponentName}'s head-to-head ledger`}
                             >
                               {row.opponentName}

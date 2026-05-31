@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card";
 import type { Tournament, PlayerIdentity } from "@/lib/types";
 
@@ -9,7 +9,7 @@ function StatusBadge({ status }: { status: Tournament["status"] }) {
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
         isActive
           ? "bg-emerald-100 text-emerald-700"
-          : "bg-zinc-100 text-zinc-500"
+          : "bg-muted text-muted-foreground"
       }`}
     >
       {isActive ? "Active" : "Completed"}
@@ -51,11 +51,11 @@ export function TournamentCard({ tournament, players }: TournamentCardProps) {
               <> · {completedMatches}/{totalMatches} matches played</>
             )}
             {tournament.status === "completed" && winner && (
-              <> · Winner: <span className="font-semibold text-zinc-700">{winner}</span></>
+              <> · Winner: <span className="font-semibold text-muted-foreground">{winner}</span></>
             )}
           </CardDescription>
           <CardAction>
-            <span className="text-zinc-400 group-hover:text-zinc-600 transition-colors text-sm">→</span>
+            <span className="text-muted-foreground group-hover:text-muted-foreground transition-colors text-sm">→</span>
           </CardAction>
         </CardHeader>
       </Card>

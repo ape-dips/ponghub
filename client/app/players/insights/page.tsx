@@ -72,7 +72,7 @@ export default async function PlayerInsightsPage({ searchParams }: PageProps) {
   const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
+    <div className="flex min-h-screen flex-col bg-background">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-16">
         <PlayerInsights
           players={players}

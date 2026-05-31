@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
@@ -53,7 +53,7 @@ export default async function TournamentDetailPage({
       <div className="flex items-center gap-2 -mt-4">
         <Link
           href="/tournament"
-          className="text-sm text-zinc-500 hover:text-zinc-800 transition-colors"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           ← Tournaments
         </Link>
@@ -61,14 +61,14 @@ export default async function TournamentDetailPage({
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             tournament.status === "active"
               ? "bg-emerald-100 text-emerald-700"
-              : "bg-zinc-100 text-zinc-500"
+              : "bg-muted text-muted-foreground"
           }`}
         >
           {tournament.status === "active" ? "Active" : "Completed"}
         </span>
       </div>
 
-      <article className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 overflow-x-auto">
+      <article className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8 overflow-x-auto">
         <BracketView initialTournament={tournament} players={playerIdentities} />
       </article>
     </PageWrapper>

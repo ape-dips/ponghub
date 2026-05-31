@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import type { Player } from "@/lib/types";
@@ -25,7 +25,7 @@ export default function WinnerSelection({
   return (
     <div className="space-y-3" data-name="winner-section">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-zinc-700">Winner</span>
+        <span className="text-sm font-semibold text-muted-foreground">Winner</span>
         {isAutoCalculated && (
           <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
             Auto-calculated
@@ -53,7 +53,7 @@ export default function WinnerSelection({
               onClick={() => onSelectWinner(player.id)}
             >
               <div className="w-full">
-                <p className="text-xs uppercase text-zinc-500">{label}</p>
+                <p className="text-xs uppercase text-muted-foreground">{label}</p>
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="text-lg font-semibold">{player.name}</p>
                   {typeof ratingChange === "number" && ratingChange !== 0 && (

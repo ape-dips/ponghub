@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -43,7 +43,7 @@ export const navSections = {
 
 export default function AppNavigationMenu() {
   return (
-    <NavigationMenu className="hidden md:flex w-full justify-start">
+    <NavigationMenu className="hidden md:flex">
       <NavigationMenuList className="justify-start">
         <NavigationMenuItem>
           <NavigationMenuLink asChild>
@@ -101,11 +101,11 @@ function ListItem({
       <NavigationMenuLink asChild>
         <Link
           href={href}
-          className="block rounded-xl px-3 py-2 text-sm transition-colors hover:bg-zinc-100"
+          className="block rounded-xl px-3 py-2 text-sm transition-colors hover:bg-muted"
         >
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium leading-none text-zinc-900">{title}</span>
-            <span className="text-xs text-zinc-500 line-clamp-2">{children}</span>
+            <span className="text-sm font-medium leading-none text-foreground">{title}</span>
+            <span className="text-xs text-muted-foreground line-clamp-2">{children}</span>
           </div>
         </Link>
       </NavigationMenuLink>

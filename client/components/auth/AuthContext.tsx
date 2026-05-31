@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   createContext,
@@ -228,19 +228,19 @@ function AuthDialog() {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 className="text-lg font-semibold text-zinc-900">Enter access code</h2>
-        <p className="mt-1 text-sm text-zinc-500">
+      <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-2xl">
+        <h2 className="text-lg font-semibold text-foreground">Enter access code</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
           Ask the maintainer for the shared code to unlock match editing.
         </p>
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-zinc-700">Access code</span>
+            <span className="text-sm font-medium text-muted-foreground">Access code</span>
             <input
               type="password"
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              className="h-11 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+              className="h-11 rounded-lg border border-border px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
               placeholder="********"
               disabled={isSubmitting}
               autoFocus
@@ -250,7 +250,7 @@ function AuthDialog() {
             <button
               type="button"
               onClick={closeLogin}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:text-zinc-900"
+              className="rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
               disabled={isSubmitting}
             >
               Cancel

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -58,7 +58,7 @@ export function MobileNavDrawer({ sections }: MobileNavDrawerProps) {
                   <div className="flex flex-col gap-0.5">
                     <div className="text-sm font-medium">{item.title}</div>
                     {item.description && (
-                      <div className="text-xs text-zinc-500">{item.description}</div>
+                      <div className="text-xs text-muted-foreground">{item.description}</div>
                     )}
                   </div>
                 </Link>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import type { Player } from "@/lib/types";
@@ -38,7 +38,7 @@ export default function PlayerList({
         return (
           <li
             key={player.id}
-            className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-zinc-400 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:border-border hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
           >
             {isEditing ? (
               <form onSubmit={onSubmitEdit} className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
@@ -47,7 +47,7 @@ export default function PlayerList({
                   type="text"
                   value={editingName}
                   onChange={(event) => onEditingNameChange(event.target.value)}
-                  className="h-11 flex-1 rounded-lg border border-zinc-300 px-4 text-base text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none"
+                  className="h-11 flex-1 rounded-lg border border-border px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
                   autoFocus
                 />
                 <div className="flex items-center gap-2">
@@ -61,7 +61,7 @@ export default function PlayerList({
                   <button
                     type="button"
                     onClick={onCancelEditing}
-                    className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
+                    className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:border-ring hover:text-foreground"
                   >
                     Cancel
                   </button>
@@ -72,7 +72,7 @@ export default function PlayerList({
                 <div>
                   <Link
                     href={`/players/insights?player=${player.id}`}
-                    className="text-lg font-semibold text-zinc-900 underline-offset-4 hover:underline"
+                    className="text-lg font-semibold text-foreground underline-offset-4 hover:underline"
                   >
                     {player.name}
                   </Link>
@@ -81,7 +81,7 @@ export default function PlayerList({
                   <button
                     type="button"
                     onClick={() => onStartEditing(player)}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 text-zinc-700 transition hover:border-zinc-900 hover:text-zinc-900"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-ring hover:text-foreground"
                     aria-label={`Edit ${player.name}`}
                   >
                     <svg

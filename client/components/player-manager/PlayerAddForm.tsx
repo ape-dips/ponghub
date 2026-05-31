@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,11 +14,11 @@ export default function PlayerAddForm({ value, onChange, onSubmit, isAdding }: P
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:gap-4"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:gap-4"
     >
       <div className="flex-1">
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-zinc-700">Add a new player</span>
+          <span className="text-sm font-semibold text-muted-foreground">Add a new player</span>
           <Input
             type="text"
             value={value}

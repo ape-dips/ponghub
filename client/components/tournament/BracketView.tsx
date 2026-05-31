@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -63,10 +63,10 @@ function PlayerSlot({
       <span
         className={`text-sm truncate max-w-[110px] ${
           isTbd
-            ? "text-zinc-400 italic"
+            ? "text-muted-foreground italic"
             : isWinner
               ? "font-semibold"
-              : "text-zinc-700"
+              : "text-muted-foreground"
         }`}
       >
         {name}
@@ -74,7 +74,7 @@ function PlayerSlot({
       {score !== undefined && (
         <span
           className={`text-sm font-mono ml-2 shrink-0 ${
-            isWinner ? "text-white font-bold" : "text-zinc-500"
+            isWinner ? "text-white font-bold" : "text-muted-foreground"
           }`}
         >
           {score}
@@ -118,9 +118,9 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
 
   if (match.isBye) {
     return (
-      <div className="w-48 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 px-3 py-2">
-        <span className="text-xs font-medium text-zinc-700 truncate block">{p1Name}</span>
-        <span className="text-xs text-zinc-400">BYE — auto advanced</span>
+      <div className="w-48 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2">
+        <span className="text-xs font-medium text-muted-foreground truncate block">{p1Name}</span>
+        <span className="text-xs text-muted-foreground">BYE — auto advanced</span>
       </div>
     );
   }
@@ -130,10 +130,10 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
       type="button"
       onClick={() => isClickable && onClick(match)}
       disabled={!isClickable}
-      className={`w-48 rounded-lg border bg-white text-left transition-all ${
+      className={`w-48 rounded-lg border bg-card text-left transition-all ${
         isClickable
-          ? "border-zinc-300 shadow-sm hover:border-zinc-500 hover:shadow cursor-pointer"
-          : "border-zinc-200 cursor-default"
+          ? "border-border shadow-sm hover:border-zinc-500 hover:shadow cursor-pointer"
+          : "border-border cursor-default"
       } ${isCompleted ? "opacity-90" : ""}`}
     >
       <div className="py-1.5 space-y-0.5">
@@ -143,7 +143,7 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
           isWinner={isCompleted && match.winnerId === match.playerOneId}
           score={p1DisplayScore}
         />
-        <div className="mx-3 border-t border-zinc-100" />
+        <div className="mx-3 border-t border-border" />
         <PlayerSlot
           playerId={match.playerTwoId}
           name={p2Name}
@@ -153,7 +153,7 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
       </div>
       {isClickable && (
         <div className="px-3 pb-1.5">
-          <span className="text-xs text-zinc-400">
+          <span className="text-xs text-muted-foreground">
             {isCompleted ? "Click to edit" : "Click to record result"}
           </span>
         </div>
@@ -212,7 +212,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
         {rounds.map((_, i) => (
           <div
             key={i}
-            className="shrink-0 text-xs font-semibold text-zinc-400 uppercase tracking-wider"
+            className="shrink-0 text-xs font-semibold text-muted-foreground uppercase tracking-wider"
             style={{ width: "192px" }}
           >
             {getRoundLabel(i, numRounds)}
@@ -256,11 +256,11 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
 
       {/* Winner banner */}
       {tournament.status === "completed" && tournament.winnerId && (
-        <div className="mt-8 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+        <div className="mt-8 flex items-center gap-2 rounded-xl border border-border bg-muted/30 px-4 py-3">
           <span className="text-xl">🏆</span>
           <div>
-            <p className="text-xs text-zinc-500 font-medium uppercase tracking-wide">Tournament Winner</p>
-            <p className="text-base font-bold text-zinc-900">
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Tournament Winner</p>
+            <p className="text-base font-bold text-foreground">
               {playerMap.get(tournament.winnerId) ?? "Unknown"}
             </p>
           </div>
@@ -269,7 +269,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
 
       {/* Auth hint */}
       {authStatus === "unauthenticated" && tournament.status === "active" && (
-        <p className="mt-4 text-sm text-zinc-500">
+        <p className="mt-4 text-sm text-muted-foreground">
           Sign in to record match results.
         </p>
       )}
@@ -305,8 +305,8 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
         <Dialog open onOpenChange={(open) => !open && !isDeleting && setShowDeleteConfirm(false)}>
           <DialogContent className="max-w-sm">
             <DialogTitle>Delete tournament?</DialogTitle>
-            <p className="text-sm text-zinc-500">
-              <span className="font-semibold text-zinc-700">{tournament.name}</span> will be permanently deleted. This cannot be undone.
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-muted-foreground">{tournament.name}</span> will be permanently deleted. This cannot be undone.
             </p>
             <div className="flex justify-end gap-2 mt-2">
               <Button
@@ -337,13 +337,13 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
                 <span className="text-5xl leading-none">🏆</span>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
                   Tournament Winner
                 </p>
-                <p className="text-3xl font-bold text-zinc-900">
+                <p className="text-3xl font-bold text-foreground">
                   {playerMap.get(tournament.winnerId) ?? "Unknown"}
                 </p>
-                <p className="mt-1 text-sm text-zinc-500">{tournament.name}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{tournament.name}</p>
               </div>
               <Button className="w-full mt-2" onClick={() => setShowWinnerCard(false)}>
                 Close
