@@ -29,7 +29,7 @@ export const navSections = {
   ],
   players: [
     {
-      title: "Stats",
+      title: "Insights",
       href: "/players/insights",
       description: "Deep dive into ELO trends and head-to-heads.",
     },

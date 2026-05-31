@@ -36,7 +36,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     players,
     value,
     onChange,
-    placeholder = "Search players...",
+    placeholder = "Search player…",
     disabled = false,
     allowEmptyOption = false,
     emptyOptionLabel = "Any player",
@@ -65,7 +65,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
       }));
 
       if (allowEmptyOption) {
-        return [{ id: "", label: "", displayLabel: emptyOptionLabel }, ...optionsList];
+        return [{ id: "", label: "", displayLabel: "" }, ...optionsList];
       }
 
       return optionsList;
@@ -96,7 +96,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           <ComboboxList<PlayerOption>>
             {(option) => (
               <ComboboxItem key={String(option.id)} value={option}>
-                {option.displayLabel}
+                {option.id === "" ? emptyOptionLabel : option.displayLabel}
               </ComboboxItem>
             )}
           </ComboboxList>
