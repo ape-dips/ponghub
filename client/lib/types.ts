@@ -85,11 +85,11 @@ export type MatchPreview = {
   seasonId: number | string;
 };
 
-export type MatchRecord = {
+export type Match = {
   id: number;
-  recorded_at: string;
-  players: [number, number];
-  winner: number;
+  recordedAt: string;
+  playerIds: [number, number];
+  winnerId: number;
   scores: [number, number];
 };
 

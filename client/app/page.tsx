@@ -73,11 +73,11 @@ export default async function LeaderboardPage({
   }
 
   const matchesByPlayedAtAsc = [...matches].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
+    (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
   for (const match of matchesByPlayedAtAsc) {
-    const [playerOneId, playerTwoId] = match.players;
+    const [playerOneId, playerTwoId] = match.playerIds;
 
     const playerOneStats = statsByPlayer.get(playerOneId);
     const playerTwoStats = statsByPlayer.get(playerTwoId);
@@ -85,7 +85,7 @@ export default async function LeaderboardPage({
     if (playerOneStats) {
       playerOneStats.played += 1;
       playerOneStats.opponents.add(playerTwoId);
-      if (match.winner === playerOneId) {
+      if (match.winnerId === playerOneId) {
         playerOneStats.wins += 1;
       }
     }
@@ -93,13 +93,13 @@ export default async function LeaderboardPage({
     if (playerTwoStats) {
       playerTwoStats.played += 1;
       playerTwoStats.opponents.add(playerOneId);
-      if (match.winner === playerTwoId) {
+      if (match.winnerId === playerTwoId) {
         playerTwoStats.wins += 1;
       }
     }
 
-    const winnerId = match.winner;
-    for (const playerId of match.players) {
+    const winnerId = match.winnerId;
+    for (const playerId of match.playerIds) {
       const previousStreak = currentWinStreakByPlayer.get(playerId) ?? 0;
       if (playerId === winnerId) {
         currentWinStreakByPlayer.set(playerId, previousStreak + 1);
@@ -107,8 +107,8 @@ export default async function LeaderboardPage({
         currentWinStreakByPlayer.set(playerId, 0);
       }
 
-      if (typeof match.recorded_at === "string" && match.recorded_at) {
-        lastPlayedAtByPlayer.set(playerId, match.recorded_at);
+      if (match.recordedAt) {
+        lastPlayedAtByPlayer.set(playerId, match.recordedAt);
       }
     }
   }

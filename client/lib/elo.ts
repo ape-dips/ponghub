@@ -1,5 +1,5 @@
 import { DEFAULT_MMR_CONFIG, INITIAL_RATING } from "./config";
-import type { MatchRecord, MmrConfig, Player } from "./types";
+import type { Match, MmrConfig, Player } from "./types";
 
 export { INITIAL_RATING };
 
@@ -56,7 +56,7 @@ export function getAdjustedKFactor(scores: [number, number], config?: MmrConfig)
 
 export function calculateEloRatings(
   players: Player[],
-  matches: MatchRecord[],
+  matches: Match[],
   config?: MmrConfig,
 ): Map<number, number> {
   const resolved = resolveMmrConfig(config);
@@ -67,18 +67,18 @@ export function calculateEloRatings(
   }
 
   const orderedMatches = [...matches].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
+    (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
   for (const match of orderedMatches) {
-    const [playerOneId, playerTwoId] = match.players;
+    const [playerOneId, playerTwoId] = match.playerIds;
     const playerOneRating = ratings.get(playerOneId) ?? resolved.initialRating;
     const playerTwoRating = ratings.get(playerTwoId) ?? resolved.initialRating;
 
     const expectedOne = 1 / (1 + 10 ** ((playerTwoRating - playerOneRating) / 400));
     const expectedTwo = 1 - expectedOne;
 
-    const playerOneScore = match.winner === playerOneId ? 1 : 0;
+    const playerOneScore = match.winnerId === playerOneId ? 1 : 0;
     const playerTwoScore = 1 - playerOneScore;
 
     const adjustedK = getAdjustedKFactor(match.scores, resolved);

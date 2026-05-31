@@ -13,7 +13,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
-import type { Player, Season, MatchRecord, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
+import type { Match, Player, Season, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
 
 type RatingChange = { name: string; delta: number };
 type GameScore = { p1: number; p2: number };
@@ -124,7 +124,7 @@ export function RecordMatchDialog({
         fetch(`${API_BASE_URL}/seasons/current`),
       ]);
       const allPlayers: Player[] = playersRes.ok ? await playersRes.json() : [];
-      const beforeMatches: MatchRecord[] = matchesRes.ok ? await matchesRes.json() : [];
+      const beforeMatches: Match[] = matchesRes.ok ? await matchesRes.json() : [];
       const season: Season | null = seasonRes.ok ? await seasonRes.json() : null;
       const mmrConfig = season?.mmr;
       const beforeRatings = calculateEloRatings(allPlayers, beforeMatches, mmrConfig);
@@ -156,7 +156,7 @@ export function RecordMatchDialog({
 
       if (allPlayers.length > 0 && match.playerOneId && match.playerTwoId) {
         const afterMatchesRes = await fetch(`${API_BASE_URL}/matches`);
-        const afterMatches: MatchRecord[] = afterMatchesRes.ok ? await afterMatchesRes.json() : [];
+        const afterMatches: Match[] = afterMatchesRes.ok ? await afterMatchesRes.json() : [];
         const afterRatings = calculateEloRatings(allPlayers, afterMatches, mmrConfig);
 
         const changes: RatingChange[] = [];

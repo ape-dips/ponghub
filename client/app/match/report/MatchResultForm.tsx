@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
 import type {
   CreateMatchRequest,
+  Match,
   MatchPreview,
-  MatchRecord,
   MmrConfig,
   Player,
 } from "@/lib/types";
@@ -68,7 +68,7 @@ export default function MatchResultForm({
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
   const [ratings, setRatings] = useState<Record<number, number>>({});
   const [ratingChanges, setRatingChanges] = useState<Record<number, number>>({});
-  const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
+  const [matchHistory, setMatchHistory] = useState<Match[]>([]);
 
   const hasValidPlayers =
     typeof playerOneId === "number" &&
@@ -168,7 +168,7 @@ export default function MatchResultForm({
 
   const loadRatings = useCallback(async (): Promise<{
     ratings: Record<number, number>;
-    matches: MatchRecord[];
+    matches: Match[];
   }> => {
     try {
       const response = await fetch(`${API_BASE_URL}/matches`, {
@@ -179,7 +179,7 @@ export default function MatchResultForm({
         return { ratings: {}, matches: [] };
       }
 
-      const matchHistory: MatchRecord[] = await response.json();
+      const matchHistory: Match[] = await response.json();
       const ratingMap = calculateEloRatings(players, matchHistory, mmrConfig);
       return { ratings: Object.fromEntries(ratingMap), matches: matchHistory };
     } catch {
@@ -194,14 +194,14 @@ export default function MatchResultForm({
       }
 
       const headToHeadMatches = matchHistory
-        .filter((match) => match.players.includes(playerId) && match.players.includes(opponentId))
+        .filter((match) => match.playerIds.includes(playerId) && match.playerIds.includes(opponentId))
         .sort(
-          (a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime(),
+          (a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime(),
         );
 
       let consecutiveLosses = 0;
       for (const match of headToHeadMatches) {
-        if (match.winner === playerId) {
+        if (match.winnerId === playerId) {
           break;
         }
         consecutiveLosses += 1;
@@ -371,10 +371,10 @@ export default function MatchResultForm({
         throw new Error(message || "Failed to record match");
       }
 
-      const match: MatchRecord = await response.json();
+      const match: Match = await response.json();
       triggerPreviewRefresh();
-      const playerA = playerIndex.get(match.players[0])?.name ?? "Player A";
-      const playerB = playerIndex.get(match.players[1])?.name ?? "Player B";
+      const playerA = playerIndex.get(match.playerIds[0])?.name ?? "Player A";
+      const playerB = playerIndex.get(match.playerIds[1])?.name ?? "Player B";
       toast.success(`${playerA} vs ${playerB}`, {
         description: `Final score ${match.scores[0]}–${match.scores[1]}`,
         duration: 2500,
@@ -395,7 +395,7 @@ export default function MatchResultForm({
       setRatings(updatedRatings);
 
       const deltas: Record<number, number> = {};
-      for (const playerId of match.players) {
+      for (const playerId of match.playerIds) {
         const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
         const before = previousRatings[playerId] ?? fallbackRating;
         const after = updatedRatings[playerId] ?? fallbackRating;
