@@ -447,7 +447,7 @@ export default function MatchResultForm({
                   setPlayerOneId(id);
                   if (id !== "") playerTwoSearchRef.current?.focus();
                 }}
-                placeholder="Search player"
+                placeholder="Search player…"
                 allowEmptyOption
                 emptyOptionLabel="Clear selection"
                 excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
@@ -503,7 +503,7 @@ export default function MatchResultForm({
                 players={players}
                 value={playerTwoId}
                 onChange={setPlayerTwoId}
-                placeholder="Search player"
+                placeholder="Search player…"
                 allowEmptyOption
                 emptyOptionLabel="Clear selection"
                 excludedIds={typeof playerOneId === "number" ? [playerOneId] : []}

@@ -72,8 +72,6 @@ export function Combobox<T>({
       setQuery(resolvedSelected ? resolveLabel(resolvedSelected) : "");
     } else {
       setHighlightedIndex(0);
-      // Clear query when opening dropdown to show all options
-      setQuery("");
     }
   }, [isOpen, resolvedSelected, resolveLabel]);
 
@@ -153,6 +151,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         return;
       }
       if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        setQuery("");
         setIsOpen(true);
         return;
       }
@@ -205,12 +204,24 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           disabled={disabled}
           onMouseDown={(event) => {
             if (!disabled) {
+              setQuery("");
               setIsOpen(true);
             }
             onMouseDown?.(event);
           }}
           onChange={(event) => {
-            setQuery(event.target.value);
+            if (!isOpen) {
+              // When the combobox opens via typing, event.target.value contains
+              // the previously-displayed selected-item label plus the new
+              // keystrokes. Strip the label so the query starts fresh.
+              const prevDisplay = selectedItem ? getItemLabel(selectedItem) : "";
+              const newInput = event.target.value.startsWith(prevDisplay)
+                ? event.target.value.slice(prevDisplay.length)
+                : event.target.value;
+              setQuery(newInput);
+            } else {
+              setQuery(event.target.value);
+            }
             setIsOpen(true);
             onChange?.(event);
           }}
