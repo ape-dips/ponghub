@@ -130,13 +130,6 @@ export default function MatchResultForm({
   const playerOneSearchRef = useRef<HTMLInputElement>(null);
   const playerTwoSearchRef = useRef<HTMLInputElement>(null);
 
-  // Auto-calculate winner when scores change
-  useEffect(() => {
-    if (typeof playerOneId !== "number" || typeof playerTwoId !== "number") {
-      return;
-    }
-  }, [playerOneId, playerTwoId]);
-
   // Global keyboard shortcuts: Enter to submit, ←/→ to navigate score axis, Space to flip winner
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -39,13 +39,13 @@ export default function MatchHistoryManager({
   );
 
   const sortedPlayers = useMemo(
-    () => [...players].sort((a, b) => a.name.localeCompare(b.name)),
+    () => players.toSorted((a, b) => a.name.localeCompare(b.name)),
     [players],
   );
 
   const sortedMatches = useMemo(
     () =>
-      [...matches].sort(
+      matches.toSorted(
         (a, b) =>
           new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime(),
       ),

@@ -63,6 +63,18 @@ import {
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
+const ELO_CHART_CONFIG: ChartConfig = {
+  rating: { label: "ELO rating", color: "hsl(222, 47%, 18%)" },
+} satisfies ChartConfig;
+
+const WEEKDAY_CHART_CONFIG: ChartConfig = {
+  day: { label: "Matches logged", color: "hsl(212, 39%, 23%)" },
+} satisfies ChartConfig;
+
+const HOURLY_CHART_CONFIG: ChartConfig = {
+  count: { label: "Matches logged", color: "hsl(199, 89%, 48%)" },
+} satisfies ChartConfig;
+
 type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
 type HeadToHeadRow = HeadToHeadEntry & { winRate: number };
 
@@ -116,7 +128,7 @@ export default function PlayerInsights({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const sortedPlayers = useMemo(
-    () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
+    () => players.toSorted((a, b) => collator.compare(a.name, b.name)),
     [players],
   );
 
@@ -290,15 +302,12 @@ export default function PlayerInsights({
     if (!HEAD_TO_HEAD_TOTALS_VISIBLE && key !== "winRate") {
       key = "winRate";
     }
-    setHeadToHeadSort((current) => {
-      if (current === key) {
-        setHeadToHeadSortDirection((direction) => (direction === "desc" ? "asc" : "desc"));
-        return current;
-      }
-
+    if (headToHeadSort === key) {
+      setHeadToHeadSortDirection((direction) => (direction === "desc" ? "asc" : "desc"));
+    } else {
+      setHeadToHeadSort(key);
       setHeadToHeadSortDirection("desc");
-      return key;
-    });
+    }
   };
 
   const sortIndicator = (key: HeadToHeadSortKey) => {
@@ -337,14 +346,7 @@ export default function PlayerInsights({
   const chartDelta = hasTimeline ? eloChartData[eloChartData.length - 1].rating - eloChartData[0].rating : 0;
   const TrendIcon = chartDelta >= 0 ? TrendingUp : TrendingDown;
 
-  const eloChartConfig = useMemo<ChartConfig>(() => {
-    return {
-      rating: {
-        label: "ELO rating",
-        color: "hsl(222, 47%, 18%)",
-      },
-    } satisfies ChartConfig;
-  }, []);
+  const eloChartConfig = ELO_CHART_CONFIG;
 
   const [eloMinDomain, eloMaxDomain] = useMemo(() => {
     if (eloChartData.length === 0) {
@@ -390,23 +392,9 @@ export default function PlayerInsights({
     return { ordered, maxCount, peakLabels };
   }, [insights]);
 
-  const weekdayChartConfig = useMemo<ChartConfig>(() => {
-    return {
-      day: {
-        label: "Matches logged",
-        color: "hsl(212, 39%, 23%)",
-      },
-    } satisfies ChartConfig;
-  }, []);
+  const weekdayChartConfig = WEEKDAY_CHART_CONFIG;
 
-  const hourlyChartConfig = useMemo<ChartConfig>(() => {
-    return {
-      count: {
-        label: "Matches logged",
-        color: "hsl(199, 89%, 48%)",
-      },
-    } satisfies ChartConfig;
-  }, []);
+  const hourlyChartConfig = HOURLY_CHART_CONFIG;
 
   const hourlyActivity = useMemo(() => {
     if (!insights) {
