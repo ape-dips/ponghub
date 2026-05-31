@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { KvStorage } from "@/lib/server/storage";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { PlayerRecord } from "@/lib/server/types";
-import type { MatchRecord } from "@/lib/types";
+import type { Match } from "@/lib/types";
 import { PlayerService } from "@/lib/server/services/players";
 
 const createSeasonStub = (): SeasonsService =>
@@ -73,9 +73,9 @@ describe("PlayerService.recalculateStats", () => {
     const service = await PlayerService.create(storage, createSeasonStub());
     savePlayers.mockClear();
 
-    const matches: MatchRecord[] = [
-      { id: 1, recorded_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
-      { id: 2, recorded_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
+    const matches: Match[] = [
+      { id: 1, recordedAt: "2024-01-01T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 5] },
+      { id: 2, recordedAt: "2024-01-02T00:00:00.000Z", playerIds: [1, 2], winnerId: 2, scores: [5, 11] },
     ];
 
     const result = service.recalculateStats(matches);
@@ -112,8 +112,8 @@ describe("PlayerService.recalculateStats", () => {
     const service = await PlayerService.create(storage, createSeasonStub());
     savePlayers.mockClear();
 
-    const matches: MatchRecord[] = [
-      { id: 1, recorded_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
+    const matches: Match[] = [
+      { id: 1, recordedAt: "2024-01-01T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 5] },
     ];
 
     const result = service.recalculateStats(matches);
@@ -143,10 +143,10 @@ describe("PlayerService.buildHeadToHead", () => {
       { id: 2, name: "Bob" },
     ]);
 
-    const matches: MatchRecord[] = [
-      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
-      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 7] },
-      { id: 3, played_at: "2024-01-03T00:00:00.000Z", players: [1, 2], winner: 2, scores: [9, 11] },
+    const matches: Match[] = [
+      { id: 1, recordedAt: "2024-01-01T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 5] },
+      { id: 2, recordedAt: "2024-01-02T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 7] },
+      { id: 3, recordedAt: "2024-01-03T00:00:00.000Z", playerIds: [1, 2], winnerId: 2, scores: [9, 11] },
     ];
 
     const result = service.buildHeadToHead(1, 2, matches);
@@ -178,9 +178,9 @@ describe("PlayerService.buildHeadToHead", () => {
       { id: 2, name: "Bob" },
     ]);
 
-    const matches: MatchRecord[] = [
-      { id: 1, played_at: "2024-01-01T00:00:00.000Z", players: [1, 2], winner: 1, scores: [11, 5] },
-      { id: 2, played_at: "2024-01-02T00:00:00.000Z", players: [1, 2], winner: 2, scores: [5, 11] },
+    const matches: Match[] = [
+      { id: 1, recordedAt: "2024-01-01T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 5] },
+      { id: 2, recordedAt: "2024-01-02T00:00:00.000Z", playerIds: [1, 2], winnerId: 2, scores: [5, 11] },
     ];
 
     const result = service.buildHeadToHead(1, 2, matches);

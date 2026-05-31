@@ -43,7 +43,7 @@ export async function DELETE(
     }
 
     const { playerService, matchService } = await getServices();
-    if (matchService.getMatches().some((match) => match.players.includes(playerId))) {
+    if (matchService.getMatches().some((match) => match.playerIds.includes(playerId))) {
       return jsonError("Cannot delete a player that has recorded matches", 409);
     }
 

@@ -3,7 +3,7 @@ import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerService } from "@/lib/server/services/players";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { MatchService } from "@/lib/server/services/matches";
-import type { MatchRecord, Tournament } from "@/lib/types";
+import type { Match, Tournament } from "@/lib/types";
 import { TournamentService } from "@/lib/server/services/tournaments";
 
 // ─── Stubs ───────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ function makeStubs(playerIds: number[] = [1, 2, 3, 4, 5, 6]) {
   let matchIdCounter = 100;
   const deleteMatch = vi.fn().mockResolvedValue(undefined);
   const recordMatch = vi.fn().mockImplementation(() =>
-    Promise.resolve({ id: ++matchIdCounter } as MatchRecord),
+    Promise.resolve({ id: ++matchIdCounter } as Match),
   );
   const matchService = { recordMatch, deleteMatch } as unknown as MatchService;
 

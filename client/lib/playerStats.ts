@@ -1,5 +1,5 @@
 import { INITIAL_RATING, getAdjustedKFactor } from "./elo";
-import type { MatchRecord, MmrConfig, Player, PlayerMatchup } from "./types";
+import type { Match, MmrConfig, Player, PlayerMatchup } from "./types";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
@@ -70,7 +70,7 @@ export type PlayerInsights = {
 export function computePlayerInsights(
   playerId: number,
   players: Player[],
-  matches: MatchRecord[],
+  matches: Match[],
   matchups?: PlayerMatchup[],
   mmrConfig?: MmrConfig,
 ): PlayerInsights | null {
@@ -81,10 +81,10 @@ export function computePlayerInsights(
 
   const playerIndex = new Map(players.map((item) => [item.id, item] as const));
   const sortedMatches = [...matches].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
+    (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
-  const playerMatches = sortedMatches.filter((match) => match.players.includes(playerId));
+  const playerMatches = sortedMatches.filter((match) => match.playerIds.includes(playerId));
 
   let wins = 0;
   let losses = 0;
@@ -105,20 +105,20 @@ export function computePlayerInsights(
   let bestStreakEnd: string | null = null;
 
   for (const match of playerMatches) {
-    const opponentId = match.players[0] === playerId ? match.players[1] : match.players[0];
+    const opponentId = match.playerIds[0] === playerId ? match.playerIds[1] : match.playerIds[0];
     const opponent = playerIndex.get(opponentId);
     if (!opponent) {
       continue;
     }
 
-    const didWin = match.winner === playerId;
+    const didWin = match.winnerId === playerId;
     if (didWin) {
       wins += 1;
     } else {
       losses += 1;
     }
 
-    const playedDate = new Date(match.recorded_at);
+    const playedDate = new Date(match.recordedAt);
     const playedTime = playedDate.getTime();
     if (!Number.isNaN(playedTime)) {
       const dayIndex = playedDate.getDay();
@@ -141,13 +141,13 @@ export function computePlayerInsights(
 
     if (didWin) {
       if (currentStreakCount === 0) {
-        currentStreakStart = match.recorded_at;
+        currentStreakStart = match.recordedAt;
       }
       currentStreakCount += 1;
       if (currentStreakCount > bestStreakCount) {
         bestStreakCount = currentStreakCount;
         bestStreakStart = currentStreakStart;
-        bestStreakEnd = match.recorded_at;
+        bestStreakEnd = match.recordedAt;
       }
     } else {
       currentStreakCount = 0;
@@ -175,7 +175,7 @@ export function computePlayerInsights(
             ? 0
             : (existing.losses + (didWin ? 0 : 1)) /
               (existing.total + 1),
-        lastPlayedAt: match.recorded_at,
+        lastPlayedAt: match.recordedAt,
       } satisfies OpponentInsight;
 
       opponentRecords.set(opponentId, updated);
@@ -300,7 +300,7 @@ export function computePlayerInsights(
 function buildEloTimeline(
   trackedPlayerId: number,
   players: Player[],
-  matches: MatchRecord[],
+  matches: Match[],
   mmrConfig?: MmrConfig,
 ): EloTimelinePoint[] {
   if (matches.length === 0) {
@@ -317,12 +317,12 @@ function buildEloTimeline(
   const timeline: EloTimelinePoint[] = [];
 
   const sortedMatches = [...matches].sort(
-    (a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime(),
+    (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
   timeline.push({
     matchId: -1,
-    playedAt: sortedMatches[0]?.recorded_at ?? "",
+    playedAt: sortedMatches[0]?.recordedAt ?? "",
     rating: ratings.get(trackedPlayerId) ?? initialRating,
     opponentId: null,
     opponentName: null,
@@ -331,14 +331,14 @@ function buildEloTimeline(
   });
 
   for (const match of sortedMatches) {
-    const [playerOneId, playerTwoId] = match.players;
+    const [playerOneId, playerTwoId] = match.playerIds;
     const ratingOne = ratings.get(playerOneId) ?? initialRating;
     const ratingTwo = ratings.get(playerTwoId) ?? initialRating;
 
     const expectedOne = 1 / (1 + 10 ** ((ratingTwo - ratingOne) / 400));
     const expectedTwo = 1 - expectedOne;
 
-    const resultOne = match.winner === playerOneId ? 1 : 0;
+    const resultOne = match.winnerId === playerOneId ? 1 : 0;
     const resultTwo = 1 - resultOne;
 
     const adjustedK = getAdjustedKFactor(match.scores, mmrConfig);
@@ -349,7 +349,7 @@ function buildEloTimeline(
     ratings.set(playerOneId, updatedRatingOne);
     ratings.set(playerTwoId, updatedRatingTwo);
 
-    if (match.players.includes(trackedPlayerId)) {
+    if (match.playerIds.includes(trackedPlayerId)) {
       const isPlayerOne = trackedPlayerId === playerOneId;
       const opponentId = isPlayerOne ? playerTwoId : playerOneId;
       const opponent = playerIndex.get(opponentId);
@@ -359,11 +359,11 @@ function buildEloTimeline(
 
       timeline.push({
         matchId: match.id,
-        playedAt: match.recorded_at,
+        playedAt: match.recordedAt,
         rating: ratingAfter,
         opponentId,
         opponentName: opponent?.name ?? "Unknown",
-        result: match.winner === trackedPlayerId ? "win" : "loss",
+        result: match.winnerId === trackedPlayerId ? "win" : "loss",
         score: [scoreFor, scoreAgainst],
       });
     }

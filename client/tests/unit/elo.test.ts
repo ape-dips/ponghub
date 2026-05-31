@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
-import type { MatchRecord, Player } from "@/lib/types";
+import type { Match, Player } from "@/lib/types";
 
 describe("elo ratings", () => {
   it("returns initial rating when no matches exist", () => {
@@ -9,7 +9,7 @@ describe("elo ratings", () => {
       { id: 2, name: "Babbage", seasons: {} },
     ];
 
-    const ratings = calculateEloRatings(players, [] as MatchRecord[]);
+    const ratings = calculateEloRatings(players, [] as Match[]);
 
     expect(ratings.get(1)).toBe(INITIAL_RATING);
     expect(ratings.get(2)).toBe(INITIAL_RATING);
@@ -21,12 +21,12 @@ describe("elo ratings", () => {
       { id: 2, name: "Babbage", seasons: {} },
     ];
 
-    const matches: MatchRecord[] = [
+    const matches: Match[] = [
       {
         id: 1,
-        recorded_at: new Date().toISOString(),
-        players: [1, 2],
-        winner: 1,
+        recordedAt: new Date().toISOString(),
+        playerIds: [1, 2],
+        winnerId: 1,
         scores: [11, 7],
       },
     ];

@@ -15,7 +15,7 @@ import {
   YAxis,
 } from "recharts";
 import PlayerSearchSelect from "@/components/PlayerSearchSelect";
-import type { MatchRecord, MmrConfig, Player } from "@/lib/types";
+import type { Match, MmrConfig, Player } from "@/lib/types";
 import {
   computePlayerInsights,
   type HeadToHeadEntry,
@@ -68,7 +68,7 @@ type HeadToHeadRow = HeadToHeadEntry & { winRate: number };
 
 type PlayerInsightsProps = {
   players: Player[];
-  matches: MatchRecord[];
+  matches: Match[];
   mmrConfig?: MmrConfig;
   initialPlayerId?: number;
   initialHeadToHeadSort?: HeadToHeadSortKey;

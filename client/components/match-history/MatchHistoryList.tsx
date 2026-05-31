@@ -1,22 +1,22 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { MatchRecord, Player } from "@/lib/types";
+import type { Match, Player } from "@/lib/types";
 import type { MatchDraft } from "./types";
 import { formatDate } from "./utils";
 
 type MatchHistoryListProps = {
-  matches: MatchRecord[];
+  matches: Match[];
   playerIndex: Map<number, Player>;
   sortedPlayers: Player[];
   editingMatchId: number | null;
   savingMatchId: number | null;
   deletingMatchId: number | null;
   draft: MatchDraft | null;
-  onStartEditing: (match: MatchRecord) => void;
+  onStartEditing: (match: Match) => void;
   onCancelEditing: () => void;
-  onSave: (event: FormEvent<HTMLFormElement>, match: MatchRecord) => void;
-  onDelete: (match: MatchRecord) => void;
+  onSave: (event: FormEvent<HTMLFormElement>, match: Match) => void;
+  onDelete: (match: Match) => void;
   onUpdateDraftPlayer: (slot: "playerOneId" | "playerTwoId", value: number | "") => void;
   onUpdateDraftScore: (key: "playerOneScore" | "playerTwoScore", value: string) => void;
   onSelectWinner: (winnerId: number) => void;
@@ -41,14 +41,14 @@ export default function MatchHistoryList({
   return (
     <ul className="space-y-4">
       {matches.map((match) => {
-        const playerOne = playerIndex.get(match.players[0]);
-        const playerTwo = playerIndex.get(match.players[1]);
-        const winner = playerIndex.get(match.winner);
+        const playerOne = playerIndex.get(match.playerIds[0]);
+        const playerTwo = playerIndex.get(match.playerIds[1]);
+        const winner = playerIndex.get(match.winnerId);
         const isEditing = editingMatchId === match.id;
         const isSaving = savingMatchId === match.id;
         const isDeleting = deletingMatchId === match.id;
 
-        const listKey = `${match.id}-${match.recorded_at}`;
+        const listKey = `${match.id}-${match.recordedAt}`;
 
         if (isEditing && draft) {
           return (
@@ -171,7 +171,7 @@ export default function MatchHistoryList({
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-zinc-500">Recorded on {formatDate(match.recorded_at)}</p>
+                  <p className="text-xs text-zinc-500">Recorded on {formatDate(match.recordedAt)}</p>
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
@@ -207,7 +207,7 @@ export default function MatchHistoryList({
               <p className="text-sm text-zinc-600">
                 Winner: <span className="font-medium">{winner?.name ?? "Unknown"}</span>
               </p>
-              <p className="text-xs text-zinc-500">{formatDate(match.recorded_at)}</p>
+              <p className="text-xs text-zinc-500">{formatDate(match.recordedAt)}</p>
             </div>
             <div className="flex items-center gap-2">
               <button

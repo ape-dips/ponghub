@@ -2,22 +2,22 @@ import "server-only";
 
 import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
-import type { MatchPreview, MatchRecord, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
+import type { Match, MatchPreview, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import type { PlayerStatsResult } from "@/lib/server/services/players";
 import { coerceRecordedAt, validateMatchPayload } from "@/features/matches/application/matchPayload";
 
 type PlayerServiceDep = {
   getPlayer: (id: number) => unknown;
-  recalculateStats: (matches: MatchRecord[]) => PlayerStatsResult;
+  recalculateStats: (matches: Match[]) => PlayerStatsResult;
   applyStats: (result: PlayerStatsResult) => void;
   persistStats: (result: PlayerStatsResult) => Promise<void>;
-  serializeForMatchPreview(playerId: number, matches: MatchRecord[]): Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
-  buildHeadToHead(playerOneId: number, playerTwoId: number, matches: MatchRecord[]): HeadToHeadStats;
+  serializeForMatchPreview(playerId: number, matches: Match[]): Player & { currentSeason: PlayerMatchupStats; currentSeasonId: number | string };
+  buildHeadToHead(playerOneId: number, playerTwoId: number, matches: Match[]): HeadToHeadStats;
   currentSeasonId(): number | string;
 };
 
 export class MatchService {
-  matches: MatchRecord[];
+  matches: Match[];
 
   private constructor(private storage: KvStorage, private playerService: PlayerServiceDep) {
     this.matches = [];
@@ -41,19 +41,19 @@ export class MatchService {
   }
 
   private nextMatchId(): number {
-    return this.matches.length ? Math.max(...this.matches.map((match) => match.id ?? 0)) + 1 : 1;
+    return this.matches.length ? Math.max(...this.matches.map((match) => match.id)) + 1 : 1;
   }
 
 
-  listMatches(): MatchRecord[] {
+  listMatches(): Match[] {
     const toTime = (isoValue: string): number => {
       const t = new Date(isoValue).getTime();
       return Number.isFinite(t) ? t : 0;
     };
-    return [...this.matches].sort((a, b) => toTime(b.recorded_at) - toTime(a.recorded_at));
+    return [...this.matches].sort((a, b) => toTime(b.recordedAt) - toTime(a.recordedAt));
   }
 
-  async recordMatch(payload: Record<string, unknown>): Promise<MatchRecord> {
+  async recordMatch(payload: Record<string, unknown>): Promise<Match> {
     const { playerOneId, playerTwoId, winnerLookup, scores } = validateMatchPayload(
       payload,
       (id) => this.playerService.getPlayer(id),
@@ -61,11 +61,11 @@ export class MatchService {
 
     this.matches = await this.storage.loadMatchesFresh();
 
-    const match: MatchRecord = {
+    const match: Match = {
       id: this.nextMatchId(),
-      recorded_at: new Date().toISOString(),
-      players: [playerOneId, playerTwoId],
-      winner: winnerLookup,
+      recordedAt: new Date().toISOString(),
+      playerIds: [playerOneId, playerTwoId],
+      winnerId: winnerLookup,
       scores,
     };
 
@@ -94,7 +94,7 @@ export class MatchService {
     return match;
   }
 
-  async updateMatch(matchId: number, payload: Record<string, unknown>): Promise<MatchRecord> {
+  async updateMatch(matchId: number, payload: Record<string, unknown>): Promise<Match> {
     const match = this.matches.find((item) => item.id === matchId);
     if (!match) {
       throw new NotFoundError("Match was not found");
@@ -106,24 +106,24 @@ export class MatchService {
     );
 
     const previousState = {
-      players: [...match.players],
-      scores: [...match.scores],
-      winner: match.winner,
-      recorded_at: match.recorded_at,
+      playerIds: [...match.playerIds] as [number, number],
+      scores: [...match.scores] as [number, number],
+      winnerId: match.winnerId,
+      recordedAt: match.recordedAt,
     };
 
-    match.players = [playerOneId, playerTwoId];
+    match.playerIds = [playerOneId, playerTwoId];
     match.scores = scores;
-    match.winner = winnerLookup;
-    match.recorded_at = coerceRecordedAt(payload, previousState.recorded_at);
+    match.winnerId = winnerLookup;
+    match.recordedAt = coerceRecordedAt(payload, previousState.recordedAt);
 
     try {
       await this.persistMatches();
     } catch (error) {
-      match.players = previousState.players as [number, number];
-      match.scores = previousState.scores as [number, number];
-      match.winner = previousState.winner;
-      match.recorded_at = previousState.recorded_at;
+      match.playerIds = previousState.playerIds;
+      match.scores = previousState.scores;
+      match.winnerId = previousState.winnerId;
+      match.recordedAt = previousState.recordedAt;
       this.playerService.applyStats(this.playerService.recalculateStats(this.matches));
       throw error;
     }
@@ -131,10 +131,10 @@ export class MatchService {
     try {
       await this.playerService.persistStats(this.playerService.recalculateStats(this.matches));
     } catch (error) {
-      match.players = previousState.players as [number, number];
-      match.scores = previousState.scores as [number, number];
-      match.winner = previousState.winner;
-      match.recorded_at = previousState.recorded_at;
+      match.playerIds = previousState.playerIds;
+      match.scores = previousState.scores;
+      match.winnerId = previousState.winnerId;
+      match.recordedAt = previousState.recordedAt;
       try {
         await this.persistMatches();
       } catch {
@@ -176,7 +176,7 @@ export class MatchService {
     }
   }
 
-  getMatches(): MatchRecord[] {
+  getMatches(): Match[] {
     return this.matches;
   }
 

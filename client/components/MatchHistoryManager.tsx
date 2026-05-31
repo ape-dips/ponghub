@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
 import { isFeatureEnabled } from "@/lib/featureToggles";
-import type { MatchRecord, Player, UpdateMatchRequest } from "@/lib/types";
+import type { Match, Player, UpdateMatchRequest } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { validateScores } from "@/lib/matchValidation";
 import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters";
@@ -13,7 +13,7 @@ import type { DayFilterValue, MatchDraft } from "@/components/match-history/type
 import { getDayFilterRange } from "@/components/match-history/utils";
 
 type MatchHistoryManagerProps = {
-  initialMatches: MatchRecord[];
+  initialMatches: Match[];
   players: Player[];
 };
 
@@ -22,7 +22,7 @@ export default function MatchHistoryManager({
   initialMatches,
   players,
 }: MatchHistoryManagerProps) {
-  const [matches, setMatches] = useState<MatchRecord[]>(initialMatches);
+  const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
   const [draft, setDraft] = useState<MatchDraft | null>(null);
   const [savingMatchId, setSavingMatchId] = useState<number | null>(null);
@@ -47,7 +47,7 @@ export default function MatchHistoryManager({
     () =>
       [...matches].sort(
         (a, b) =>
-          new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime(),
+          new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime(),
       ),
     [matches],
   );
@@ -67,7 +67,7 @@ export default function MatchHistoryManager({
       }
 
       if (requiresDayCheck) {
-        const matchDate = new Date(match.recorded_at);
+        const matchDate = new Date(match.recordedAt);
         if (dayStart && matchDate < dayStart) {
           return false;
         }
@@ -76,7 +76,7 @@ export default function MatchHistoryManager({
         }
       }
 
-      const participants = match.players;
+      const participants = match.playerIds;
       const hasPrimary =
         typeof filterPlayerOneId === "number"
           ? participants.includes(filterPlayerOneId)
@@ -113,14 +113,14 @@ export default function MatchHistoryManager({
     typeof filterPlayerTwoId === "number" ||
     dayFilter !== "all";
 
-  const startEditing = (match: MatchRecord) => {
+  const startEditing = (match: Match) => {
     setEditingMatchId(match.id);
     setDraft({
-      playerOneId: match.players[0],
-      playerTwoId: match.players[1],
+      playerOneId: match.playerIds[0],
+      playerTwoId: match.playerIds[1],
       playerOneScore: String(match.scores[0]),
       playerTwoScore: String(match.scores[1]),
-      winnerId: match.winner,
+      winnerId: match.winnerId,
     });
   };
 
@@ -155,9 +155,9 @@ export default function MatchHistoryManager({
     applyDraftChange("winnerId", winnerId);
   };
 
-  const handleDelete = async (match: MatchRecord) => {
-    const playerOne = playerIndex.get(match.players[0])?.name ?? "Player A";
-    const playerTwo = playerIndex.get(match.players[1])?.name ?? "Player B";
+  const handleDelete = async (match: Match) => {
+    const playerOne = playerIndex.get(match.playerIds[0])?.name ?? "Player A";
+    const playerTwo = playerIndex.get(match.playerIds[1])?.name ?? "Player B";
 
     if (!ensureAuthenticated()) {
       return;
@@ -288,7 +288,7 @@ export default function MatchHistoryManager({
     } satisfies UpdateMatchRequest;
   };
 
-  const handleSave = async (event: FormEvent<HTMLFormElement>, match: MatchRecord) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>, match: Match) => {
     event.preventDefault();
     if (!draft) {
       return;
@@ -325,13 +325,13 @@ export default function MatchHistoryManager({
         throw new Error(message || "Failed to update match");
       }
 
-      const updatedMatch: MatchRecord = await response.json();
+      const updatedMatch: Match = await response.json();
       setMatches((current) =>
         current.map((item) => (item.id === updatedMatch.id ? updatedMatch : item)),
       );
 
-      const playerOne = playerIndex.get(updatedMatch.players[0])?.name ?? "Player A";
-      const playerTwo = playerIndex.get(updatedMatch.players[1])?.name ?? "Player B";
+      const playerOne = playerIndex.get(updatedMatch.playerIds[0])?.name ?? "Player A";
+      const playerTwo = playerIndex.get(updatedMatch.playerIds[1])?.name ?? "Player B";
       toast.success("Match updated", {
         description: `${playerOne} vs ${playerTwo} now ${updatedMatch.scores[0]}–${updatedMatch.scores[1]}`,
         className: "text-base",

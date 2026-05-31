@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
-import type { MatchRecord, PlayerMatchup } from "@/lib/types";
+import type { Match, PlayerMatchup } from "@/lib/types";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 
 const MATCH_TOTALS_ENABLED = isFeatureEnabled("leaderboardMatchTotals");
@@ -14,7 +14,7 @@ type MatchupsState = {
 
 export function usePlayerMatchups(
   selectedPlayerId: number | "",
-  matches: MatchRecord[],
+  matches: Match[],
 ): MatchupsState {
   const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
   const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
