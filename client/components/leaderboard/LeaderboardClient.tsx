@@ -170,7 +170,7 @@ export default function LeaderboardClient({
                         </Link>
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-stats font-semibold text-foreground">
+                    <td className="px-3 py-3 font-stats text-foreground">
                       <span className="flex items-center gap-2" title={`${ratingTier.label} tier`}>
                         <span
                           className={`h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
@@ -181,7 +181,7 @@ export default function LeaderboardClient({
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <span className="font-stats font-semibold text-foreground">
+                      <span className="font-stats text-foreground">
                         {percentageFormatter.format(row.winRate)}
                       </span>
                     </td>
