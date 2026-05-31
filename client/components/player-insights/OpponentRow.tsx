@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { OpponentInsight } from "@/lib/playerStats";
 import { dateFormatter, DEFAULT_LOCALE } from "@/components/player-insights/formatters";
@@ -27,10 +27,10 @@ export default function OpponentRow({ record, direction, showTotals }: OpponentR
     : "Unknown";
 
   return (
-    <div className="flex items-center justify-between rounded-lg border border-zinc-100 bg-zinc-50 px-4 py-3">
+    <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-4 py-3">
       <div>
-        <p className="text-sm font-semibold text-zinc-900">{record.opponentName}</p>
-        <p className="text-xs text-zinc-500">Last played {lastPlayedLabel}</p>
+        <p className="text-sm font-semibold text-foreground">{record.opponentName}</p>
+        <p className="text-xs text-muted-foreground">Last played {lastPlayedLabel}</p>
       </div>
       <div className="text-right">
         <p className={`text-sm font-semibold ${highlightColor}`}>
@@ -38,7 +38,7 @@ export default function OpponentRow({ record, direction, showTotals }: OpponentR
             ? `${recordSummary}-${direction === "against" ? record.wins : record.losses} (${percentage})`
             : percentage}
         </p>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted-foreground">
           {descriptor}
           {showTotals ? ` • ${record.total} matches` : ""}
         </p>

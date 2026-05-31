@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -234,7 +234,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-11 w-full rounded-lg border border-zinc-300 px-4 text-sm text-zinc-900 shadow-sm focus:border-zinc-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100",
+            "h-11 w-full rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:bg-muted",
             className,
           )}
           aria-controls={listboxId}
@@ -247,7 +247,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           <button
             type="button"
             tabIndex={-1}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
             onClick={() => {
               // Clear the selection by selecting the first item (which should be the empty option if available)
               if (filteredItems.length > 0) {
@@ -280,7 +280,7 @@ export function ComboboxContent({ className, children, ...props }: ComboboxConte
   return (
     <div
       className={cn(
-        "absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg",
+        "absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg",
         className,
       )}
       {...props}
@@ -298,7 +298,7 @@ export function ComboboxEmpty({ className, children, ...props }: ComboboxEmptyPr
     return null;
   }
   return (
-    <div className={cn("px-4 py-3 text-sm text-zinc-500", className)} {...props}>
+    <div className={cn("px-4 py-3 text-sm text-muted-foreground", className)} {...props}>
       {children}
     </div>
   );
@@ -346,7 +346,7 @@ export function ComboboxItem<T>({ value, className, children, ...props }: Combob
         tabIndex={-1}
         className={cn(
           "flex w-full items-center justify-between px-4 py-2 text-left text-sm transition",
-          isHighlighted ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",
+          isHighlighted ? "bg-muted text-foreground" : "text-muted-foreground",
           isSelected ? "font-semibold" : "",
           className,
         )}
@@ -356,7 +356,7 @@ export function ComboboxItem<T>({ value, className, children, ...props }: Combob
         {...props}
       >
         {children ?? getItemLabel(value)}
-        {isSelected ? <span className="text-xs text-zinc-400">Selected</span> : null}
+        {isSelected ? <span className="text-xs text-muted-foreground">Selected</span> : null}
       </button>
     </li>
   );

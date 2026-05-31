@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -351,7 +351,7 @@ export default function MatchHistoryManager({
 
   if (matches.length === 0) {
     return (
-      <p className="text-sm text-zinc-600">
+      <p className="text-sm text-muted-foreground">
         No matches recorded yet. Log a game to see it appear here instantly.
       </p>
     );
@@ -376,13 +376,13 @@ export default function MatchHistoryManager({
       />
 
       {leaderboardTotalsVisible ? (
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-muted-foreground">
           {filteredMatches.length} {filteredMatches.length === 1 ? "match" : "matches"} match the current filters.
         </p>
       ) : null}
 
       {filteredMatches.length === 0 ? (
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-muted-foreground">
           No matches found for the selected players. Try updating the filters above.
         </p>
       ) : (

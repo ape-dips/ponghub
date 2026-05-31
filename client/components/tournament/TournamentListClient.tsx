@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { TournamentCard } from "@/components/tournament/TournamentCard";
 import { CreateTournamentDialog } from "@/components/tournament/CreateTournamentDialog";
@@ -21,7 +21,7 @@ export function TournamentListClient({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         {initialTournaments.length > 0 && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             {`${initialTournaments.length} tournament${initialTournaments.length === 1 ? "" : "s"}`}
           </p>
         )}
@@ -32,9 +32,9 @@ export function TournamentListClient({
       </div>
 
       {initialTournaments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 py-16 text-center">
-          <p className="text-zinc-500">No tournaments yet.</p>
-          <p className="mt-1 text-sm text-zinc-400">Create the first one above.</p>
+        <div className="rounded-xl border border-dashed border-border bg-muted/30 py-16 text-center">
+          <p className="text-muted-foreground">No tournaments yet.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Create the first one above.</p>
         </div>
       ) : (
         <div className="space-y-3">

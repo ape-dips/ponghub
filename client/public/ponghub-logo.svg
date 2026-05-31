@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120" role="img" aria-labelledby="logoTitle logoDesc">
   <title id="logoTitle">PongHub logo</title>
-  <desc id="logoDesc">White Pong text and Hub text reversed in a red box on a black background.</desc>
+  <desc id="logoDesc">White Pong text and Hub text reversed in a green box on a black background.</desc>
   <rect width="320" height="120" fill="#000000" rx="12"/>
   <text x="32" y="72" fill="#ffffff" font-family="'Helvetica Neue', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1">
     Pong
   </text>
-  <rect x="172" y="32" width="112" height="56" rx="10" fill="#c81932"/>
-  <text x="228" y="78" fill="#000000" font-family="'Helvetica Neue', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1" text-anchor="middle">
+  <rect x="172" y="32" width="112" height="56" rx="10" fill="#b2f53d"/>
+  <text x="228" y="78" fill="#0a1a0a" font-family="'Helvetica Neue', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1" text-anchor="middle">
     hub
   </text>
 </svg>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -194,9 +194,9 @@ export function RecordMatchDialog({
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm"
+          className="space-y-6 rounded-2xl border border-border bg-card p-8 shadow-sm"
         >
-          <h2 className="text-base font-semibold text-zinc-700">
+          <h2 className="text-base font-semibold text-muted-foreground">
             {isEditing ? "Edit Match Result" : "Record Match Result"}
           </h2>
 
@@ -211,7 +211,7 @@ export function RecordMatchDialog({
                   className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
                     format === f
                       ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+                      : "border-border bg-card text-muted-foreground hover:border-border"
                   }`}
                 >
                   {f === "bo1" ? "Best of 1" : f === "bo3" ? "Best of 3" : "Best of 5"}
@@ -222,9 +222,9 @@ export function RecordMatchDialog({
 
           {/* Column headers */}
           <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-2">
-            <span className="text-sm font-semibold text-zinc-700 truncate text-center">{p1Name}</span>
+            <span className="text-sm font-semibold text-muted-foreground truncate text-center">{p1Name}</span>
             <span />
-            <span className="text-sm font-semibold text-zinc-700 truncate text-center">{p2Name}</span>
+            <span className="text-sm font-semibold text-muted-foreground truncate text-center">{p2Name}</span>
           </div>
 
           {/* Game rows */}
@@ -248,7 +248,7 @@ export function RecordMatchDialog({
                     readOnly={!!savedTournament}
                     autoFocus={i === 0}
                   />
-                  <span className="text-center text-xs text-zinc-400">
+                  <span className="text-center text-xs text-muted-foreground">
                     {bestOf > 1 ? `G${i + 1}` : "vs"}
                   </span>
                   <Input
@@ -268,10 +268,10 @@ export function RecordMatchDialog({
 
           {/* Series score (Bo3/Bo5) */}
           {bestOf > 1 && (p1Wins > 0 || p2Wins > 0) && (
-            <div className="text-center text-sm text-zinc-500">
-              Series: <span className="font-semibold text-zinc-800">{p1Wins} – {p2Wins}</span>
+            <div className="text-center text-sm text-muted-foreground">
+              Series: <span className="font-semibold text-foreground">{p1Wins} – {p2Wins}</span>
               {winnerName && !savedTournament && (
-                <> · Winner: <span className="font-semibold text-zinc-800">{winnerName}</span></>
+                <> · Winner: <span className="font-semibold text-foreground">{winnerName}</span></>
               )}
             </div>
           )}
@@ -280,8 +280,8 @@ export function RecordMatchDialog({
           {bestOf === 1 && (
             <div className="min-h-[1.25rem] text-center text-sm">
               {winnerName && !savedTournament && (
-                <span className="text-zinc-500">
-                  Winner: <span className="font-semibold text-zinc-800">{winnerName}</span>
+                <span className="text-muted-foreground">
+                  Winner: <span className="font-semibold text-foreground">{winnerName}</span>
                 </span>
               )}
               {!isValid && !savedTournament && (
@@ -292,10 +292,10 @@ export function RecordMatchDialog({
 
           {/* ELO changes */}
           {ratingChanges && (
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 divide-y divide-zinc-100">
+            <div className="rounded-lg border border-border bg-muted/30 divide-y divide-border">
               {ratingChanges.map(({ name, delta }) => (
                 <div key={name} className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-sm font-medium text-zinc-700">{name}</span>
+                  <span className="text-sm font-medium text-muted-foreground">{name}</span>
                   <span className={`text-sm font-semibold tabular-nums ${delta >= 0 ? "text-emerald-600" : "text-red-500"}`}>
                     {delta >= 0 ? "+" : ""}{delta} ELO
                   </span>

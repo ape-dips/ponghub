@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { cn } from "@/lib/utils";
 
 function ButtonGroup({ className, ...props }: React.ComponentProps<"div">) {
@@ -6,7 +6,7 @@ function ButtonGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       role="group"
       className={cn(
-        "inline-flex flex-wrap items-center overflow-hidden rounded-xl border border-zinc-200 bg-white",
+        "inline-flex flex-wrap items-center overflow-hidden rounded-xl border border-border bg-card",
         className,
       )}
       {...props}
@@ -27,7 +27,7 @@ function ButtonGroupSeparator({ className, ...props }: React.ComponentProps<"spa
 function ButtonGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn("px-2 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500", className)}
+      className={cn("px-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground", className)}
       {...props}
     />
   );

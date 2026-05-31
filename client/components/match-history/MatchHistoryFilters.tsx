@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,10 +37,10 @@ export default function MatchHistoryFilters({
   hasActiveFilters,
 }: MatchHistoryFiltersProps) {
   return (
-    <div className="sticky top-16 z-10 flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="sticky top-16 z-10 flex flex-col gap-4 rounded-2xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="grid gap-4 sm:flex sm:flex-wrap sm:gap-6">
         <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-zinc-500">Filter player</span>
+          <span className="text-xs font-semibold uppercase text-muted-foreground">Filter player</span>
           <PlayerSearchSelect
             players={players}
             value={filterPlayerOneId}
@@ -62,7 +62,7 @@ export default function MatchHistoryFilters({
         </label>
 
         <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-zinc-500">And opponent</span>
+          <span className="text-xs font-semibold uppercase text-muted-foreground">And opponent</span>
           <PlayerSearchSelect
             players={players}
             value={filterPlayerTwoId}
@@ -84,7 +84,7 @@ export default function MatchHistoryFilters({
         </label>
 
         <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-zinc-500">Day filter</span>
+          <span className="text-xs font-semibold uppercase text-muted-foreground">Day filter</span>
           <Select value={dayFilter} onValueChange={onDayFilterChange}>
             <SelectTrigger>
               <SelectValue />

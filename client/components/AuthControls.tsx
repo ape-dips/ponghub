@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -26,7 +26,7 @@ export default function AuthControls() {
   };
 
   if (!isMounted || status === "loading") {
-    return <span className="text-sm text-zinc-500">Loading...</span>;
+    return <span className="text-sm text-muted-foreground">Loading...</span>;
   }
 
   if (!isAuthEnabled) {

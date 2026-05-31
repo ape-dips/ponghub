@@ -30,14 +30,14 @@ export default function PageWrapper({
   const titleId = `page-title-${title.toLowerCase().replace(/\s+/g, "-")}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
+    <div className="flex min-h-screen flex-col bg-background">
       <main className={`mx-auto flex w-full flex-1 flex-col gap-4 sm:gap-6 md:gap-10 px-4 sm:px-6 md:px-8 py-8 sm:py-12 md:py-16 ${className}`}>
         <article aria-labelledby={titleId}>
           <header className={`space-y-1 sm:space-y-2 ${headerClassName}`}>
-            <h1 id={titleId} className="text-2xl sm:text-3xl md:text-4xl font-bold text-zinc-900">
+            <h1 id={titleId} className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide text-foreground">
               {title}
             </h1>
-            {description && <p className="text-sm sm:text-base text-zinc-600">{description}</p>}
+            {description && <p className="text-sm sm:text-base text-muted-foreground">{description}</p>}
           </header>
         </article>
 

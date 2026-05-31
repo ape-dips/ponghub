@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -122,16 +122,16 @@ export function CreateTournamentDialog({
       <DialogTrigger asChild>
         <Button size="sm">+ New Tournament</Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden border-zinc-200 bg-zinc-50 p-0">
+      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden border-border bg-muted/30 p-0">
         <div className="grid min-h-0 flex-1 md:grid-cols-[1.4fr_1fr]">
           {/* Left column */}
-          <div className="flex flex-col gap-5 overflow-hidden border-b border-zinc-200 p-6 md:border-b-0 md:border-r">
+          <div className="flex flex-col gap-5 overflow-hidden border-b border-border p-6 md:border-b-0 md:border-r">
             <DialogHeader className="shrink-0 space-y-2 text-left">
               <DialogTitle>Create a Tournament</DialogTitle>
             </DialogHeader>
 
             <div className="shrink-0 space-y-2">
-              <label className="text-sm font-medium text-zinc-900" htmlFor="tournament-name">
+              <label className="text-sm font-medium text-foreground" htmlFor="tournament-name">
                 Tournament Name
               </label>
               <Input
@@ -144,7 +144,7 @@ export function CreateTournamentDialog({
             </div>
 
             <div className="shrink-0 space-y-2">
-              <label className="text-sm font-medium text-zinc-900" htmlFor="tournament-player-filter">
+              <label className="text-sm font-medium text-foreground" htmlFor="tournament-player-filter">
                 Filter Players
               </label>
               <Input
@@ -157,12 +157,12 @@ export function CreateTournamentDialog({
 
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               <div className="flex shrink-0 items-center justify-between">
-                <p className="text-sm font-medium text-zinc-900">Participants</p>
-                <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+                <p className="text-sm font-medium text-foreground">Participants</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
                   {selectedIds.length} selected
                 </p>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-3">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-3">
                 {filteredPlayers.map((player) => {
                   const isSelected = selectedIds.includes(player.id);
                   return (
@@ -173,11 +173,11 @@ export function CreateTournamentDialog({
                       className={`flex shrink-0 items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
                         isSelected
                           ? "border-zinc-900 bg-zinc-900 text-white"
-                          : "border-zinc-200 bg-zinc-50 text-zinc-900 hover:border-zinc-400 hover:bg-zinc-100"
+                          : "border-border bg-muted/30 text-foreground hover:border-border hover:bg-muted"
                       }`}
                     >
                       <span className="font-medium">{player.name}</span>
-                      <span className={`text-xs ${isSelected ? "text-zinc-300" : "text-zinc-500"}`}>
+                      <span className={`text-xs ${isSelected ? "text-zinc-300" : "text-muted-foreground"}`}>
                         ELO {getPlayerRating(player, currentSeasonId)}
                       </span>
                     </button>
@@ -190,25 +190,25 @@ export function CreateTournamentDialog({
           {/* Right column */}
           <div className="flex flex-col gap-5 overflow-hidden p-6">
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
+              <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
                 Seed Preview
               </p>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-4">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-4">
                 {seededPreview.length === 0 ? (
-                  <p className="text-sm text-zinc-500">No players selected.</p>
+                  <p className="text-sm text-muted-foreground">No players selected.</p>
                 ) : (
                   seededPreview.map((player, i) => (
                     <div
                       key={player.id}
-                      className="flex shrink-0 items-center justify-between rounded-xl bg-zinc-50 px-3 py-2"
+                      className="flex shrink-0 items-center justify-between rounded-xl bg-muted/30 px-3 py-2"
                     >
                       <div>
-                        <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">
+                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                           Seed {i + 1}
                         </p>
-                        <p className="font-medium text-zinc-900">{player.name}</p>
+                        <p className="font-medium text-foreground">{player.name}</p>
                       </div>
-                      <p className="text-sm text-zinc-500">
+                      <p className="text-sm text-muted-foreground">
                         ELO {getPlayerRating(player, currentSeasonId)}
                       </p>
                     </div>
@@ -217,7 +217,7 @@ export function CreateTournamentDialog({
               </div>
             </div>
 
-            <DialogFooter className="shrink-0 flex-col gap-2 border-t border-zinc-200 pt-5 sm:flex-col sm:space-x-0">
+            <DialogFooter className="shrink-0 flex-col gap-2 border-t border-border pt-5 sm:flex-col sm:space-x-0">
               <Button variant="outline" onClick={resetDialog} disabled={isSubmitting}>
                 Cancel
               </Button>
