@@ -225,6 +225,64 @@ describe("combobox", () => {
     expect(screen.queryByRole("button", { name: "Alpha" })).toBeNull();
   });
 
+  it("first character typed is not dropped when dropdown opens via typing", async () => {
+    const user = userEvent.setup();
+    const items = ["Andy", "Bob", "Charlie"];
+
+    render(
+      <Combobox items={items} getItemLabel={(s) => s}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    // Focus without clicking (Tab) to avoid onMouseDown clearing the query
+    input.focus();
+
+    // Type "Andy" — previously the "A" was dropped, leaving "ndy" as the query
+    await user.type(input, "Andy");
+
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getByRole("button", { name: "Andy" })).toBeInTheDocument();
+    // Charlie and Bob should be filtered out
+    expect(within(listbox).queryByRole("button", { name: "Bob" })).toBeNull();
+    expect(within(listbox).queryByRole("button", { name: "Charlie" })).toBeNull();
+  });
+
+  it("typing into a prefilled combobox filters by typed chars only, not the label", async () => {
+    const user = userEvent.setup();
+    const items = ["Alpha", "Beta", "Gamma"];
+
+    render(
+      <Combobox items={items} value="Alpha" getItemLabel={(s) => s}>
+        <ComboboxInput placeholder="Search" />
+        <ComboboxContent>
+          <ComboboxList<string>>
+            {(item) => <ComboboxItem key={item} value={item}>{item}</ComboboxItem>}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Alpha");
+
+    // Focus without clicking so onMouseDown doesn't clear the query for us
+    input.focus();
+    await user.type(input, "ga");
+
+    const listbox = screen.getByRole("listbox");
+    // Should filter by "ga", not "Alphaga"
+    expect(within(listbox).getByRole("button", { name: "Gamma" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("button", { name: "Alpha" })).toBeNull();
+    expect(within(listbox).queryByRole("button", { name: "Beta" })).toBeNull();
+  });
+
   it("opening the dropdown clears the query to show all options", async () => {
     const user = userEvent.setup();
     const items = ["Alpha", "Beta", "Gamma"];
