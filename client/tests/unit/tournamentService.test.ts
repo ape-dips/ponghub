@@ -47,7 +47,7 @@ async function createService(stubs: ReturnType<typeof makeStubs>, existing: Tour
     ...stubs.storage,
     loadTournaments: vi.fn().mockResolvedValue(existing),
   } as unknown as KvStorage;
-  return TournamentService.create(s, stubs.playerService, stubs.seasonsService);
+  return TournamentService.create(s, stubs.playerService, stubs.seasonsService, stubs.matchService);
 }
 
 // ─── Bracket generation ───────────────────────────────────────────────────────
@@ -168,6 +168,7 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
 
     return { stubs, tournament: t, svc: svc2 };
@@ -179,7 +180,7 @@ describe("recordMatchResult", () => {
     const winnerId = match.playerOneId!;
 
     const updated = await svc.recordMatchResult(
-      tournament.id, match.id, winnerId, [[11, 7]], "bo1", stubs.matchService,
+      tournament.id, match.id, winnerId, [[11, 7]], "bo1",
     );
 
     const recorded = updated.matches.find((m) => m.id === match.id)!;
@@ -194,7 +195,7 @@ describe("recordMatchResult", () => {
     const winnerId = match.playerOneId!;
 
     const updated = await svc.recordMatchResult(
-      tournament.id, match.id, winnerId, [[11, 9]], "bo1", stubs.matchService,
+      tournament.id, match.id, winnerId, [[11, 9]], "bo1",
     );
 
     const nextRound = updated.matches.find((m) => m.round === 1 && m.position === 0)!;
@@ -212,13 +213,14 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
 
     const final = t.matches[0]!;
     const winnerId = final.playerOneId!;
 
     const updated = await svc2.recordMatchResult(
-      t.id, final.id, winnerId, [[11, 5]], "bo1", stubs.matchService,
+      t.id, final.id, winnerId, [[11, 5]], "bo1",
     );
 
     expect(updated.status).toBe("completed");
@@ -230,7 +232,7 @@ describe("recordMatchResult", () => {
     const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
 
     await svc.recordMatchResult(
-      tournament.id, match.id, match.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
+      tournament.id, match.id, match.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3",
     );
 
     // All 3 games recorded, not just the deciding one
@@ -256,9 +258,10 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
     const final = t.matches[0]!;
-    await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1", stubs.matchService);
+    await svc2.recordMatchResult(t.id, final.id, final.playerOneId!, [[11, 5]], "bo1");
 
     const afterFirst = (stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[]);
     const staleMatchRecordIds = afterFirst[0]!.matches[0]!.matchRecordIds;
@@ -270,8 +273,9 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(afterFirst), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
-    await svc3.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
+    await svc3.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1");
 
     expect(stubs.deleteMatch).toHaveBeenCalledWith(staleMatchRecordIds![0]);
   });
@@ -286,11 +290,12 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(saved), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
     const final = t.matches[0]!;
     // Record a full Bo3 (3 games played)
     await svc2.recordMatchResult(
-      t.id, final.id, final.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3", stubs.matchService,
+      t.id, final.id, final.playerOneId!, [[11, 7], [9, 11], [11, 8]], "bo3",
     );
 
     const afterFirst = stubs.saveTournaments.mock.calls.at(-1)?.[0] as Tournament[];
@@ -303,9 +308,10 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(afterFirst), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
     await svc3.recordMatchResult(
-      t.id, final.id, final.playerTwoId!, [[9, 11], [11, 9], [9, 11]], "bo3", stubs.matchService,
+      t.id, final.id, final.playerTwoId!, [[9, 11], [11, 9], [9, 11]], "bo3",
     );
 
     // All 3 stale records must be deleted
@@ -333,9 +339,10 @@ describe("recordMatchResult", () => {
       { loadTournaments: vi.fn().mockResolvedValue(legacyTournaments), saveTournaments: stubs.saveTournaments } as unknown as KvStorage,
       stubs.playerService,
       stubs.seasonsService,
+      stubs.matchService,
     );
     const final = t.matches[0]!;
-    await svc2.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1", stubs.matchService);
+    await svc2.recordMatchResult(t.id, final.id, final.playerTwoId!, [[5, 11]], "bo1");
 
     expect(stubs.deleteMatch).toHaveBeenCalledWith(42);
   });
