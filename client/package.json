@@ -16,6 +16,7 @@
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test": "pnpm run test:unit && pnpm run test:e2e",
+    "typecheck": "tsc --noEmit --project tsconfig.app.json",
     "verify": "pnpm lint && pnpm test && pnpm build"
   },
   "dependencies": {
