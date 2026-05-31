@@ -20,11 +20,11 @@ export function TournamentListClient({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-zinc-500">
-          {initialTournaments.length === 0
-            ? "No tournaments yet."
-            : `${initialTournaments.length} tournament${initialTournaments.length === 1 ? "" : "s"}`}
-        </p>
+        {initialTournaments.length > 0 && (
+          <p className="text-sm text-zinc-500">
+            {`${initialTournaments.length} tournament${initialTournaments.length === 1 ? "" : "s"}`}
+          </p>
+        )}
         <CreateTournamentDialog
           players={players}
           currentSeasonId={currentSeasonId}
