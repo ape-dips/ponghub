@@ -227,7 +227,7 @@ export class PlayerService {
     }
 
     const matches = this.getMatchRecords();
-    if (matches.some((match) => match.players.includes(playerId))) {
+    if (matches.some((match) => match.playerIds.includes(playerId))) {
       throw new ConflictError("Cannot delete a player that has recorded matches");
     }
 
