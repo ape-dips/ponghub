@@ -23,17 +23,19 @@ export default function SiteHeader() {
           </Link>
         </div>
 
-        {/* Center column — logo + nav buttons as one group, naturally centered */}
+        {/* Center column — logo + nav buttons + auth as one group, naturally centered */}
         <div className="hidden md:flex items-center">
           <Link href="/" aria-label="PongHub home" className="flex items-center px-3">
             <Image src="/ponghub-logo.svg" alt="PongHub logo" width={90} height={34} priority />
           </Link>
           <AppNavigationMenu />
+          <div className="pl-2">
+            <AuthControls />
+          </div>
         </div>
 
-        {/* Right column — auth controls, equal flex-1 pushes them to the edge */}
+        {/* Right column — mobile controls only on desktop, flex-1 keeps centering balanced */}
         <div className="flex flex-1 justify-end items-center gap-2">
-          <AuthControls />
           <MobileNavDrawer
             sections={[
               { label: 'Match', items: navSections.match },
