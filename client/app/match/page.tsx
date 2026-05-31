@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import MatchResultForm from "./report/MatchResultForm";
+import PageWrapper from "@/components/PageWrapper";
 import { getServices } from "@/lib/server/services/factory";
+import type { MmrConfig } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-import type { MmrConfig } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "Record Match | Ponghub",
+};
 
 export default async function MatchPage() {
   const { playerService, seasonsService } = await getServices();
@@ -13,10 +19,8 @@ export default async function MatchPage() {
   const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-12 px-6 py-16">
-        <MatchResultForm players={players} mmrConfig={mmrConfig} />
-      </main>
-    </div>
+    <PageWrapper title="Record Match" className="max-w-4xl">
+      <MatchResultForm players={players} mmrConfig={mmrConfig} />
+    </PageWrapper>
   );
 }
