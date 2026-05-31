@@ -3,7 +3,7 @@ import "server-only";
 import { BadRequestError, NotFoundError, ServerError } from "@/lib/server/errors";
 import type { KvStorage } from "@/lib/server/storage";
 import type { MatchPreview, MatchRecord, Player, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
-import { coerceRecordedAt, validateMatchPayload } from "@/lib/server/services/matchServiceUtils";
+import { coerceRecordedAt, validateMatchPayload } from "@/features/matches/application/matchPayload";
 
 type PlayerServiceDep = {
   getPlayer: (id: number) => unknown;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import {
   Bar,
@@ -122,11 +122,11 @@ export default function PlayerInsights({
 
   const fallbackPlayerId = sortedPlayers[0]?.id ?? "";
 
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMounted(true);
-  }, []);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const [eloHistoryLimit, setEloHistoryLimit] = useState<EloHistoryLimit>(ELO_CHART_MATCH_LIMIT);
   const [eloHistoryRange, setEloHistoryRange] = useState<EloHistoryRange>("all");

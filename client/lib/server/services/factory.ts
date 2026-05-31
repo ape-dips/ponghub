@@ -32,7 +32,7 @@ async function buildServices(): Promise<Services> {
   const matchService = await MatchService.create(storage, playerService);
   getMatches = () => matchService.getMatches();
 
-  const tournamentService = await TournamentService.create(storage, playerService, seasonsService);
+  const tournamentService = await TournamentService.create(storage, playerService, seasonsService, matchService);
 
   await playerService.recalculateAndPersistStats(matchService.getMatches());
 

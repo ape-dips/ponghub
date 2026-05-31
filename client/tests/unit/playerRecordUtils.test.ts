@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeMatchups, serializeMatchups } from "@/lib/server/services/playerRecordUtils";
+import { normalizeMatchups, serializeMatchups } from "@/features/players/domain/playerRecordUtils";
 
 describe("player record utils", () => {
   it("normalizes matchup snapshots", () => {
