@@ -210,7 +210,18 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
             onMouseDown?.(event);
           }}
           onChange={(event) => {
-            setQuery(event.target.value);
+            if (!isOpen) {
+              // When the combobox opens via typing, event.target.value contains
+              // the previously-displayed selected-item label plus the new
+              // keystrokes. Strip the label so the query starts fresh.
+              const prevDisplay = selectedItem ? getItemLabel(selectedItem) : "";
+              const newInput = event.target.value.startsWith(prevDisplay)
+                ? event.target.value.slice(prevDisplay.length)
+                : event.target.value;
+              setQuery(newInput);
+            } else {
+              setQuery(event.target.value);
+            }
             setIsOpen(true);
             onChange?.(event);
           }}
