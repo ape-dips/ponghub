@@ -85,6 +85,7 @@
   min-height: calc(100vh - 60px);
   background: hsl(var(--background));
   color: hsl(var(--foreground));
+  padding-top: 76px;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
