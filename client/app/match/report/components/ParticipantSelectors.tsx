@@ -30,7 +30,7 @@ export default function ParticipantSelectors({
             players={players}
             value={playerOneId}
             onChange={onPlayerOneChange}
-            placeholder="Search player"
+            placeholder="Search player…"
             allowEmptyOption
             emptyOptionLabel="Clear selection"
             excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
@@ -43,7 +43,7 @@ export default function ParticipantSelectors({
             players={players}
             value={playerTwoId}
             onChange={onPlayerTwoChange}
-            placeholder="Search player"
+            placeholder="Search player…"
             allowEmptyOption
             emptyOptionLabel="Clear selection"
             excludedIds={typeof playerOneId === "number" ? [playerOneId] : []}
