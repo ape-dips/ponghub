@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
-import type { MmrConfig, Player, Season } from "@/lib/types";
+import type { MmrConfig, Player } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { cn } from "@/lib/utils";
 import { rankStyle } from "@/lib/theme";
@@ -34,8 +34,7 @@ type LeaderboardClientProps = {
   streakThreshold: number;
   mmrConfig?: MmrConfig;
   lastPlayedCutoff: number;
-  previousSeason: Season | null;
-  previousSeasonWinnerId: number | null;
+  seasonWinsByPlayerId: Record<number, number[]>;
 };
 
 
@@ -54,8 +53,7 @@ export default function LeaderboardClient({
   streakThreshold,
   mmrConfig,
   lastPlayedCutoff,
-  previousSeason,
-  previousSeasonWinnerId,
+  seasonWinsByPlayerId,
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
@@ -140,15 +138,16 @@ export default function LeaderboardClient({
                           <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
                             {row.name}
                           </span>
-                          {previousSeasonWinnerId === row.id ? (
+                          {(seasonWinsByPlayerId[row.id] ?? []).map((seasonId) => (
                             <span
+                              key={seasonId}
                               className="ml-2 inline-flex items-center text-amber-500"
-                              title={`Season ${previousSeason?.id ?? ""} winner`}
+                              title={`Season ${seasonId} winner`}
                             >
                               <FaAward className="h-4 w-4" aria-hidden="true" />
-                              <span className="sr-only">Won previous season</span>
+                              <span className="sr-only">Season {seasonId} winner</span>
                             </span>
-                          ) : null}
+                          ))}
                           {row.tournamentWinner ? (
                             <span
                               className="ml-2 inline-flex items-center text-amber-500"
