@@ -125,12 +125,18 @@ export default async function LeaderboardPage({
   const seasonCountdown = formatSeasonCountdown(season?.endDate ?? null);
 
   const currentSeasonId = season?.id ?? null;
-  const previousSeason = currentSeasonId
-    ? seasons
-      .filter((entry) => Number.isFinite(entry.id) && entry.id < currentSeasonId)
-      .sort((a, b) => b.id - a.id)[0]
-    : null;
-  const previousSeasonWinnerId = previousSeason?.seasonWinnerId ?? null;
+  const pastSeasons = currentSeasonId
+    ? seasons.filter((entry) => Number.isFinite(entry.id) && entry.id < currentSeasonId)
+    : [];
+  const seasonWinsByPlayerId: Record<number, number[]> = {};
+  for (const s of pastSeasons) {
+    if (s.seasonWinnerId != null) {
+      if (!seasonWinsByPlayerId[s.seasonWinnerId]) {
+        seasonWinsByPlayerId[s.seasonWinnerId] = [];
+      }
+      seasonWinsByPlayerId[s.seasonWinnerId].push(s.id);
+    }
+  }
 
   const tableRows = players
     .map((player) => {
@@ -194,8 +200,7 @@ export default async function LeaderboardPage({
       streakThreshold={streakThreshold}
       mmrConfig={mmrConfig}
       lastPlayedCutoff={lastPlayedCutoff}
-      previousSeason={previousSeason}
-      previousSeasonWinnerId={previousSeasonWinnerId}
+      seasonWinsByPlayerId={seasonWinsByPlayerId}
     />
   );
 }
