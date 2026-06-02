@@ -1,4 +1,4 @@
-import { getServices } from "@/lib/server/services/factory";
+import { getServices, invalidateServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore, getCacheHeadersForRequest, jsonWithCache } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 import type { CreateTournamentRequest } from "@/lib/types";
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       String(payload.name ?? ""),
       Array.isArray(payload.participantIds) ? payload.participantIds.map(Number) : [],
     );
+    await invalidateServices();
     return jsonNoStore(tournament, { status: 201 });
   } catch (error) {
     return handleApiError(error);

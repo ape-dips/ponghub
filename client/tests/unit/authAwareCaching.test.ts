@@ -18,13 +18,13 @@ describe("auth-aware caching", () => {
   });
 
   describe("getCacheHeadersForRequest", () => {
-    it("returns aggressive cache headers for unauthenticated requests", () => {
+    it("returns short CDN TTL for unauthenticated requests", () => {
       const request = new Request("http://localhost:3000/api/test");
       const headers = getCacheHeadersForRequest(request);
 
-      // Unauth = aggressive caching: 5 min CDN + 10 min SWR
-      expect(headers.cdnTtlSeconds).toBe(300);
-      expect(headers.staleWhileRevalidateSeconds).toBe(600);
+      // Unauth = short TTL so mutations are reflected quickly: 5s CDN + 30s SWR
+      expect(headers.cdnTtlSeconds).toBe(5);
+      expect(headers.staleWhileRevalidateSeconds).toBe(30);
       expect(headers.browserTtlSeconds).toBe(0);
     });
 

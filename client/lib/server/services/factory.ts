@@ -48,3 +48,15 @@ export function getServices(): Promise<Services> {
   }
   return servicesPromise;
 }
+
+export async function invalidateServices(): Promise<void> {
+  if (servicesPromise !== null) {
+    try {
+      const { storage } = await servicesPromise;
+      storage.clearRelatedCaches();
+    } catch {
+      // Services failed to build; nothing to clear
+    }
+  }
+  servicesPromise = null;
+}

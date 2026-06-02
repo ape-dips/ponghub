@@ -57,8 +57,8 @@ export function getCacheHeadersForRequest(request: Request): CacheOptions {
       noStore: true,
     };
   }
-  // Unauthenticated: aggressive caching to protect quota
-  return { cdnTtlSeconds: 300, staleWhileRevalidateSeconds: 600, browserTtlSeconds: 0 };
+  // Unauthenticated: short TTL so mutations are reflected quickly
+  return { cdnTtlSeconds: DEFAULT_CDN_TTL_SECONDS, staleWhileRevalidateSeconds: DEFAULT_SWR_SECONDS, browserTtlSeconds: 0 };
 }
 
 export function applyNoStore(response: NextResponse): NextResponse {
