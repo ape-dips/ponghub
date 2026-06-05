@@ -72,7 +72,6 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/` | Server-only code — services, storage, auth |
 | `lib/server/services/` | Business logic: `players`, `matches`, `seasons`, `tournaments` |
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
-| `lib/server/controllers/matches.ts` | Orchestrates match recording, head-to-head stats, and preview data |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
@@ -95,7 +94,6 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 - **MatchService** — CRUD for matches; generates sequential IDs; triggers player updates
 - **SeasonsService** — Active/historical season management; per-season MMR settings
 - **TournamentService** — Single-elimination bracket management; seeding, byes, round advancement
-- **MatchController** — Coordinates match recording, head-to-head stats, and preview data
 
 ### Authentication
 
