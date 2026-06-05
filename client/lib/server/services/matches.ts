@@ -38,6 +38,28 @@ export class MatchService {
     }
   }
 
+  private async persistWithRollback(snapshot: Match[]): Promise<void> {
+    try {
+      await this.persistMatches();
+    } catch (error) {
+      this.matches = [...snapshot];
+      throw error;
+    }
+
+    try {
+      await this.playerService.recalculateAndPersistStats(this.matches);
+    } catch (error) {
+      this.matches = [...snapshot];
+      try {
+        await this.persistMatches();
+      } catch {
+        // ignore
+      }
+      this.playerService.recalculateAndApplyStats(this.matches);
+      throw error;
+    }
+  }
+
   private nextMatchId(): number {
     return this.matches.length ? Math.max(...this.matches.map((match) => match.id)) + 1 : 1;
   }
@@ -67,82 +89,39 @@ export class MatchService {
       scores,
     };
 
+    const snapshot = [...this.matches];
     this.matches.push(match);
 
-    try {
-      await this.persistMatches();
-    } catch (error) {
-      this.matches.pop();
-      throw error;
-    }
-
-    try {
-      await this.playerService.recalculateAndPersistStats(this.matches);
-    } catch (error) {
-      this.matches.pop();
-      try {
-        await this.persistMatches();
-      } catch {
-        // ignore
-      }
-      this.playerService.recalculateAndApplyStats(this.matches);
-      throw error;
-    }
+    await this.persistWithRollback(snapshot);
 
     return match;
   }
 
   async updateMatch(matchId: number, payload: Record<string, unknown>): Promise<Match> {
-    const match = this.matches.find((item) => item.id === matchId);
-    if (!match) {
+    const index = this.matches.findIndex((item) => item.id === matchId);
+    if (index === -1) {
       throw new NotFoundError("Match was not found");
     }
 
+    const match = this.matches[index];
     const { playerOneId, playerTwoId, winnerLookup, scores } = validateMatchPayload(
       payload,
       (id) => this.playerService.getPlayer(id),
     );
 
-    const previousState = {
-      playerIds: [...match.playerIds] as [number, number],
-      scores: [...match.scores] as [number, number],
-      winnerId: match.winnerId,
-      recordedAt: match.recordedAt,
+    const snapshot = [...this.matches];
+    const updatedMatch: Match = {
+      ...match,
+      playerIds: [playerOneId, playerTwoId],
+      scores,
+      winnerId: winnerLookup,
+      recordedAt: coerceRecordedAt(payload, match.recordedAt),
     };
+    this.matches[index] = updatedMatch;
 
-    match.playerIds = [playerOneId, playerTwoId];
-    match.scores = scores;
-    match.winnerId = winnerLookup;
-    match.recordedAt = coerceRecordedAt(payload, previousState.recordedAt);
+    await this.persistWithRollback(snapshot);
 
-    try {
-      await this.persistMatches();
-    } catch (error) {
-      match.playerIds = previousState.playerIds;
-      match.scores = previousState.scores;
-      match.winnerId = previousState.winnerId;
-      match.recordedAt = previousState.recordedAt;
-      this.playerService.recalculateAndApplyStats(this.matches);
-      throw error;
-    }
-
-    try {
-      await this.playerService.recalculateAndPersistStats(this.matches);
-    } catch (error) {
-      match.playerIds = previousState.playerIds;
-      match.scores = previousState.scores;
-      match.winnerId = previousState.winnerId;
-      match.recordedAt = previousState.recordedAt;
-      try {
-        await this.persistMatches();
-      } catch {
-        // ignore
-      }
-      this.playerService.recalculateAndApplyStats(this.matches);
-      throw error;
-    }
-
-    return match;
+    return updatedMatch;
   }
 
   async deleteMatch(matchId: number): Promise<void> {
@@ -151,27 +130,10 @@ export class MatchService {
       throw new NotFoundError("Match was not found");
     }
 
-    const [removedMatch] = this.matches.splice(index, 1);
+    const snapshot = [...this.matches];
+    this.matches.splice(index, 1);
 
-    try {
-      await this.persistMatches();
-    } catch (error) {
-      this.matches.splice(index, 0, removedMatch);
-      throw error;
-    }
-
-    try {
-      await this.playerService.recalculateAndPersistStats(this.matches);
-    } catch (error) {
-      this.matches.splice(index, 0, removedMatch);
-      try {
-        await this.persistMatches();
-      } catch {
-        // ignore
-      }
-      this.playerService.recalculateAndApplyStats(this.matches);
-      throw error;
-    }
+    await this.persistWithRollback(snapshot);
   }
 
   getMatches(): Match[] {
