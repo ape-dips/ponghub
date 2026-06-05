@@ -5,6 +5,30 @@ vi.mock("@/lib/server/redis", () => ({
   redisWrite: { set: vi.fn().mockResolvedValue("OK") },
 }));
 
+describe("buildServices", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.resetModules();
+  });
+
+  it("does not call recalculateAndPersistStats on init", async () => {
+    const { PlayerService } = await import("@/lib/server/services/players");
+    const spy = vi
+      .spyOn(PlayerService.prototype, "recalculateAndPersistStats")
+      .mockResolvedValue(undefined);
+
+    const { getServices } = await import("@/lib/server/services/factory");
+    await getServices();
+
+    // Mutations own ELO propagation — factory must not call it on every rebuild
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
 describe("invalidateServices", () => {
   beforeEach(() => {
     vi.resetModules();
