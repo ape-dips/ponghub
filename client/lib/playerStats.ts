@@ -1,5 +1,135 @@
 import { INITIAL_RATING, getAdjustedKFactor } from "./elo";
-import type { Match, MmrConfig, Player, PlayerMatchup } from "./types";
+import type {
+  HeadToHeadStats,
+  Match,
+  MmrConfig,
+  Player,
+  PlayerMatchup,
+  PlayerMatchupStats,
+} from "./types";
+
+export type MatchupSnapshot = {
+  wins: number;
+  losses: number;
+  lastPlayedAt: string | null;
+  lastMatchId: number | null;
+};
+
+function scoresByPlayer(match: Match): Record<number, number> {
+  const mapping: Record<number, number> = {};
+  match.playerIds.forEach((playerId, index) => {
+    mapping[playerId] = Number(match.scores[index] ?? 0) || 0;
+  });
+  return mapping;
+}
+
+export function buildPlayerMatchups(playerId: number, matches: Match[]): Record<string, MatchupSnapshot> {
+  const matchups: Record<string, MatchupSnapshot> = {};
+  for (const match of matches) {
+    if (!match.playerIds.includes(playerId) || match.playerIds.length !== 2) continue;
+    const opponentId = match.playerIds.find((id) => id !== playerId);
+    if (!opponentId) continue;
+
+    const opponentKey = String(opponentId);
+    const record = matchups[opponentKey] ?? { wins: 0, losses: 0, lastPlayedAt: null, lastMatchId: null };
+    const didWin = match.winnerId === playerId;
+    record.wins += didWin ? 1 : 0;
+    record.losses += didWin ? 0 : 1;
+    const playedAt = match.recordedAt;
+    if (playedAt && (!record.lastPlayedAt || playedAt > record.lastPlayedAt)) {
+      record.lastPlayedAt = playedAt;
+      record.lastMatchId = match.id;
+    }
+    matchups[opponentKey] = record;
+  }
+  return matchups;
+}
+
+export function buildPlayerStats(
+  playerId: number,
+  matches: Match[],
+  players: Player[],
+): PlayerMatchupStats {
+  const playerMatches = matches.filter((match) => match.playerIds.includes(playerId));
+  const wins = playerMatches.filter((match) => match.winnerId === playerId).length;
+  const losses = playerMatches.length - wins;
+
+  let lastGame: PlayerMatchupStats["lastGame"] = null;
+  if (playerMatches.length > 0) {
+    const mostRecent = [...playerMatches].sort((a, b) =>
+      a.recordedAt.localeCompare(b.recordedAt),
+    )[playerMatches.length - 1];
+    const opponentId = mostRecent.playerIds.find((id) => id !== playerId);
+    const opponent = opponentId ? players.find((p) => p.id === opponentId) : undefined;
+    const scores = scoresByPlayer(mostRecent);
+    lastGame = {
+      matchId: mostRecent.id,
+      playedAt: mostRecent.recordedAt,
+      opponent: opponent ?? null,
+      didWin: mostRecent.winnerId === playerId,
+      playerScore: scores[playerId] ?? null,
+      opponentScore: opponentId !== undefined ? (scores[opponentId] ?? null) : null,
+    };
+  }
+
+  return { wins, losses, lastGame };
+}
+
+export function buildHeadToHead(
+  playerOneId: number,
+  playerTwoId: number,
+  matches: Match[],
+  getPlayerName: (id: number) => string | undefined,
+): HeadToHeadStats {
+  const meetings = matches.filter((match) => {
+    const set = new Set(match.playerIds);
+    return set.size === 2 && set.has(playerOneId) && set.has(playerTwoId);
+  });
+
+  const playerOneWins = meetings.filter((match) => match.winnerId === playerOneId).length;
+  const playerTwoWins = meetings.filter((match) => match.winnerId === playerTwoId).length;
+
+  let lastGame: HeadToHeadStats["lastGame"] = null;
+  if (meetings.length > 0) {
+    const mostRecent = [...meetings].sort((a, b) =>
+      a.recordedAt.localeCompare(b.recordedAt),
+    )[meetings.length - 1];
+    const scores = scoresByPlayer(mostRecent);
+    const winnerId = mostRecent.winnerId;
+    lastGame = {
+      matchId: mostRecent.id,
+      playedAt: mostRecent.recordedAt,
+      winnerId,
+      winnerName: getPlayerName(winnerId) ?? "Unknown",
+      scores: [scores[playerOneId] ?? 0, scores[playerTwoId] ?? 0],
+    };
+  }
+
+  const totalMatches = meetings.length;
+  return {
+    totalMatches,
+    playerOneWins,
+    playerTwoWins,
+    playerOneWinRate: totalMatches > 0 ? playerOneWins / totalMatches : 0,
+    playerTwoWinRate: totalMatches > 0 ? playerTwoWins / totalMatches : 0,
+    lastGame,
+  };
+}
+
+export function deriveStatsSnapshot(
+  playerId: number,
+  matches: Match[],
+  players: Player[],
+) {
+  const computed = buildPlayerStats(playerId, matches, players);
+  const matchups = buildPlayerMatchups(playerId, matches);
+  return {
+    matchesPlayed: computed.wins + computed.losses,
+    wins: computed.wins,
+    losses: computed.losses,
+    matchups,
+  };
+}
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
