@@ -3,6 +3,14 @@ import type { Match, MmrConfig, Player } from "./types";
 
 export { INITIAL_RATING };
 
+export type EloRatingSnapshot = {
+  matchId: number;
+  playerOneId: number;
+  playerOneRating: number;
+  playerTwoId: number;
+  playerTwoRating: number;
+};
+
 function resolveMmrConfig(config?: MmrConfig): MmrConfig {
   if (!config) {
     return DEFAULT_MMR_CONFIG;
@@ -58,7 +66,19 @@ export function calculateEloRatings(
   players: Player[],
   matches: Match[],
   config?: MmrConfig,
-): Map<number, number> {
+): Map<number, number>;
+export function calculateEloRatings(
+  players: Player[],
+  matches: Match[],
+  config: MmrConfig | undefined,
+  includeSnapshots: true,
+): { ratings: Map<number, number>; snapshots: EloRatingSnapshot[] };
+export function calculateEloRatings(
+  players: Player[],
+  matches: Match[],
+  config?: MmrConfig,
+  includeSnapshots?: true,
+): Map<number, number> | { ratings: Map<number, number>; snapshots: EloRatingSnapshot[] } {
   const resolved = resolveMmrConfig(config);
   const ratings = new Map<number, number>();
 
@@ -69,6 +89,8 @@ export function calculateEloRatings(
   const orderedMatches = [...matches].sort(
     (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
+
+  const snapshots: EloRatingSnapshot[] = [];
 
   for (const match of orderedMatches) {
     const [playerOneId, playerTwoId] = match.playerIds;
@@ -83,8 +105,25 @@ export function calculateEloRatings(
 
     const adjustedK = getAdjustedKFactor(match.scores, resolved);
 
-    ratings.set(playerOneId, playerOneRating + adjustedK * (playerOneScore - expectedOne));
-    ratings.set(playerTwoId, playerTwoRating + adjustedK * (playerTwoScore - expectedTwo));
+    const newPlayerOneRating = playerOneRating + adjustedK * (playerOneScore - expectedOne);
+    const newPlayerTwoRating = playerTwoRating + adjustedK * (playerTwoScore - expectedTwo);
+
+    ratings.set(playerOneId, newPlayerOneRating);
+    ratings.set(playerTwoId, newPlayerTwoRating);
+
+    if (includeSnapshots) {
+      snapshots.push({
+        matchId: match.id,
+        playerOneId,
+        playerOneRating: newPlayerOneRating,
+        playerTwoId,
+        playerTwoRating: newPlayerTwoRating,
+      });
+    }
+  }
+
+  if (includeSnapshots) {
+    return { ratings, snapshots };
   }
 
   return ratings;

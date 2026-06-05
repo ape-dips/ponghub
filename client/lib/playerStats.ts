@@ -1,4 +1,4 @@
-import { INITIAL_RATING, getAdjustedKFactor } from "./elo";
+import { INITIAL_RATING, calculateEloRatings } from "./elo";
 import type { Match, MmrConfig, Player, PlayerMatchup } from "./types";
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -307,66 +307,51 @@ function buildEloTimeline(
     return [];
   }
 
-  const ratings = new Map<number, number>();
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
-  for (const player of players) {
-    ratings.set(player.id, initialRating);
-  }
   const playerIndex = new Map(players.map((player) => [player.id, player] as const));
-
-  const timeline: EloTimelinePoint[] = [];
 
   const sortedMatches = [...matches].sort(
     (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
-  timeline.push({
-    matchId: -1,
-    playedAt: sortedMatches[0]?.recordedAt ?? "",
-    rating: ratings.get(trackedPlayerId) ?? initialRating,
-    opponentId: null,
-    opponentName: null,
-    result: "initial",
-    score: null,
-  });
+  const { snapshots } = calculateEloRatings(players, sortedMatches, mmrConfig, true);
+  const matchIndex = new Map(sortedMatches.map((match) => [match.id, match] as const));
 
-  for (const match of sortedMatches) {
-    const [playerOneId, playerTwoId] = match.playerIds;
-    const ratingOne = ratings.get(playerOneId) ?? initialRating;
-    const ratingTwo = ratings.get(playerTwoId) ?? initialRating;
+  const timeline: EloTimelinePoint[] = [
+    {
+      matchId: -1,
+      playedAt: sortedMatches[0].recordedAt,
+      rating: initialRating,
+      opponentId: null,
+      opponentName: null,
+      result: "initial",
+      score: null,
+    },
+  ];
 
-    const expectedOne = 1 / (1 + 10 ** ((ratingTwo - ratingOne) / 400));
-    const expectedTwo = 1 - expectedOne;
-
-    const resultOne = match.winnerId === playerOneId ? 1 : 0;
-    const resultTwo = 1 - resultOne;
-
-    const adjustedK = getAdjustedKFactor(match.scores, mmrConfig);
-
-    const updatedRatingOne = ratingOne + adjustedK * (resultOne - expectedOne);
-    const updatedRatingTwo = ratingTwo + adjustedK * (resultTwo - expectedTwo);
-
-    ratings.set(playerOneId, updatedRatingOne);
-    ratings.set(playerTwoId, updatedRatingTwo);
-
-    if (match.playerIds.includes(trackedPlayerId)) {
-      const isPlayerOne = trackedPlayerId === playerOneId;
-      const opponentId = isPlayerOne ? playerTwoId : playerOneId;
-      const opponent = playerIndex.get(opponentId);
-      const ratingAfter = isPlayerOne ? updatedRatingOne : updatedRatingTwo;
-      const scoreFor = isPlayerOne ? match.scores[0] : match.scores[1];
-      const scoreAgainst = isPlayerOne ? match.scores[1] : match.scores[0];
-
-      timeline.push({
-        matchId: match.id,
-        playedAt: match.recordedAt,
-        rating: ratingAfter,
-        opponentId,
-        opponentName: opponent?.name ?? "Unknown",
-        result: match.winnerId === trackedPlayerId ? "win" : "loss",
-        score: [scoreFor, scoreAgainst],
-      });
+  for (const snapshot of snapshots) {
+    const match = matchIndex.get(snapshot.matchId);
+    if (!match || !match.playerIds.includes(trackedPlayerId)) {
+      continue;
     }
+
+    const [playerOneId, playerTwoId] = match.playerIds;
+    const isPlayerOne = trackedPlayerId === playerOneId;
+    const opponentId = isPlayerOne ? playerTwoId : playerOneId;
+    const opponent = playerIndex.get(opponentId);
+    const ratingAfter = isPlayerOne ? snapshot.playerOneRating : snapshot.playerTwoRating;
+    const scoreFor = isPlayerOne ? match.scores[0] : match.scores[1];
+    const scoreAgainst = isPlayerOne ? match.scores[1] : match.scores[0];
+
+    timeline.push({
+      matchId: match.id,
+      playedAt: match.recordedAt,
+      rating: ratingAfter,
+      opponentId,
+      opponentName: opponent?.name ?? "Unknown",
+      result: match.winnerId === trackedPlayerId ? "win" : "loss",
+      score: [scoreFor, scoreAgainst],
+    });
   }
 
   return timeline;
