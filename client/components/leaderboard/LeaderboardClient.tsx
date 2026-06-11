@@ -69,7 +69,7 @@ export default function LeaderboardClient({
       title="Leaderboard"
       className="max-w-5xl"
     >
-      <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-6">
         <section aria-labelledby="controls-heading" className="flex flex-col gap-3">
           <h2 id="controls-heading" className="sr-only">
             Actions and filters
@@ -103,15 +103,15 @@ export default function LeaderboardClient({
           <table className="min-w-full divide-y divide-border" id="leaderboard-rankings">
             <thead>
               <tr className="text-left font-stats text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                <th className="px-3 py-2 text-center">Rank</th>
-                <th className="px-3 py-2">Player</th>
-                <th className="px-3 py-2">ELO</th>
-                <th className="px-3 py-2">Win rate</th>
+                <th className="px-2 py-2 text-center sm:px-3">Rank</th>
+                <th className="px-2 py-2 sm:px-3">Player</th>
+                <th className="px-2 py-2 sm:px-3">ELO</th>
+                <th className="px-2 py-2 sm:px-3">Win rate</th>
                 {leaderboardTotalsVisible ? (
                   <>
-                    <th className="px-3 py-2">Played</th>
-                    <th className="px-3 py-2">Won</th>
-                    <th className="px-3 py-2">Lost</th>
+                    <th className="px-2 py-2 sm:px-3">Played</th>
+                    <th className="px-2 py-2 sm:px-3">Won</th>
+                    <th className="px-2 py-2 sm:px-3">Lost</th>
                   </>
                 ) : null}
               </tr>
@@ -126,10 +126,10 @@ export default function LeaderboardClient({
                 const onHotStreak = row.currentWinStreak >= streakThreshold && recentlyActive;
                 return (
                   <tr key={row.id} className="hover:bg-muted/50 even:bg-muted/20">
-                    <td className="px-3 py-3 text-center">
+                    <td className="px-2 py-3 text-center sm:px-3">
                       <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
                     </td>
-                    <td className="px-3 py-3 text-base text-foreground">
+                    <td className="px-2 py-3 text-base text-foreground sm:px-3">
                       <div className="flex flex-col">
                         <Link
                           href={`/players/insights?player=${row.id}`}
@@ -169,7 +169,7 @@ export default function LeaderboardClient({
                         </Link>
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-stats text-foreground">
+                    <td className="px-2 py-3 font-stats text-foreground sm:px-3">
                       <span className="flex items-center gap-2" title={`${ratingTier.label} tier`}>
                         <span
                           className={`h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
@@ -179,14 +179,14 @@ export default function LeaderboardClient({
                         {Math.round(row.rating)}
                       </span>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-2 py-3 sm:px-3">
                       <span className="font-stats text-foreground">
                         {percentageFormatter.format(row.winRate)}
                       </span>
                     </td>
                     {leaderboardTotalsVisible ? (
                       <>
-                        <td className="px-3 py-3">
+                        <td className="px-2 py-3 sm:px-3">
                           <Link
                             href={`/players/insights?player=${row.id}&sort=games`}
                             className="font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -195,7 +195,7 @@ export default function LeaderboardClient({
                             {row.played}
                           </Link>
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-2 py-3 sm:px-3">
                           <Link
                             href={`/players/insights?player=${row.id}&sort=wins`}
                             className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
@@ -204,7 +204,7 @@ export default function LeaderboardClient({
                             {row.wins}
                           </Link>
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-2 py-3 sm:px-3">
                           <Link
                             href={`/players/insights?player=${row.id}&sort=losses`}
                             className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"

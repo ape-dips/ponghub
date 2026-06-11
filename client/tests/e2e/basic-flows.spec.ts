@@ -366,4 +366,13 @@ test.describe("core flows", () => {
     const authCacheControl = authResponse.headers()["cache-control"];
     expect(authCacheControl).toContain("no-store");
   });
+
+  test("leaderboard Win rate column is visible on iPhone 15 viewport (393px)", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const winRateHeader = page.getByRole("columnheader", { name: /win rate/i });
+    await expect(winRateHeader).toBeVisible();
+    await expect(winRateHeader).toBeInViewport();
+  });
 });
