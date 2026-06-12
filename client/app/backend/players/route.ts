@@ -20,6 +20,9 @@ export async function POST(request: Request) {
     if (typeof name !== "string" || !name.trim()) {
       return jsonNoStore({ error: "Name must be provided" }, { status: 400 });
     }
+    if (name.trim().length > 100) {
+      return jsonNoStore({ error: "Player name must be 100 characters or less" }, { status: 400 });
+    }
 
     const { playerService } = await getServices();
     const created = await playerService.createPlayer(name);
