@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player } from "@/lib/types";
@@ -38,6 +39,8 @@ type LeaderboardClientProps = {
   mmrConfig?: MmrConfig;
   lastPlayedCutoff: number;
   seasonWinsByPlayerId: Record<number, number[]>;
+  topContent?: ReactNode;
+  bottomContent?: ReactNode;
 };
 
 
@@ -57,9 +60,13 @@ export default function LeaderboardClient({
   mmrConfig,
   lastPlayedCutoff,
   seasonWinsByPlayerId,
+  topContent,
+  bottomContent,
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
+  const searchParams = useSearchParams();
+  const hideRankMovement = searchParams.get("hideRankMovement") === "true";
   const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
   const isLocked = isAuthEnabled && !token;
 
@@ -73,6 +80,7 @@ export default function LeaderboardClient({
       title="Leaderboard"
       className="max-w-5xl"
     >
+      {topContent}
       <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-6">
         <section aria-labelledby="controls-heading" className="flex flex-col gap-3">
           <h2 id="controls-heading" className="sr-only">
@@ -153,13 +161,13 @@ export default function LeaderboardClient({
                       <td className="px-2 py-3 text-center sm:px-3">
                         <span className="inline-flex flex-col items-center gap-0.5">
                           <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
-                          {row.rankDelta > 0 && (
-                            <span className="font-stats text-[10px] leading-none text-emerald-500">↑{row.rankDelta}</span>
+                          {!hideRankMovement && row.rankDelta > 0 && (
+                            <span className="font-stats text-[10px] leading-none text-emerald-500"><span className="inline-block align-top text-[8px]">↑</span>{row.rankDelta}</span>
                           )}
-                          {row.rankDelta < 0 && (
-                            <span className="font-stats text-[10px] leading-none text-rose-500">↓{Math.abs(row.rankDelta)}</span>
+                          {!hideRankMovement && row.rankDelta < 0 && (
+                            <span className="font-stats text-[10px] leading-none text-rose-500"><span className="inline-block align-top text-[8px]">↓</span>{Math.abs(row.rankDelta)}</span>
                           )}
-                          {row.rankDelta === 0 && (
+                          {!hideRankMovement && row.rankDelta === 0 && (
                             <span className="font-stats text-[10px] leading-none text-muted-foreground">—</span>
                           )}
                         </span>
@@ -202,6 +210,15 @@ export default function LeaderboardClient({
                                 <span className="sr-only">On a hot streak</span>
                               </span>
                             ) : null}
+                          </Link>
+                          <Link
+                            href={`/players/compare?a=${row.id}`}
+                            className="ml-2 rounded px-1.5 py-0.5 font-stats text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Compare ${row.name} with another player`}
+                            aria-label={`Compare ${row.name}`}
+                          >
+                            Compare
                           </Link>
                         </div>
                       </td>
@@ -322,6 +339,7 @@ export default function LeaderboardClient({
         </div>
       </article>
 
+      {bottomContent}
       <MatchRecordModal
         isOpen={isMatchRecordOpen}
         onOpenChange={setIsMatchRecordOpen}

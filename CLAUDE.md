@@ -36,7 +36,7 @@ All commands run from the `client/` directory using `pnpm`:
 
 ```bash
 pnpm dev                    # Start dev server on :3000
-pnpm redis:up               # Start local Redis via Podman (required for dev)
+pnpm redis:up               # Start local Redis via Podman (run this before pnpm dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest unit tests
@@ -46,6 +46,19 @@ pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
 pnpm lint                   # ESLint
 pnpm verify                 # lint + test + build (full CI check — run before committing)
+```
+
+To start the dev server **in the background on Windows** (e.g. when validating with Chrome DevTools):
+```powershell
+# Replace 3001 with any free port; use 3000 for the main project
+Start-Process -FilePath "pwsh" -ArgumentList "-NonInteractive", "-Command", "Set-Location 'C:\Users\Aksel\ponghub\client'; pnpm dev -- --port 3001" -WindowStyle Hidden
+# Poll until ready (~8s cold start)
+Start-Sleep -Seconds 8; Invoke-WebRequest -Uri "http://localhost:3001" -TimeoutSec 10 -UseBasicParsing
+```
+
+**.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
+```powershell
+Copy-Item C:\Users\Aksel\ponghub\client\.env.local -Destination path\to\worktree\client\.env.local -Force
 ```
 
 Run a single test file:

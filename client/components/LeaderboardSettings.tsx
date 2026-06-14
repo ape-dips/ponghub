@@ -29,6 +29,12 @@ function resolveHidePlacement(searchParams: URLSearchParams): boolean {
   return param === 'true';
 }
 
+function resolveHideRankMovement(searchParams: URLSearchParams): boolean {
+  const param = searchParams.get('hideRankMovement');
+  if (param === null) return false;
+  return param === 'true';
+}
+
 export default function LeaderboardSettings({
   placementRulesActive,
 }: LeaderboardSettingsProps) {
@@ -38,13 +44,14 @@ export default function LeaderboardSettings({
 
   const hideInactive = resolveHideInactive(searchParams);
   const hidePlacement = resolveHidePlacement(searchParams);
+  const hideRankMovement = resolveHideRankMovement(searchParams);
 
   // On mount, sync any saved cookie preferences into the URL if not already set.
   // This keeps the toggle display in sync with what the server rendered via cookies.
   useEffect(() => {
     const urlHideInactive = searchParams.get('hideInactive');
     const urlHidePlacement = searchParams.get('hidePlacement');
-    if (urlHideInactive !== null && urlHidePlacement !== null) return;
+    if (urlHideInactive !== null && urlHidePlacement !== null && searchParams.get('hideRankMovement') !== null) return;
 
     const cookieMap: Record<string, string> = {};
     document.cookie.split('; ').filter(Boolean).forEach((c) => {
@@ -60,6 +67,10 @@ export default function LeaderboardSettings({
     }
     if (urlHidePlacement === null && cookieMap.hidePlacement !== undefined) {
       nextParams.set('hidePlacement', cookieMap.hidePlacement);
+      changed = true;
+    }
+    if (searchParams.get('hideRankMovement') === null && cookieMap.hideRankMovement !== undefined) {
+      nextParams.set('hideRankMovement', cookieMap.hideRankMovement);
       changed = true;
     }
     if (changed) {
@@ -85,6 +96,18 @@ export default function LeaderboardSettings({
       document.cookie = `hidePlacement=${checked}; path=/; max-age=31536000`;
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set('hidePlacement', checked ? 'true' : 'false');
+      const query = nextParams.toString();
+      const target = query ? `${pathname}?${query}` : pathname;
+      router.replace(target, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  const handleHideRankMovementToggle = useCallback(
+    (checked: boolean) => {
+      document.cookie = `hideRankMovement=${checked}; path=/; max-age=31536000`;
+      const nextParams = new URLSearchParams(searchParams.toString());
+      nextParams.set('hideRankMovement', checked ? 'true' : 'false');
       const query = nextParams.toString();
       const target = query ? `${pathname}?${query}` : pathname;
       router.replace(target, { scroll: false });
@@ -123,6 +146,13 @@ export default function LeaderboardSettings({
             Hide placement
           </DropdownMenuCheckboxItem>
         )}
+
+        <DropdownMenuCheckboxItem
+          checked={hideRankMovement}
+          onCheckedChange={handleHideRankMovementToggle}
+        >
+          Hide rank movement
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

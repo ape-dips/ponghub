@@ -986,15 +986,26 @@ export default function PlayerInsights({
                       {headToHeadRows.map((row) => (
                         <tr key={row.opponentId} className="hover:bg-muted/50">
                           <td className="px-3 py-3 font-semibold text-foreground">
-                            <Link
-                              href={`/players/insights?player=${row.opponentId}&sort=${
-                                HEAD_TO_HEAD_TOTALS_VISIBLE ? headToHeadSort : "winRate"
-                              }`}
-                              className="underline-offset-4 hover:text-muted-foreground hover:underline"
-                              aria-label={`View ${row.opponentName}'s head-to-head ledger`}
-                            >
-                              {row.opponentName}
-                            </Link>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Link
+                                href={`/players/insights?player=${row.opponentId}&sort=${
+                                  HEAD_TO_HEAD_TOTALS_VISIBLE ? headToHeadSort : "winRate"
+                                }`}
+                                className="underline-offset-4 hover:text-muted-foreground hover:underline"
+                                aria-label={`View ${row.opponentName}'s head-to-head ledger`}
+                              >
+                                {row.opponentName}
+                              </Link>
+                              {typeof selectedPlayerId === "number" && (
+                                <Link
+                                  href={`/matchup?a=${selectedPlayerId}&b=${row.opponentId}`}
+                                  className="text-xs text-primary hover:underline underline-offset-4 whitespace-nowrap"
+                                  aria-label={`View full head-to-head between you and ${row.opponentName}`}
+                                >
+                                  H2H →
+                                </Link>
+                              )}
+                            </div>
                           </td>
                           {HEAD_TO_HEAD_TOTALS_VISIBLE ? (
                             <>

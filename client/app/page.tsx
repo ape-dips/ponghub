@@ -7,6 +7,9 @@ import type { MmrConfig } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import { formatSeasonCountdown } from "@/lib/formatters";
 import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
+import ActivityFeed from "@/components/ActivityFeed";
+import SeasonRecapBanner from "@/components/SeasonRecap";
+import { computeSeasonRecap } from "@/lib/seasonRecap";
 
 type PlayerStats = {
   played: number;
@@ -77,7 +80,7 @@ export default async function LeaderboardPage({
   );
 
   // Matches older than 7 days — used later to compute ELO delta
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const sevenDaysAgo = new Date().getTime() - 7 * 24 * 60 * 60 * 1000;
   const matchesBeforeWeek = matchesByPlayedAtAsc.filter(
     (m) => new Date(m.recordedAt).getTime() < sevenDaysAgo,
   );
@@ -234,6 +237,21 @@ export default async function LeaderboardPage({
     return { ...row, rankDelta: weekAgoRank - currentRank };
   });
 
+  const last10Matches = [...matches]
+    .sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime())
+    .slice(0, 10);
+
+  const playerNames: Record<number, string> = {};
+  for (const player of players) {
+    playerNames[player.id] = player.name;
+  }
+
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setUTCDate(now.getUTCDate() - now.getUTCDay());
+  weekStart.setUTCHours(0, 0, 0, 0);
+  const seasonRecap = computeSeasonRecap(players, matches, weekStart.toISOString(), mmrConfig);
+
   return (
     <LeaderboardClient
       players={players}
@@ -245,6 +263,15 @@ export default async function LeaderboardPage({
       mmrConfig={mmrConfig}
       lastPlayedCutoff={lastPlayedCutoff}
       seasonWinsByPlayerId={seasonWinsByPlayerId}
+      topContent={
+        <SeasonRecapBanner
+          recap={seasonRecap}
+          seasonName={season?.name ?? null}
+          seasonNumber={season?.id ?? 1}
+          title="This week"
+        />
+      }
+      bottomContent={<ActivityFeed matches={last10Matches} playerNames={playerNames} />}
     />
   );
 }
