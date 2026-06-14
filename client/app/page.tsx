@@ -249,7 +249,7 @@ export default async function LeaderboardPage({
   const seasonRecap = computeSeasonRecap(players, matches, season?.startDate ?? null, mmrConfig);
 
   return (
-    <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full px-2 sm:px-4 py-4">
+    <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full px-4 py-4">
       <SeasonRecapBanner
         recap={seasonRecap}
         seasonName={season?.name ?? null}
