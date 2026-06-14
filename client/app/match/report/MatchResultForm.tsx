@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
 import type {
@@ -59,6 +60,8 @@ export default function MatchResultForm({
   );
   const [playerOneScore, setPlayerOneScore] = useState<number>(11);
   const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
+  const [playedAt, setPlayedAt] = useState<string | null>(null);
+  const [isBackdateOpen, setIsBackdateOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [matchPreview, setMatchPreview] = useState<MatchPreview | null>(null);
@@ -337,11 +340,12 @@ export default function MatchResultForm({
         ? [winnerScore, loserScore]
         : [loserScore, winnerScore];
 
-    const payload: CreateMatchRequest = {
+    const payload: CreateMatchRequest & { playedAt?: string } = {
       playerOneId: playerOneId as number,
       playerTwoId: playerTwoId as number,
       winnerId: winnerId as number,
       scores,
+      ...(playedAt !== null ? { playedAt } : {}),
     };
 
     try {
@@ -543,6 +547,33 @@ export default function MatchResultForm({
           </div>
         </div>
 
+        <div className="space-y-2" data-name="backdate-section">
+          <button
+            type="button"
+            onClick={() => setIsBackdateOpen((open) => !open)}
+            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            aria-expanded={isBackdateOpen}
+            aria-controls="backdate-panel"
+          >
+            <span>Backdate this match?</span>
+            <span aria-hidden="true" className={`transition-transform ${isBackdateOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {isBackdateOpen && (
+            <div id="backdate-panel" className="rounded-lg border border-border bg-muted/30 p-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">Match date &amp; time</span>
+                <input
+                  type="datetime-local"
+                  className="rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  defaultValue={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+                  onChange={(e) => setPlayedAt(e.target.value ? new Date(e.target.value).toISOString() : null)}
+                />
+                <span className="text-xs text-muted-foreground">Leave blank to use today&apos;s date.</span>
+              </label>
+            </div>
+          )}
+        </div>
+
         <div className="space-y-3" data-name="preview-section">
           <span className="text-sm font-semibold text-muted-foreground">
             Match preview
@@ -648,6 +679,14 @@ export default function MatchResultForm({
                   <p className="text-xs text-muted-foreground">
                     {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
                   </p>
+                </div>
+                <div className="text-right">
+                  <Link
+                    href={`/matchup?a=${typeof playerOneId === "number" ? playerOneId : ""}&b=${typeof playerTwoId === "number" ? playerTwoId : ""}`}
+                    className="text-xs text-primary hover:underline underline-offset-4"
+                  >
+                    View full H2H →
+                  </Link>
                 </div>
               </div>
             )}

@@ -83,7 +83,7 @@ export class MatchService {
 
     const match: Match = {
       id: this.nextMatchId(),
-      recordedAt: new Date().toISOString(),
+      recordedAt: coerceRecordedAt(payload),
       playerIds: [playerOneId, playerTwoId],
       winnerId: winnerLookup,
       scores,
