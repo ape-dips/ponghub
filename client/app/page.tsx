@@ -76,6 +76,30 @@ export default async function LeaderboardPage({
     (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
   );
 
+  // Matches older than 7 days — used later to compute ELO delta
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const matchesBeforeWeek = matchesByPlayedAtAsc.filter(
+    (m) => new Date(m.recordedAt).getTime() < sevenDaysAgo,
+  );
+
+  // Recent form: last 5 match outcomes per player, oldest first
+  const recentFormByPlayer = new Map<number, boolean[]>();
+  for (const player of players) {
+    recentFormByPlayer.set(player.id, []);
+  }
+  for (let i = matchesByPlayedAtAsc.length - 1; i >= 0; i--) {
+    const match = matchesByPlayedAtAsc[i];
+    for (const playerId of match.playerIds) {
+      const form = recentFormByPlayer.get(playerId);
+      if (form && form.length < 5) {
+        form.push(match.winnerId === playerId);
+      }
+    }
+  }
+  for (const [id, form] of recentFormByPlayer) {
+    recentFormByPlayer.set(id, [...form].reverse());
+  }
+
   for (const match of matchesByPlayedAtAsc) {
     const [playerOneId, playerTwoId] = match.playerIds;
 
@@ -115,6 +139,7 @@ export default async function LeaderboardPage({
 
   const mmrConfig: MmrConfig | undefined = season?.mmr;
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
+  const ratingWeekAgoByPlayer = calculateEloRatings(players, matchesBeforeWeek, mmrConfig);
   const currentSeasonIdStr = String(season?.id ?? 1);
   const storedEloComplete = players.every(
     (p) => typeof p.seasons?.[currentSeasonIdStr]?.finalElo === "number",
@@ -152,6 +177,9 @@ export default async function LeaderboardPage({
       const winRate = stats.played > 0 ? stats.wins / stats.played : 0;
       const currentWinStreak = currentWinStreakByPlayer.get(player.id) ?? 0;
       const lastPlayedAt = lastPlayedAtByPlayer.get(player.id) ?? null;
+      const ratingWeekAgo = ratingWeekAgoByPlayer.get(player.id) ?? initialRating;
+      const eloDelta7d = Math.round(rating - ratingWeekAgo);
+      const recentForm = recentFormByPlayer.get(player.id) ?? [];
       return {
         id: player.id,
         name: player.name,
@@ -164,6 +192,8 @@ export default async function LeaderboardPage({
         currentWinStreak,
         lastPlayedAt,
         tournamentWinner: latestTournamentWinnerId !== null && player.id === latestTournamentWinnerId,
+        eloDelta7d,
+        recentForm,
       };
     })
     .filter((row) => {
