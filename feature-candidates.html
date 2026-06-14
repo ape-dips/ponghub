@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PongHub — Feature Candidates 2026</title>
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #1a1a1f;
+    --surface2: #232329;
+    --border: #2e2e38;
+    --text: #e8e8f0;
+    --muted: #7a7a8c;
+    --accent: #6e6af0;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+    --red: #f87171;
+    --new: #a855f7;
+    --quick-bg: rgba(52,211,153,.12);
+    --quick-border: rgba(52,211,153,.4);
+    --medium-bg: rgba(251,191,36,.12);
+    --medium-border: rgba(251,191,36,.4);
+    --redesign-bg: rgba(96,165,250,.12);
+    --redesign-border: rgba(96,165,250,.4);
+    --ambitious-bg: rgba(248,113,113,.12);
+    --ambitious-border: rgba(248,113,113,.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  .sidebar h2 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 20px 0 8px;
+  }
+  .sidebar h2:first-child { margin-top: 0; }
+  .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .sidebar a:hover { background: var(--surface2); color: var(--text); text-decoration: none; }
+  .sidebar .dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .dot-quick { background: var(--green); }
+  .dot-medium { background: var(--yellow); }
+  .dot-redesign { background: var(--blue); }
+  .dot-ambitious { background: var(--red); }
+
+  .main { flex: 1; max-width: 1000px; padding: 48px 40px; }
+
+  /* Header */
+  .page-header { margin-bottom: 48px; }
+  .page-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  .page-header p { color: var(--muted); max-width: 600px; }
+  .page-header .meta {
+    display: flex; gap: 16px; margin-top: 16px; font-size: 13px; color: var(--muted);
+  }
+  .page-header .meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; letter-spacing: .03em;
+  }
+  .badge-quick   { background: var(--quick-bg);    border: 1px solid var(--quick-border);    color: var(--green); }
+  .badge-medium  { background: var(--medium-bg);   border: 1px solid var(--medium-border);   color: var(--yellow); }
+  .badge-redesign{ background: var(--redesign-bg); border: 1px solid var(--redesign-border); color: var(--blue); }
+  .badge-ambitious{background: var(--ambitious-bg);border: 1px solid var(--ambitious-border);color: var(--red); }
+  .badge-done    { background: rgba(52,211,153,.15); border: 1px solid rgba(52,211,153,.45); color: #34d399; }
+
+  .feature.done { border-color: rgba(52,211,153,.3); }
+  .feature.done .feature-num { color: #34d399; }
+
+  /* Section heading */
+  .tier-heading {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted);
+    margin: 56px 0 24px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .tier-heading::after {
+    content: ''; flex: 1; height: 1px;
+  }
+
+  /* Gallery */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  .gallery-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .gallery-item img {
+    width: 100%; display: block;
+    border-bottom: 1px solid var(--border);
+  }
+  .gallery-item .caption {
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Feature card */
+  .feature {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 28px;
+    overflow: hidden;
+    scroll-margin-top: 24px;
+  }
+  .feature-header {
+    padding: 20px 24px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .feature-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--muted);
+    min-width: 32px;
+    line-height: 1;
+    padding-top: 2px;
+  }
+  .feature-title-block { flex: 1; }
+  .feature-title {
+    font-size: 17px; font-weight: 700; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .feature-desc { color: var(--muted); font-size: 14px; }
+
+  .feature-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  @media (max-width: 700px) {
+    .feature-body { grid-template-columns: 1fr; }
+  }
+  .feature-screenshot {
+    padding: 20px 24px;
+    border-right: 1px solid var(--border);
+  }
+  .feature-screenshot img {
+    width: 100%; border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .feature-screenshot .label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted); margin-bottom: 8px;
+  }
+  .feature-wireframe {
+    padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .feature-wireframe .label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted); margin-bottom: 8px;
+  }
+  pre.wireframe {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'Cascadia Code','Fira Mono','Menlo',monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--muted);
+  }
+  pre.wireframe .new { color: var(--new); font-weight: 700; }
+  pre.wireframe .highlight { color: var(--green); }
+  pre.wireframe .arrow { color: var(--accent); }
+  .hooks {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hooks strong { color: var(--text); font-weight: 600; display: block; margin-bottom: 6px; }
+  .hooks code {
+    background: rgba(255,255,255,.06);
+    padding: 1px 5px; border-radius: 4px;
+    font-family: monospace; font-size: 11px;
+    color: #b5b5d0;
+  }
+  .hooks ul { padding-left: 16px; margin-top: 4px; }
+  .hooks li { margin-bottom: 2px; }
+
+  /* Summary table */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+  .summary-table th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .summary-table td {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .summary-table tr:hover td { background: var(--surface2); }
+  .summary-table .page-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,.06);
+    font-size: 11px;
+    color: var(--muted);
+    margin: 2px 2px 2px 0;
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ─── SIDEBAR ─────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <h2>Current UI</h2>
+  <a href="#gallery">All pages gallery</a>
+
+  <h2>⚡ Quick wins</h2>
+  <a href="#f1"><span class="dot dot-quick"></span>ELO delta column</a>
+  <a href="#f2"><span class="dot dot-quick"></span>Recent form dots</a>
+  <a href="#f3"><span class="dot dot-quick"></span>Rank movement</a>
+  <a href="#f4"><span class="dot dot-quick"></span>Dominators &amp; Victims</a>
+  <a href="#f5"><span class="dot dot-quick"></span>Rematch shortcut</a>
+
+  <h2>🔧 Medium</h2>
+  <a href="#f6"><span class="dot dot-medium"></span>Head-to-head page</a>
+  <a href="#f7"><span class="dot dot-medium"></span>Activity feed</a>
+  <a href="#f8"><span class="dot dot-medium"></span>Match date override</a>
+  <a href="#f9"><span class="dot dot-medium"></span>Player comparison</a>
+  <a href="#f10"><span class="dot dot-medium"></span>Tournament scores</a>
+  <a href="#f11"><span class="dot dot-medium"></span>Global stats page</a>
+  <a href="#f12"><span class="dot dot-medium"></span>Season recap widget</a>
+
+  <h2>🎨 Redesigns</h2>
+  <a href="#f13"><span class="dot dot-redesign"></span>Players → Gallery</a>
+  <a href="#f14"><span class="dot dot-redesign"></span>Leaderboard Podium</a>
+  <a href="#f15"><span class="dot dot-redesign"></span>Battle match form</a>
+
+  <h2>🚀 Ambitious</h2>
+  <a href="#f16"><span class="dot dot-ambitious"></span>Per-user auth</a>
+  <a href="#f17"><span class="dot dot-ambitious"></span>ELO simulator</a>
+  <a href="#f18"><span class="dot dot-ambitious"></span>Time-travel leaderboard</a>
+  <a href="#f19"><span class="dot dot-ambitious"></span>Live kiosk mode</a>
+
+  <h2>Summary</h2>
+  <a href="#summary">Comparison table</a>
+</nav>
+
+<!-- ─── MAIN ─────────────────────────────────────────────────── -->
+<main class="main">
+
+  <div class="page-header">
+    <h1>🏓 PongHub — Feature Candidates</h1>
+    <p>19 ideas for what to build next — from one-liners to full rewrites. Screenshots are from the live dev server today.</p>
+    <div class="meta">
+      <span>📅 June 14, 2026</span>
+      <span>📸 7 pages surveyed</span>
+      <span>📦 19 candidates</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="badge badge-quick">⚡ Quick win — hours</div>
+    <div class="badge badge-medium">🔧 Medium — days</div>
+    <div class="badge badge-redesign">🎨 Redesign — replaces existing page</div>
+    <div class="badge badge-ambitious">🚀 Ambitious — days to weeks</div>
+  </div>
+
+  <!-- ─── GALLERY ───────────────────────────────────────────── -->
+  <div class="tier-heading" id="gallery">Current UI — all pages</div>
+  <div class="gallery-grid">
+    <div class="gallery-item">
+      <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      <div class="caption">/ — Leaderboard</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/02-match.png" alt="Record Match">
+      <div class="caption">/match — Record Match</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/03-history.png" alt="Match History">
+      <div class="caption">/history — Match History</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/04-players.png" alt="Players">
+      <div class="caption">/players — Player list</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/05-insights.png" alt="Player Insights">
+      <div class="caption">/players/insights — Player Insights</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/06-tournament-list.png" alt="Tournaments">
+      <div class="caption">/tournament — Tournament list</div>
+    </div>
+    <div class="gallery-item">
+      <img src="screenshots/07-tournament-bracket.png" alt="Tournament bracket">
+      <div class="caption">/tournament/[id] — Bracket view</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- QUICK WINS                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="tier-heading">⚡ Quick wins — hours of effort, visible impact</div>
+
+  <!-- F1 -->
+  <div class="feature done" id="f1">
+    <div class="feature-header">
+      <div class="feature-num">01</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          ELO delta column
+          <span class="badge badge-quick">⚡ Quick win</span>
+          <span class="badge badge-done">✓ Implemented</span>
+        </div>
+        <div class="feature-desc">
+          Add a ±ELO column to the leaderboard showing each player's rating change over the last 7 days (or since season start). At a glance you can see who is climbing and who is slipping — without clicking into insights.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">RANK  PLAYER        ELO    <span class="new">±7d   </span> WIN RATE
+────  ──────────  ─────  <span class="new">──────</span>  ────────
+ 1    Stanley     1,123  <span class="new">+45 ▲</span>   68.4%
+ 2    Michael     1,102  <span class="new">+23 ▲</span>   68.4%
+ 3    Dwight      1,048  <span class="new"> -8 ▼</span>   56.3%
+ 4    Ryan        1,043  <span class="new">  0 —</span>   62.5%
+ 5    Oscar       1,023  <span class="new">+11 ▲</span>   61.1%
+
+       <span class="arrow">↑ new column, green/red colouring</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/playerStats.ts</code> → <code>computePlayerInsights().eloHistory</code> — diff first/last in window</li>
+            <li><code>components/LeaderboardClient.tsx</code> — add column + colour logic</li>
+            <li><code>app/backend/players/route.ts</code> — include delta in payload</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F2 -->
+  <div class="feature done" id="f2">
+    <div class="feature-header">
+      <div class="feature-num">02</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Recent form dots
+          <span class="badge badge-quick">⚡ Quick win</span>
+          <span class="badge badge-done">✓ Implemented</span>
+        </div>
+        <div class="feature-desc">
+          Show the last 5 match outcomes as coloured dots (● = win, ○ = loss) inline on the leaderboard row. Instantly readable momentum without a chart.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">RANK  PLAYER              ELO   WIN RATE
+────  ──────────────────  ────  ────────
+ 1    Stanley  <span class="new">● ● ● ● ●</span>  1123   68.4%
+ 2    Michael  <span class="new">● ● ○ ● ●</span>  1102   68.4%
+ 3    Dwight   <span class="new">● ○ ● ○ ●</span>  1048   56.3%
+ 4    Ryan     <span class="new">● ● ○ ○ ●</span>  1043   62.5%
+ 5    Oscar    <span class="new">○ ● ● ● ○</span>  1023   61.1%
+
+       <span class="arrow">↑ 5 dots after player name, green=win red=loss</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/playerStats.ts</code> → <code>buildPlayerStats()</code> — slice last 5 from match history</li>
+            <li><code>components/LeaderboardClient.tsx</code> — render dot row</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F3 -->
+  <div class="feature" id="f3">
+    <div class="feature-header">
+      <div class="feature-num">03</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Rank movement indicator
+          <span class="badge badge-quick">⚡ Quick win</span>
+        </div>
+        <div class="feature-desc">
+          Show ↑2, ↓1, or — next to the rank number, comparing this week vs last week. Makes the leaderboard feel dynamic instead of static.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">RANK        PLAYER        ELO    WIN RATE
+──────────  ────────────  ─────  ────────
+ 1 <span class="new">↑2</span>        Stanley       1,123   68.4%
+ 2 <span class="new">↑1</span>        Michael       1,102   68.4%
+ 3 <span class="new">——</span>        Dwight        1,048   56.3%
+ 4 <span class="new">↓1</span>        Ryan          1,043   62.5%
+ 5 <span class="new">↑3</span>        Oscar         1,023   61.1%
+
+  <span class="arrow">↑ small badge beside rank, green up / red down / grey neutral</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li>Compute "rank 7 days ago" by replaying <code>eloHistory</code> up to T-7d and sorting</li>
+            <li><code>components/LeaderboardClient.tsx</code> — overlay badge on rank cell</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F4 -->
+  <div class="feature" id="f4">
+    <div class="feature-header">
+      <div class="feature-num">04</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Dominators &amp; Victims callout
+          <span class="badge badge-quick">⚡ Quick win</span>
+        </div>
+        <div class="feature-desc">
+          <code>dominators</code> and <code>victims</code> are already computed in <code>computePlayerInsights()</code> but never rendered in the UI. Surface them as two prominent callout cards — your nemesis and your favourite punching bag — right below the ELO stats on the insights page.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/05-insights.png" alt="Insights">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│  CURRENT ELO    │  │  WIN RATE       │  │  LONGEST STREAK │
+│    1,123        │  │   68.4%         │  │       8         │
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+
+<span class="new">┌────────────────────────────┐  ┌────────────────────────────┐
+│  😈 YOUR NEMESIS           │  │  🎯 FAVOURITE VICTIM        │
+│  Angela — 0-8 record       │  │  Pam — 6-0 record           │
+│  You've lost every time    │  │  Yet to beat you            │
+└────────────────────────────┘  └────────────────────────────┘</span>
+
+       <span class="arrow">↑ 2 new callout cards below existing stat row</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/playerStats.ts</code> → <code>computePlayerInsights().dominators</code> / <code>.victims</code> — already computed</li>
+            <li><code>components/PlayerInsights.tsx</code> — add 2 new stat cards below existing row</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F5 -->
+  <div class="feature" id="f5">
+    <div class="feature-header">
+      <div class="feature-num">05</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Rematch shortcut in history
+          <span class="badge badge-quick">⚡ Quick win</span>
+        </div>
+        <div class="feature-desc">
+          Each row in Match History gets a third action button — "Rematch" — that navigates to <code>/match?p1=X&amp;p2=Y</code> pre-filling both players. One-tap replay for frequent opponents.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/03-history.png" alt="Match History">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">Creed  11 - 5  Kelly   Winner: Creed  Jun 14
+                        [Edit] [Delete] <span class="new">[⚡ Rematch]</span>
+
+Michael  11 - 9  Dwight  Winner: Michael  Jun 14
+                        [Edit] [Delete] <span class="new">[⚡ Rematch]</span>
+
+  <span class="arrow">↑ third button per row — navigates to /match?p1=X&p2=Y</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>components/MatchHistoryList.tsx</code> — add Rematch button, build URL</li>
+            <li><code>app/match/page.tsx</code> or <code>MatchResultForm</code> — read <code>p1</code>/<code>p2</code> from searchParams</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MEDIUM                                                      -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="tier-heading">🔧 Medium features — a few days of work</div>
+
+  <!-- F6 -->
+  <div class="feature" id="f6">
+    <div class="feature-header">
+      <div class="feature-num">06</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Head-to-head matchup page
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          A dedicated <code>/matchup?a=X&amp;b=Y</code> page showing every match between two players, their ELO trajectories on the same chart, and a big H2H win/loss summary. The backend route <code>/backend/matchup</code> already exists.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Entry points</div>
+        <img src="screenshots/02-match.png" alt="Record Match">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">New page layout</div>
+<pre class="wireframe"><span class="new">Michael  vs  Dwight           [H2H: 9 - 7]</span>
+<span class="new">──────────────────────────────────────────</span>
+<span class="new">│ ELO history — both players overlaid    │</span>
+<span class="new">│  1200 ─ Michael ████                   │</span>
+<span class="new">│  1000 ─ Dwight  ████                   │</span>
+<span class="new">│    ↑ same chart, 2 coloured lines      │</span>
+<span class="new">└────────────────────────────────────────┘</span>
+
+<span class="new">All matches between them (newest first):</span>
+<span class="new"> Michael 11–9  Dwight  Jun 14, 2026</span>
+<span class="new"> Dwight  11–8  Michael Jun 13, 2026</span>
+<span class="new"> ...</span>
+
+Entry points:
+ • "View full H2H →" link on match recording preview
+ • Row in player insights head-to-head ledger</pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>app/backend/matchup/route.ts</code> — already exists, returns H2H data</li>
+            <li>New page: <code>app/matchup/page.tsx</code></li>
+            <li>Reuse <code>components/ui/ChartContainer</code> + recharts for dual ELO overlay</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F7 -->
+  <div class="feature" id="f7">
+    <div class="feature-header">
+      <div class="feature-num">07</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Activity feed on the leaderboard
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          A collapsible "Recent matches" section below the rankings table, showing the last 8–10 matches as a live ticker. Keeps the home page feeling alive between games.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">... leaderboard table rows ...
+
+<span class="new">▼ Recent activity                               </span>
+<span class="new">────────────────────────────────────────────────</span>
+<span class="new">  Stanley beat Michael  11–7    2 hours ago     </span>
+<span class="new">  Dwight beat Ryan      11–9    3 hours ago     </span>
+<span class="new">  Oscar beat Angela     11–5    5 hours ago     </span>
+<span class="new">  Michael beat Jim      11–3    Yesterday       </span>
+<span class="new">  ···  View all in History →                    </span>
+
+<span class="arrow">↑ collapsible section below the table</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>app/backend/matches/route.ts</code> — fetch last 10 matches (already available)</li>
+            <li><code>components/LeaderboardClient.tsx</code> or new <code>ActivityFeed.tsx</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F8 -->
+  <div class="feature" id="f8">
+    <div class="feature-header">
+      <div class="feature-num">08</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Match date override
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          Add an optional date/time picker to the match recording form, defaulting to "now". Handles the common scenario of logging a match that happened earlier but wasn't entered in real-time.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/02-match.png" alt="Record Match">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">Player One    [Stanley ▾]
+              [ 11 ] ─ [ 9 ]
+Player Two    [Michael ▾]
+
+<span class="new">Date          [ Jun 14, 2026  15:30 ] 📅</span>
+<span class="new">              (defaults to now — click to override)</span>
+
+              [ Record result ]
+
+<span class="arrow">↑ optional date field below scores, collapsed by default</span>
+<span class="arrow">  or shown as small "Backdate this match?" toggle</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>features/matches/matchPayload.ts</code> — add optional <code>playedAt</code> field</li>
+            <li><code>app/match/page.tsx</code> / <code>MatchResultForm</code> — date picker input</li>
+            <li><code>lib/server/services/matches/</code> — persist <code>playedAt</code> instead of always <code>Date.now()</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F9 -->
+  <div class="feature" id="f9">
+    <div class="feature-header">
+      <div class="feature-num">09</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Player comparison page
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          <code>/players/compare?a=X&amp;b=Y</code> — two player selectors, ELO histories on the same chart, and side-by-side stat cards (win rate, streak, tier, H2H record). Entry point via a "Compare" button on leaderboard rows.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Entry point</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">New page layout</div>
+<pre class="wireframe"><span class="new">[ Stanley ▾ ]  vs  [ Michael ▾ ]   [Compare]</span>
+<span class="new">────────────────────────────────────────────</span>
+<span class="new">│ ELO history overlaid (2 lines, 2 colours) │</span>
+<span class="new">└────────────────────────────────────────────┘</span>
+<span class="new">┌───────────────┐      ┌───────────────┐</span>
+<span class="new">│ Stanley       │      │ Michael       │</span>
+<span class="new">│ ELO: 1,123    │      │ ELO: 1,102    │</span>
+<span class="new">│ Win rate:68%  │ H2H  │ Win rate:68%  │</span>
+<span class="new">│ Streak: +8    │ 0-1  │ Streak: +5    │</span>
+<span class="new">│ Tier: Gold    │      │ Tier: Gold    │</span>
+<span class="new">└───────────────┘      └───────────────┘</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/playerStats.ts</code> → <code>computePlayerInsights()</code> for both players</li>
+            <li><code>lib/playerStats.ts</code> → <code>buildHeadToHead()</code> for H2H record</li>
+            <li>New page: <code>app/players/compare/page.tsx</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F10 -->
+  <div class="feature" id="f10">
+    <div class="feature-header">
+      <div class="feature-num">10</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Tournament bracket with match scores
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          Once a tournament match is recorded, show the actual scores on the bracket cards ("Angela 11 – Andy 7") instead of just the winner's name highlighted. Makes the bracket readable as a match history.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/07-tournament-bracket.png" alt="Tournament bracket">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Before → After</div>
+<pre class="wireframe">BEFORE:
+┌──────────────────┐
+│ ✓ Angela         │
+│   Andy           │
+└──────────────────┘
+
+<span class="new">AFTER:
+┌──────────────────┐
+│ ✓ Angela   11    │
+│   Andy      7    │
+└──────────────────┘</span>
+
+<span class="arrow">↑ score appears on completed match cards</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>components/BracketView.tsx</code> / match card sub-component — render score when <code>match.score</code> set</li>
+            <li>Tournament data model likely already stores scores — just not rendered</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F11 -->
+  <div class="feature" id="f11">
+    <div class="feature-header">
+      <div class="feature-num">11</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Global stats / Hall of Fame
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          A new <code>/stats</code> page with all-time records: highest ELO ever, biggest single-match gain, most lopsided win (11-0), longest winning streak, most-played matchup, most active player. Pure analytics — everything derivable from match history.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Entry point (nav)</div>
+        <img src="screenshots/04-players.png" alt="Players">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">New page sketch</div>
+<pre class="wireframe"><span class="new">🏆 Hall of Fame</span>
+<span class="new">───────────────────────────────────────────────</span>
+<span class="new">HIGHEST ELO EVER       Stanley — 1,160</span>
+<span class="new">BIGGEST SINGLE GAIN    Dwight  — +87 pts vs Pam</span>
+<span class="new">MOST LOPSIDED WIN      Stanley — 11-0 vs Erin</span>
+<span class="new">LONGEST WIN STREAK     Stanley — 8 wins in a row</span>
+<span class="new">MOST PLAYED MATCHUP    Michael vs Dwight (15×)</span>
+<span class="new">MOST ACTIVE PLAYER     Stanley (76 matches)</span>
+<span class="new">MOST UPSETS            Ryan (6 wins vs higher ELO)</span>
+<span class="new">───────────────────────────────────────────────</span>
+
+Nav: "Players" dropdown → "Hall of Fame"</pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li>New backend route: <code>app/backend/stats/route.ts</code></li>
+            <li>New page: <code>app/stats/page.tsx</code></li>
+            <li>New lib function scanning all matches for record-setters</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F12 -->
+  <div class="feature" id="f12">
+    <div class="feature-header">
+      <div class="feature-num">12</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Season mid-season recap widget
+          <span class="badge badge-medium">🔧 Medium</span>
+        </div>
+        <div class="feature-desc">
+          A collapsible banner on the leaderboard showing "This season so far" — biggest risers/fallers, most active player, upset of the season, total matches. Adds narrative context to the raw numbers.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Where it lands</div>
+<pre class="wireframe">Leaderboard         [Record a match]  [20 days left]
+
+<span class="new">▼ Season 2 so far  ─────────────────────────────────</span>
+<span class="new">  🔥 Biggest climber: Oscar  +123 pts (#5 → #3)      </span>
+<span class="new">  📉 Biggest faller: Jim     -78 pts  (#2 → #8)      </span>
+<span class="new">  ⚡ Most active:    Stanley  (38 matches this season)</span>
+<span class="new">  😱 Biggest upset:  Pam beat Michael 11-9 last week  </span>
+<span class="new">─────────────────────────────────────────────────────</span>
+
+─── RANK  PLAYER  ELO  WIN RATE ─── (table continues)</pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/playerStats.ts</code> → compute seasonal deltas and activity counts</li>
+            <li><code>app/page.tsx</code> / <code>LeaderboardClient</code> — add collapsible banner section</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- REDESIGNS                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="tier-heading">🎨 Redesigns — replace existing pages with something richer</div>
+
+  <!-- F13 -->
+  <div class="feature" id="f13">
+    <div class="feature-header">
+      <div class="feature-num">13</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Players page → Player Gallery
+          <span class="badge badge-redesign">🎨 Redesign</span>
+        </div>
+        <div class="feature-desc">
+          The current Players page is a bare alphabetical CRUD list. Redesign it as a card grid — each player gets an avatar (initials in their tier colour), current ELO, W/L this season, mini sparkline, tier badge, and a "Challenge" shortcut. The existing Add/Edit/Delete functionality stays; it just gets a richer container.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Current page</div>
+        <img src="screenshots/04-players.png" alt="Players">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Redesigned layout</div>
+<pre class="wireframe"><span class="new">┌──────────────┐  ┌──────────────┐  ┌──────────────┐</span>
+<span class="new">│   S          │  │   M          │  │   D          │</span>
+<span class="new">│  (Gold)      │  │  (Gold)      │  │  (Silver)    │</span>
+<span class="new">│──────────────│  │──────────────│  │──────────────│</span>
+<span class="new">│ Stanley      │  │ Michael      │  │ Dwight       │</span>
+<span class="new">│ ELO  1,123   │  │ ELO  1,102   │  │ ELO  1,048   │</span>
+<span class="new">│ 38W / 17L    │  │ 26W / 12L    │  │ 18W / 14L    │</span>
+<span class="new">│ ▁▃▅▆█▇▆     │  │ ▁▂▃▅▆▇█     │  │ ▃▄▅▃▄▅▆     │</span>
+<span class="new">│ [Challenge]  │  │ [Challenge]  │  │ [Challenge]  │</span>
+<span class="new">└──────────────┘  └──────────────┘  └──────────────┘</span>
+<span class="arrow">↑ card grid, 3 columns, tier-coloured avatar initials</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>components/PlayerManager.tsx</code> + <code>PlayerList.tsx</code> — redesign list → grid</li>
+            <li><code>lib/playerStats.ts</code> → <code>eloHistory</code> for mini sparkline</li>
+            <li><code>lib/ratingTiers.ts</code> → tier colour for avatar background</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F14 -->
+  <div class="feature" id="f14">
+    <div class="feature-header">
+      <div class="feature-num">14</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Leaderboard → Podium + Table hybrid
+          <span class="badge badge-redesign">🎨 Redesign</span>
+        </div>
+        <div class="feature-desc">
+          Top 3 players get a visual podium (2nd–1st–3rd platform layout with avatars and tier badge) above the standard table. Makes being #1 feel significant; the rest of the table stays unchanged below.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Current page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Redesigned top section</div>
+<pre class="wireframe">       <span class="new">   M           S           D      </span>
+       <span class="new">   #2          #1          #3      </span>
+       <span class="new"> Michael     Stanley      Dwight  </span>
+       <span class="new"> ┌──────┐  ┌──────────┐  ┌──────┐</span>
+       <span class="new"> │  2nd │  │   1st    │  │  3rd │</span>
+       <span class="new"> │      │  │  (tall)  │  │      │</span>
+       <span class="new"> └──────┘  └──────────┘  └──────┘</span>
+       <span class="new"> 1,102      1,123        1,048   </span>
+       <span class="new"> Gold        Gold         Silver </span>
+
+─────────────── rank 4+ table below ───────────────
+RANK  PLAYER        ELO    WIN RATE
+ 4    Ryan          1,043   62.5%
+ 5    Oscar         1,023   61.1%
+ ...</pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>components/LeaderboardClient.tsx</code> — add podium section above table</li>
+            <li>No data changes needed — already has rank, ELO, tier</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F15 -->
+  <div class="feature" id="f15">
+    <div class="feature-header">
+      <div class="feature-num">15</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Match recording → "Battle" layout
+          <span class="badge badge-redesign">🎨 Redesign</span>
+        </div>
+        <div class="feature-desc">
+          The current recording form is a narrow centre column. Redesign it as a full-width two-column "battle" layout: player cards with avatar, tier badge, current ELO and streak on either side, and the score inputs between them. Makes the pre-match preview feel dramatic and legible.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Current page</div>
+        <img src="screenshots/02-match.png" alt="Record Match">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Redesigned layout</div>
+<pre class="wireframe"><span class="new">┌─────────────────┐ VS ┌─────────────────┐</span>
+<span class="new">│   S  Stanley    │    │   M  Michael    │</span>
+<span class="new">│   Gold tier     │    │   Gold tier     │</span>
+<span class="new">│   ELO: 1,123    │    │   ELO: 1,102    │</span>
+<span class="new">│   Streak: +8 🔥  │    │   Streak: +5    │</span>
+<span class="new">│                 │    │                 │</span>
+<span class="new">│    [ 11 ] ←→  [ 9 ]                    │</span>
+<span class="new">│            ↑ score inputs in the gap   │</span>
+<span class="new">│                                        │</span>
+<span class="new">│    ELO after: +18  │    ELO after: -18  │</span>
+<span class="new">└─────────────────┘    └─────────────────┘</span>
+<span class="new">            [ ⚡ Record Result ]</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>app/match/page.tsx</code> + <code>MatchResultForm</code> — layout overhaul</li>
+            <li><code>lib/elo.ts</code> → <code>calculateEloRatings()</code> — already pure, show live preview</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- AMBITIOUS                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="tier-heading">🚀 Ambitious — days to weeks, high impact</div>
+
+  <!-- F16 -->
+  <div class="feature" id="f16">
+    <div class="feature-header">
+      <div class="feature-num">16</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Per-user authentication + player claiming
+          <span class="badge badge-ambitious">🚀 Ambitious</span>
+        </div>
+        <div class="feature-desc">
+          Right now auth is a single shared secret for writes. Add OAuth (GitHub or Google) so each person can sign in and "claim" their player profile. Once claimed: personal <code>/me</code> dashboard, match recording requires you to be one of the players, and your profile shows "Logged in as Stanley."
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Current auth controls (header)</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard header">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">New auth + claiming flow</div>
+<pre class="wireframe"><span class="new">Header:   [Sign in with GitHub]  ← replaces token input</span>
+
+<span class="new">After sign-in — first time:</span>
+<span class="new">  "Which player are you?"</span>
+<span class="new">  [Stanley] [Michael] [Dwight] … [I'm new, add me]</span>
+
+<span class="new">Once claimed:</span>
+<span class="new">  Header shows avatar + "Signed in as Stanley"</span>
+<span class="new">  Match recording: "You are Player One" (locked)</span>
+<span class="new">  New /me page: personal dashboard</span>
+
+<span class="new">  /me: My rank, ELO trend, next rivals, my matches</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/server/auth.ts</code> — extend with OAuth session handling (NextAuth or Vercel Auth)</li>
+            <li>KV key: <code>user:{githubId}:player</code> → playerId mapping</li>
+            <li>New page: <code>app/me/page.tsx</code></li>
+            <li><code>components/AuthControls.tsx</code> — replace token form with OAuth button</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F17 -->
+  <div class="feature" id="f17">
+    <div class="feature-header">
+      <div class="feature-num">17</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          ELO prediction / "What if?" simulator
+          <span class="badge badge-ambitious">🚀 Ambitious</span>
+        </div>
+        <div class="feature-desc">
+          Show live ELO change previews as you type scores on the match recording form — no server call needed, since <code>calculateEloRatings()</code> is a pure client-side function. Could also be a standalone <code>/simulate</code> page for experimenting with hypothetical results.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/02-match.png" alt="Record Match">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Live preview on match form</div>
+<pre class="wireframe">Player One   [Stanley ▾]    Score: [11]
+Player Two   [Michael ▾]    Score: [ 9]
+
+<span class="new">ELO preview (live, no server call):
+  Stanley:  1,123 → 1,138  (+15)  🟢
+  Michael:  1,102 → 1,087  (-15)  🔴
+
+  K-factor: 64×1.1 (margin multiplier 1.1×)</span>
+
+             [ Record result ]
+
+<span class="new">Also: /simulate page for "what if" scenarios</span>
+<span class="new">  Pick any two players, any score, see outcome</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/elo.ts</code> → <code>calculateEloRatings()</code> — already pure, runs client-side</li>
+            <li><code>MatchResultForm</code> — add live preview section (no extra API call)</li>
+            <li>Optional: new <code>app/simulate/page.tsx</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F18 -->
+  <div class="feature" id="f18">
+    <div class="feature-header">
+      <div class="feature-num">18</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Time-travel leaderboard
+          <span class="badge badge-ambitious">🚀 Ambitious</span>
+        </div>
+        <div class="feature-desc">
+          A date slider or date picker on the leaderboard lets you scrub back in time and see what the rankings looked like on any past date. All data is already in match history — it's a question of replaying the ELO from the beginning up to a chosen point.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Affected page</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">New control on leaderboard</div>
+<pre class="wireframe">Leaderboard          [Record a match]  [Settings]
+
+<span class="new">⏪  ─────────────────●─────────────── ⏩  </span>
+<span class="new">   Season start         Jun 14, 2026        </span>
+<span class="new">                  ↑ drag to travel in time  </span>
+
+RANK  PLAYER        ELO   WIN RATE
+  1   Stanley      1,060   65.0%    ← historical
+  2   Dwight       1,045   58.2%
+  3   Michael      1,038   61.0%
+
+<span class="new">[Reset to today]</span>
+
+<span class="arrow">↑ replay ELO engine up to selected date</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>lib/elo.ts</code> → replay all matches up to <code>cutoffDate</code></li>
+            <li>New API param: <code>GET /backend/players?asOf=2026-03-15</code></li>
+            <li><code>components/LeaderboardClient.tsx</code> — date slider + refetch on change</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F19 -->
+  <div class="feature" id="f19">
+    <div class="feature-header">
+      <div class="feature-num">19</div>
+      <div class="feature-title-block">
+        <div class="feature-title">
+          Live kiosk / table-side mode
+          <span class="badge badge-ambitious">🚀 Ambitious</span>
+        </div>
+        <div class="feature-desc">
+          A fullscreen mode designed to run on a tablet or TV mounted near the ping-pong table. Shows current standings, a big "Record Match" button, recent results, and a screensaver when idle. The <code>IdleScreensaver</code> component already exists as a starting point.
+        </div>
+      </div>
+    </div>
+    <div class="feature-body">
+      <div class="feature-screenshot">
+        <div class="label">Related: existing leaderboard</div>
+        <img src="screenshots/01-leaderboard.png" alt="Leaderboard">
+      </div>
+      <div class="feature-wireframe">
+        <div>
+          <div class="label">Kiosk layout at /kiosk</div>
+<pre class="wireframe"><span class="new">┌──────────────────────────────────────────┐</span>
+<span class="new">│  🏓  PongHub           Jun 14 · 15:32    │</span>
+<span class="new">├──────────────────────────────────────────┤</span>
+<span class="new">│  #1 Stanley  Gold  1,123   🔥 Hot streak  │</span>
+<span class="new">│  #2 Michael  Gold  1,102   🔥 Hot streak  │</span>
+<span class="new">│  #3 Dwight   Silver 1,048                │</span>
+<span class="new">│  #4 Ryan     Silver 1,043                │</span>
+<span class="new">├──────────────────────────────────────────┤</span>
+<span class="new">│  Recent: Stanley beat Michael 11-7 · 2h  │</span>
+<span class="new">├──────────────────────────────────────────┤</span>
+<span class="new">│          [ ⚡ RECORD MATCH ]             │</span>
+<span class="new">└──────────────────────────────────────────┘</span>
+<span class="new">Idle &gt; 5 min → screensaver (exists already)</span></pre>
+        </div>
+        <div class="hooks">
+          <strong>Code hooks</strong>
+          <ul>
+            <li><code>components/IdleScreensaver.tsx</code> — already exists, adapt for kiosk</li>
+            <li>New page: <code>app/kiosk/page.tsx</code> with auto-refresh, large text, no nav</li>
+            <li>Add <code>?kiosk=1</code> query param or a separate route to hide the normal header</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY TABLE                                              -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="tier-heading" id="summary">Summary — all 19 candidates at a glance</div>
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Feature</th>
+        <th>Effort</th>
+        <th>Page(s) affected</th>
+        <th>Backend changes?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>01</td>
+        <td>ELO delta column</td>
+        <td><span class="badge badge-quick">⚡ Quick</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>Minor — add delta to payload</td>
+      </tr>
+      <tr>
+        <td>02</td>
+        <td>Recent form dots</td>
+        <td><span class="badge badge-quick">⚡ Quick</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>No — data already in payload</td>
+      </tr>
+      <tr>
+        <td>03</td>
+        <td>Rank movement arrows</td>
+        <td><span class="badge badge-quick">⚡ Quick</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>Minor — compute historical ranks</td>
+      </tr>
+      <tr>
+        <td>04</td>
+        <td>Dominators &amp; Victims callout</td>
+        <td><span class="badge badge-quick">⚡ Quick</span></td>
+        <td><span class="page-pill">Insights</span></td>
+        <td>No — data already computed</td>
+      </tr>
+      <tr>
+        <td>05</td>
+        <td>Rematch shortcut</td>
+        <td><span class="badge badge-quick">⚡ Quick</span></td>
+        <td><span class="page-pill">History</span> <span class="page-pill">Record Match</span></td>
+        <td>No</td>
+      </tr>
+      <tr>
+        <td>06</td>
+        <td>Head-to-head matchup page</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">New /matchup</span></td>
+        <td>No — route already exists</td>
+      </tr>
+      <tr>
+        <td>07</td>
+        <td>Activity feed on leaderboard</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>No — use existing matches API</td>
+      </tr>
+      <tr>
+        <td>08</td>
+        <td>Match date override</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">Record Match</span></td>
+        <td>Yes — add playedAt field to match schema</td>
+      </tr>
+      <tr>
+        <td>09</td>
+        <td>Player comparison page</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">New /compare</span></td>
+        <td>No — reuse existing insight APIs</td>
+      </tr>
+      <tr>
+        <td>10</td>
+        <td>Tournament bracket scores</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">Tournament [id]</span></td>
+        <td>No — likely already stored, just not rendered</td>
+      </tr>
+      <tr>
+        <td>11</td>
+        <td>Global stats / Hall of Fame</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">New /stats</span></td>
+        <td>Yes — new analytics route scanning match history</td>
+      </tr>
+      <tr>
+        <td>12</td>
+        <td>Season recap widget</td>
+        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>Minor — seasonal delta computation</td>
+      </tr>
+      <tr>
+        <td>13</td>
+        <td>Players page → Gallery</td>
+        <td><span class="badge badge-redesign">🎨 Redesign</span></td>
+        <td><span class="page-pill">Players</span></td>
+        <td>Minor — add sparkline data to player list</td>
+      </tr>
+      <tr>
+        <td>14</td>
+        <td>Leaderboard Podium</td>
+        <td><span class="badge badge-redesign">🎨 Redesign</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>No</td>
+      </tr>
+      <tr>
+        <td>15</td>
+        <td>Match recording Battle layout</td>
+        <td><span class="badge badge-redesign">🎨 Redesign</span></td>
+        <td><span class="page-pill">Record Match</span></td>
+        <td>No</td>
+      </tr>
+      <tr>
+        <td>16</td>
+        <td>Per-user auth + claiming</td>
+        <td><span class="badge badge-ambitious">🚀 Ambitious</span></td>
+        <td><span class="page-pill">All pages</span> <span class="page-pill">New /me</span></td>
+        <td>Yes — OAuth, user→player mapping in KV</td>
+      </tr>
+      <tr>
+        <td>17</td>
+        <td>ELO "What if?" simulator</td>
+        <td><span class="badge badge-ambitious">🚀 Ambitious</span></td>
+        <td><span class="page-pill">Record Match</span> <span class="page-pill">New /simulate</span></td>
+        <td>No — calculateEloRatings() is pure client-side</td>
+      </tr>
+      <tr>
+        <td>18</td>
+        <td>Time-travel leaderboard</td>
+        <td><span class="badge badge-ambitious">🚀 Ambitious</span></td>
+        <td><span class="page-pill">Leaderboard</span></td>
+        <td>Yes — asOf param, replay ELO engine</td>
+      </tr>
+      <tr>
+        <td>19</td>
+        <td>Live kiosk mode</td>
+        <td><span class="badge badge-ambitious">🚀 Ambitious</span></td>
+        <td><span class="page-pill">New /kiosk</span></td>
+        <td>No — reuse existing APIs</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:64px; padding-top:24px; border-top:1px solid var(--border); color: var(--muted); font-size:13px;">
+    Generated by Claude Code · PongHub dev server · June 14, 2026
+  </div>
+
+</main>
+</div>
+</body>
+</html>
