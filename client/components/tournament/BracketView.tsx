@@ -46,18 +46,18 @@ function PlayerSlot({
   playerId,
   name,
   isWinner,
-  score,
+  scores,
 }: {
   playerId: number | null;
   name: string;
   isWinner: boolean;
-  score?: number;
+  scores?: number[];
 }) {
   const isTbd = playerId === null;
   return (
     <div
       className={`flex items-center justify-between px-3 py-1.5 ${
-        isWinner ? "bg-zinc-900 text-white rounded" : ""
+        isWinner ? "bg-card/80 rounded" : ""
       }`}
     >
       <span
@@ -65,19 +65,21 @@ function PlayerSlot({
           isTbd
             ? "text-muted-foreground italic"
             : isWinner
-              ? "font-semibold"
+              ? "font-semibold text-foreground"
               : "text-muted-foreground"
         }`}
       >
         {name}
       </span>
-      {score !== undefined && (
+      {scores && scores.length > 0 && (
         <span
-          className={`text-sm font-mono ml-2 shrink-0 ${
-            isWinner ? "text-white font-bold" : "text-muted-foreground"
+          className={`text-sm font-stats tabular-nums ml-2 shrink-0 flex gap-1.5 ${
+            isWinner ? "text-primary font-bold" : "text-muted-foreground"
           }`}
         >
-          {score}
+          {scores.map((s, i) => (
+            <span key={i}>{s}</span>
+          ))}
         </span>
       )}
     </div>
@@ -100,19 +102,17 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
     match.playerTwoId !== null &&
     canRecord;
 
-  // Compute display scores: raw game score for Bo1, series wins for Bo3/Bo5
-  let p1DisplayScore: number | undefined;
-  let p2DisplayScore: number | undefined;
+  // Compute display scores: raw game scores per set for each player
+  let p1DisplayScores: number[] | undefined;
+  let p2DisplayScores: number[] | undefined;
   const normalizedScores = normalizeScores(match.scores);
-  if (normalizedScores.length > 0) {
+  if (normalizedScores.length > 0 && match.winnerId !== undefined) {
     if (format === "bo1") {
-      p1DisplayScore = normalizedScores[0]?.[0];
-      p2DisplayScore = normalizedScores[0]?.[1];
+      p1DisplayScores = [normalizedScores[0]?.[0] ?? 0];
+      p2DisplayScores = [normalizedScores[0]?.[1] ?? 0];
     } else {
-      for (const [p1, p2] of normalizedScores) {
-        if (p1 > p2) p1DisplayScore = (p1DisplayScore ?? 0) + 1;
-        else if (p2 > p1) p2DisplayScore = (p2DisplayScore ?? 0) + 1;
-      }
+      p1DisplayScores = normalizedScores.map(([p1]) => p1);
+      p2DisplayScores = normalizedScores.map(([, p2]) => p2);
     }
   }
 
@@ -132,7 +132,7 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
       disabled={!isClickable}
       className={`w-48 rounded-lg border bg-card text-left transition-all ${
         isClickable
-          ? "border-border shadow-sm hover:border-zinc-500 hover:shadow cursor-pointer"
+          ? "border-border shadow-sm hover:border-muted-foreground hover:shadow cursor-pointer"
           : "border-border cursor-default"
       } ${isCompleted ? "opacity-90" : ""}`}
     >
@@ -141,14 +141,14 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
           playerId={match.playerOneId}
           name={p1Name}
           isWinner={isCompleted && match.winnerId === match.playerOneId}
-          score={p1DisplayScore}
+          scores={p1DisplayScores}
         />
         <div className="mx-3 border-t border-border" />
         <PlayerSlot
           playerId={match.playerTwoId}
           name={p2Name}
           isWinner={isCompleted && match.winnerId === match.playerTwoId}
-          score={p2DisplayScore}
+          scores={p2DisplayScores}
         />
       </div>
       {isClickable && (
@@ -279,7 +279,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
         <div className="mt-6 flex justify-end">
           <Button
             variant="ghost"
-            className="text-red-500 hover:text-red-600 hover:bg-red-50"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
             onClick={() => setShowDeleteConfirm(true)}
           >
             Delete tournament
@@ -333,7 +333,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
           <DialogContent className="max-w-sm p-0 overflow-hidden">
             <DialogTitle className="sr-only">Tournament Winner</DialogTitle>
             <div className="flex flex-col items-center gap-5 px-8 pt-10 pb-8 text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-amber-50 border-2 border-amber-200">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-rank-2/20 border-2 border-rank-2/40">
                 <span className="text-5xl leading-none">🏆</span>
               </div>
               <div>
