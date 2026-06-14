@@ -246,7 +246,11 @@ export default async function LeaderboardPage({
     playerNames[player.id] = player.name;
   }
 
-  const seasonRecap = computeSeasonRecap(players, matches, season?.startDate ?? null, mmrConfig);
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setUTCDate(now.getUTCDate() - now.getUTCDay());
+  weekStart.setUTCHours(0, 0, 0, 0);
+  const seasonRecap = computeSeasonRecap(players, matches, weekStart.toISOString(), mmrConfig);
 
   return (
     <LeaderboardClient
@@ -264,6 +268,7 @@ export default async function LeaderboardPage({
           recap={seasonRecap}
           seasonName={season?.name ?? null}
           seasonNumber={season?.id ?? 1}
+          title="This week"
         />
       }
       bottomContent={<ActivityFeed matches={last10Matches} playerNames={playerNames} />}

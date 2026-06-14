@@ -12,9 +12,10 @@ type SeasonRecapProps = {
   recap: SeasonRecap;
   seasonName: string | null;
   seasonNumber: number;
+  title?: string;
 };
 
-export default function SeasonRecapBanner({ recap, seasonName, seasonNumber }: SeasonRecapProps) {
+export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, title }: SeasonRecapProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const hasAnyData =
@@ -25,7 +26,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber }: S
 
   if (!hasAnyData) return null;
 
-  const label = seasonName ?? `Season ${seasonNumber}`;
+  const label = title ?? (seasonName ?? `Season ${seasonNumber}`) + " so far";
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
@@ -35,7 +36,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber }: S
             className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Toggle season recap"
           >
-            <span>{label} so far</span>
+            <span>{label}</span>
             <span
               className="text-muted-foreground transition-transform duration-200"
               style={{ display: "inline-block", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}

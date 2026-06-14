@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player } from "@/lib/types";
@@ -64,6 +65,8 @@ export default function LeaderboardClient({
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
+  const searchParams = useSearchParams();
+  const hideRankMovement = searchParams.get("hideRankMovement") === "true";
   const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
   const isLocked = isAuthEnabled && !token;
 
@@ -158,13 +161,13 @@ export default function LeaderboardClient({
                       <td className="px-2 py-3 text-center sm:px-3">
                         <span className="inline-flex flex-col items-center gap-0.5">
                           <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
-                          {row.rankDelta > 0 && (
-                            <span className="font-stats text-[10px] leading-none text-emerald-500"><span className="text-[8px]">↑</span>{row.rankDelta}</span>
+                          {!hideRankMovement && row.rankDelta > 0 && (
+                            <span className="font-stats text-[10px] leading-none text-emerald-500"><span className="inline-block align-top text-[8px]">↑</span>{row.rankDelta}</span>
                           )}
-                          {row.rankDelta < 0 && (
-                            <span className="font-stats text-[10px] leading-none text-rose-500"><span className="text-[8px]">↓</span>{Math.abs(row.rankDelta)}</span>
+                          {!hideRankMovement && row.rankDelta < 0 && (
+                            <span className="font-stats text-[10px] leading-none text-rose-500"><span className="inline-block align-top text-[8px]">↓</span>{Math.abs(row.rankDelta)}</span>
                           )}
-                          {row.rankDelta === 0 && (
+                          {!hideRankMovement && row.rankDelta === 0 && (
                             <span className="font-stats text-[10px] leading-none text-muted-foreground">—</span>
                           )}
                         </span>
