@@ -80,7 +80,7 @@ export default async function LeaderboardPage({
   );
 
   // Matches older than 7 days — used later to compute ELO delta
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const sevenDaysAgo = new Date().getTime() - 7 * 24 * 60 * 60 * 1000;
   const matchesBeforeWeek = matchesByPlayedAtAsc.filter(
     (m) => new Date(m.recordedAt).getTime() < sevenDaysAgo,
   );
