@@ -29,6 +29,7 @@ type LeaderboardClientProps = {
     tournamentWinner: boolean;
     eloDelta7d: number;
     recentForm: boolean[];
+    rankDelta: number;
   }>;
   seasonCountdown: string | null;
   leaderboardTotalsVisible: boolean;
@@ -150,7 +151,18 @@ export default function LeaderboardClient({
                       aria-expanded={isExpanded}
                     >
                       <td className="px-2 py-3 text-center sm:px-3">
-                        <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
+                        <span className="inline-flex flex-col items-center gap-0.5">
+                          <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
+                          {row.rankDelta > 0 && (
+                            <span className="font-stats text-[10px] leading-none text-emerald-500">↑{row.rankDelta}</span>
+                          )}
+                          {row.rankDelta < 0 && (
+                            <span className="font-stats text-[10px] leading-none text-rose-500">↓{Math.abs(row.rankDelta)}</span>
+                          )}
+                          {row.rankDelta === 0 && (
+                            <span className="font-stats text-[10px] leading-none text-muted-foreground">—</span>
+                          )}
+                        </span>
                       </td>
                       <td className="px-2 py-3 text-base text-foreground sm:px-3">
                         <div className="flex flex-col items-start">
