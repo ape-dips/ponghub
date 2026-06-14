@@ -29,7 +29,7 @@ export default async function PlayerComparePage({ searchParams }: PageProps) {
     playerService.listPlayers(),
     matchService.listMatches(),
     seasonsService.getActiveSeason(),
-    searchParams ?? Promise.resolve({}),
+    searchParams ?? Promise.resolve({} as Record<string, string | string[] | undefined>),
   ]);
 
   const mmrConfig: MmrConfig | undefined = season?.mmr;
