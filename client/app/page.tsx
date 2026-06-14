@@ -220,10 +220,24 @@ export default async function LeaderboardPage({
       return a.name.localeCompare(b.name);
     });
 
+  // Build week-ago rank map
+  const allPlayersWeekAgo = players.map((p) => ({
+    id: p.id,
+    weekAgoRating: ratingWeekAgoByPlayer.get(p.id) ?? initialRating,
+  })).sort((a, b) => b.weekAgoRating - a.weekAgoRating);
+  const weekAgoRankByPlayer = new Map(allPlayersWeekAgo.map((p, i) => [p.id, i + 1]));
+
+  // Add rankDelta to each row (positive = moved up, negative = moved down)
+  const tableRowsWithRank = tableRows.map((row, index) => {
+    const currentRank = index + 1;
+    const weekAgoRank = weekAgoRankByPlayer.get(row.id) ?? currentRank;
+    return { ...row, rankDelta: weekAgoRank - currentRank };
+  });
+
   return (
     <LeaderboardClient
       players={players}
-      tableRows={tableRows}
+      tableRows={tableRowsWithRank}
       seasonCountdown={seasonCountdown}
       leaderboardTotalsVisible={leaderboardTotalsVisible}
       placementRulesActive={placementRulesActive}

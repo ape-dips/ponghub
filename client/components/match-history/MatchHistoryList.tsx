@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import type { FormEvent } from "react";
+import Link from "next/link";
 import type { Match, Player } from "@/lib/types";
 import type { MatchDraft } from "./types";
 import { formatDate } from "./utils";
@@ -256,6 +257,15 @@ export default function MatchHistoryList({
                   </svg>
                 )}
               </button>
+              <Link
+                href={`/match?p1=${match.playerIds[0]}&p2=${match.playerIds[1]}`}
+                className="flex h-10 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-muted-foreground transition hover:border-ring hover:text-foreground"
+                aria-label={`Rematch ${playerOne?.name ?? 'Player 1'} vs ${playerTwo?.name ?? 'Player 2'}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span aria-hidden="true">⚡</span>
+                <span>Rematch</span>
+              </Link>
             </div>
           </li>
         );
