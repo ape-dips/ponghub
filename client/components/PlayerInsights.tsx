@@ -513,6 +513,42 @@ export default function PlayerInsights({
                 helper={describeStreak(longestWinStreak.count, longestWinStreak.start, longestWinStreak.end)}
               />
             </div>
+            {(insights.dominators?.length > 0 || insights.victims?.length > 0) && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {insights.dominators?.[0] && (
+                  <div className="rounded-2xl border border-border bg-muted/30 p-4">
+                    <p className="mb-1 font-stats text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      😈 Nemesis
+                    </p>
+                    <p className="text-base font-semibold text-foreground">
+                      {insights.dominators[0].opponentName}
+                    </p>
+                    <p className="mt-0.5 font-stats text-sm text-rose-500">
+                      {insights.dominators[0].losses}–{insights.dominators[0].wins} record against you
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      You've yet to find an answer
+                    </p>
+                  </div>
+                )}
+                {insights.victims?.[0] && (
+                  <div className="rounded-2xl border border-border bg-muted/30 p-4">
+                    <p className="mb-1 font-stats text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      🎯 Favourite Victim
+                    </p>
+                    <p className="text-base font-semibold text-foreground">
+                      {insights.victims[0].opponentName}
+                    </p>
+                    <p className="mt-0.5 font-stats text-sm text-emerald-500">
+                      {insights.victims[0].wins}–{insights.victims[0].losses} record
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Yet to beat you
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
