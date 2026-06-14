@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player } from "@/lib/types";
@@ -38,6 +38,8 @@ type LeaderboardClientProps = {
   mmrConfig?: MmrConfig;
   lastPlayedCutoff: number;
   seasonWinsByPlayerId: Record<number, number[]>;
+  topContent?: ReactNode;
+  bottomContent?: ReactNode;
 };
 
 
@@ -57,6 +59,8 @@ export default function LeaderboardClient({
   mmrConfig,
   lastPlayedCutoff,
   seasonWinsByPlayerId,
+  topContent,
+  bottomContent,
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
@@ -73,6 +77,7 @@ export default function LeaderboardClient({
       title="Leaderboard"
       className="max-w-5xl"
     >
+      {topContent}
       <article aria-labelledby="leaderboard-rankings" className="rounded-3xl border border-border bg-card p-3 shadow-sm sm:p-6">
         <section aria-labelledby="controls-heading" className="flex flex-col gap-3">
           <h2 id="controls-heading" className="sr-only">
@@ -331,6 +336,7 @@ export default function LeaderboardClient({
         </div>
       </article>
 
+      {bottomContent}
       <MatchRecordModal
         isOpen={isMatchRecordOpen}
         onOpenChange={setIsMatchRecordOpen}

@@ -249,24 +249,24 @@ export default async function LeaderboardPage({
   const seasonRecap = computeSeasonRecap(players, matches, season?.startDate ?? null, mmrConfig);
 
   return (
-    <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full px-4 py-4">
-      <SeasonRecapBanner
-        recap={seasonRecap}
-        seasonName={season?.name ?? null}
-        seasonNumber={season?.id ?? 1}
-      />
-      <LeaderboardClient
-        players={players}
-        tableRows={tableRowsWithRank}
-        seasonCountdown={seasonCountdown}
-        leaderboardTotalsVisible={leaderboardTotalsVisible}
-        placementRulesActive={placementRulesActive}
-        streakThreshold={streakThreshold}
-        mmrConfig={mmrConfig}
-        lastPlayedCutoff={lastPlayedCutoff}
-        seasonWinsByPlayerId={seasonWinsByPlayerId}
-      />
-      <ActivityFeed matches={last10Matches} playerNames={playerNames} />
-    </div>
+    <LeaderboardClient
+      players={players}
+      tableRows={tableRowsWithRank}
+      seasonCountdown={seasonCountdown}
+      leaderboardTotalsVisible={leaderboardTotalsVisible}
+      placementRulesActive={placementRulesActive}
+      streakThreshold={streakThreshold}
+      mmrConfig={mmrConfig}
+      lastPlayedCutoff={lastPlayedCutoff}
+      seasonWinsByPlayerId={seasonWinsByPlayerId}
+      topContent={
+        <SeasonRecapBanner
+          recap={seasonRecap}
+          seasonName={season?.name ?? null}
+          seasonNumber={season?.id ?? 1}
+        />
+      }
+      bottomContent={<ActivityFeed matches={last10Matches} playerNames={playerNames} />}
+    />
   );
 }
