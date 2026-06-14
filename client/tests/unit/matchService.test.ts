@@ -216,3 +216,38 @@ describe("MatchService.recordMatch", () => {
     expect(service.getMatches()).toHaveLength(1);
   });
 });
+
+// ─── updateMatch — rollback ──────────────────────────────────────────────────
+
+describe("MatchService.updateMatch — rollback", () => {
+  it("restores in-memory matches when saveMatches throws", async () => {
+    const { service } = await createService([makeMatch(1)], {
+      saveMatches: vi.fn().mockRejectedValue(new Error("write error")),
+    });
+
+    await expect(
+      service.updateMatch(1, { playerOneId: 1, playerTwoId: 2, winnerId: 2, scores: [5, 11] }),
+    ).rejects.toThrow("write error");
+
+    expect(service.getMatches()).toHaveLength(1);
+    expect(service.getMatches()[0].winnerId).toBe(1);
+  });
+
+  it("restores matches and re-persists when recalculateAndPersistStats throws", async () => {
+    const saveMatches = vi.fn().mockResolvedValue(undefined);
+    const storage = { ...makeStorageStub([makeMatch(1)]), saveMatches } as unknown as KvStorage;
+    const playerService = makePlayerServiceStub();
+    (playerService.recalculateAndPersistStats as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("stats failed"),
+    );
+
+    const service = await MatchService.create(storage, playerService);
+    await expect(
+      service.updateMatch(1, { playerOneId: 1, playerTwoId: 2, winnerId: 2, scores: [5, 11] }),
+    ).rejects.toThrow("stats failed");
+
+    expect(service.getMatches()).toHaveLength(1);
+    expect(service.getMatches()[0].winnerId).toBe(1);
+    expect(saveMatches).toHaveBeenCalledTimes(2);
+  });
+});
