@@ -3,16 +3,21 @@ import "server-only";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerRecord, RawSeasonStats } from "@/lib/server/types";
-import type { Match, Player, PlayerMatchup, PlayerMatchupStats } from "@/lib/types";
+import type { Match, Player, PlayerMatchup, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
 import { calculateEloRatings } from "@/lib/elo";
 import {
   defaultStats,
-  type MatchupSnapshot,
   normalizeEloSnapshot,
   normalizeMatchups,
   serializeMatchups,
 } from "@/features/players/domain/playerRecordUtils";
+import {
+  buildHeadToHead as buildHeadToHeadPure,
+  buildPlayerStats,
+  deriveStatsSnapshot as deriveStatsSnapshotPure,
+} from "@/lib/playerStats";
+import type { MatchupSnapshot } from "@/lib/playerStats";
 
 export type PlayerStatEntry = {
   seasonId: string;
@@ -67,7 +72,6 @@ export class PlayerService {
   private async savePlayers(players: PlayerRecord[] = this.players): Promise<void> {
     await this.storage.savePlayers(players);
   }
-
 
   private normalizePlayerRecord(player: PlayerRecord): PlayerRecord {
     const normalized: PlayerRecord = { ...player };
@@ -125,7 +129,6 @@ export class PlayerService {
     return normalized;
   }
 
-
   private serializePlayer(player: PlayerRecord): Player {
     const seasons = player.seasons ?? {};
     const serializedSeasons: Player["seasons"] = {};
@@ -174,8 +177,7 @@ export class PlayerService {
     if (!this.getPlayer(playerId)) {
       throw new NotFoundError("Player not found");
     }
-
-    const snapshot = this.deriveStatsSnapshot(playerId, matches);
+    const snapshot = deriveStatsSnapshotPure(playerId, matches, this.listPlayers());
     return serializeMatchups(snapshot.matchups, (opponentId) => this.getPlayer(opponentId)?.name);
   }
 
@@ -245,152 +247,21 @@ export class PlayerService {
     return Number.isFinite(Number(seasonId)) ? Number(seasonId) : seasonId;
   }
 
-  private scoresByPlayer(match: Match): Record<number, number> {
-    const mapping: Record<number, number> = {};
-    const players = match.playerIds;
-    const scores = match.scores;
-    players.forEach((playerId, index) => {
-      mapping[playerId] = Number(scores[index] ?? 0) || 0;
-    });
-    return mapping;
-  }
-
-  private buildPlayerStats(playerId: number, matches: Match[]): PlayerMatchupStats {
-    const playerMatches = matches.filter((match) => match.playerIds.includes(playerId));
-    const wins = playerMatches.filter((match) => match.winnerId === playerId).length;
-    const losses = playerMatches.length - wins;
-
-    let lastGame: PlayerMatchupStats["lastGame"] = null;
-    if (playerMatches.length > 0) {
-      const mostRecent = [...playerMatches].sort((a, b) =>
-        a.recordedAt.localeCompare(b.recordedAt),
-      )[playerMatches.length - 1];
-      const opponentId = mostRecent.playerIds.find((id) => id !== playerId);
-      const opponent = opponentId ? this.getPlayer(opponentId) : undefined;
-      const scores = this.scoresByPlayer(mostRecent);
-
-      lastGame = {
-        matchId: mostRecent.id,
-        playedAt: mostRecent.recordedAt,
-        opponent: opponent ? this.serializePlayer(opponent) : null,
-        didWin: mostRecent.winnerId === playerId,
-        playerScore: scores[playerId] ?? null,
-        opponentScore: opponentId ? scores[opponentId] ?? null : null,
-      };
-    }
-
-    return { wins, losses, lastGame };
-  }
-
-  buildHeadToHead(
-    playerOneId: number,
-    playerTwoId: number,
-    matches: Match[],
-  ) {
-    const meetings = matches.filter((match) => {
-      const set = new Set(match.playerIds);
-      return set.size === 2 && set.has(playerOneId) && set.has(playerTwoId);
-    });
-
-    const playerOneWins = meetings.filter((match) => match.winnerId === playerOneId).length;
-    const playerTwoWins = meetings.filter((match) => match.winnerId === playerTwoId).length;
-
-    let lastGame: { matchId: number; playedAt: string; winnerId: number; winnerName: string; scores: [number, number] } | null = null;
-    if (meetings.length > 0) {
-      const mostRecent = [...meetings].sort((a, b) =>
-        a.recordedAt.localeCompare(b.recordedAt),
-      )[meetings.length - 1];
-      const scores = this.scoresByPlayer(mostRecent);
-      const winnerId = mostRecent.winnerId;
-      const winnerRecord = this.getPlayer(winnerId);
-
-      lastGame = {
-        matchId: mostRecent.id,
-        playedAt: mostRecent.recordedAt,
-        winnerId,
-        winnerName: winnerRecord?.name ?? "Unknown",
-        scores: [scores[playerOneId] ?? 0, scores[playerTwoId] ?? 0],
-      };
-    }
-
-    const totalMatches = meetings.length;
-    return {
-      totalMatches,
-      playerOneWins,
-      playerTwoWins,
-      playerOneWinRate: totalMatches > 0 ? playerOneWins / totalMatches : 0,
-      playerTwoWinRate: totalMatches > 0 ? playerTwoWins / totalMatches : 0,
-      lastGame,
-    };
-  }
-
-  private buildPlayerMatchups(playerId: number, matches: Match[]): Record<string, MatchupSnapshot> {
-    const matchups: Record<string, MatchupSnapshot> = {};
-
-    for (const match of matches) {
-      if (!match.playerIds.includes(playerId) || match.playerIds.length !== 2) {
-        continue;
-      }
-
-      const opponentId = match.playerIds.find((id) => id !== playerId);
-      if (!opponentId) {
-        continue;
-      }
-
-      const opponentKey = String(opponentId);
-      const record = matchups[opponentKey] ?? {
-        wins: 0,
-        losses: 0,
-        lastPlayedAt: null,
-        lastMatchId: null,
-      };
-
-      const didWin = match.winnerId === playerId;
-      record.wins += didWin ? 1 : 0;
-      record.losses += didWin ? 0 : 1;
-
-      const playedAt = match.recordedAt;
-      const matchId = match.id;
-
-      if (playedAt && (!record.lastPlayedAt || playedAt > record.lastPlayedAt)) {
-        record.lastPlayedAt = playedAt;
-        record.lastMatchId = matchId;
-      }
-
-      matchups[opponentKey] = record;
-    }
-
-    return matchups;
-  }
-
-  private deriveStatsSnapshot(playerId: number, matches: Match[]) {
-    const computed = this.buildPlayerStats(playerId, matches);
-    const wins = computed.wins;
-    const losses = computed.losses;
-    const matchups = this.buildPlayerMatchups(playerId, matches);
-
-    return {
-      matchesPlayed: wins + losses,
-      wins,
-      losses,
-      matchups,
-    };
+  buildHeadToHead(playerOneId: number, playerTwoId: number, matches: Match[]): HeadToHeadStats {
+    return buildHeadToHeadPure(playerOneId, playerTwoId, matches, (id) => this.getPlayer(id)?.name);
   }
 
   private recalculateStats(matches: Match[]): PlayerStatsResult {
     const activeSeason = this.seasonsService.getActiveSeason();
     const currentSeasonId = String(activeSeason.id ?? 1);
     const mmrConfig = activeSeason.mmr;
+    const serializedPlayers = this.listPlayers();
 
-    const eloByPlayer = calculateEloRatings(
-      this.players.map((p) => this.serializePlayer(p)),
-      matches,
-      mmrConfig,
-    );
+    const eloByPlayer = calculateEloRatings(serializedPlayers, matches, mmrConfig);
 
     const result: PlayerStatsResult = new Map();
     for (const player of this.players) {
-      const stats = this.deriveStatsSnapshot(player.id, matches);
+      const stats = deriveStatsSnapshotPure(player.id, matches, serializedPlayers);
       const finalElo = eloByPlayer.get(player.id) ?? null;
       result.set(player.id, {
         seasonId: currentSeasonId,
@@ -446,7 +317,7 @@ export class PlayerService {
     const payload = this.serializePlayer(player);
     return {
       ...payload,
-      currentSeason: this.buildPlayerStats(playerId, matches),
+      currentSeason: buildPlayerStats(playerId, matches, this.listPlayers()),
       currentSeasonId: Number.isFinite(Number(currentSeasonId))
         ? Number(currentSeasonId)
         : currentSeasonId,
