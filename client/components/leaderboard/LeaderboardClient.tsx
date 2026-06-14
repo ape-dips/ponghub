@@ -159,10 +159,10 @@ export default function LeaderboardClient({
                         <span className="inline-flex flex-col items-center gap-0.5">
                           <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
                           {row.rankDelta > 0 && (
-                            <span className="font-stats text-[10px] leading-none text-emerald-500">↑{row.rankDelta}</span>
+                            <span className="font-stats text-[10px] leading-none text-emerald-500"><span className="text-[8px]">↑</span>{row.rankDelta}</span>
                           )}
                           {row.rankDelta < 0 && (
-                            <span className="font-stats text-[10px] leading-none text-rose-500">↓{Math.abs(row.rankDelta)}</span>
+                            <span className="font-stats text-[10px] leading-none text-rose-500"><span className="text-[8px]">↓</span>{Math.abs(row.rankDelta)}</span>
                           )}
                           {row.rankDelta === 0 && (
                             <span className="font-stats text-[10px] leading-none text-muted-foreground">—</span>
