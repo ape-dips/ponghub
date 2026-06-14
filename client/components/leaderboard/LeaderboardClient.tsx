@@ -203,6 +203,15 @@ export default function LeaderboardClient({
                               </span>
                             ) : null}
                           </Link>
+                          <Link
+                            href={`/players/compare?a=${row.id}`}
+                            className="ml-2 rounded px-1.5 py-0.5 font-stats text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Compare ${row.name} with another player`}
+                            aria-label={`Compare ${row.name}`}
+                          >
+                            Compare
+                          </Link>
                         </div>
                       </td>
                       <td className="px-2 py-3 font-stats text-foreground sm:px-3">

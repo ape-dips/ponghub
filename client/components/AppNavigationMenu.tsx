@@ -34,6 +34,11 @@ export const navSections = {
       description: "Deep dive into ELO trends and head-to-heads.",
     },
     {
+      title: "Compare",
+      href: "/players/compare",
+      description: "Compare two players side-by-side.",
+    },
+    {
       title: "Manage",
       href: "/players",
       description: "Add, edit, or retire players.",
