@@ -88,6 +88,13 @@ export default function AppNavigationMenu() {
             </Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuLink asChild>
+            <Link href="/stats" className={navigationMenuTriggerStyle()}>
+              Hall of Fame
+            </Link>
+          </NavigationMenuLink>
+        </NavigationMenuItem>
       </NavigationMenuList>
       <NavigationMenuIndicator />
       <NavigationMenuViewport />

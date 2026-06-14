@@ -41,6 +41,7 @@ export default function SiteHeader() {
               { label: 'Match', items: navSections.match },
               { label: 'Players', items: navSections.players },
               { label: 'Tournament', items: [{ title: 'Tournaments', href: '/tournament', description: 'Manage and view brackets.' }] },
+              { label: 'Records', items: [{ title: 'Hall of Fame', href: '/stats', description: 'All-time records and achievements.' }] },
             ]}
           />
         </div>
