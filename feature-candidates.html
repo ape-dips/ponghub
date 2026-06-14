@@ -604,6 +604,7 @@ Michael  11 - 9  Dwight  Winner: Michael  Jun 14
         <div class="feature-title">
           Head-to-head matchup page
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           A dedicated <code>/matchup?a=X&amp;b=Y</code> page showing every match between two players, their ELO trajectories on the same chart, and a big H2H win/loss summary. The backend route <code>/backend/matchup</code> already exists.
@@ -655,6 +656,7 @@ Entry points:
         <div class="feature-title">
           Activity feed on the leaderboard
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           A collapsible "Recent matches" section below the rankings table, showing the last 8–10 matches as a live ticker. Keeps the home page feeling alive between games.
@@ -700,6 +702,7 @@ Entry points:
         <div class="feature-title">
           Match date override
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           Add an optional date/time picker to the match recording form, defaulting to "now". Handles the common scenario of logging a match that happened earlier but wasn't entered in real-time.
@@ -746,6 +749,7 @@ Player Two    [Michael ▾]
         <div class="feature-title">
           Player comparison page
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           <code>/players/compare?a=X&amp;b=Y</code> — two player selectors, ELO histories on the same chart, and side-by-side stat cards (win rate, streak, tier, H2H record). Entry point via a "Compare" button on leaderboard rows.
@@ -792,6 +796,7 @@ Player Two    [Michael ▾]
         <div class="feature-title">
           Tournament bracket with match scores
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           Once a tournament match is recorded, show the actual scores on the bracket cards ("Angela 11 – Andy 7") instead of just the winner's name highlighted. Makes the bracket readable as a match history.
@@ -839,6 +844,7 @@ Player Two    [Michael ▾]
         <div class="feature-title">
           Global stats / Hall of Fame
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           A new <code>/stats</code> page with all-time records: highest ELO ever, biggest single-match gain, most lopsided win (11-0), longest winning streak, most-played matchup, most active player. Pure analytics — everything derivable from match history.
@@ -886,6 +892,7 @@ Nav: "Players" dropdown → "Hall of Fame"</pre>
         <div class="feature-title">
           Season mid-season recap widget
           <span class="badge badge-medium">🔧 Medium</span>
+          <span class="badge badge-done">✓ Implemented</span>
         </div>
         <div class="feature-desc">
           A collapsible banner on the leaderboard showing "This season so far" — biggest risers/fallers, most active player, upset of the season, total matches. Adds narrative context to the raw numbers.
@@ -1319,49 +1326,49 @@ RANK  PLAYER        ELO   WIN RATE
       <tr>
         <td>06</td>
         <td>Head-to-head matchup page</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">New /matchup</span></td>
         <td>No — route already exists</td>
       </tr>
       <tr>
         <td>07</td>
         <td>Activity feed on leaderboard</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">Leaderboard</span></td>
         <td>No — use existing matches API</td>
       </tr>
       <tr>
         <td>08</td>
         <td>Match date override</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">Record Match</span></td>
         <td>Yes — add playedAt field to match schema</td>
       </tr>
       <tr>
         <td>09</td>
         <td>Player comparison page</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">New /compare</span></td>
         <td>No — reuse existing insight APIs</td>
       </tr>
       <tr>
         <td>10</td>
         <td>Tournament bracket scores</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">Tournament [id]</span></td>
         <td>No — likely already stored, just not rendered</td>
       </tr>
       <tr>
         <td>11</td>
         <td>Global stats / Hall of Fame</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">New /stats</span></td>
         <td>Yes — new analytics route scanning match history</td>
       </tr>
       <tr>
         <td>12</td>
         <td>Season recap widget</td>
-        <td><span class="badge badge-medium">🔧 Medium</span></td>
+        <td><span class="badge badge-medium">🔧 Medium</span> <span class="badge badge-done">✓ Implemented</span></td>
         <td><span class="page-pill">Leaderboard</span></td>
         <td>Minor — seasonal delta computation</td>
       </tr>
