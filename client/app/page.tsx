@@ -163,12 +163,6 @@ export default async function LeaderboardPage({
     }
   }
 
-  const weekAgo = new Date().getTime() - 7 * 24 * 60 * 60 * 1000;
-  const matchesBeforeWeek = matches.filter(
-    (m) => new Date(m.recordedAt).getTime() < weekAgo,
-  );
-  const ratingWeekAgoByPlayer = calculateEloRatings(players, matchesBeforeWeek, mmrConfig);
-
   const tableRows = players
     .map((player) => {
       const stats =

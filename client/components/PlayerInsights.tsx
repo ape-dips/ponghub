@@ -527,7 +527,7 @@ export default function PlayerInsights({
                       {insights.dominators[0].losses}–{insights.dominators[0].wins} record against you
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      You've yet to find an answer
+                      You&apos;ve yet to find an answer
                     </p>
                   </div>
                 )}
