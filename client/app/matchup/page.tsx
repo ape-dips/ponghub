@@ -96,7 +96,6 @@ export default async function MatchupPage({ searchParams }: PageProps) {
           eloHistoryA={insightsA?.eloHistory ?? []}
           eloHistoryB={insightsB?.eloHistory ?? []}
           filteredMatches={filteredMatches}
-          mmrConfig={mmrConfig}
         />
       </main>
     </div>

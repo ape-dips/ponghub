@@ -42,7 +42,6 @@ export default function PlayerList({
           >
             {isEditing ? (
               <form onSubmit={onSubmitEdit} className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-                <input type="hidden" value={player.id} />
                 <input
                   type="text"
                   value={editingName}

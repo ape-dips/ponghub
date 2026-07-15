@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/server/redis", () => ({
   redisRead: { get: vi.fn().mockResolvedValue(null), type: vi.fn(), json: { get: vi.fn() } },
   redisWrite: { set: vi.fn().mockResolvedValue("OK") },
+  kvDebug: vi.fn(),
+  kvDebugEnabled: vi.fn(() => false),
 }));
 
 describe("buildServices", () => {

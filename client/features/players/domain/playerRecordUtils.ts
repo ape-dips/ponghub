@@ -2,8 +2,6 @@ import type { PlayerMatchup } from "@/lib/types";
 import type { RawSeasonStats } from "@/lib/server/types";
 import type { MatchupSnapshot } from "@/lib/playerStats";
 
-export type { MatchupSnapshot };
-
 export const defaultStats = (): RawSeasonStats => ({
   matchesPlayed: 0,
   wins: 0,

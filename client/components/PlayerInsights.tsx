@@ -399,12 +399,9 @@ export default function PlayerInsights({
   const hourlyActivity = useMemo(() => {
     if (!insights) {
       return {
-        buckets: [] as HourActivityBucket[],
-        ordered: [] as HourActivityBucket[],
         daytime: [] as HourActivityBucket[],
         maxCount: 0,
         peakLabels: [] as string[],
-        peakBuckets: [] as HourActivityBucket[],
       };
     }
 
@@ -422,13 +419,11 @@ export default function PlayerInsights({
     const maxCount = Math.max(...buckets.map((bucket) => bucket.count), 0);
     const peakBuckets = buckets.filter((bucket) => bucket.count === maxCount && maxCount > 0);
     const peakLabels = peakBuckets.map((bucket) => bucket.label);
-    const rotatedHours = Array.from({ length: 24 }, (_, index) => (12 + index) % 24);
-    const ordered = rotatedHours.map((hour) => buckets[hour]);
     const daytime = Array.from({ length: 13 }, (_, index) => 6 + index)
       .filter((hour) => hour <= 18)
       .map((hour) => buckets[hour]);
 
-    return { buckets, ordered, daytime, maxCount, peakLabels, peakBuckets };
+    return { daytime, maxCount, peakLabels };
   }, [insights]);
 
   const longestWinStreak = insights?.longestWinStreak ?? {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { redisRead, redisWrite } from "@/lib/server/redis";
+import { kvDebug, kvDebugEnabled, redisRead, redisWrite } from "@/lib/server/redis";
 import { ServerError } from "@/lib/server/errors";
 
 export interface RedisClient {
@@ -14,66 +14,52 @@ export class UpstashRedisClient implements RedisClient {
     try {
       raw = await redisRead.get<T[] | string>(key);
     } catch (error) {
-      if (process.env.KV_DEBUG) {
-        console.error(`[KV DEBUG] Failed to read ${key}:`, error);
-      }
+      kvDebug("error", `Failed to read ${key}:`, error);
       throw error;
     }
 
     if (typeof raw === "string") {
       if (!raw.trim()) {
-        if (process.env.KV_DEBUG) {
-          console.warn(`[KV DEBUG] ${key} contains an empty string; treating as empty list`);
-        }
+        kvDebug("warn", `${key} contains an empty string; treating as empty list`);
         return null;
       }
       try {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed)) {
-          if (process.env.KV_DEBUG) {
-            console.info(`[KV DEBUG] ${key} parsed from JSON string, length=${parsed.length}`);
-          }
+          kvDebug("info", `${key} parsed from JSON string, length=${parsed.length}`);
           return parsed as T[];
         }
         throw new ServerError(`${key} must contain a list`);
-      } catch (_parseOrValidationError) {
-        if (process.env.KV_DEBUG) {
-          console.error(`[KV DEBUG] Failed to parse ${key} JSON string`, _parseOrValidationError);
-        }
+      } catch (parseError) {
+        kvDebug("error", `Failed to parse ${key} JSON string`, parseError);
         try {
           const jsonValue = await redisRead.json.get(key);
           if (Array.isArray(jsonValue)) {
-            if (process.env.KV_DEBUG) {
-              console.info(`[KV DEBUG] ${key} recovered via RedisJSON, length=${jsonValue.length}`);
-            }
+            kvDebug("info", `${key} recovered via RedisJSON, length=${jsonValue.length}`);
             return jsonValue as T[];
           }
         } catch {
           // ignore RedisJSON fallback errors
         }
-        if (process.env.KV_DEBUG) {
-          console.warn(`[KV DEBUG] ${key} could not be parsed; treating as empty list`);
-        }
+        kvDebug("warn", `${key} could not be parsed; treating as empty list`);
         return null;
       }
     }
 
     if (raw === null) {
-      if (process.env.KV_DEBUG) {
+      if (kvDebugEnabled()) {
         let typeInfo = "unknown";
         try {
           typeInfo = await redisRead.type(key);
         } catch {
           // ignore type lookup failures
         }
-        console.warn(`[KV DEBUG] ${key} is empty or missing (type: ${typeInfo})`);
+        kvDebug("warn", `${key} is empty or missing (type: ${typeInfo})`);
       }
       try {
         const jsonValue = await redisRead.json.get(key);
         if (Array.isArray(jsonValue)) {
-          if (process.env.KV_DEBUG) {
-            console.info(`[KV DEBUG] ${key} loaded via RedisJSON, length=${jsonValue.length}`);
-          }
+          kvDebug("info", `${key} loaded via RedisJSON, length=${jsonValue.length}`);
           return jsonValue as T[];
         }
       } catch {
@@ -94,9 +80,7 @@ export class UpstashRedisClient implements RedisClient {
     if (!Array.isArray(raw)) {
       throw new ServerError(`${key} must contain a list`);
     }
-    if (process.env.KV_DEBUG) {
-      console.info(`[KV DEBUG] ${key} loaded, length=${raw.length}`);
-    }
+    kvDebug("info", `${key} loaded, length=${raw.length}`);
     return raw;
   }
 
@@ -104,9 +88,7 @@ export class UpstashRedisClient implements RedisClient {
     try {
       await redisWrite.set(key, value);
     } catch (error) {
-      if (process.env.KV_DEBUG) {
-        console.error(`[KV DEBUG] Failed to write ${key}:`, error);
-      }
+      kvDebug("error", `Failed to write ${key}:`, error);
       throw error;
     }
   }
