@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { HeadToHeadStats, Match, MmrConfig, Player } from "@/lib/types";
+import type { HeadToHeadStats, Match, Player } from "@/lib/types";
 import type { EloTimelinePoint } from "@/lib/playerStats";
 import {
   ChartContainer,
@@ -24,7 +24,6 @@ type Props = {
   eloHistoryA: EloTimelinePoint[];
   eloHistoryB: EloTimelinePoint[];
   filteredMatches: Match[];
-  mmrConfig?: MmrConfig;
 };
 
 const CHART_CONFIG: ChartConfig = {
@@ -58,7 +57,6 @@ function buildOverlayChartData(
 ): ChartPoint[] {
   if (histA.length === 0 && histB.length === 0) return [];
 
-  // Collect all timestamps in chronological order
   const allTimestamps = [
     ...histA.map((p) => p.playedAt),
     ...histB.map((p) => p.playedAt),
@@ -85,7 +83,6 @@ export default function MatchupClient({
   eloHistoryA,
   eloHistoryB,
   filteredMatches,
-  mmrConfig: _mmrConfig,
 }: Props) {
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -240,7 +237,7 @@ export default function MatchupClient({
         ) : (
           <ul className="divide-y divide-border">
             {sortedMatches.map((match) => {
-              const [idOne, idTwo] = match.playerIds;
+              const [idOne] = match.playerIds;
               const isAOne = idOne === playerA.id;
               const nameOne = isAOne ? playerA.name : playerB.name;
               const nameTwo = isAOne ? playerB.name : playerA.name;

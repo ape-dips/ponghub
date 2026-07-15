@@ -41,11 +41,6 @@ type PlayerCompareClientProps = {
   headToHead: HeadToHeadStats;
 };
 
-const COMPARE_CHART_CONFIG: ChartConfig = {
-  playerA: { label: "Player A", color: "var(--primary)" },
-  playerB: { label: "Player B", color: "var(--accent)" },
-} satisfies ChartConfig;
-
 function StatCard({
   label,
   value,

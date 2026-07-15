@@ -24,7 +24,7 @@ vi.mock("@/lib/server/redis", () => {
   const redisWrite = {
     set: vi.fn(),
   };
-  return { redisRead, redisWrite };
+  return { redisRead, redisWrite, kvDebug: vi.fn(), kvDebugEnabled: vi.fn(() => false) };
 });
 
 const getRedisMocks = async (): Promise<RedisMock> => {

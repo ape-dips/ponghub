@@ -90,7 +90,6 @@ export default function MatchResultForm({
     const currentScore = field === "one" ? playerOneScore : playerTwoScore;
     const setScore = field === "one" ? setPlayerOneScore : setPlayerTwoScore;
 
-    // Number key input
     if (event.key >= "0" && event.key <= "9") {
       event.preventDefault();
       const digit = Number.parseInt(event.key, 10);
@@ -100,14 +99,12 @@ export default function MatchResultForm({
       return;
     }
 
-    // Backspace to clear
     if (event.key === "Backspace") {
       event.preventDefault();
       setScore(Math.floor(currentScore / 10));
       return;
     }
 
-    // Arrow keys to increment/decrement
     if (event.key === "ArrowUp") {
       event.preventDefault();
       setScore(Math.min(currentScore + 1, 99));
@@ -119,7 +116,6 @@ export default function MatchResultForm({
       return;
     }
 
-    // Shift+Tab or Tab to switch fields
     if (event.key === "Tab") {
       event.preventDefault();
       const nextField = field === "one" ? playerTwoScoreInputRef : playerOneScoreInputRef;
@@ -127,7 +123,6 @@ export default function MatchResultForm({
     }
   };
 
-  // Refs for switching between score fields
   const playerOneScoreInputRef = useRef<HTMLInputElement>(null);
   const playerTwoScoreInputRef = useRef<HTMLInputElement>(null);
   const playerOneSearchRef = useRef<HTMLInputElement>(null);
@@ -330,7 +325,6 @@ export default function MatchResultForm({
 
     setIsSubmitting(true);
 
-    // Determine winner based on higher score
     const winnerId = playerOneScore > playerTwoScore ? playerOneId : playerTwoId;
     const winnerScore = Math.max(playerOneScore, playerTwoScore);
     const loserScore = Math.min(playerOneScore, playerTwoScore);

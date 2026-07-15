@@ -10,11 +10,19 @@ const KV_DEBUG = (process.env.KV_DEBUG ?? "").trim();
 const LOCAL_REDIS_URL = (process.env.REDIS_URL ?? "").trim();
 const FORCE_LOCAL_REDIS = (process.env.KV_USE_LOCAL_REDIS ?? "").trim();
 
-function logDebug(message: string) {
-	if (!KV_DEBUG || KV_DEBUG === "0" || KV_DEBUG.toLowerCase() === "false") {
+export function kvDebugEnabled(): boolean {
+	return isTruthy(KV_DEBUG);
+}
+
+export function kvDebug(level: "info" | "warn" | "error", message: string, ...args: unknown[]) {
+	if (!kvDebugEnabled()) {
 		return;
 	}
-	console.info(`[KV DEBUG] ${message}`);
+	console[level](`[KV DEBUG] ${message}`, ...args);
+}
+
+function logDebug(message: string) {
+	kvDebug("info", message);
 }
 
 function isTruthy(value: string): boolean {

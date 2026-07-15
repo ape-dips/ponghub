@@ -57,25 +57,12 @@ export const ELO_BASE_COEFFICIENT = parseNumber(
   64,
 );
 
-export const RATING_TIER_BASE = parseNumber(
-  process.env.NEXT_PUBLIC_RATING_TIER_BASE,
-  150,
-);
-
-const parsedTierIncrement = parseNumber(
-  process.env.NEXT_PUBLIC_RATING_TIER_INCREMENT,
-  100,
-);
-
-export const RATING_TIER_INCREMENT = parsedTierIncrement > 0 ? parsedTierIncrement : 300;
-
 export const INACTIVE_THRESHOLD_DAYS = parseNumber(
   process.env.PONGHUB_INACTIVE_THRESHOLD_DAYS,
   14,
 );
 
 export const LEADERBOARD_STREAK_THRESHOLD_DEFAULT = 3;
-export const STANDINGS_STREAK_THRESHOLD_DEFAULT = LEADERBOARD_STREAK_THRESHOLD_DEFAULT;
 
 export const INITIAL_RATING = 400;
 

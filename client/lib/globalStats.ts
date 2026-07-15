@@ -38,10 +38,8 @@ export function computeGlobalStats(
 
   const { snapshots } = calculateEloRatings(players, sortedMatches, mmrConfig, true);
 
-  // Build a match index for quick lookup
   const matchIndex = new Map(sortedMatches.map((m) => [m.id, m]));
 
-  // Initialize pre-match ratings with initial ratings
   const initialRatings = calculateEloRatings(players, [], mmrConfig);
   const preMatchRatings = new Map<number, number>(initialRatings);
 
@@ -102,7 +100,6 @@ export function computeGlobalStats(
       }
     }
 
-    // Update pre-match ratings for next iteration
     preMatchRatings.set(snapshot.playerOneId, snapshot.playerOneRating);
     preMatchRatings.set(snapshot.playerTwoId, snapshot.playerTwoRating);
   }

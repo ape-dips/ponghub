@@ -1,6 +1,7 @@
 import "server-only";
 
 import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
+import { kvDebug } from "@/lib/server/redis";
 import type { Match, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
@@ -51,9 +52,7 @@ function getCachedList<T>(key: string): T[] | null {
     listCache.delete(key);
     return null;
   }
-  if (process.env.KV_DEBUG) {
-    console.info(`[KV DEBUG] Cache hit for ${key}`);
-  }
+  kvDebug("info", `Cache hit for ${key}`);
   return cloneList(cached.value as T[]);
 }
 
@@ -133,16 +132,12 @@ export class KvStorage {
       return [];
     }
     setCachedList(key, data);
-    if (process.env.KV_DEBUG) {
-      console.info(`[KV DEBUG] ${key} cached, length=${data.length}`);
-    }
+    kvDebug("info", `${key} cached, length=${data.length}`);
     return cloneList(data);
   }
 
   private async saveList<T>(key: string, values: T[]): Promise<void> {
-    if (process.env.KV_DEBUG) {
-      console.info(`[KV DEBUG] Persisting ${key}, length=${values.length}`);
-    }
+    kvDebug("info", `Persisting ${key}, length=${values.length}`);
     await this.client.set(key, values);
     setCachedList(key, values);
   }
