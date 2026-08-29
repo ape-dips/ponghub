@@ -156,10 +156,10 @@
         "finalElo": 1111.9869495738076
       },
       "3": {
-        "matchesPlayed": 405,
+        "matchesPlayed": 408,
         "wins": 262,
-        "losses": 143,
-        "finalElo": 1141.694031812241,
+        "losses": 146,
+        "finalElo": 1113.1522314426288,
         "bestElo": null,
         "worstElo": null,
         "matchups": {
@@ -177,9 +177,9 @@
           },
           "4": {
             "wins": 12,
-            "losses": 38,
-            "lastPlayedAt": "2026-08-27T10:04:04.966Z",
-            "lastMatchId": 730
+            "losses": 41,
+            "lastPlayedAt": "2026-08-28T08:51:17.645Z",
+            "lastMatchId": 736
           },
           "5": {
             "wins": 40,
@@ -475,10 +475,10 @@
         "finalElo": 1343.815942218436
       },
       "3": {
-        "matchesPlayed": 181,
-        "wins": 101,
-        "losses": 80,
-        "finalElo": 1328.558116447903,
+        "matchesPlayed": 185,
+        "wins": 102,
+        "losses": 83,
+        "finalElo": 1298.5007645181279,
         "bestElo": null,
         "worstElo": null,
         "matchups": {
@@ -495,10 +495,10 @@
             "lastMatchId": 222
           },
           "4": {
-            "wins": 56,
-            "losses": 50,
-            "lastPlayedAt": "2026-08-27T08:17:15.925Z",
-            "lastMatchId": 722
+            "wins": 57,
+            "losses": 53,
+            "lastPlayedAt": "2026-08-28T12:21:24.241Z",
+            "lastMatchId": 740
           },
           "5": {
             "wins": 4,
@@ -639,24 +639,24 @@
         "finalElo": 1341.5403072041786
       },
       "3": {
-        "matchesPlayed": 178,
-        "wins": 106,
-        "losses": 72,
-        "finalElo": 1296.9058532792799,
+        "matchesPlayed": 185,
+        "wins": 112,
+        "losses": 73,
+        "finalElo": 1355.5050055786674,
         "bestElo": null,
         "worstElo": null,
         "matchups": {
           "1": {
-            "wins": 38,
+            "wins": 41,
             "losses": 12,
-            "lastPlayedAt": "2026-08-27T10:04:04.966Z",
-            "lastMatchId": 730
+            "lastPlayedAt": "2026-08-28T08:51:17.645Z",
+            "lastMatchId": 736
           },
           "3": {
-            "wins": 50,
-            "losses": 56,
-            "lastPlayedAt": "2026-08-27T08:17:15.925Z",
-            "lastMatchId": 722
+            "wins": 53,
+            "losses": 57,
+            "lastPlayedAt": "2026-08-28T12:21:24.241Z",
+            "lastMatchId": 740
           },
           "5": {
             "wins": 1,
