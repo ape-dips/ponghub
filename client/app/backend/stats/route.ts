@@ -1,16 +1,15 @@
 import { getServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
+import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { computeGlobalStats } from "@/lib/globalStats";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const { playerService, matchService, seasonsService } = await getServices();
     const players = playerService.listPlayers();
     const matches = matchService.listMatches();
     const mmrConfig = seasonsService.getMmrConfig();
     const stats = computeGlobalStats(players, matches, mmrConfig);
-    const cacheOpts = getCacheHeadersForRequest(request);
-    return jsonWithCache(stats, undefined, cacheOpts);
+    return jsonNoStore(stats);
   } catch (error) {
     return handleApiError(error);
   }

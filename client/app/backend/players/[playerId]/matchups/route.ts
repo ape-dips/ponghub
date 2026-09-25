@@ -1,5 +1,5 @@
 import { getServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
+import { handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 
 export async function GET(
@@ -25,8 +25,7 @@ export async function GET(
           lastPlayedAt: m.lastPlayedAt,
           lastMatchId: m.lastMatchId,
         }));
-    const cacheOpts = getCacheHeadersForRequest(request);
-    return jsonWithCache(payload, undefined, cacheOpts);
+    return jsonNoStore(payload);
   } catch (error) {
     return handleApiError(error);
   }

@@ -20,52 +20,6 @@ type MatchRecord = {
   scores: unknown;
 };
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const listCache = new Map<string, { value: unknown[]; expiresAt: number }>();
-
-const isTruthy = (value: string | undefined): boolean => {
-  if (!value) {
-    return false;
-  }
-  const normalized = value.trim().toLowerCase();
-  return normalized !== "0" && normalized !== "false" && normalized !== "no" && normalized !== "off";
-};
-
-const isMemoryCacheEnabled = (): boolean => isTruthy(process.env.PONGHUB_ENABLE_MEMORY_CACHE);
-
-function cloneList<T>(value: T[]): T[] {
-  if (typeof structuredClone === "function") {
-    return structuredClone(value) as T[];
-  }
-  return JSON.parse(JSON.stringify(value)) as T[];
-}
-
-function getCachedList<T>(key: string): T[] | null {
-  if (!isMemoryCacheEnabled()) {
-    return null;
-  }
-  const cached = listCache.get(key);
-  if (!cached) {
-    return null;
-  }
-  if (Date.now() >= cached.expiresAt) {
-    listCache.delete(key);
-    return null;
-  }
-  kvDebug("info", `Cache hit for ${key}`);
-  return cloneList(cached.value as T[]);
-}
-
-function setCachedList<T>(key: string, value: T[]): void {
-  if (!isMemoryCacheEnabled()) {
-    return;
-  }
-  listCache.set(key, {
-    value: cloneList(value),
-    expiresAt: Date.now() + CACHE_TTL_MS,
-  });
-}
-
 function normalizeMatch(raw: MatchRecord): Match | null {
   const recordedAt = raw.recorded_at ?? raw.played_at;
   const id = raw.id;
@@ -116,41 +70,13 @@ export class KvStorage {
     this.client = client ?? new UpstashRedisClient();
   }
 
-  private async loadList<T>(
-    key: string,
-    options: { bypassCache?: boolean } = {},
-  ): Promise<T[]> {
-    if (!options.bypassCache) {
-      const cached = getCachedList<T>(key);
-      if (cached) {
-        return cached;
-      }
-    }
-
-    const data = await this.client.get<T>(key);
-    if (data === null) {
-      return [];
-    }
-    setCachedList(key, data);
-    kvDebug("info", `${key} cached, length=${data.length}`);
-    return cloneList(data);
+  private async loadList<T>(key: string): Promise<T[]> {
+    return (await this.client.get<T>(key)) ?? [];
   }
 
   private async saveList<T>(key: string, values: T[]): Promise<void> {
     kvDebug("info", `Persisting ${key}, length=${values.length}`);
     await this.client.set(key, values);
-    setCachedList(key, values);
-  }
-
-  clearListCache(key: string): void {
-    listCache.delete(key);
-  }
-
-  clearRelatedCaches(): void {
-    listCache.delete(PLAYERS_KEY);
-    listCache.delete(MATCHES_KEY);
-    listCache.delete(SEASONS_KEY);
-    listCache.delete(TOURNAMENTS_KEY);
   }
 
   async loadPlayers(): Promise<PlayerRecord[]> {
@@ -163,11 +89,6 @@ export class KvStorage {
 
   async loadMatches(): Promise<Match[]> {
     const matches = await this.loadList<MatchRecord>(MATCHES_KEY);
-    return matches.map(normalizeMatch).filter((m): m is Match => m !== null);
-  }
-
-  async loadMatchesFresh(): Promise<Match[]> {
-    const matches = await this.loadList<MatchRecord>(MATCHES_KEY, { bypassCache: true });
     return matches.map(normalizeMatch).filter((m): m is Match => m !== null);
   }
 
