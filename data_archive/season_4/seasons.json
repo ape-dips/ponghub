@@ -1,0 +1,57 @@
+[
+  {
+    "id": 1,
+    "name": "Season 1",
+    "startDate": null,
+    "endDate": "2026-01-30T22:26:30.2521463+01:00",
+    "isActive": false,
+    "seasonWinnerId": 3,
+    "mmr": {
+      "initialRating": 400,
+      "baseCoefficient": 64,
+      "minMargin": 2,
+      "maxMargin": 11
+    }
+  },
+  {
+    "id": 2,
+    "name": "Season 2",
+    "startDate": "2026-01-30T22:26:30.2521463+01:00",
+    "endDate": "2026-05-29T14:30:00.0000000+01:00",
+    "isActive": false,
+    "seasonWinnerId": 3,
+    "mmr": {
+      "minMargin": 2,
+      "maxMargin": 11,
+      "baseCoefficient": 32,
+      "initialRating": 1000
+    }
+  },
+  {
+    "id": 3,
+    "name": "Season 3",
+    "startDate": "2026-05-29T14:30:00.0000001+01:00",
+    "endDate": "2026-09-25T14:30:00.0000000+01:00",
+    "isActive": false,
+    "seasonWinnerId": 4,
+    "mmr": {
+      "minMargin": 2,
+      "maxMargin": 11,
+      "baseCoefficient": 32,
+      "initialRating": 1000
+    }
+  },
+  {
+    "id": 4,
+    "name": "Season 4",
+    "startDate": "2026-09-25T14:30:00.0000001+01:00",
+    "endDate": "2027-01-22T13:00:00.0000000+01:00",
+    "isActive": true,
+    "mmr": {
+      "minMargin": 2,
+      "maxMargin": 11,
+      "baseCoefficient": 32,
+      "initialRating": 1000
+    }
+  }
+]
