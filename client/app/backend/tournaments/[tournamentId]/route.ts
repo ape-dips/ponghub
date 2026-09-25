@@ -1,5 +1,5 @@
-import { getServices, invalidateServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonNoStore, getCacheHeadersForRequest, jsonWithCache } from "@/lib/server/http";
+import { getServices } from "@/lib/server/services/factory";
+import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
 export async function GET(
@@ -9,8 +9,7 @@ export async function GET(
   try {
     const { tournamentId } = await params;
     const { tournamentService } = await getServices();
-    const cacheOpts = getCacheHeadersForRequest(request);
-    return jsonWithCache(tournamentService.getTournament(tournamentId), undefined, cacheOpts);
+    return jsonNoStore(tournamentService.getTournament(tournamentId));
   } catch (error) {
     return handleApiError(error);
   }
@@ -25,7 +24,6 @@ export async function DELETE(
     const { tournamentId } = await params;
     const { tournamentService } = await getServices();
     await tournamentService.deleteTournament(tournamentId);
-    await invalidateServices();
     return jsonNoStore({ success: true });
   } catch (error) {
     return handleApiError(error);

@@ -102,7 +102,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 
 ### Services
 
-- **KvStorage** — Redis abstraction; optional in-memory cache (10-min TTL, off by default via `PONGHUB_ENABLE_MEMORY_CACHE`)
+- **KvStorage** — thin Redis abstraction, no caching
 - **PlayerService** — Loads/normalizes players; aggregates season stats from match history
 - **MatchService** — CRUD for matches; generates sequential IDs; triggers player updates
 - **SeasonsService** — Active/historical season management; per-season MMR settings
@@ -131,7 +131,6 @@ PONGHUB_AUTH_SECRET=      # Token signing key
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
-PONGHUB_ENABLE_MEMORY_CACHE=1
 ```
 
 ## Redis Environments
@@ -160,12 +159,14 @@ Never commit `.env.production.local` — it contains production secrets.
 - **Stats are derived, not stored.** Match records are source of truth; player stats are computed on read.
 - **Legacy normalization** happens in `PlayerService.loadPlayers()` — old formats are upgraded on load.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
-- **Data freshness**: Use `cache: "no-store"` in server components for leaderboard/player data.
+- **No caching, on purpose.** `getServices()` builds fresh services from Redis on every call, and API responses are `Cache-Control: no-store`. Traffic is low, so correctness beats saving Redis reads. Don't add module-level, in-memory or CDN caching back.
 - **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.
 
 ## Data Archive
 
 `data_archive/` contains historical season exports committed by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). Backup only — not source-of-truth.
+
+**Season cutover:** follow `docs/season-cutover.md` exactly. The step order prevents data loss.
 
 ## GitHub Issues
 

@@ -14,9 +14,8 @@ export type Services = {
   tournamentService: TournamentService;
 };
 
-let servicesPromise: Promise<Services> | null = null;
-
-async function buildServices(): Promise<Services> {
+// Deliberately uncached: every call reads the current state from Redis.
+export async function getServices(): Promise<Services> {
   const storage = new KvStorage();
   const seasonsService = await SeasonsService.create(storage);
 
@@ -35,26 +34,4 @@ async function buildServices(): Promise<Services> {
   const tournamentService = await TournamentService.create(storage, playerService, seasonsService, matchService);
 
   return { storage, seasonsService, playerService, matchService, tournamentService };
-}
-
-export function getServices(): Promise<Services> {
-  if (!servicesPromise) {
-    servicesPromise = buildServices().catch((err) => {
-      servicesPromise = null;
-      throw err;
-    });
-  }
-  return servicesPromise;
-}
-
-export async function invalidateServices(): Promise<void> {
-  if (servicesPromise !== null) {
-    try {
-      const { storage } = await servicesPromise;
-      storage.clearRelatedCaches();
-    } catch {
-      // Services failed to build; nothing to clear
-    }
-  }
-  servicesPromise = null;
 }

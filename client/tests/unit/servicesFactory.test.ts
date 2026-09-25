@@ -7,7 +7,7 @@ vi.mock("@/lib/server/redis", () => ({
   kvDebugEnabled: vi.fn(() => false),
 }));
 
-describe("buildServices", () => {
+describe("getServices init", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
@@ -31,55 +31,19 @@ describe("buildServices", () => {
   });
 });
 
-describe("invalidateServices", () => {
+describe("getServices", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
   });
 
-  afterEach(() => {
-    vi.resetModules();
-  });
-
-  it("resets the services promise so the next call rebuilds from scratch", async () => {
-    const { getServices, invalidateServices } = await import("@/lib/server/services/factory");
+  it("builds fresh services on every call so no request sees stale data", async () => {
+    const { getServices } = await import("@/lib/server/services/factory");
 
     const first = await getServices();
-    await invalidateServices();
     const second = await getServices();
 
     expect(second).not.toBe(first);
-  });
-
-  it("calls clearRelatedCaches on the storage before resetting", async () => {
-    const { getServices, invalidateServices } = await import("@/lib/server/services/factory");
-
-    const { storage } = await getServices();
-    const clearSpy = vi.spyOn(storage, "clearRelatedCaches");
-
-    await invalidateServices();
-
-    expect(clearSpy).toHaveBeenCalledOnce();
-  });
-
-  it("is safe to call when services have not been built yet", async () => {
-    const { invalidateServices, getServices } = await import("@/lib/server/services/factory");
-
-    // Should not throw when called before getServices()
-    await expect(invalidateServices()).resolves.toBeUndefined();
-
-    // getServices should still work after
-    await expect(getServices()).resolves.toBeDefined();
-  });
-
-  it("is safe to call multiple times in a row", async () => {
-    const { getServices, invalidateServices } = await import("@/lib/server/services/factory");
-
-    await getServices();
-    await invalidateServices();
-    await invalidateServices();
-    await invalidateServices();
-
-    await expect(getServices()).resolves.toBeDefined();
+    expect(second.storage).not.toBe(first.storage);
   });
 });

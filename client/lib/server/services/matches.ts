@@ -79,8 +79,6 @@ export class MatchService {
       (id) => this.playerService.getPlayer(id),
     );
 
-    this.matches = await this.storage.loadMatchesFresh();
-
     const match: Match = {
       id: this.nextMatchId(),
       recordedAt: coerceRecordedAt(payload),

@@ -6,7 +6,6 @@ vi.mock("@/lib/server/auth", () => ({
 
 vi.mock("@/lib/server/services/factory", () => ({
   getServices: vi.fn(),
-  invalidateServices: vi.fn(),
 }));
 
 vi.mock("@/lib/server/http", async (importOriginal) => {
@@ -59,13 +58,12 @@ describe("POST /backend/players name validation", () => {
   });
 
   it("accepts a name of exactly 100 characters", async () => {
-    const { getServices, invalidateServices } = await import("@/lib/server/services/factory");
+    const { getServices } = await import("@/lib/server/services/factory");
     vi.mocked(getServices).mockResolvedValue({
       playerService: {
         createPlayer: vi.fn().mockResolvedValue({ id: 1, name: "a".repeat(100) }),
       },
     } as never);
-    vi.mocked(invalidateServices).mockResolvedValue(undefined);
 
     const { POST } = await import("@/app/backend/players/route");
     const response = await POST(makeRequest({ name: "a".repeat(100) }));

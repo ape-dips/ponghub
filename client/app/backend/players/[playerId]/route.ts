@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServices, invalidateServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -23,7 +23,6 @@ export async function PUT(
 
     const { playerService } = await getServices();
     const updated = await playerService.updatePlayer(playerId, name);
-    await invalidateServices();
     return jsonNoStore(updated);
   } catch (error) {
     return handleApiError(error);
@@ -44,7 +43,6 @@ export async function DELETE(
 
     const { playerService } = await getServices();
     await playerService.deletePlayer(playerId);
-    await invalidateServices();
     return applyNoStore(new NextResponse(null, { status: 204 }));
   } catch (error) {
     return handleApiError(error);

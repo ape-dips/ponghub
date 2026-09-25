@@ -1,12 +1,11 @@
-import { getServices, invalidateServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonNoStore, jsonWithCache, getCacheHeadersForRequest } from "@/lib/server/http";
+import { getServices } from "@/lib/server/services/factory";
+import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const { playerService } = await getServices();
-    const cacheOpts = getCacheHeadersForRequest(request);
-    return jsonWithCache(playerService.listPlayers(), undefined, cacheOpts);
+    return jsonNoStore(playerService.listPlayers());
   } catch (error) {
     return handleApiError(error);
   }
@@ -26,7 +25,6 @@ export async function POST(request: Request) {
 
     const { playerService } = await getServices();
     const created = await playerService.createPlayer(name);
-    await invalidateServices();
     return jsonNoStore(created, { status: 201 });
   } catch (error) {
     return handleApiError(error);

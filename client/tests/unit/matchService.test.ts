@@ -13,12 +13,9 @@ const makeMatch = (id: number): Match => ({
 
 const makeStorageStub = (matches: Match[] = []) => ({
   loadMatches: vi.fn().mockResolvedValue(matches),
-  loadMatchesFresh: vi.fn().mockResolvedValue(matches),
   saveMatches: vi.fn().mockResolvedValue(undefined),
   loadPlayers: vi.fn().mockResolvedValue([]),
   savePlayers: vi.fn().mockResolvedValue(undefined),
-  clearListCache: vi.fn(),
-  clearRelatedCaches: vi.fn(),
 });
 
 const makePlayerServiceStub = () => ({
@@ -205,7 +202,6 @@ describe("MatchService.recordMatch", () => {
 
   it("rolls back on saveMatches failure", async () => {
     const { service } = await createService([makeMatch(1)], {
-      loadMatchesFresh: vi.fn().mockResolvedValue([makeMatch(1)]),
       saveMatches: vi.fn().mockRejectedValue(new Error("write error")),
     });
 

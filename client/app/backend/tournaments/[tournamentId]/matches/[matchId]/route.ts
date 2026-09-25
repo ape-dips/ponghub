@@ -1,4 +1,4 @@
-import { getServices, invalidateServices } from "@/lib/server/services/factory";
+import { getServices } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 import type { RecordTournamentMatchRequest } from "@/lib/types";
@@ -35,7 +35,6 @@ export async function PUT(
       scores.map(([p1, p2]) => [Number(p1), Number(p2)] as [number, number]),
       format,
     );
-    await invalidateServices();
     return jsonNoStore(tournament);
   } catch (error) {
     return handleApiError(error);

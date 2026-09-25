@@ -49,7 +49,6 @@ Minimum required variables:
 - `PONGHUB_SHARED_SECRET` (enables write auth; if empty, auth is disabled)
 - `PONGHUB_AUTH_SECRET` (signing key override)
 - `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
-- `PONGHUB_ENABLE_MEMORY_CACHE` (optional; set to `1` to enable in-memory list cache)
 
 ### Local Redis (Docker)
 
