@@ -27,8 +27,8 @@ type Props = {
 };
 
 const CHART_CONFIG: ChartConfig = {
-  ratingA: { label: "Player A", color: "var(--primary)" },
-  ratingB: { label: "Player B", color: "var(--accent)" },
+  ratingA: { label: "Player A", color: "var(--chart-1)" },
+  ratingB: { label: "Player B", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -124,7 +124,7 @@ export default function MatchupClient({
         </h1>
         <div className="flex items-center justify-center gap-4 flex-wrap">
           <span className="text-3xl font-display text-foreground">{playerA.name}</span>
-          <span className="text-4xl font-display tabular-nums text-primary">
+          <span className="text-4xl font-display tabular-nums text-highlight">
             {winsA}–{winsB}
           </span>
           <span className="text-3xl font-display text-foreground">{playerB.name}</span>
@@ -141,11 +141,11 @@ export default function MatchupClient({
         <h2 className="text-base font-semibold text-foreground mb-4">ELO rating over time</h2>
         <div className="flex items-center gap-4 mb-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-6 bg-primary rounded" />
+            <span className="inline-block h-0.5 w-6 bg-chart-1 rounded" />
             {playerA.name}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-6 bg-accent rounded" />
+            <span className="inline-block h-0.5 w-6 bg-chart-2 rounded" />
             {playerB.name}
           </span>
         </div>

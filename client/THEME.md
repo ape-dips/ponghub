@@ -4,76 +4,98 @@ This document is the authoritative reference for how theming works in this codeb
 
 ---
 
-## Architecture — three layers
+## Architecture
 
 ```
-globals.css :root          ← primitive values (oklch colors, radius)
+lib/themes/<name>.ts       ← a theme: one typed object of oklch tokens
+lib/themes/index.ts        ← registry + ACTIVE_THEME (the one-line switch)
+       ↓  app/layout.tsx renders themeToCss(activeTheme) into <style id="theme-tokens">
+:root custom properties    ← --background, --primary, --win, …
        ↓
-globals.css @theme inline  ← maps CSS vars → Tailwind utilities
+globals.css @theme inline  ← maps CSS vars → Tailwind utilities (bg-primary, text-win, …)
        ↓
-lib/theme.ts               ← TypeScript registry of Tailwind class strings
+lib/theme.ts               ← TypeScript registry of compound Tailwind class strings
        ↓
 Components                 ← consume semantic utilities only, never raw colors
 ```
 
-**One rule:** components must never contain a raw color value. No `oklch(...)`, no `#hex`, no `hsl(...)`. If a color doesn't have a token, add one to `globals.css` first.
+**One rule:** components must never contain a raw color value. No `oklch(...)`, no `#hex`, no `hsl(...)`, no Tailwind palette classes (`bg-emerald-600`, `text-rose-500`). If a color doesn't have a token, add one (see below).
+
+The only intentional exception is `lib/ratingTiers.ts`. Tier dots (Bronze, Silver, Gold…) are identity colors and stay the same across themes.
 
 ---
 
-## Color tokens (`globals.css :root`)
+## Themes (`lib/themes/`)
 
-All values use OKLCH (perceptually uniform). Change any value here to update it everywhere.
+| Key | Label | Scheme | Look |
+|---|---|---|---|
+| `neon` | Neon | dark | The original: electric lime on midnight blue |
+| `clubhouse` | Clubhouse | dark | Sand buttons on deep forest green, fairway accents |
+| `fairway` | Fairway | light | Cream/white surfaces, forest-green text, sand buttons |
+| `dusk` | Links at Dusk | dark | Slate-teal surfaces, sand buttons, sky-blue accents |
+| `augusta` | Augusta | dark | Rich fairway-green surfaces, cream text, sand buttons |
+
+Each theme is a `Theme` object (`lib/themes/types.ts`): a `label`, a `colorScheme` (drives native controls and scrollbars) and a flat `tokens` map. Every token key is the CSS variable name without the `--`. The `sidebar-*` variables are derived from the core tokens in `themeToCss`, not hand-tuned.
+
+---
+
+## Color tokens
+
+All values use OKLCH (perceptually uniform). The type in `lib/themes/types.ts` documents each token. The groups are:
 
 ### Core surfaces
 
-| Token | Current value | Purpose |
-|---|---|---|
-| `--background` | `oklch(0.12 0.01 264)` | Page background |
-| `--foreground` | `oklch(0.97 0.005 264)` | Default text |
-| `--card` | `oklch(0.17 0.015 264)` | Card / panel surfaces |
-| `--card-foreground` | `oklch(0.97 0.005 264)` | Text on cards |
-| `--popover` | `oklch(0.17 0.015 264)` | Dropdown / tooltip surfaces |
-| `--popover-foreground` | `oklch(0.97 0.005 264)` | Text in popovers |
+| Token | Purpose |
+|---|---|
+| `background` / `foreground` | Page background / default text |
+| `card` / `card-foreground` | Card and panel surfaces |
+| `popover` / `popover-foreground` | Dropdowns and dialogs |
 
-### Brand colors
+### Brand
 
-| Token | Current value | Purpose |
-|---|---|---|
-| `--primary` | `oklch(0.82 0.22 145)` | Electric lime — buttons, ELO chart, logo accent, focus rings |
-| `--primary-foreground` | `oklch(0.10 0.01 264)` | Text _on_ primary (near-black on lime) |
-| `--accent` | `oklch(0.75 0.25 25)` | Hot orange — secondary highlight |
-| `--accent-foreground` | `oklch(0.10 0.01 264)` | Text _on_ accent |
+| Token | Purpose |
+|---|---|
+| `primary` | **Fill**: buttons, selected toggles, rank-1 badge, header rule, logo |
+| `primary-foreground` | Text on a `bg-primary` fill |
+| `highlight` | **Text** in the primary role: links, stat figures, bracket winners, trophy icons. Must be readable on `background` and `card` |
+| `accent` / `accent-foreground` | Secondary highlight fill |
+
+`primary` and `highlight` are separate on purpose. A light theme can have pale sand buttons (`primary`) while its primary-colored text (`highlight`) is dark green. In dark themes they are usually the same value.
 
 ### Neutral fills
 
-| Token | Current value | Purpose |
-|---|---|---|
-| `--secondary` | `oklch(0.22 0.015 264)` | Subtle fill (same as muted) |
-| `--secondary-foreground` | `oklch(0.97 0.005 264)` | Text on secondary |
-| `--muted` | `oklch(0.22 0.015 264)` | Muted surface (chips, nested areas) |
-| `--muted-foreground` | `oklch(0.55 0.01 264)` | De-emphasised text — column headers, labels, hints |
+| Token | Purpose |
+|---|---|
+| `secondary` / `secondary-foreground` | Subtle fill |
+| `muted` | Muted surface (chips, nested areas) |
+| `muted-foreground` | De-emphasised text: column headers, labels, hints |
+
+### Status
+
+| Token | Purpose |
+|---|---|
+| `win` | Wins, rating gains, "active" badges |
+| `loss` | Losses, rating drops, delete buttons |
+| `warning` | Inline warnings and validation messages |
+| `streak` | Win-streak flame and hot-streak figures |
+| `destructive` / `destructive-foreground` | Danger fills (`Button variant="destructive"`) |
+
+Use opacity modifiers for tinted chips: `bg-win/15 text-win`, `border-loss/40 bg-loss/10 text-loss`.
 
 ### System
 
-| Token | Current value | Purpose |
-|---|---|---|
-| `--destructive` | `oklch(0.704 0.191 22.216)` | Delete / danger actions |
-| `--border` | `oklch(0.28 0.03 264)` | Dividers, card outlines |
-| `--input` | `oklch(0.28 0.03 264)` | Form input border |
-| `--ring` | `oklch(0.82 0.22 145)` | Keyboard focus ring (matches primary) |
+| Token | Purpose |
+|---|---|
+| `border` | Dividers, card outlines |
+| `input` | Form input border (≥ 3:1 against card and background) |
+| `ring` | Keyboard focus ring (≥ 3:1 against card and background) |
 
-### Rank medal colors
+### Rank medals and charts
 
-| Token | Current value | Purpose |
-|---|---|---|
-| `--rank-2` | `oklch(0.82 0.07 65)` | Warm gold — 2nd place badge |
-| `--rank-3` | `oklch(0.65 0.10 35)` | Bronze — 3rd place badge |
-
-Rank 1 reuses `--primary`. These are the only two tokens that exist purely for the leaderboard.
-
-### Charts (5 slots)
-
-`--chart-1` through `--chart-5` — used by shadcn `ChartConfig`. Currently set to lime, orange, blue, amber, coral to match the dark palette. When defining a `ChartConfig`, set `color: "var(--primary)"` rather than hardcoding.
+| Token | Purpose |
+|---|---|
+| `rank-2`, `rank-3` | 2nd / 3rd place medals (1st place uses `primary`) |
+| `chart-1` … `chart-5` | Chart series. `chart-1` / `chart-2` are the A/B lines in comparisons |
 
 ---
 
@@ -82,9 +104,10 @@ Rank 1 reuses `--primary`. These are the only two tokens that exist purely for t
 Every `--color-*` entry in `@theme inline` produces standard Tailwind utilities:
 
 ```
---color-primary        →  bg-primary, text-primary, border-primary, ...
---color-rank-2         →  bg-rank-2, text-rank-2, border-l-rank-2, ...
---color-muted          →  bg-muted, text-muted, ...
+--color-primary          →  bg-primary, text-primary, border-primary, ...
+--color-highlight        →  text-highlight, ...
+--color-win              →  text-win, bg-win/15, ...
+--color-rank-2           →  bg-rank-2, text-rank-2, border-l-rank-2, ...
 --color-muted-foreground →  text-muted-foreground, ...
 ```
 
@@ -108,7 +131,7 @@ import { rankStyle } from "@/lib/theme";
 // rankStyle.size  = "font-display text-xl leading-none"
 ```
 
-Add to this file when you have a compound style that multiple components would otherwise duplicate. Keep it flat — no logic, just const strings.
+Add to this file when you have a compound style that multiple components would otherwise duplicate. Keep it flat: no logic, just const strings.
 
 ---
 
@@ -128,8 +151,9 @@ Add to this file when you have a compound style that multiple components would o
 
 ### Text contrast rule
 
-- **Text on dark background** (`--background`, `--card`, `--muted`): use `text-foreground` or `text-muted-foreground`
-- **Text on light/primary background** (e.g. inside the lime "New" button): use `text-primary-foreground` (near-black)
+- **Text on surfaces** (`background`, `card`, `muted`): use `text-foreground` or `text-muted-foreground`
+- **Text on a primary fill** (e.g. inside the "New" button): use `text-primary-foreground`
+- **Primary-colored text** (links, highlighted stats): use `text-highlight`, never `text-primary`. `primary` is a fill color and may be unreadable as text in light themes
 - Never use `text-black` or `text-white` directly
 
 ### Background pairing
@@ -140,7 +164,9 @@ Add to this file when you have a compound style that multiple components would o
 | `bg-card` | `text-card-foreground` or `text-foreground` |
 | `bg-primary` | `text-primary-foreground` |
 | `bg-muted` | `text-muted-foreground` |
-| `bg-destructive` | `text-white` |
+| `bg-destructive` | `text-destructive-foreground` |
+| `bg-win/15` | `text-win` |
+| `bg-loss/10` | `text-loss` |
 
 ### What never to write
 
@@ -152,17 +178,21 @@ Add to this file when you have a compound style that multiple components would o
 - `border-zinc-200` / `border-zinc-300` → use `border-border`
 - `divide-zinc-100` / `divide-zinc-200` → use `divide-border`
 - `focus:ring-zinc-900` → use `focus:ring-ring`
+- `text-emerald-*` / `bg-emerald-*` → use `text-win` / `bg-win`
+- `text-rose-*` / `text-red-*` → use `text-loss` (results) or `text-destructive` (errors)
+- `text-amber-*` → use `text-warning`; `text-orange-*` (streaks) → use `text-streak`
+- `bg-zinc-900 text-white` (selected state) → use `bg-primary text-primary-foreground`
 
 ---
 
 ## Chart theming (Recharts + shadcn ChartConfig)
 
-Define your `ChartConfig` using CSS variable references, not literal colors:
+Define your `ChartConfig` using the chart tokens, not literal colors and not `--primary`. A fill color like sand can be too faint as a line on a light card:
 
 ```ts
 // ✅ Theme-aware
 const MY_CHART_CONFIG: ChartConfig = {
-  value: { label: "My metric", color: "var(--primary)" },
+  value: { label: "My metric", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 // ❌ Won't update when palette changes
@@ -182,46 +212,64 @@ For grid lines and axis ticks, use CSS variable references directly on the Recha
 
 ## How to retheme
 
-**Change a single color everywhere:**
-```css
-/* globals.css :root — one line */
---primary: oklch(0.70 0.20 250);  /* e.g. switch from lime to blue */
+**Switch the whole site to another theme** with one line in `lib/themes/index.ts`:
+```ts
+export const ACTIVE_THEME: ThemeName = "fairway";
 ```
-Every button, chart line, focus ring, and rank badge updates automatically.
 
-**Change rank medal colors:**
-```css
-/* globals.css :root */
---rank-2: oklch(0.78 0.15 50);  /* different gold */
---rank-3: oklch(0.60 0.12 30);  /* different bronze */
-```
+That sets the **site default**. Visitors can override it per browser from the leaderboard ⚙ settings menu (`components/ThemeSwatchItems.tsx`). The choice is stored in a `theme` cookie. `app/layout.tsx` reads that cookie server-side, so pages render in the chosen theme with no flash, and unknown values fall back to the default via `resolveThemeName`. Every registered theme appears in the picker automatically.
+
+**Tweak a color in a theme:** edit the token in `lib/themes/<name>.ts`, then run `pnpm test:unit -- tests/unit/themeContrast.test.ts`.
+
+**Add a new theme:**
+1. Copy an existing file in `lib/themes/` (pick one with the same light/dark scheme) and change the values. TypeScript flags any missing token.
+2. Register it in the `themes` object in `lib/themes/index.ts`.
+3. Run the contrast test. It checks every registered theme automatically.
+4. Run `pnpm theme:preview` and open `test-results/theme-previews/index.html` to compare it with the others.
 
 **Change what class a leaderboard design role uses:**
 ```ts
 // lib/theme.ts
 export const rankStyle = {
-  text: "text-primary",   // ← change this class
+  text: "text-highlight",   // ← change this class
   size: "font-display text-xl leading-none",
 };
 ```
 
-**Switch to a light theme:**
-Replace the `:root` block in `globals.css` with light values. The `.dark` class block is kept for reference but currently unused (no toggle exists).
+---
+
+## Accessibility checks
+
+Three layers keep themes readable:
+
+| Check | What it covers | Command |
+|---|---|---|
+| `tests/unit/themeContrast.test.ts` | Every token pairing in **every** theme against WCAG AA: 4.5:1 for text, 3:1 for focus rings, input borders, chart lines and medals | `pnpm test:unit` |
+| pa11y-ci (axe + HTML_CodeSniffer) | Rendered pages in the **active** theme: contrast, labels, ARIA, document structure | `pnpm test:a11y` (needs a running app) |
+| `.github/workflows/a11y.yml` | Runs both on every PR touching `client/`, against a seeded Redis and a production build | CI |
+
+axe reports "incomplete" when it can't measure something (SVG chart labels, glyph-only text like ↑ ▾). `.pa11yci.cjs` downgrades those to warnings; real violations still fail.
+
+Running pa11y locally needs an installed Chrome, because Puppeteer's bundled download is disabled in `pnpm-workspace.yaml`:
+```bash
+PA11Y_CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" pnpm test:a11y
+# against another port: PA11Y_BASE_URL=http://127.0.0.1:3100 …
+```
+
+If you add a new token pairing (e.g. a new text color on a new surface), add it to the pair lists in the contrast test.
 
 ---
 
 ## Adding a new color token
 
-1. Add a CSS variable to `:root` in `globals.css`:
-   ```css
-   --my-token: oklch(0.70 0.20 250);
-   ```
-2. Expose it as a Tailwind utility in `@theme inline`:
+1. Add the key, with a doc comment, to `ThemeTokens` in `lib/themes/types.ts`. TypeScript then points at every theme that needs a value.
+2. Expose it as a Tailwind utility in `@theme inline` in `globals.css`:
    ```css
    --color-my-token: var(--my-token);
    ```
 3. Use it in components as `bg-my-token`, `text-my-token`, `border-my-token`, etc.
-4. If it's a compound role used in multiple places, document the Tailwind class strings in `lib/theme.ts`.
+4. Add its pairings to `tests/unit/themeContrast.test.ts`.
+5. If it's a compound role used in multiple places, document the Tailwind class strings in `lib/theme.ts`.
 
 ---
 

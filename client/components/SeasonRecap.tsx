@@ -33,7 +33,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
       <div className="rounded-2xl border border-border bg-card px-4 py-3">
         <CollapsibleTrigger asChild>
           <button
-            className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Toggle season recap"
           >
             <span>{label}</span>
@@ -55,7 +55,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
                 </dt>
                 <dd className="mt-1 text-sm text-foreground">
                   <span className="font-semibold">{recap.biggestClimber.name}</span>
-                  <span className="ml-2 font-stats text-emerald-500">
+                  <span className="ml-2 font-stats text-win">
                     +{recap.biggestClimber.delta} pts
                   </span>
                   <span className="ml-2 text-xs text-muted-foreground">
@@ -71,7 +71,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
                 </dt>
                 <dd className="mt-1 text-sm text-foreground">
                   <span className="font-semibold">{recap.biggestFaller.name}</span>
-                  <span className="ml-2 font-stats text-rose-500">
+                  <span className="ml-2 font-stats text-loss">
                     {recap.biggestFaller.delta} pts
                   </span>
                   <span className="ml-2 text-xs text-muted-foreground">

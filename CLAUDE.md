@@ -44,6 +44,8 @@ pnpm test:unit:watch        # Watch mode
 pnpm test:e2e               # Playwright e2e tests (headless)
 pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
+pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
+pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
 pnpm lint                   # ESLint
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```

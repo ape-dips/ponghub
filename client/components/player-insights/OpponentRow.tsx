@@ -16,7 +16,7 @@ type OpponentRowProps = {
 };
 
 export default function OpponentRow({ record, direction, showTotals }: OpponentRowProps) {
-  const highlightColor = direction === "against" ? "text-rose-600" : "text-emerald-600";
+  const highlightColor = direction === "against" ? "text-loss" : "text-win";
   const descriptor = direction === "against" ? "Their wins" : "Your wins";
   const recordSummary = direction === "against" ? record.losses : record.wins;
   const rate = direction === "against" ? 1 - record.opponentWinRate : record.opponentWinRate;

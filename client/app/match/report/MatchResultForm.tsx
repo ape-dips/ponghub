@@ -588,7 +588,7 @@ export default function MatchResultForm({
 
             {hasValidPlayers && previewError && (
               <div className="space-y-2">
-                <p className="text-sm text-amber-600">{previewError}</p>
+                <p className="text-sm text-warning">{previewError}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -623,7 +623,7 @@ export default function MatchResultForm({
                             {player.name}
                           </p>
                           {isNemesis && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-rose-600">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-loss/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-loss">
                               Nemesis
                             </span>
                           )}
@@ -646,7 +646,7 @@ export default function MatchResultForm({
                             {typeof ratingDelta === "number" && ratingDelta !== 0 && (
                               <span
                                 className={`text-xs font-semibold ${
-                                  ratingDelta > 0 ? "text-emerald-600" : "text-rose-600"
+                                  ratingDelta > 0 ? "text-win" : "text-loss"
                                 }`}
                               >
                                 {ratingDelta > 0 ? `+${ratingDelta}` : String(ratingDelta)}
@@ -677,7 +677,7 @@ export default function MatchResultForm({
                 <div className="text-right">
                   <Link
                     href={`/matchup?a=${typeof playerOneId === "number" ? playerOneId : ""}&b=${typeof playerTwoId === "number" ? playerTwoId : ""}`}
-                    className="text-xs text-primary hover:underline underline-offset-4"
+                    className="text-xs text-highlight hover:underline underline-offset-4"
                   >
                     View full H2H →
                   </Link>
@@ -688,7 +688,7 @@ export default function MatchResultForm({
         </div>
 
         {submitError && (
-          <p className="text-sm text-amber-600">{submitError}</p>
+          <p className="text-sm text-warning">{submitError}</p>
         )}
 
         <div className="space-y-2">
@@ -705,7 +705,7 @@ export default function MatchResultForm({
             {isSubmitting ? (
               <span className="flex items-center justify-center gap-2">
                 <span
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
                   aria-hidden="true"
                 />
                 Recording…

@@ -33,7 +33,7 @@ function StatCard({ label, icon, playerName, value }: StatCardProps) {
         <p className="text-sm text-muted-foreground">No data yet</p>
       ) : (
         <div className="flex flex-col gap-1">
-          <p className="font-stats text-2xl font-medium text-primary">{value}</p>
+          <p className="font-stats text-2xl font-medium text-highlight">{value}</p>
           <p className="text-sm text-foreground">{playerName}</p>
         </div>
       )}

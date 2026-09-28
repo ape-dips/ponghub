@@ -52,3 +52,34 @@ describe("LeaderboardSettings dropdown", () => {
     expect(hasZinc950).toBe(false);
   });
 });
+
+describe("LeaderboardSettings theme swatches", () => {
+  afterEach(() => {
+    document.getElementById("theme-tokens")?.remove();
+    delete document.documentElement.dataset.theme;
+    document.cookie = "theme=; path=/; max-age=0";
+  });
+
+  it("lists every theme, marks the current one and applies a new one without closing", async () => {
+    const { themes } = await import("@/lib/themes");
+    const style = document.createElement("style");
+    style.id = "theme-tokens";
+    document.head.appendChild(style);
+    document.documentElement.dataset.theme = "clubhouse";
+
+    const user = userEvent.setup();
+    render(<LeaderboardSettings placementRulesActive={false} />);
+    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
+
+    const items = screen.getAllByRole("menuitemradio");
+    expect(items.map((item) => item.textContent)).toEqual(Object.values(themes).map((t) => t.label));
+    expect(screen.getByRole("menuitemradio", { name: "Clubhouse" })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Fairway" }));
+
+    expect(document.cookie).toContain("theme=fairway");
+    expect(document.documentElement.dataset.theme).toBe("fairway");
+    expect(style.textContent).toContain(`--primary:${themes.fairway.tokens.primary};`);
+    expect(screen.getByRole("menuitemradio", { name: "Fairway" })).toHaveAttribute("aria-checked", "true");
+  });
+});

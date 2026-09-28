@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig, Player } from "@/lib/types";
@@ -30,7 +29,6 @@ type LeaderboardClientProps = {
     tournamentWinner: boolean;
     eloDelta7d: number;
     recentForm: boolean[];
-    rankDelta: number;
   }>;
   seasonCountdown: string | null;
   leaderboardTotalsVisible: boolean;
@@ -65,8 +63,6 @@ export default function LeaderboardClient({
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
-  const searchParams = useSearchParams();
-  const hideRankMovement = searchParams.get("hideRankMovement") === "true";
   const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
   const isLocked = isAuthEnabled && !token;
 
@@ -149,78 +145,56 @@ export default function LeaderboardClient({
                         isExpanded ? "bg-muted/80" : "even:bg-muted/20",
                       )}
                       onClick={toggleExpand}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          toggleExpand();
-                        }
-                      }}
-                      tabIndex={0}
-                      aria-expanded={isExpanded}
                     >
                       <td className="px-2 py-3 text-center sm:px-3">
-                        <span className="inline-flex flex-col items-center gap-0.5">
-                          <span className={`inline-block leading-none ${rankClassName}`}>{rank}</span>
-                          {!hideRankMovement && row.rankDelta > 0 && (
-                            <span className="font-stats text-[10px] leading-none text-emerald-500"><span className="inline-block align-top text-[8px]">↑</span>{row.rankDelta}</span>
-                          )}
-                          {!hideRankMovement && row.rankDelta < 0 && (
-                            <span className="font-stats text-[10px] leading-none text-rose-500"><span className="inline-block align-top text-[8px]">↓</span>{Math.abs(row.rankDelta)}</span>
-                          )}
-                          {!hideRankMovement && row.rankDelta === 0 && (
-                            <span className="font-stats text-[10px] leading-none text-muted-foreground">—</span>
-                          )}
-                        </span>
+                        {/* Clicks bubble to the row's onClick, so the button needs no handler of its own */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          aria-label={`Rank ${rank}, ${row.name}: ${isExpanded ? "hide" : "show"} details`}
+                          className={`inline-block rounded-sm leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${rankClassName}`}
+                        >
+                          {rank}
+                        </button>
                       </td>
                       <td className="px-2 py-3 text-base text-foreground sm:px-3">
-                        <div className="flex flex-col items-start">
-                          <Link
-                            href={`/players/insights?player=${row.id}`}
-                            className="group inline-flex items-center font-semibold"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
-                              {row.name}
+                        <Link
+                          href={`/players/insights?player=${row.id}`}
+                          className="group inline-flex items-center font-semibold"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="underline-offset-4 group-hover:underline group-focus-visible:underline">
+                            {row.name}
+                          </span>
+                          {(seasonWinsByPlayerId[row.id] ?? []).map((seasonId) => (
+                            <span
+                              key={seasonId}
+                              className="ml-2 inline-flex items-center text-highlight"
+                              title={`Season ${seasonId} winner`}
+                            >
+                              <FaAward className="h-4 w-4" aria-hidden="true" />
+                              <span className="sr-only">Season {seasonId} winner</span>
                             </span>
-                            {(seasonWinsByPlayerId[row.id] ?? []).map((seasonId) => (
-                              <span
-                                key={seasonId}
-                                className="ml-2 inline-flex items-center text-amber-500"
-                                title={`Season ${seasonId} winner`}
-                              >
-                                <FaAward className="h-4 w-4" aria-hidden="true" />
-                                <span className="sr-only">Season {seasonId} winner</span>
-                              </span>
-                            ))}
-                            {row.tournamentWinner ? (
-                              <span
-                                className="ml-2 inline-flex items-center text-amber-500"
-                                title="Tournament winner"
-                              >
-                                <FaTrophy className="h-4 w-4" aria-hidden="true" />
-                                <span className="sr-only">Tournament winner</span>
-                              </span>
-                            ) : null}
-                            {onHotStreak ? (
-                              <span
-                                className="ml-2 inline-flex items-center text-orange-500 dark:text-orange-400"
-                                title={`${row.currentWinStreak} streak`}
-                              >
-                                <FaFireFlameSimple className="h-4 w-4" aria-hidden="true" />
-                                <span className="sr-only">On a hot streak</span>
-                              </span>
-                            ) : null}
-                          </Link>
-                          <Link
-                            href={`/players/compare?a=${row.id}`}
-                            className="ml-2 rounded px-1.5 py-0.5 font-stats text-[10px] font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                            onClick={(e) => e.stopPropagation()}
-                            title={`Compare ${row.name} with another player`}
-                            aria-label={`Compare ${row.name}`}
-                          >
-                            Compare
-                          </Link>
-                        </div>
+                          ))}
+                          {row.tournamentWinner ? (
+                            <span
+                              className="ml-2 inline-flex items-center text-highlight"
+                              title="Tournament winner"
+                            >
+                              <FaTrophy className="h-4 w-4" aria-hidden="true" />
+                              <span className="sr-only">Tournament winner</span>
+                            </span>
+                          ) : null}
+                          {onHotStreak ? (
+                            <span
+                              className="ml-2 inline-flex items-center text-streak"
+                              title={`${row.currentWinStreak} streak`}
+                            >
+                              <FaFireFlameSimple className="h-4 w-4" aria-hidden="true" />
+                              <span className="sr-only">On a hot streak</span>
+                            </span>
+                          ) : null}
+                        </Link>
                       </td>
                       <td className="px-2 py-3 font-stats text-foreground sm:px-3">
                         <span className="flex items-center gap-2" title={`${ratingTier.label} tier`}>
@@ -252,7 +226,7 @@ export default function LeaderboardClient({
                           <td className="px-2 py-3 sm:px-3">
                             <Link
                               href={`/players/insights?player=${row.id}&sort=wins`}
-                              className="font-semibold text-emerald-600 underline-offset-4 hover:text-emerald-700 hover:underline"
+                              className="font-semibold text-win underline-offset-4 hover:underline"
                               aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -262,7 +236,7 @@ export default function LeaderboardClient({
                           <td className="px-2 py-3 sm:px-3">
                             <Link
                               href={`/players/insights?player=${row.id}&sort=losses`}
-                              className="font-semibold text-rose-600 underline-offset-4 hover:text-rose-700 hover:underline"
+                              className="font-semibold text-loss underline-offset-4 hover:underline"
                               aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -283,8 +257,8 @@ export default function LeaderboardClient({
                               <span
                                 className={cn(
                                   "font-stats font-semibold",
-                                  row.eloDelta7d > 0 && "text-emerald-500",
-                                  row.eloDelta7d < 0 && "text-rose-500",
+                                  row.eloDelta7d > 0 && "text-win",
+                                  row.eloDelta7d < 0 && "text-loss",
                                   row.eloDelta7d === 0 && "text-muted-foreground",
                                 )}
                               >
@@ -302,7 +276,7 @@ export default function LeaderboardClient({
                                       key={i}
                                       className={cn(
                                         "h-2.5 w-2.5 rounded-full",
-                                        win ? "bg-emerald-500" : "bg-rose-500/70",
+                                        win ? "bg-win" : "bg-loss/70",
                                       )}
                                       aria-hidden="true"
                                     />
@@ -315,7 +289,7 @@ export default function LeaderboardClient({
                                 <span className="font-stats text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                                   Streak
                                 </span>
-                                <span className="font-stats font-semibold text-orange-400">
+                                <span className="font-stats font-semibold text-streak">
                                   {row.currentWinStreak}W
                                 </span>
                               </div>

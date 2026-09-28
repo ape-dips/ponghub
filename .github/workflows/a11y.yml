@@ -1,0 +1,86 @@
+name: Accessibility
+
+on:
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/a11y.yml"
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: client
+
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      KV_USE_LOCAL_REDIS: "1"
+      REDIS_URL: redis://localhost:6379
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Theme contrast (all themes)
+        run: pnpm test:unit -- tests/unit/themeContrast.test.ts
+
+      - name: Seed Redis
+        run: pnpm redis:seed
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start app
+        run: |
+          pnpm start --port 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/ > /dev/null && exit 0
+            sleep 2
+          done
+          cat /tmp/next.log
+          exit 1
+
+      - name: pa11y (active theme, WCAG 2.1 AA)
+        env:
+          PA11Y_CHROME_PATH: /usr/bin/google-chrome
+        run: pnpm test:a11y
+
+      - name: Server log
+        if: failure()
+        run: cat /tmp/next.log
