@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import PongHubLogo from "@/components/PongHubLogo";
 import { SCREENSAVER_ENABLED, SCREENSAVER_IDLE_TIMEOUT_MS } from "@/lib/config";
 
 type IdleScreensaverProps = {
@@ -123,7 +123,7 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
 
   return (
     <div
-      className={`fixed inset-0 z-60 flex items-center justify-center bg-zinc-950/95 backdrop-blur transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-60 flex items-center justify-center bg-background/95 backdrop-blur transition-opacity duration-500 ease-out ${
         isIdle ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
       }`}
       onClick={() => markActivity(true)}
@@ -131,19 +131,16 @@ export default function IdleScreensaver({ timeoutMs = SCREENSAVER_IDLE_TIMEOUT_M
       role="presentation"
     >
       <div
-        className={`flex flex-col items-center gap-6 text-center text-zinc-50 transition-transform duration-500 ease-out ${
+        className={`flex flex-col items-center gap-6 text-center text-foreground transition-transform duration-500 ease-out ${
           isIdle ? "scale-100" : "scale-95"
         }`}
       >
-        <Image
-          src="/ponghub-logo.svg"
-          alt="PongHub logo"
+        <PongHubLogo
           width={200}
           height={200}
-          priority
-          className="h-40 w-40 animate-pulse drop-shadow-[0_0_35px_rgba(244,63,94,0.35)]"
+          className="h-40 w-40 animate-pulse drop-shadow-[0_0_35px_color-mix(in_oklch,var(--primary)_35%,transparent)]"
         />
-        <p className="text-sm font-semibold uppercase tracking-[0.35em] text-zinc-200">
+        <p className="text-sm font-semibold uppercase tracking-[0.35em] text-muted-foreground">
           Click anywhere to resume
         </p>
       </div>

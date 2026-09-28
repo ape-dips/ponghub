@@ -42,7 +42,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
       <div className="rounded-2xl border border-border bg-card px-4 py-3">
         <CollapsibleTrigger asChild>
           <button
-            className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Toggle recent activity feed"
           >
             <span>Recent activity</span>
@@ -88,7 +88,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
           <div className="mt-3 border-t border-border pt-3">
             <Link
               href="/history"
-              className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+              className="text-xs font-semibold text-highlight underline-offset-4 hover:underline"
             >
               View all in History →
             </Link>

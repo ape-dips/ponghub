@@ -1,8 +1,8 @@
 'use client';
 
-import Image from "next/image";
 import Link from "next/link";
 import AuthControls from "./AuthControls";
+import PongHubLogo from "./PongHubLogo";
 import AppNavigationMenu, { navSections } from "./AppNavigationMenu";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 
@@ -13,20 +13,14 @@ export default function SiteHeader() {
         {/* Left column — mobile logo only, acts as flex-1 spacer on desktop */}
         <div className="flex flex-1 items-center">
           <Link href="/" className="shrink-0 md:hidden" aria-label="PongHub home">
-            <Image
-              src="/ponghub-logo.svg"
-              alt="PongHub logo"
-              width={120}
-              height={45}
-              priority
-            />
+            <PongHubLogo width={120} height={45} />
           </Link>
         </div>
 
         {/* Center column — logo + nav buttons + auth as one group, naturally centered */}
         <div className="hidden md:flex items-center">
           <Link href="/" aria-label="PongHub home" className="flex items-center px-3">
-            <Image src="/ponghub-logo.svg" alt="PongHub logo" width={90} height={34} priority />
+            <PongHubLogo width={90} height={34} />
           </Link>
           <AppNavigationMenu />
           <div className="pl-2">

@@ -172,12 +172,12 @@ export function CreateTournamentDialog({
                       onClick={() => togglePlayer(player.id)}
                       className={`flex shrink-0 items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
                         isSelected
-                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-muted/30 text-foreground hover:border-border hover:bg-muted"
                       }`}
                     >
                       <span className="font-medium">{player.name}</span>
-                      <span className={`text-xs ${isSelected ? "text-zinc-300" : "text-muted-foreground"}`}>
+                      <span className={`text-xs ${isSelected ? "text-primary-foreground" : "text-muted-foreground"}`}>
                         ELO {getPlayerRating(player, currentSeasonId)}
                       </span>
                     </button>

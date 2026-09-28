@@ -27,6 +27,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -42,6 +43,12 @@
   /* Rank medal tokens — consumed by leaderboard rank badges and row borders */
   --color-rank-2: var(--rank-2);
   --color-rank-3: var(--rank-3);
+  /* Semantic status tokens — wins/losses, warnings, streaks, primary-coloured text */
+  --color-highlight: var(--highlight);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-warning: var(--warning);
+  --color-streak: var(--streak);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -59,7 +66,7 @@ html {
 
 /* Tap highlight color */
 * {
-  -webkit-tap-highlight-color: hsl(var(--ring) / 0.1);
+  -webkit-tap-highlight-color: color-mix(in oklch, var(--ring) 10%, transparent);
 }
 
 /* Reduce motion for animations */
@@ -86,79 +93,28 @@ html {
   border: 0;
 }
 
+/*
+ * Color tokens are not defined here. The active palette lives in lib/themes
+ * and is rendered into a <style> tag by app/layout.tsx — see THEME.md.
+ */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.12 0.01 264);
-  --foreground: oklch(0.97 0.005 264);
-  --card: oklch(0.17 0.015 264);
-  --card-foreground: oklch(0.97 0.005 264);
-  --popover: oklch(0.17 0.015 264);
-  --popover-foreground: oklch(0.97 0.005 264);
-  --primary: oklch(0.82 0.22 145);
-  --primary-foreground: oklch(0.10 0.01 264);
-  --secondary: oklch(0.22 0.015 264);
-  --secondary-foreground: oklch(0.97 0.005 264);
-  --muted: oklch(0.22 0.015 264);
-  --muted-foreground: oklch(0.55 0.01 264);
-  --accent: oklch(0.75 0.25 25);
-  --accent-foreground: oklch(0.10 0.01 264);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.28 0.03 264);
-  --input: oklch(0.28 0.03 264);
-  --ring: oklch(0.82 0.22 145);
-  --chart-1: oklch(0.82 0.22 145);
-  --chart-2: oklch(0.75 0.25 25);
-  --chart-3: oklch(0.65 0.18 220);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.10 0.015 264);
-  --sidebar-foreground: oklch(0.97 0.005 264);
-  --sidebar-primary: oklch(0.82 0.22 145);
-  --sidebar-primary-foreground: oklch(0.10 0.01 264);
-  --sidebar-accent: oklch(0.22 0.015 264);
-  --sidebar-accent-foreground: oklch(0.97 0.005 264);
-  --sidebar-border: oklch(0.28 0.03 264);
-  --sidebar-ring: oklch(0.82 0.22 145);
-  /* Rank medal colors — update these to retheme rank badges site-wide */
-  --rank-2: oklch(0.82 0.07 65);
-  --rank-3: oklch(0.65 0.10 35);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
+  /*
+   * Built-in zoom for big screens. Text, spacing and max-widths are all rem,
+   * so growing the root size scales the whole layout in proportion. 16px up
+   * to 1536px wide, then grows linearly to 22px (137.5%) at 2560px and stops.
+   * On the root, rem means the browser default, so font settings and zoom
+   * still apply on top. (Use rem, not %: Lightning CSS silently drops a
+   * clamp() that mixes % with lengths.)
+   * Breakpoints are unaffected: media queries resolve rem against the browser
+   * default, not this value.
+   */
+  html {
+    font-size: clamp(1rem, calc(1rem + (100vw - 1536px) * 0.00586), 1.375rem);
+  }
   * {
     @apply border-border outline-ring/50;
   }

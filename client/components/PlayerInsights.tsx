@@ -64,15 +64,15 @@ import {
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
 const ELO_CHART_CONFIG: ChartConfig = {
-  rating: { label: "ELO rating", color: "var(--primary)" },
+  rating: { label: "ELO rating", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 const WEEKDAY_CHART_CONFIG: ChartConfig = {
-  day: { label: "Matches logged", color: "var(--primary)" },
+  day: { label: "Matches logged", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 const HOURLY_CHART_CONFIG: ChartConfig = {
-  count: { label: "Matches logged", color: "var(--primary)" },
+  count: { label: "Matches logged", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
@@ -457,6 +457,7 @@ export default function PlayerInsights({
               value={selectedPlayerId}
               onChange={handlePlayerChange}
               placeholder="Search player"
+              ariaLabel="Player"
               allowEmptyOption
               emptyOptionLabel="Pick a player"
             />
@@ -472,7 +473,7 @@ export default function PlayerInsights({
                     {numberFormatter.format(insights.currentRating)}
                     <span
                       aria-hidden="true"
-                      className={`h-2.5 w-2.5 rounded-full ${ratingTier?.dotClassName ?? "bg-slate-400"}`}
+                      className={`h-2.5 w-2.5 rounded-full ${ratingTier?.dotClassName ?? "bg-muted-foreground"}`}
                     />
                   </span>
                 }
@@ -518,7 +519,7 @@ export default function PlayerInsights({
                     <p className="text-base font-semibold text-foreground">
                       {insights.dominators[0].opponentName}
                     </p>
-                    <p className="mt-0.5 font-stats text-sm text-rose-500">
+                    <p className="mt-0.5 font-stats text-sm text-loss">
                       {insights.dominators[0].losses}–{insights.dominators[0].wins} record against you
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -534,7 +535,7 @@ export default function PlayerInsights({
                     <p className="text-base font-semibold text-foreground">
                       {insights.victims[0].opponentName}
                     </p>
-                    <p className="mt-0.5 font-stats text-sm text-emerald-500">
+                    <p className="mt-0.5 font-stats text-sm text-win">
                       {insights.victims[0].wins}–{insights.victims[0].losses} record
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -636,7 +637,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         width={48}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                         domain={[eloMinDomain, eloMaxDomain]}
                         tickFormatter={(value: number) => numberFormatter.format(Math.round(value))}
                       />
@@ -748,7 +749,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
@@ -776,7 +777,7 @@ export default function PlayerInsights({
                           position="top"
                           offset={12}
                           className="fill-foreground"
-                          fontSize={12}
+                          fontSize="0.75rem"
                         />
                       </Bar>
                     </BarChart>
@@ -822,7 +823,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
@@ -994,7 +995,7 @@ export default function PlayerInsights({
                               {typeof selectedPlayerId === "number" && (
                                 <Link
                                   href={`/matchup?a=${selectedPlayerId}&b=${row.opponentId}`}
-                                  className="text-xs text-primary hover:underline underline-offset-4 whitespace-nowrap"
+                                  className="text-xs text-highlight hover:underline underline-offset-4 whitespace-nowrap"
                                   aria-label={`View full head-to-head between you and ${row.opponentName}`}
                                 >
                                   H2H →
@@ -1005,8 +1006,8 @@ export default function PlayerInsights({
                           {HEAD_TO_HEAD_TOTALS_VISIBLE ? (
                             <>
                               <td className="px-3 py-3">{row.total}</td>
-                              <td className="px-3 py-3 text-emerald-600">{row.wins}</td>
-                              <td className="px-3 py-3 text-rose-600">{row.losses}</td>
+                              <td className="px-3 py-3 text-win">{row.wins}</td>
+                              <td className="px-3 py-3 text-loss">{row.losses}</td>
                             </>
                           ) : (
                             <td className="px-3 py-3">{percentageFormatter.format(row.winRate)}</td>

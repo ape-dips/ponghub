@@ -137,8 +137,8 @@ export default function PlayerCompareClient({
   const playerBName = insightsB?.player.name ?? "Player B";
 
   const chartConfigWithNames: ChartConfig = {
-    playerA: { label: playerAName, color: "var(--primary)" },
-    playerB: { label: playerBName, color: "var(--accent)" },
+    playerA: { label: playerAName, color: "var(--chart-1)" },
+    playerB: { label: playerBName, color: "var(--chart-2)" },
   };
 
   // H2H badge
@@ -159,6 +159,7 @@ export default function PlayerCompareClient({
             value={playerAId ?? ""}
             onChange={handlePlayerAChange}
             placeholder="Select Player A"
+            ariaLabel="Player A"
             allowEmptyOption
             emptyOptionLabel="Select player"
           />
@@ -194,6 +195,7 @@ export default function PlayerCompareClient({
             value={playerBId ?? ""}
             onChange={handlePlayerBChange}
             placeholder="Select Player B"
+            ariaLabel="Player B"
             allowEmptyOption
             emptyOptionLabel="Select player"
           />
@@ -306,7 +308,7 @@ export default function PlayerCompareClient({
                   tickLine={false}
                   axisLine={false}
                   width={48}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                   domain={[yMin, yMax]}
                   tickFormatter={(v: number) => numberFormatter.format(v)}
                 />
@@ -317,7 +319,7 @@ export default function PlayerCompareClient({
                   type="monotone"
                   dataKey="playerA"
                   name={playerAName}
-                  stroke="var(--primary)"
+                  stroke="var(--chart-1)"
                   strokeWidth={2}
                   dot={false}
                   connectNulls
@@ -326,7 +328,7 @@ export default function PlayerCompareClient({
                   type="monotone"
                   dataKey="playerB"
                   name={playerBName}
-                  stroke="var(--accent)"
+                  stroke="var(--chart-2)"
                   strokeWidth={2}
                   dot={false}
                   connectNulls
