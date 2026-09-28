@@ -244,21 +244,37 @@ test.describe("core flows", () => {
     expect(loserScore).toBe(0);
   });
 
-  test("tab order skips score inputs — P1 → P2 → Submit", async ({ page }) => {
+  test("tab order skips score inputs — P1 → P2 → Backdate → H2H → Submit", async ({ page }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
 
     const form = page.locator('[data-name="match-form"]');
     const playerOneInput = form.getByRole("combobox").first();
     const playerTwoInput = form.getByRole("combobox").nth(1);
+    const backdateToggle = page.getByRole("button", { name: "Backdate this match?" });
+    const h2hLink = page.getByRole("link", { name: /View full H2H/ });
     const submitButton = page.getByRole("button", { name: "Record result" });
 
+    // Pick both players first: Submit stays disabled (unfocusable) until then
     await playerOneInput.click();
+    await page.keyboard.type("mi");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("dw");
+    await page.keyboard.press("Enter");
+    await expect(submitButton).toBeEnabled();
+    await expect(h2hLink).toBeVisible();
+    await playerOneInput.focus();
 
     // Tab: P1 → P2 (score inputs and +/- buttons are tabIndex=-1)
     await page.keyboard.press("Tab");
     await expect(playerTwoInput).toBeFocused();
 
-    // Tab: P2 → Submit
+    // Tab: P2 → Backdate toggle → H2H link (shown once both are picked) → Submit
+    await page.keyboard.press("Tab");
+    await expect(backdateToggle).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(h2hLink).toBeFocused();
+
     await page.keyboard.press("Tab");
     await expect(submitButton).toBeFocused();
   });
@@ -306,7 +322,8 @@ test.describe("core flows", () => {
     await expect(response).toBeOK();
     const body = await response.text();
 
-    expect(body).toContain("User-agent: *");
+    // Field names are case-insensitive (RFC 9309); Next.js writes "User-Agent".
+    expect(body).toMatch(/^User-agent: \*$/im);
     expect(body).toContain("Disallow: /");
 
     const mlBots = [
@@ -322,7 +339,7 @@ test.describe("core flows", () => {
       "Diffbot",
     ];
     for (const bot of mlBots) {
-      expect(body).toContain(`User-agent: ${bot}`);
+      expect(body).toMatch(new RegExp(`^User-agent: ${bot}$`, "im"));
     }
   });
 
