@@ -15,7 +15,7 @@ export type ThemeName = keyof typeof themes;
  * The site default — change this one line to retheme the whole site.
  * Visitors can override it per browser from the leaderboard settings menu.
  */
-export const ACTIVE_THEME: ThemeName = "clubhouse";
+export const ACTIVE_THEME: ThemeName = "augusta";
 
 /** Cookie holding a visitor's theme choice. */
 export const THEME_COOKIE = "theme";
