@@ -38,6 +38,8 @@ export default defineConfig({
   timeout: 30_000,
   workers: 4,
   fullyParallel: true,
+  // One retry in CI, so trace: "on-first-retry" has something to record.
+  retries: process.env.CI ? 1 : 0,
   expect: {
     timeout: 10_000,
   },
@@ -45,7 +47,9 @@ export default defineConfig({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
     trace: "on-first-retry",
   },
-  webServer: {
+  // PLAYWRIGHT_BASE_URL means the app is already running (CI starts a
+  // production build), so don't spawn a dev server.
+  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
     command: "pnpm dev",
     cwd: "./",
     url: "http://127.0.0.1:3000",

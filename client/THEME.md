@@ -254,7 +254,7 @@ Three layers keep themes readable:
 |---|---|---|
 | `tests/unit/themeContrast.test.ts` | Every token pairing in **every** theme against WCAG AA: 4.5:1 for text, 3:1 for focus rings, input borders, chart lines and medals | `pnpm test:unit` |
 | pa11y-ci (axe + HTML_CodeSniffer) | Rendered pages in the **active** theme: contrast, labels, ARIA, document structure | `pnpm test:a11y` (needs a running app) |
-| `.github/workflows/a11y.yml` | Runs both on every PR touching `client/`, against a seeded Redis and a production build | CI |
+| `.github/workflows/ci.yml` | Runs both on every PR touching `client/` (pa11y against a seeded Redis and a production build), alongside lint, unit and e2e tests | CI |
 
 axe reports "incomplete" when it can't measure something (SVG chart labels, glyph-only text like ↑ ▾). `.pa11yci.cjs` downgrades those to warnings; real violations still fail.
 
