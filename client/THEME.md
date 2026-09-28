@@ -168,6 +168,14 @@ Add to this file when you have a compound style that multiple components would o
 | `bg-win/15` | `text-win` |
 | `bg-loss/10` | `text-loss` |
 
+### SVG colors
+
+Color inline SVGs with Tailwind classes (`className="fill-primary"`, `stroke-border`), not presentational attributes like `fill="var(--primary)"`. Dark-mode extensions such as Dark Reader rewrite `fill`/`stroke` attributes, and a `var()` value can come out solid black.
+
+### Dark Reader
+
+Dark themes render `<meta name="darkreader-lock">` (`app/layout.tsx`), Dark Reader's documented opt-out for sites with their own dark theme. Without it, Dark Reader sees `color-scheme: dark`, skips its own theme, but still recolors every link that inherits its color. Its unlayered `a { color }` beats Tailwind's layered reset. Light themes leave Dark Reader free to darken the page.
+
 ### What never to write
 
 - `bg-white` → use `bg-card`

@@ -58,6 +58,7 @@ describe("LeaderboardSettings theme swatches", () => {
     document.getElementById("theme-tokens")?.remove();
     delete document.documentElement.dataset.theme;
     document.cookie = "theme=; path=/; max-age=0";
+    document.querySelectorAll('meta[name="darkreader-lock"]').forEach((meta) => meta.remove());
   });
 
   it("lists every theme, marks the current one and applies a new one without closing", async () => {
@@ -81,5 +82,22 @@ describe("LeaderboardSettings theme swatches", () => {
     expect(document.documentElement.dataset.theme).toBe("fairway");
     expect(style.textContent).toContain(`--primary:${themes.fairway.tokens.primary};`);
     expect(screen.getByRole("menuitemradio", { name: "Fairway" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("adds Dark Reader's opt-out once when switching to a dark theme", async () => {
+    document.documentElement.dataset.theme = "fairway";
+
+    const user = userEvent.setup();
+    render(<LeaderboardSettings placementRulesActive={false} />);
+    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
+
+    const locks = () => document.querySelectorAll('meta[name="darkreader-lock"]').length;
+    expect(locks()).toBe(0);
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Augusta" }));
+    expect(locks()).toBe(1);
+
+    await user.click(screen.getByRole("menuitemradio", { name: "Neon" }));
+    expect(locks()).toBe(1);
   });
 });

@@ -52,6 +52,13 @@ export default async function RootLayout({
     <html lang="en" data-theme={themeName} suppressHydrationWarning>
       <head>
         <style id="theme-tokens" dangerouslySetInnerHTML={{ __html: themeToCss(themes[themeName]) }} />
+        {/*
+          Dark themes are already dark, so tell Dark Reader to stand down.
+          Without this it detects the dark color-scheme, skips its own theme,
+          but leaves link colors and SVG overrides behind. ThemeSwatchItems
+          adds it when switching to a dark theme without a reload.
+        */}
+        {themes[themeName].colorScheme === "dark" ? <meta name="darkreader-lock" /> : null}
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} ${dmMono.variable} antialiased`}
