@@ -102,6 +102,19 @@ html {
 }
 
 @layer base {
+  /*
+   * Built-in zoom for big screens. Text, spacing and max-widths are all rem,
+   * so growing the root size scales the whole layout in proportion. 16px up
+   * to 1536px wide, then grows linearly to 22px (137.5%) at 2560px and stops.
+   * On the root, rem means the browser default, so font settings and zoom
+   * still apply on top. (Use rem, not %: Lightning CSS silently drops a
+   * clamp() that mixes % with lengths.)
+   * Breakpoints are unaffected: media queries resolve rem against the browser
+   * default, not this value.
+   */
+  html {
+    font-size: clamp(1rem, calc(1rem + (100vw - 1536px) * 0.00586), 1.375rem);
+  }
   * {
     @apply border-border outline-ring/50;
   }

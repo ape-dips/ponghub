@@ -637,7 +637,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         width={48}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                         domain={[eloMinDomain, eloMaxDomain]}
                         tickFormatter={(value: number) => numberFormatter.format(Math.round(value))}
                       />
@@ -749,7 +749,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
@@ -777,7 +777,7 @@ export default function PlayerInsights({
                           position="top"
                           offset={12}
                           className="fill-foreground"
-                          fontSize={12}
+                          fontSize="0.75rem"
                         />
                       </Bar>
                     </BarChart>
@@ -823,7 +823,7 @@ export default function PlayerInsights({
                         tickLine={false}
                         axisLine={false}
                         tickMargin={10}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                       />
                       <ChartTooltip
                         cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}

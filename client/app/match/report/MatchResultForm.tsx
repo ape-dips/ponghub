@@ -623,7 +623,7 @@ export default function MatchResultForm({
                             {player.name}
                           </p>
                           {isNemesis && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-loss/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-loss">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-loss/15 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-loss">
                               Nemesis
                             </span>
                           )}

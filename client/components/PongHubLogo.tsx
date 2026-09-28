@@ -9,8 +9,8 @@ export default function PongHubLogo({ width, height, className }: PongHubLogoPro
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width={width}
-      height={height}
+      // Props are px at the default 16px root; rem lets the logo follow the big-screen scaling in globals.css
+      style={{ width: `${width / 16}rem`, height: `${height / 16}rem` }}
       viewBox="0 0 320 120"
       role="img"
       aria-label="PongHub logo"

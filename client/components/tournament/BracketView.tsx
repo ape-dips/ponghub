@@ -61,7 +61,7 @@ function PlayerSlot({
       }`}
     >
       <span
-        className={`text-sm truncate max-w-[110px] ${
+        className={`text-sm truncate max-w-[6.875rem] ${
           isTbd
             ? "text-muted-foreground italic"
             : isWinner

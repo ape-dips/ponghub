@@ -308,7 +308,7 @@ export default function PlayerCompareClient({
                   tickLine={false}
                   axisLine={false}
                   width={48}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                   domain={[yMin, yMax]}
                   tickFormatter={(v: number) => numberFormatter.format(v)}
                 />

@@ -166,7 +166,7 @@ export default function MatchupClient({
                 tickLine={false}
                 axisLine={false}
                 width={48}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
                 domain={[eloMin, eloMax]}
                 tickFormatter={(v: number) => String(Math.round(v))}
               />
