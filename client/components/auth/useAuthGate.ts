@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { AUTH_HEADER_NAME, useAuth } from "./AuthContext";
+import { isTokenExpired } from "./tokenExpiry";
 
 const DEFAULT_PROMPT = "Sign in to continue";
 
@@ -20,7 +21,10 @@ export function useAuthGate(defaultMessage?: string): AuthGate {
     if (!isAuthEnabled) {
       return true;
     }
-    if (!token) {
+    if (!token || isTokenExpired(token)) {
+      if (token) {
+        logout();
+      }
       toast.info(message ?? defaultMessage ?? DEFAULT_PROMPT, {
         className: "text-base",
         duration: 2500,

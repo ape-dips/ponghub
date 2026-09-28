@@ -4,6 +4,10 @@ import { renderHook } from "@testing-library/react";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import * as AuthContextModule from "@/components/auth/AuthContext";
 
+const makeToken = (expSeconds: number) =>
+  `${Buffer.from(JSON.stringify({ type: "session", exp: expSeconds })).toString("base64url")}.sig`;
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
 describe("useAuthGate", () => {
   it("returns token and auth headers when authenticated", () => {
     const mockToken = "test-token-123";
@@ -69,7 +73,7 @@ describe("useAuthGate", () => {
   it("ensureAuthenticated returns true when authenticated", () => {
     const mockOpenLogin = vi.fn();
     vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
-      token: "test-token",
+      token: makeToken(nowSeconds() + 3600),
       status: "authenticated",
       isAuthEnabled: true,
       login: vi.fn(),
@@ -85,6 +89,27 @@ describe("useAuthGate", () => {
 
     expect(isAuthenticated).toBe(true);
     expect(mockOpenLogin).not.toHaveBeenCalled();
+  });
+
+  it("ensureAuthenticated signs out and opens login when the token has expired", () => {
+    const mockOpenLogin = vi.fn();
+    const mockLogout = vi.fn();
+    vi.spyOn(AuthContextModule, "useAuth").mockReturnValue({
+      token: makeToken(nowSeconds() - 60),
+      status: "authenticated",
+      isAuthEnabled: true,
+      login: vi.fn(),
+      logout: mockLogout,
+      openLogin: mockOpenLogin,
+      closeLogin: vi.fn(),
+      isLoginOpen: false,
+    });
+
+    const { result } = renderHook(() => useAuthGate());
+
+    expect(result.current.ensureAuthenticated()).toBe(false);
+    expect(mockLogout).toHaveBeenCalled();
+    expect(mockOpenLogin).toHaveBeenCalled();
   });
 
   it("ensureAuthenticated returns true when auth is disabled regardless of token", () => {

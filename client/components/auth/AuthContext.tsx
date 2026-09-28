@@ -12,9 +12,18 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getTokenExpiry, isTokenExpired } from "./tokenExpiry";
 
 export const AUTH_HEADER_NAME = "X-Ponghub-Token";
 const STORAGE_KEY = "ponghub:auth-token";
+const AUTH_DISABLED_TOKEN = "auth-disabled";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -43,23 +52,31 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
+// Browsers clamp setTimeout delays above 2^31-1 ms (~24.8 days) to fire immediately.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+function readStoredToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  if (stored && isTokenExpired(stored)) {
+    window.localStorage.removeItem(STORAGE_KEY);
+    return null;
+  }
+  return stored;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-    return window.localStorage.getItem(STORAGE_KEY);
-  });
+  const [token, setToken] = useState<string | null>(readStoredToken);
   const [status, setStatus] = useState<AuthStatus>(() => {
     if (typeof window === "undefined") {
       return "loading";
     }
-    return window.localStorage.getItem(STORAGE_KEY) ? "authenticated" : "unauthenticated";
+    return readStoredToken() ? "authenticated" : "unauthenticated";
   });
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isAuthEnabled, setIsAuthEnabled] = useState(true);
-
-  const AUTH_DISABLED_TOKEN = "auth-disabled";
 
   const rememberToken = useCallback((value: string | null) => {
     if (typeof window === "undefined") {
@@ -112,6 +129,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isMounted = false;
     };
   }, [rememberToken, token]);
+
+  // Drop the session as soon as it expires, so the UI shows "Sign in" instead of
+  // letting the user fill in a form that the server will reject.
+  useEffect(() => {
+    if (!token || token === AUTH_DISABLED_TOKEN) {
+      return;
+    }
+
+    const expireIfStale = () => {
+      if (isTokenExpired(token)) {
+        setToken(null);
+        rememberToken(null);
+        setStatus("unauthenticated");
+      }
+    };
+
+    expireIfStale();
+
+    const exp = getTokenExpiry(token);
+    const timeoutId =
+      exp === null
+        ? undefined
+        : window.setTimeout(expireIfStale, Math.min(Math.max(exp * 1000 - Date.now(), 0), MAX_TIMEOUT_MS));
+
+    // Timers pause while a laptop sleeps, so re-check when the tab comes back.
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        expireIfStale();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [token, rememberToken]);
 
   const login = useCallback(
     async (code: string) => {
@@ -198,19 +252,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      {isLoginOpen ? <AuthDialog /> : null}
+      <AuthDialog />
     </AuthContext.Provider>
   );
 }
 
+/**
+ * Built on the Radix Dialog so it joins the same layer stack as other modals.
+ * A plain fixed overlay can't be clicked while another Radix dialog is open,
+ * because Radix disables pointer events outside its topmost layer.
+ */
 function AuthDialog() {
-  const { isLoginOpen, closeLogin, login } = useAuth();
+  const { isLoginOpen, closeLogin } = useAuth();
+
+  return (
+    <Dialog open={isLoginOpen} onOpenChange={(open) => (open ? undefined : closeLogin())}>
+      <DialogContent className="max-w-sm rounded-2xl p-6 shadow-2xl">
+        {isLoginOpen ? <AuthForm /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AuthForm() {
+  const { closeLogin, login } = useAuth();
   const [code, setCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  if (!isLoginOpen) {
-    return null;
-  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -227,44 +294,33 @@ function AuthDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-2xl">
-        <h2 className="text-lg font-semibold text-foreground">Enter access code</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ask the maintainer for the shared code to unlock match editing.
-        </p>
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-muted-foreground">Access code</span>
-            <input
-              type="password"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              className="h-11 rounded-lg border border-border px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
-              placeholder="********"
-              disabled={isSubmitting}
-              autoFocus
-            />
-          </label>
-          <div className="flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={closeLogin}
-              className="rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-full bg-zinc-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Signing in..." : "Sign in"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <>
+      <DialogTitle className="text-lg font-semibold text-foreground">Enter access code</DialogTitle>
+      <DialogDescription className="mt-1 text-sm text-muted-foreground">
+        Ask the maintainer for the shared code to unlock match editing.
+      </DialogDescription>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted-foreground">Access code</span>
+          <input
+            type="password"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            className="h-11 rounded-lg border border-border bg-transparent px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
+            placeholder="********"
+            disabled={isSubmitting}
+            autoFocus
+          />
+        </label>
+        <div className="flex items-center justify-end gap-3">
+          <Button type="button" variant="ghost" onClick={closeLogin} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Signing in..." : "Sign in"}
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }
