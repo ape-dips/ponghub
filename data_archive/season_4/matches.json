@@ -1,1 +1,340 @@
-[]
+[
+  {
+    "id": 1,
+    "recordedAt": "2026-09-28T10:02:06.467Z",
+    "playerIds": [
+      4,
+      3
+    ],
+    "winnerId": 4,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 2,
+    "recordedAt": "2026-09-28T10:02:14.866Z",
+    "playerIds": [
+      4,
+      6
+    ],
+    "winnerId": 4,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 3,
+    "recordedAt": "2026-09-28T10:02:31.083Z",
+    "playerIds": [
+      3,
+      5
+    ],
+    "winnerId": 3,
+    "scores": [
+      11,
+      2
+    ]
+  },
+  {
+    "id": 4,
+    "recordedAt": "2026-09-28T10:02:43.599Z",
+    "playerIds": [
+      1,
+      4
+    ],
+    "winnerId": 4,
+    "scores": [
+      6,
+      11
+    ]
+  },
+  {
+    "id": 5,
+    "recordedAt": "2026-09-28T10:04:38.905Z",
+    "playerIds": [
+      3,
+      4
+    ],
+    "winnerId": 3,
+    "scores": [
+      11,
+      6
+    ]
+  },
+  {
+    "id": 6,
+    "recordedAt": "2026-09-28T10:17:14.450Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 6,
+    "scores": [
+      6,
+      11
+    ]
+  },
+  {
+    "id": 7,
+    "recordedAt": "2026-09-28T10:17:18.232Z",
+    "playerIds": [
+      5,
+      6
+    ],
+    "winnerId": 6,
+    "scores": [
+      6,
+      11
+    ]
+  },
+  {
+    "id": 8,
+    "recordedAt": "2026-09-28T10:17:23.224Z",
+    "playerIds": [
+      5,
+      1
+    ],
+    "winnerId": 1,
+    "scores": [
+      6,
+      11
+    ]
+  },
+  {
+    "id": 9,
+    "recordedAt": "2026-09-28T10:17:30.453Z",
+    "playerIds": [
+      5,
+      1
+    ],
+    "winnerId": 5,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 10,
+    "recordedAt": "2026-09-28T11:33:14.162Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 12,
+    "scores": [
+      7,
+      11
+    ]
+  },
+  {
+    "id": 11,
+    "recordedAt": "2026-09-28T11:33:27.182Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 16,
+    "scores": [
+      11,
+      6
+    ]
+  },
+  {
+    "id": 12,
+    "recordedAt": "2026-09-28T11:33:31.693Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 16,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 13,
+    "recordedAt": "2026-09-28T11:48:35.825Z",
+    "playerIds": [
+      1,
+      13
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      9
+    ]
+  },
+  {
+    "id": 14,
+    "recordedAt": "2026-09-28T11:48:36.851Z",
+    "playerIds": [
+      1,
+      13
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 15,
+    "recordedAt": "2026-09-28T11:48:40.870Z",
+    "playerIds": [
+      1,
+      5
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 16,
+    "recordedAt": "2026-09-28T11:48:42.587Z",
+    "playerIds": [
+      1,
+      5
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      2
+    ]
+  },
+  {
+    "id": 17,
+    "recordedAt": "2026-09-28T11:48:44.442Z",
+    "playerIds": [
+      1,
+      5
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 18,
+    "recordedAt": "2026-09-28T11:49:45.518Z",
+    "playerIds": [
+      4,
+      3
+    ],
+    "winnerId": 4,
+    "scores": [
+      11,
+      4
+    ]
+  },
+  {
+    "id": 19,
+    "recordedAt": "2026-09-28T11:49:51.626Z",
+    "playerIds": [
+      4,
+      3
+    ],
+    "winnerId": 3,
+    "scores": [
+      1,
+      11
+    ]
+  },
+  {
+    "id": 20,
+    "recordedAt": "2026-09-28T11:49:56.179Z",
+    "playerIds": [
+      4,
+      3
+    ],
+    "winnerId": 3,
+    "scores": [
+      7,
+      11
+    ]
+  },
+  {
+    "id": 21,
+    "recordedAt": "2026-09-28T12:47:44.840Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 12,
+    "scores": [
+      8,
+      11
+    ]
+  },
+  {
+    "id": 22,
+    "recordedAt": "2026-09-28T12:47:51.680Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 16,
+    "scores": [
+      11,
+      6
+    ]
+  },
+  {
+    "id": 23,
+    "recordedAt": "2026-09-28T12:47:56.911Z",
+    "playerIds": [
+      16,
+      12
+    ],
+    "winnerId": 16,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 24,
+    "recordedAt": "2026-09-28T13:25:16.435Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 6,
+    "scores": [
+      8,
+      11
+    ]
+  },
+  {
+    "id": 25,
+    "recordedAt": "2026-09-28T13:25:18.509Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      7
+    ]
+  },
+  {
+    "id": 26,
+    "recordedAt": "2026-09-28T13:25:21.111Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 6,
+    "scores": [
+      9,
+      11
+    ]
+  }
+]
