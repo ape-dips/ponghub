@@ -1,8 +1,8 @@
 import type { Theme } from "./types";
 
-/** Golf on the grass: rich fairway-green surfaces with cream text and sand buttons. */
-export const augusta: Theme = {
-  label: "Augusta",
+/** Season 4, requested by the previous winner Isak. Golf: rich fairway-green surfaces with cream text and sand buttons. */
+export const isak: Theme = {
+  label: "Isak Numbah One",
   colorScheme: "dark",
   tokens: {
     background: "oklch(0.34 0.08 140)",

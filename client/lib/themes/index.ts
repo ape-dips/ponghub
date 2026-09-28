@@ -1,13 +1,15 @@
-import { augusta } from "./augusta";
-import { clubhouse } from "./clubhouse";
-import { dusk } from "./dusk";
-import { fairway } from "./fairway";
+import { coffee } from "./coffee";
+import { isak } from "./isak";
 import { neon } from "./neon";
 import type { Theme, ThemeTokens } from "./types";
 
 export type { Theme, ThemeTokens } from "./types";
 
-export const themes = { neon, clubhouse, fairway, dusk, augusta } satisfies Record<string, Theme>;
+/**
+ * Themes are a prize: a season winner gets to pick the next season's theme.
+ * Only add announced ones here, since every entry shows up in the picker.
+ */
+export const themes = { neon, isak, coffee } satisfies Record<string, Theme>;
 
 export type ThemeName = keyof typeof themes;
 
@@ -15,7 +17,7 @@ export type ThemeName = keyof typeof themes;
  * The site default — change this one line to retheme the whole site.
  * Visitors can override it per browser from the leaderboard settings menu.
  */
-export const ACTIVE_THEME: ThemeName = "augusta";
+export const ACTIVE_THEME: ThemeName = "isak";
 
 /** Cookie holding a visitor's theme choice. */
 export const THEME_COOKIE = "theme";

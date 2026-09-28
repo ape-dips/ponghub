@@ -68,16 +68,16 @@ describe("contrastRatio", () => {
 
 describe("themeToCss", () => {
   it("emits every token plus derived sidebar tokens and color-scheme", () => {
-    const css = themeToCss(themes.fairway);
+    const css = themeToCss(themes.coffee);
     expect(css).toMatch(/^:root\{color-scheme:light;/);
-    expect(css).toContain(`--primary:${themes.fairway.tokens.primary};`);
-    expect(css).toContain(`--sidebar-ring:${themes.fairway.tokens.ring};`);
+    expect(css).toContain(`--primary:${themes.coffee.tokens.primary};`);
+    expect(css).toContain(`--sidebar-ring:${themes.coffee.tokens.ring};`);
   });
 });
 
 describe("resolveThemeName", () => {
   it("accepts known themes and falls back to the site default otherwise", () => {
-    expect(resolveThemeName("fairway")).toBe("fairway");
+    expect(resolveThemeName("coffee")).toBe("coffee");
     expect(resolveThemeName(undefined)).toBe(ACTIVE_THEME);
     expect(resolveThemeName("not-a-theme")).toBe(ACTIVE_THEME);
     expect(resolveThemeName("toString")).toBe(ACTIVE_THEME);

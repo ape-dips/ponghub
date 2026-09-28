@@ -66,7 +66,7 @@ describe("LeaderboardSettings theme swatches", () => {
     const style = document.createElement("style");
     style.id = "theme-tokens";
     document.head.appendChild(style);
-    document.documentElement.dataset.theme = "clubhouse";
+    document.documentElement.dataset.theme = "isak";
 
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={false} />);
@@ -74,18 +74,18 @@ describe("LeaderboardSettings theme swatches", () => {
 
     const items = screen.getAllByRole("menuitemradio");
     expect(items.map((item) => item.textContent)).toEqual(Object.values(themes).map((t) => t.label));
-    expect(screen.getByRole("menuitemradio", { name: "Clubhouse" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: "Isak Numbah One" })).toHaveAttribute("aria-checked", "true");
 
-    await user.click(screen.getByRole("menuitemradio", { name: "Fairway" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Coffee" }));
 
-    expect(document.cookie).toContain("theme=fairway");
-    expect(document.documentElement.dataset.theme).toBe("fairway");
-    expect(style.textContent).toContain(`--primary:${themes.fairway.tokens.primary};`);
-    expect(screen.getByRole("menuitemradio", { name: "Fairway" })).toHaveAttribute("aria-checked", "true");
+    expect(document.cookie).toContain("theme=coffee");
+    expect(document.documentElement.dataset.theme).toBe("coffee");
+    expect(style.textContent).toContain(`--primary:${themes.coffee.tokens.primary};`);
+    expect(screen.getByRole("menuitemradio", { name: "Coffee" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("adds Dark Reader's opt-out once when switching to a dark theme", async () => {
-    document.documentElement.dataset.theme = "fairway";
+    document.documentElement.dataset.theme = "coffee";
 
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={false} />);
@@ -94,7 +94,7 @@ describe("LeaderboardSettings theme swatches", () => {
     const locks = () => document.querySelectorAll('meta[name="darkreader-lock"]').length;
     expect(locks()).toBe(0);
 
-    await user.click(screen.getByRole("menuitemradio", { name: "Augusta" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Isak Numbah One" }));
     expect(locks()).toBe(1);
 
     await user.click(screen.getByRole("menuitemradio", { name: "Neon" }));

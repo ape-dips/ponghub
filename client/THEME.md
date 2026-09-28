@@ -29,11 +29,11 @@ The only intentional exception is `lib/ratingTiers.ts`. Tier dots (Bronze, Silve
 
 | Key | Label | Scheme | Look |
 |---|---|---|---|
-| `neon` | Neon | dark | The original: electric lime on midnight blue |
-| `clubhouse` | Clubhouse | dark | Sand buttons on deep forest green, fairway accents |
-| `fairway` | Fairway | light | Cream/white surfaces, forest-green text, sand buttons |
-| `dusk` | Links at Dusk | dark | Slate-teal surfaces, sand buttons, sky-blue accents |
-| `augusta` | Augusta | dark | Rich fairway-green surfaces, cream text, sand buttons |
+| `neon` | Neon | dark | Season 3: electric lime on midnight blue |
+| `isak` | Isak Numbah One | dark | Season 4, the site default. Golf, requested by the previous winner: fairway-green surfaces, cream text, sand buttons |
+| `coffee` | Coffee | light | Cream/white surfaces, forest-green text, sand buttons |
+
+Themes are a prize: a season winner picks the next season's theme. Only register announced themes, since every entry appears in the picker. Work-in-progress themes can live on a branch.
 
 Each theme is a `Theme` object (`lib/themes/types.ts`): a `label`, a `colorScheme` (drives native controls and scrollbars) and a flat `tokens` map. Every token key is the CSS variable name without the `--`. The `sidebar-*` variables are derived from the core tokens in `themeToCss`, not hand-tuned.
 
@@ -222,7 +222,7 @@ For grid lines and axis ticks, use CSS variable references directly on the Recha
 
 **Switch the whole site to another theme** with one line in `lib/themes/index.ts`:
 ```ts
-export const ACTIVE_THEME: ThemeName = "fairway";
+export const ACTIVE_THEME: ThemeName = "coffee";
 ```
 
 That sets the **site default**. Visitors can override it per browser from the leaderboard ⚙ settings menu (`components/ThemeSwatchItems.tsx`). The choice is stored in a `theme` cookie. `app/layout.tsx` reads that cookie server-side, so pages render in the chosen theme with no flash, and unknown values fall back to the default via `resolveThemeName`. Every registered theme appears in the picker automatically.
