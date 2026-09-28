@@ -2,6 +2,10 @@
   "name": "ponghub-client",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "redis:up": "podman run -d --name ponghub-redis -p 6379:6379 --tmpfs /data redis:7.4-alpine redis-server --appendonly yes || podman start ponghub-redis",

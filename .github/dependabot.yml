@@ -45,3 +45,18 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  # Local Redis image (docker-compose.redis.yml). Also hardcoded in the
+  # redis:up script in client/package.json; keep the two in step.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Oslo
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
