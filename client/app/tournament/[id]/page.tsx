@@ -60,7 +60,7 @@ export default async function TournamentDetailPage({
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             tournament.status === "active"
-              ? "bg-emerald-100 text-emerald-700"
+              ? "bg-win/15 text-win"
               : "bg-muted text-muted-foreground"
           }`}
         >

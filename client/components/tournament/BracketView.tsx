@@ -61,7 +61,7 @@ function PlayerSlot({
       }`}
     >
       <span
-        className={`text-sm truncate max-w-[110px] ${
+        className={`text-sm truncate max-w-[6.875rem] ${
           isTbd
             ? "text-muted-foreground italic"
             : isWinner
@@ -74,7 +74,7 @@ function PlayerSlot({
       {scores && scores.length > 0 && (
         <span
           className={`text-sm font-stats tabular-nums ml-2 shrink-0 flex gap-1.5 ${
-            isWinner ? "text-primary font-bold" : "text-muted-foreground"
+            isWinner ? "text-highlight font-bold" : "text-muted-foreground"
           }`}
         >
           {scores.map((s, i) => (

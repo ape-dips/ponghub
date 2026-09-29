@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Bebas_Neue, DM_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import AppShell from "@/components/AppShell";
+import { resolveThemeName, THEME_COOKIE, themes, themeToCss } from "@/lib/themes";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -39,13 +41,25 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const themeName = resolveThemeName((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme={themeName} suppressHydrationWarning>
+      <head>
+        <style id="theme-tokens" dangerouslySetInnerHTML={{ __html: themeToCss(themes[themeName]) }} />
+        {/*
+          Dark themes are already dark, so tell Dark Reader to stand down.
+          Without this it detects the dark color-scheme, skips its own theme,
+          but leaves link colors and SVG overrides behind. ThemeSwatchItems
+          adds it when switching to a dark theme without a reload.
+        */}
+        {themes[themeName].colorScheme === "dark" ? <meta name="darkreader-lock" /> : null}
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} ${dmMono.variable} antialiased`}
       >

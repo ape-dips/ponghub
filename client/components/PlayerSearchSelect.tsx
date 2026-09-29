@@ -23,6 +23,8 @@ type PlayerSearchSelectProps = {
   emptyOptionLabel?: string;
   excludedIds?: number[];
   autoFocus?: boolean;
+  /** Accessible name, for call sites without an associated <label> */
+  ariaLabel?: string;
 };
 
 type PlayerOption = {
@@ -42,6 +44,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     emptyOptionLabel = "Any player",
     excludedIds = [],
     autoFocus = false,
+    ariaLabel,
   }: PlayerSearchSelectProps, ref) {
     const sortedPlayers = useMemo(
       () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
@@ -90,6 +93,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           showClear={allowEmptyOption}
           className="text-center"
           autoFocus={autoFocus}
+          aria-label={ariaLabel}
         />
         <ComboboxContent>
           <ComboboxEmpty>No players found.</ComboboxEmpty>

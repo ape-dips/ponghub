@@ -210,7 +210,7 @@ export function RecordMatchDialog({
                   onClick={() => handleFormatChange(f)}
                   className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
                     format === f
-                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground hover:border-border"
                   }`}
                 >
@@ -285,7 +285,7 @@ export function RecordMatchDialog({
                 </span>
               )}
               {!isValid && !savedTournament && (
-                <span className="text-red-500">Scores cannot be equal</span>
+                <span className="text-destructive">Scores cannot be equal</span>
               )}
             </div>
           )}
@@ -296,7 +296,7 @@ export function RecordMatchDialog({
               {ratingChanges.map(({ name, delta }) => (
                 <div key={name} className="flex items-center justify-between px-4 py-2.5">
                   <span className="text-sm font-medium text-muted-foreground">{name}</span>
-                  <span className={`text-sm font-semibold tabular-nums ${delta >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                  <span className={`text-sm font-semibold tabular-nums ${delta >= 0 ? "text-win" : "text-loss"}`}>
                     {delta >= 0 ? "+" : ""}{delta} ELO
                   </span>
                 </div>

@@ -277,8 +277,12 @@ export function ComboboxContent({ className, children, ...props }: ComboboxConte
     return null;
   }
 
+  // tabIndex -1: Chrome makes scroll containers with no focusable children
+  // tabbable, so Tab from the input would land here, blur the input, close
+  // the list and drop focus to <body>. Options are picked via the input.
   return (
     <div
+      tabIndex={-1}
       className={cn(
         "absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg",
         className,

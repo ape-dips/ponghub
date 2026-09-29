@@ -157,13 +157,13 @@ export default function MatchHistoryList({
                           type="button"
                           className={`rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
                             isActive
-                              ? "border-zinc-900 bg-zinc-900 text-white"
+                              ? "border-primary bg-primary text-primary-foreground"
                               : "border-border bg-card text-foreground hover:border-ring"
                           }`}
                           onClick={() => onSelectWinner(player.id)}
                           disabled={isSaving}
                         >
-                          <p className="text-xs uppercase text-muted-foreground">{label}</p>
+                          <p className={`text-xs uppercase ${isActive ? "text-primary-foreground" : "text-muted-foreground"}`}>{label}</p>
                           <p className="text-base font-semibold">{player.name}</p>
                         </button>
                       );
@@ -176,7 +176,7 @@ export default function MatchHistoryList({
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
-                      className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-300"
+                      className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={isSaving}
                     >
                       {isSaving ? "Saving…" : "Save"}
@@ -236,8 +236,8 @@ export default function MatchHistoryList({
                 type="button"
                 className={`flex h-10 w-10 items-center justify-center rounded-full border transition disabled:cursor-not-allowed ${
                   isDeleting
-                    ? "border-rose-200 bg-rose-50 text-rose-500"
-                    : "border-rose-200 text-rose-600 hover:border-rose-500 hover:text-rose-700"
+                    ? "border-loss/40 bg-loss/10 text-loss"
+                    : "border-loss/40 text-loss hover:border-loss"
                 }`}
                 onClick={() => onDelete(match)}
                 disabled={isDeleting}
