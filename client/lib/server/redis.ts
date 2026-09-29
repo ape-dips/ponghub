@@ -55,19 +55,18 @@ let redisRead: RedisLike;
 let redisWrite: RedisLike;
 
 if (useLocalRedis) {
-	type LocalClient = ReturnType<typeof createClient>;
-	let localClientPromise: Promise<LocalClient> | null = null;
-
-	const getLocalClient = async (): Promise<LocalClient> => {
-		if (!localClientPromise) {
-			const client = createClient({ url: LOCAL_REDIS_URL });
-			client.on("error", (error) => {
-				logDebug(`Local Redis error: ${error instanceof Error ? error.message : String(error)}`);
-			});
-			localClientPromise = client.connect().then(() => client);
-		}
-		return localClientPromise;
+	const connectLocalClient = () => {
+		const client = createClient({ url: LOCAL_REDIS_URL });
+		client.on("error", (error) => {
+			logDebug(`Local Redis error: ${error instanceof Error ? error.message : String(error)}`);
+		});
+		return client.connect().then(() => client);
 	};
+	// Inferred rather than spelled out: redis 6's client generics don't fit
+	// a plain ReturnType<typeof createClient> annotation.
+	let localClientPromise: ReturnType<typeof connectLocalClient> | null = null;
+
+	const getLocalClient = () => (localClientPromise ??= connectLocalClient());
 
 	const parseLocalValue = <T>(value: string | null): T | null => {
 		if (value === null) {
