@@ -47,7 +47,8 @@ updates:
       include: scope
 
   # Local Redis image (docker-compose.redis.yml). Also hardcoded in the
-  # redis:up script in client/package.json; keep the two in step.
+  # redis:up script in client/package.json and the Redis service in
+  # .github/workflows/ci.yml; keep all three in step.
   - package-ecosystem: docker-compose
     directory: /
     schedule:
