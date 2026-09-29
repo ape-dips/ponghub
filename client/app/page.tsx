@@ -199,6 +199,7 @@ export default async function LeaderboardPage({
         recentForm,
       };
     })
+    .filter((row) => row.played > 0)
     .filter((row) => {
       const passesPlacement = !(row.played < 10 && row.uniqueOpponents < 5);
       const shouldEnforcePlacement = placementRulesActive && hidePlacement;
