@@ -31,8 +31,7 @@ const defaultProps = {
   streakThreshold: 3,
   mmrConfig: undefined,
   lastPlayedCutoff: 0,
-  previousSeason: null,
-  previousSeasonWinnerId: null,
+  seasonWinsByPlayerId: {},
 };
 
 describe("LeaderboardClient New button — auth gating", () => {
@@ -48,23 +47,12 @@ describe("LeaderboardClient New button — auth gating", () => {
       });
     });
 
-    it("renders the button with opacity-50 and cursor-not-allowed", () => {
+    it("renders the button without locked styles", () => {
       render(<LeaderboardClient {...defaultProps} />);
       const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).toHaveClass("opacity-50");
-      expect(button).toHaveClass("cursor-not-allowed");
-    });
-
-    it("sets aria-disabled on the button", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).toHaveAttribute("aria-disabled", "true");
-    });
-
-    it("shows sign-in title on the button", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).toHaveAttribute("title", "Sign in to record matches");
+      expect(button).not.toHaveClass("opacity-50");
+      expect(button).not.toHaveClass("cursor-not-allowed");
+      expect(button).not.toHaveAttribute("aria-disabled");
     });
 
     it("calls ensureAuthenticated with the sign-in message when clicked", () => {
@@ -92,49 +80,10 @@ describe("LeaderboardClient New button — auth gating", () => {
       });
     });
 
-    it("renders the button without locked styles", () => {
+    it("calls ensureAuthenticated when clicked", () => {
       render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).not.toHaveClass("opacity-50");
-      expect(button).not.toHaveClass("cursor-not-allowed");
-    });
-
-    it("does not set aria-disabled", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).not.toHaveAttribute("aria-disabled");
-    });
-
-    it("shows the normal record-a-match title", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).toHaveAttribute("title", "Record a match");
-    });
-  });
-
-  describe("when auth is disabled", () => {
-    beforeEach(() => {
-      mockEnsureAuthenticated.mockReturnValue(true);
-      mockUseAuthGate.mockReturnValue({
-        token: "auth-disabled",
-        isAuthEnabled: false,
-        ensureAuthenticated: mockEnsureAuthenticated,
-        authHeaders: {},
-        handleUnauthorized: vi.fn(),
-      });
-    });
-
-    it("renders the button without locked styles", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).not.toHaveClass("opacity-50");
-      expect(button).not.toHaveClass("cursor-not-allowed");
-    });
-
-    it("does not set aria-disabled", () => {
-      render(<LeaderboardClient {...defaultProps} />);
-      const button = screen.getByRole("button", { name: /record a match/i });
-      expect(button).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(screen.getByRole("button", { name: /record a match/i }));
+      expect(mockEnsureAuthenticated).toHaveBeenCalledWith("Sign in to record matches");
     });
   });
 });

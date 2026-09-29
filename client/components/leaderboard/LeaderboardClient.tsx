@@ -63,8 +63,7 @@ export default function LeaderboardClient({
 }: LeaderboardClientProps) {
   const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
   const [expandedRowId, setExpandedRowId] = useState<number | null>(null);
-  const { token, isAuthEnabled, ensureAuthenticated } = useAuthGate();
-  const isLocked = isAuthEnabled && !token;
+  const { ensureAuthenticated } = useAuthGate();
 
   const handleNewClick = () => {
     if (!ensureAuthenticated("Sign in to record matches")) return;
@@ -85,14 +84,10 @@ export default function LeaderboardClient({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               size="lg"
-              className={cn(
-                "flex-1 min-w-fit max-w-xs rounded-2xl text-base",
-                isLocked && "opacity-50 cursor-not-allowed",
-              )}
+              className="flex-1 min-w-fit max-w-xs rounded-2xl text-base"
               onClick={handleNewClick}
               aria-label="Record a match"
-              aria-disabled={isLocked || undefined}
-              title={isLocked ? "Sign in to record matches" : "Record a match"}
+              title="Record a match"
             >
               New
             </Button>
