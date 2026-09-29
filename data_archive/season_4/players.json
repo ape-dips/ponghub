@@ -238,10 +238,10 @@
         }
       },
       "4": {
-        "matchesPlayed": 12,
-        "wins": 7,
-        "losses": 5,
-        "finalElo": 1026.670559971219,
+        "matchesPlayed": 22,
+        "wins": 14,
+        "losses": 8,
+        "finalElo": 1078.437570582238,
         "bestElo": null,
         "worstElo": null,
         "matchups": {
@@ -262,6 +262,12 @@
             "losses": 3,
             "lastPlayedAt": "2026-09-28T13:25:21.111Z",
             "lastMatchId": 26
+          },
+          "7": {
+            "wins": 7,
+            "losses": 3,
+            "lastPlayedAt": "2026-09-29T14:40:12.917Z",
+            "lastMatchId": 40
           },
           "13": {
             "wins": 2,
@@ -1448,13 +1454,26 @@
         }
       },
       "4": {
-        "matchesPlayed": 0,
-        "wins": 0,
-        "losses": 0,
-        "finalElo": 1000,
+        "matchesPlayed": 14,
+        "wins": 7,
+        "losses": 7,
+        "finalElo": 1009.4302701983497,
         "bestElo": null,
         "worstElo": null,
-        "matchups": {}
+        "matchups": {
+          "1": {
+            "wins": 3,
+            "losses": 7,
+            "lastPlayedAt": "2026-09-29T14:40:12.917Z",
+            "lastMatchId": 40
+          },
+          "16": {
+            "wins": 4,
+            "losses": 0,
+            "lastPlayedAt": "2026-09-29T13:44:03.183Z",
+            "lastMatchId": 34
+          }
+        }
       }
     },
     "tournamentWinner": false
@@ -2518,13 +2537,19 @@
         }
       },
       "4": {
-        "matchesPlayed": 6,
+        "matchesPlayed": 10,
         "wins": 4,
-        "losses": 2,
-        "finalElo": 1034.2655689308158,
+        "losses": 6,
+        "finalElo": 973.0682881214468,
         "bestElo": null,
         "worstElo": null,
         "matchups": {
+          "7": {
+            "wins": 0,
+            "losses": 4,
+            "lastPlayedAt": "2026-09-29T13:44:03.183Z",
+            "lastMatchId": 34
+          },
           "12": {
             "wins": 4,
             "losses": 2,
