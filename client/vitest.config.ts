@@ -10,6 +10,20 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["app/**", "components/**", "lib/**", "features/**"],
+      reporter: ["text-summary", "json-summary", "html"],
+      // Floors just under what the suite reaches today, per area. Raise them
+      // when coverage goes up; never lower them to make a change pass. UI in
+      // components/ and app pages is covered by e2e, which this can't see.
+      thresholds: {
+        "app/backend/**": { lines: 92, branches: 88 },
+        "lib/server/services/**": { lines: 95, branches: 70 },
+        "features/**": { lines: 95, branches: 80 },
+        "lib/*.ts": { lines: 88, branches: 68 },
+      },
+    },
     projects: [
       {
         extends: true,

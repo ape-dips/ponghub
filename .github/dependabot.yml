@@ -18,6 +18,19 @@ updates:
     # One PR for all minor/patch bumps; majors get their own PR each, since
     # they're the ones that need reading the changelog
     groups:
+      # Packages that only work at matching versions. Without a group, a major
+      # bump arrives as one PR per package and each fails on its own.
+      # tests/unit/toolchain.test.ts enforces these pairings. Listed before
+      # minor-and-patch because the first matching group wins.
+      nextjs:
+        applies-to: version-updates
+        patterns: ["next", "eslint-config-next"]
+      react:
+        applies-to: version-updates
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      vitest:
+        applies-to: version-updates
+        patterns: ["vitest", "@vitest/*"]
       minor-and-patch:
         applies-to: version-updates
         update-types: [minor, patch]
