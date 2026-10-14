@@ -38,14 +38,16 @@ export default defineConfig({
   timeout: 30_000,
   workers: 4,
   fullyParallel: true,
-  // One retry in CI, so trace: "on-first-retry" has something to record.
-  retries: process.env.CI ? 1 : 0,
+  // No retries: a test that only passes on the second try is a failure that
+  // CI would otherwise hide. Traces are kept for failed tests instead.
+  retries: 0,
+  forbidOnly: Boolean(process.env.CI),
   expect: {
     timeout: 10_000,
   },
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
   },
   // PLAYWRIGHT_BASE_URL means the app is already running (CI starts a
   // production build), so don't spawn a dev server.

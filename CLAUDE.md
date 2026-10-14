@@ -27,7 +27,7 @@ pnpm dev                    # Start dev server on :3000
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
-pnpm test:unit              # Vitest unit tests
+pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
 pnpm test:e2e               # Playwright e2e tests (headless)
 pnpm test:e2e:ui            # Playwright interactive UI mode
@@ -87,7 +87,9 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
 | `scripts/` | Standalone seed scripts (`seed-local-redis.mjs`, `seed-preview-upstash.mjs`) |
-| `tests/unit/` | Vitest unit tests (~25 files, includes component and service tests) |
+| `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
+| `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
+| `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
 | `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
 
 ### Services
@@ -105,6 +107,24 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 ### Rating System
 
 ELO variant in `lib/elo.ts`: initial rating 400 (configurable per season), base K-factor 64 scaled 1.0×–1.5× by score margin. **Ratings are recalculated on demand from full match history — not stored per player.**
+
+## Testing
+
+Tests are the contract agents work against. Pick the layer by what the behaviour is:
+
+| Behaviour | Layer | Where |
+|-----------|-------|-------|
+| API behaviour: validation, auth, what a write changes, what a read returns | Integration | `tests/integration/` |
+| Pure logic (rating maths, stats helpers) | Unit | `tests/unit/` |
+| Browser flows, keyboard UX, rendering | e2e | `tests/e2e/` |
+
+- **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
+- **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
+- **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.
+- **Known bugs** are `it.fails("KNOWN BUG: ...")`. They pass while the bug exists and go red once it's fixed. When you fix one, drop `.fails` so the test guards the fix.
+- **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
+- Assert exact values and resulting state, not "was called" or "is truthy".
+- Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
 
 ## Environment Variables
 

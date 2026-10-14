@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
+import { calculateEloRatings, getAdjustedKFactor, getMarginMultiplier, INITIAL_RATING } from "@/lib/elo";
 import type { Match, Player } from "@/lib/types";
 
 describe("elo ratings", () => {
@@ -197,5 +197,59 @@ describe("calculateEloRatings with snapshots", () => {
 
     expect(result).toBeInstanceOf(Map);
     expect((result as Map<number, number>).get(1)).toBeGreaterThan(INITIAL_RATING);
+  });
+});
+
+// Exact values, hand-computed. Direction-only assertions ("winner goes up")
+// pass even when the formula or K-factor changes; these don't.
+describe("rating formula exact values", () => {
+  const config = { initialRating: 1000, baseCoefficient: 32, minMargin: 2, maxMargin: 11 };
+  const pair = [
+    { id: 1, name: "A", seasons: {} },
+    { id: 2, name: "B", seasons: {} },
+  ];
+
+  it.each([
+    [[11, 9], 1],
+    [[11, 10], 1], // below minMargin clamps up to it
+    [[12, 10], 1],
+    [[11, 7], 1 + 0.5 * (2 / 9)],
+    [[11, 0], 1.5],
+    [[21, 0], 1.5], // above maxMargin clamps down to it
+    [[0, 0], 1],
+  ] as [[number, number], number][])("margin multiplier for %j is %d", (scores, expected) => {
+    expect(getMarginMultiplier(scores, config)).toBeCloseTo(expected, 10);
+  });
+
+  it("scales K by the margin multiplier", () => {
+    expect(getAdjustedKFactor([11, 0], config)).toBeCloseTo(48, 10);
+    expect(getAdjustedKFactor([11, 9], config)).toBeCloseTo(32, 10);
+  });
+
+  it("moves equal-rated players by K/2 times the multiplier", () => {
+    const ratings = calculateEloRatings(
+      pair,
+      [{ id: 1, recordedAt: "2024-01-01T10:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 7] }],
+      config,
+    );
+    const delta = 16 * (1 + 0.5 * (2 / 9));
+    expect(ratings.get(1)).toBeCloseTo(1000 + delta, 10);
+    expect(ratings.get(2)).toBeCloseTo(1000 - delta, 10);
+  });
+
+  it("replays backdated matches by recordedAt, not by id", () => {
+    // Match 2 was entered later but backdated to before match 1.
+    const matches: Match[] = [
+      { id: 1, recordedAt: "2024-01-02T10:00:00.000Z", playerIds: [1, 2], winnerId: 2, scores: [5, 11] },
+      { id: 2, recordedAt: "2024-01-01T10:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 9] },
+    ];
+    const { ratings, snapshots } = calculateEloRatings(pair, matches, config, true);
+    expect(snapshots.map((s) => s.matchId)).toEqual([2, 1]);
+
+    // Match 2 first: A 1000 -> 1016. Then B (984) beats A (1016) 11-5.
+    const afterFirst = 1016;
+    const expectedB = 1 / (1 + 10 ** ((afterFirst - 984) / 400));
+    const k = 32 * (1 + 0.5 * (4 / 9));
+    expect(ratings.get(2)).toBeCloseTo(984 + k * (1 - expectedB), 10);
   });
 });
