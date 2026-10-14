@@ -129,7 +129,7 @@ REDIS_URL=redis://localhost:6379
 KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
-PONGHUB_AUTH_SECRET=      # Token signing key
+PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PONGHUB_SHARED_SECRET)
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800

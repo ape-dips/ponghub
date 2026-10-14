@@ -5,10 +5,17 @@ import { UnauthorizedError } from "@/lib/server/errors";
 
 const AUTH_HEADER_NAME = "X-Ponghub-Token";
 const getSharedSecret = (): string => (process.env.PONGHUB_SHARED_SECRET ?? "").trim();
-const AUTH_SECRET =
-  process.env.PONGHUB_AUTH_SECRET ??
-  process.env.FLASK_SECRET_KEY ??
-  "ponghub-dev-secret-change-me";
+
+// Signing key: PONGHUB_AUTH_SECRET if set, otherwise derived from the shared
+// secret. Never a hard-coded fallback: anyone with the source could forge
+// tokens. When neither is set auth is disabled and tokens are never checked.
+function getSigningKey(): string {
+  const authSecret = (process.env.PONGHUB_AUTH_SECRET ?? "").trim();
+  if (authSecret) {
+    return authSecret;
+  }
+  return crypto.createHash("sha256").update(`ponghub-token-key:${getSharedSecret()}`).digest("hex");
+}
 const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(
   process.env.PONGHUB_AUTH_TOKEN_TTL_SECONDS ?? "604800",
   10,
@@ -35,7 +42,7 @@ function base64UrlDecode(value: string): string {
 
 function signToken(payload: string): string {
   const signature = crypto
-    .createHmac("sha256", AUTH_SECRET)
+    .createHmac("sha256", getSigningKey())
     .update(payload)
     .digest();
   return base64UrlEncode(signature);
