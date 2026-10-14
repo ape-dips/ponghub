@@ -41,7 +41,7 @@ describe("PlayerService normalization", () => {
       savePlayers,
     } as unknown as KvStorage;
 
-    const service = await PlayerService.create(storage, createSeasonStub());
+    const service = await PlayerService.create(storage, createSeasonStub(), () => []);
     const players = service.listPlayers();
 
     const serialized = players[0] as Record<string, unknown>;
@@ -70,7 +70,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
       savePlayers,
     } as unknown as KvStorage;
 
-    const service = await PlayerService.create(storage, createSeasonStub());
+    const service = await PlayerService.create(storage, createSeasonStub(), () => []);
     savePlayers.mockClear();
 
     const matches: Match[] = [
@@ -107,7 +107,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
       savePlayers,
     } as unknown as KvStorage;
 
-    const service = await PlayerService.create(storage, createSeasonStub());
+    const service = await PlayerService.create(storage, createSeasonStub(), () => []);
     savePlayers.mockClear();
 
     const matches: Match[] = [
@@ -131,7 +131,7 @@ describe("PlayerService.buildHeadToHead", () => {
       loadPlayers: vi.fn().mockResolvedValue(players.map((p) => ({ ...p, seasons: {} }))),
       savePlayers: vi.fn().mockResolvedValue(undefined),
     } as unknown as KvStorage;
-    return PlayerService.create(storage, createSeasonStub());
+    return PlayerService.create(storage, createSeasonStub(), () => []);
   };
 
   it("includes computed win rates in the result", async () => {

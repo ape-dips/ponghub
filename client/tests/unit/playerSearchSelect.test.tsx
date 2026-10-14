@@ -4,12 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PlayerSearchSelect from "@/components/PlayerSearchSelect";
+import { makePlayers } from "../fixtures/builders";
 
-const players = [
-  { id: 1, name: "Pam" },
-  { id: 2, name: "Jim" },
-  { id: 3, name: "Dwight" },
-];
+const players = makePlayers("Pam", "Jim", "Dwight");
 
 afterEach(() => {
   cleanup();

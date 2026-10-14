@@ -50,8 +50,6 @@
 **/*.tsbuildinfo
 **/next-env.d.ts
 .tmp*
-# next-agents-md
-.next-docs/
 
 .vercel
 

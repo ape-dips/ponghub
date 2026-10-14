@@ -25,6 +25,12 @@ updates:
         applies-to: security-updates
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+    ignore:
+      # @types/node must match the Node runtime major (engines.node and
+      # Vercel). Bump it by hand together with the runtime;
+      # tests/unit/toolchain.test.ts enforces this.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: chore
       include: scope
@@ -46,9 +52,8 @@ updates:
       prefix: chore
       include: scope
 
-  # Local Redis image (docker-compose.redis.yml). Also hardcoded in the
-  # redis:up script in client/package.json and the Redis service in
-  # .github/workflows/ci.yml; keep all three in step.
+  # Redis image (docker-compose.redis.yml). The single source of the Redis
+  # version: `pnpm redis:up` and CI both read it from that file.
   - package-ecosystem: docker-compose
     directory: /
     schedule:

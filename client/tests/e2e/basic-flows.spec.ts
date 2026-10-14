@@ -26,7 +26,7 @@ const setAuthToken = async (page: Page, token: string) => {
     ([storageKey, authToken]: [string, string]) => {
       window.localStorage.setItem(storageKey, authToken);
     },
-    [AUTH_STORAGE_KEY, token],
+    [AUTH_STORAGE_KEY, token] as [string, string],
   );
 };
 
