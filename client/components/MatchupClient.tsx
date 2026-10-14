@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
+import { useIsMounted } from "@/lib/useIsMounted";
 import {
   CartesianGrid,
   Line,
@@ -84,11 +85,7 @@ export default function MatchupClient({
   eloHistoryB,
   filteredMatches,
 }: Props) {
-  const isMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const isMounted = useIsMounted();
 
   const winsA = h2hStats.playerOneWins ?? 0;
   const winsB = h2hStats.playerTwoWins ?? 0;

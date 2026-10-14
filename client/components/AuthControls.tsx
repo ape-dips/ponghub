@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useIsMounted } from "@/lib/useIsMounted";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./auth/AuthContext";
@@ -8,12 +9,8 @@ import { useAuth } from "./auth/AuthContext";
 export default function AuthControls() {
   const { status, openLogin, logout, token, isAuthEnabled } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsMounted();
   const isAuthenticated = status === "authenticated" && Boolean(token);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleSignOut = async () => {
     setIsLoggingOut(true);

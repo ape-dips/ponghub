@@ -10,6 +10,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Worker threads instead of child processes: the full suite runs in ~12s
+    // instead of ~60s on Windows, fast enough for agent hooks to run it all.
+    pool: "threads",
     coverage: {
       provider: "v8",
       include: ["app/**", "components/**", "lib/**", "features/**"],

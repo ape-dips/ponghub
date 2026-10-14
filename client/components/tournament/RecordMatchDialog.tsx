@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -78,17 +78,18 @@ export function RecordMatchDialog({
     return { p1Wins, p2Wins, seriesWinnerId, isValid, winnerName };
   }, [games, winsNeeded, match.playerOneId, match.playerTwoId, playerMap]);
 
-  // Auto-add next game row when last game has a result and series isn't over
-  useEffect(() => {
-    if (savedTournament) return;
-    const lastGame = games[games.length - 1];
-    if (lastGame.p1 !== lastGame.p2 && !isValid && games.length < bestOf) {
-      setGames((prev) => [...prev, { p1: 0, p2: 0 }]);
-    }
-  }, [games, isValid, bestOf, savedTournament]);
-
+  // Scores only change here, so this is also where the next game row is added
+  // once the last game has a result and the series isn't decided yet.
   const updateGame = (index: number, field: "p1" | "p2", value: number) => {
-    setGames((prev) => prev.map((g, i) => i === index ? { ...g, [field]: value } : g));
+    setGames((prev) => {
+      const next = prev.map((g, i) => (i === index ? { ...g, [field]: value } : g));
+      const completed = next.filter((g) => g.p1 !== g.p2);
+      const decided =
+        completed.filter((g) => g.p1 > g.p2).length >= winsNeeded ||
+        completed.filter((g) => g.p2 > g.p1).length >= winsNeeded;
+      const last = next[next.length - 1];
+      return last.p1 !== last.p2 && !decided && next.length < bestOf ? [...next, { p1: 0, p2: 0 }] : next;
+    });
   };
 
   const makeKeyDownHandler = (gameIdx: number, field: "p1" | "p2") =>
@@ -181,9 +182,10 @@ export function RecordMatchDialog({
     else onClose();
   };
 
+  const autoClose = useEffectEvent(handleDone);
   useEffect(() => {
     if (!savedTournament) return;
-    const timer = setTimeout(handleDone, 5000);
+    const timer = setTimeout(autoClose, 5000);
     return () => clearTimeout(timer);
   }, [savedTournament]);
 
@@ -230,7 +232,6 @@ export function RecordMatchDialog({
           {/* Game rows */}
           <div className="space-y-3">
             {games.map((game, i) => {
-              if (!inputRefs.current[i]) inputRefs.current[i] = [null, null];
               const gameOver = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
               const thisDone = game.p1 !== game.p2;
               // Dim rows after series is decided
@@ -238,7 +239,7 @@ export function RecordMatchDialog({
               return (
                 <div key={i} className={`grid grid-cols-[1fr_3rem_1fr] items-center gap-2 ${dimmed ? "opacity-30 pointer-events-none" : ""}`}>
                   <Input
-                    ref={(el) => { if (inputRefs.current[i]) inputRefs.current[i][0] = el; }}
+                    ref={(el) => { (inputRefs.current[i] ??= [null, null])[0] = el; }}
                     type="text"
                     inputMode="numeric"
                     className="h-12 text-center text-xl font-bold"
@@ -252,7 +253,7 @@ export function RecordMatchDialog({
                     {bestOf > 1 ? `G${i + 1}` : "vs"}
                   </span>
                   <Input
-                    ref={(el) => { if (inputRefs.current[i]) inputRefs.current[i][1] = el; }}
+                    ref={(el) => { (inputRefs.current[i] ??= [null, null])[1] = el; }}
                     type="text"
                     inputMode="numeric"
                     className="h-12 text-center text-xl font-bold"

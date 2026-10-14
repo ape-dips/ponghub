@@ -30,6 +30,24 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Dependencies first, so the project's Claude Code hooks (lint on edit,
+      # typecheck + tests before finishing; .claude/settings.json) can run.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: client/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: client/package.json
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: client
+        run: pnpm install --frozen-lockfile
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1

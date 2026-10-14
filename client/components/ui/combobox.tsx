@@ -67,19 +67,20 @@ export function Combobox<T>({
     return list.filter((item) => resolveLabel(item).toLowerCase().includes(normalizedQuery));
   }, [items, normalizedQuery, resolveLabel]);
 
-  React.useEffect(() => {
-    if (!isOpen) {
-      setQuery(resolvedSelected ? resolveLabel(resolvedSelected) : "");
-    } else {
-      setHighlightedIndex(0);
-    }
-  }, [isOpen, resolvedSelected, resolveLabel]);
-
-  React.useEffect(() => {
-    if (highlightedIndex > filteredItems.length - 1) {
-      setHighlightedIndex(Math.max(filteredItems.length - 1, 0));
-    }
-  }, [filteredItems.length, highlightedIndex]);
+  // Opening always starts at the first item. Every caller that opens the list
+  // also sets the query, and while closed the input shows the selected label
+  // (see displayValue), so no state needs resetting from an effect.
+  const setOpen = React.useCallback(
+    (open: boolean) => {
+      if (open && !isOpen) {
+        setHighlightedIndex(0);
+      }
+      setIsOpen(open);
+    },
+    [isOpen],
+  );
+  // Kept inside the filtered list as it shrinks.
+  const activeIndex = Math.min(highlightedIndex, Math.max(filteredItems.length - 1, 0));
 
   const selectItem = React.useCallback(
     (item: T) => {
@@ -103,8 +104,8 @@ export function Combobox<T>({
       query,
       setQuery,
       isOpen,
-      setIsOpen,
-      highlightedIndex,
+      setIsOpen: setOpen,
+      highlightedIndex: activeIndex,
       setHighlightedIndex,
       selectedItem: resolvedSelected ?? null,
       selectItem,
@@ -112,7 +113,7 @@ export function Combobox<T>({
       disabled,
       listboxId,
     }),
-    [items, filteredItems, query, isOpen, highlightedIndex, resolvedSelected, selectItem, resolveLabel, disabled, listboxId],
+    [items, filteredItems, query, isOpen, setOpen, activeIndex, resolvedSelected, selectItem, resolveLabel, disabled, listboxId],
   );
 
   return (

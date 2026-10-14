@@ -17,7 +17,6 @@ export function usePlayerMatchups(
   matches: Match[],
 ): MatchupsState {
   const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
-  const [isLoadingMatchups, setIsLoadingMatchups] = useState(false);
 
   useEffect(() => {
     if (!MATCH_TOTALS_ENABLED || typeof selectedPlayerId !== "number") {
@@ -25,7 +24,6 @@ export function usePlayerMatchups(
     }
 
     let cancelled = false;
-    setIsLoadingMatchups(true);
 
     const loadMatchups = async () => {
       try {
@@ -47,10 +45,6 @@ export function usePlayerMatchups(
             [selectedPlayerId]: previous[selectedPlayerId] ?? [],
           }));
         }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingMatchups(false);
-        }
       }
     };
 
@@ -65,9 +59,11 @@ export function usePlayerMatchups(
     return { selectedMatchups: undefined, isLoadingMatchups: false };
   }
 
+  // Loading until this player's matchups have arrived once; later refetches
+  // (when matches change) keep showing the previous list.
+  const loaded = typeof selectedPlayerId === "number" ? matchupsByPlayer[selectedPlayerId] : undefined;
   return {
-    selectedMatchups:
-      typeof selectedPlayerId === "number" ? matchupsByPlayer[selectedPlayerId] ?? [] : undefined,
-    isLoadingMatchups,
+    selectedMatchups: typeof selectedPlayerId === "number" ? loaded ?? [] : undefined,
+    isLoadingMatchups: typeof selectedPlayerId === "number" && loaded === undefined,
   };
 }
