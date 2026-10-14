@@ -7,3 +7,9 @@ services:
     command: ["redis-server", "--appendonly", "yes"]
     tmpfs:
       - /data
+    # Lets `docker compose up --wait` (CI) block until Redis answers.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -8,10 +8,13 @@ on:
     paths:
       - "client/**"
       - ".github/workflows/ci.yml"
+      - "docker-compose.redis.yml"
   push:
     branches: [main]
     paths:
       - "client/**"
+      - ".github/workflows/ci.yml"
+      - "docker-compose.redis.yml"
   workflow_dispatch:
 
 permissions:
@@ -55,6 +58,12 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # Covers tests/** and scripts/** too. next build only checks app code
+      # (tsconfig.app.json), so without this, test code drifts from the real
+      # types unnoticed until an upgrade trips over it.
+      - name: Typecheck
+        run: pnpm typecheck
+
       - name: Unit tests
         run: pnpm test:unit
 
@@ -62,17 +71,6 @@ jobs:
     name: Build, e2e & a11y
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    services:
-      redis:
-        image: redis:8.0-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
 
     env:
       KV_USE_LOCAL_REDIS: "1"
@@ -102,6 +100,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Same compose file as local dev, so the Redis version Dependabot bumps
+      # there is the one CI tests against.
+      - name: Start Redis
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

@@ -5,17 +5,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import MatchRecordModal from "@/components/MatchRecordModal";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import type { ReactNode } from "react";
+import { makeMmrConfig, makePlayers } from "../fixtures/builders";
 
-const mockPlayers = [
-  { id: 1, name: "Player One", rating: 1200 },
-  { id: 2, name: "Player Two", rating: 1100 },
-];
+const mockPlayers = makePlayers("Player One", "Player Two");
 
-const mockMmrConfig = {
-  initialRating: 1000,
-  kFactor: 32,
-  kFactorThreshold: 2100,
-};
+const mockMmrConfig = makeMmrConfig({ initialRating: 1000 });
 
 afterEach(() => {
   cleanup();
@@ -117,7 +111,7 @@ describe("MatchRecordModal Accessibility", () => {
     );
 
     // Modal should be open
-    let dialogTitle = screen.getByText("Record Match Result");
+    const dialogTitle = screen.getByText("Record Match Result");
     expect(dialogTitle).toBeInTheDocument();
 
     // Rerender with closed state
@@ -132,7 +126,6 @@ describe("MatchRecordModal Accessibility", () => {
 
     // Dialog content should not be visible when closed
     // (Radix Dialog removes from DOM when closed with `open` prop)
-    dialogTitle = screen.queryByText("Record Match Result");
-    expect(dialogTitle).not.toBeInTheDocument();
+    expect(screen.queryByText("Record Match Result")).not.toBeInTheDocument();
   });
 });

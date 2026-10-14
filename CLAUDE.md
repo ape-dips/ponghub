@@ -4,23 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Next.js API Reference
 
-**Important:** Your training data for Next.js APIs may be outdated. This project uses Next.js 16 (App Router). Before using any Next.js API, always check the local docs in `.next-docs/` first.
+**Important:** Your training data for Next.js APIs may be outdated. This project uses Next.js 16 (App Router). Before using any Next.js API, read the docs bundled with the installed version in `client/node_modules/next/dist/docs/01-app/`. They always match `package.json`, so they stay correct across upgrades. File numbering changes between versions, so search by name (e.g. `ls client/node_modules/next/dist/docs/01-app/01-getting-started/`).
 
-Key docs for this project (all under `.next-docs/01-app/`):
+Most relevant here: `01-getting-started/` (server and client components, fetching data, route handlers), `02-guides/` (authentication, backend-for-frontend, forms, caching), and `03-api-reference/` (directives, functions such as `cookies`/`headers`/`redirect`, `next.config.js`).
 
-| Topic | Path |
-|-------|------|
-| Server & Client Components | `01-getting-started/05-server-and-client-components.mdx` |
-| Fetching Data | `01-getting-started/07-fetching-data.mdx` |
-| Caching & Revalidating | `01-getting-started/09-caching-and-revalidating.mdx` |
-| Route Handlers | `01-getting-started/15-route-handlers.mdx` |
-| `use client` / `use server` | `03-api-reference/01-directives/` |
-| cookies, headers, redirect | `03-api-reference/04-functions/` |
-| `next.config.js` options | `03-api-reference/05-config/01-next-config-js/` |
-| Auth patterns | `02-guides/authentication.mdx` |
-| BFF pattern | `02-guides/backend-for-frontend.mdx` |
-| Forms & mutations | `02-guides/forms.mdx` |
-| Caching guide | `02-guides/caching.mdx` |
+`next dev` writes `client/AGENTS.md` (pointing at the same docs) and `client/CLAUDE.md`. Both are committed so the working tree stays clean.
 
 ## Theme System
 
@@ -36,7 +24,7 @@ All commands run from the `client/` directory using `pnpm`:
 
 ```bash
 pnpm dev                    # Start dev server on :3000
-pnpm redis:up               # Start local Redis via Podman (run this before pnpm dev)
+pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest unit tests

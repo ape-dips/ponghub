@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "redis:up": "podman run -d --name ponghub-redis -p 6379:6379 --tmpfs /data redis:8.0-alpine redis-server --appendonly yes || podman start ponghub-redis",
-    "redis:down": "podman stop ponghub-redis && podman rm ponghub-redis",
+    "redis:up": "node ./scripts/local-redis.mjs up",
+    "redis:down": "node ./scripts/local-redis.mjs down",
     "redis:seed": "node ./scripts/seed-local-redis.mjs",
     "redis:seed:preview": "node --env-file=.env.production.local ./scripts/seed-preview-upstash.mjs",
     "build": "next build",
@@ -22,8 +22,8 @@
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test": "pnpm run test:unit && pnpm run test:e2e",
-    "typecheck": "tsc --noEmit --project tsconfig.app.json",
-    "verify": "pnpm lint && pnpm test && pnpm build"
+    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",

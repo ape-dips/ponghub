@@ -30,7 +30,7 @@ vi.mock("@/lib/server/redis", () => {
 });
 
 const getRedisMocks = async (): Promise<RedisMock> => {
-  return (await import("@/lib/server/redis")) as RedisMock;
+  return (await import("@/lib/server/redis")) as unknown as RedisMock;
 };
 
 describe("KvStorage key prefixing", () => {
