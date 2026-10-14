@@ -72,7 +72,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
       }
 
       return optionsList;
-    }, [allowEmptyOption, emptyOptionLabel, excludedIds, sortedPlayers, value]);
+    }, [allowEmptyOption, excludedIds, sortedPlayers, value]);
 
     const selectedOption = useMemo<PlayerOption | null>(
       () => options.find((option) => option.id === value) ?? null,

@@ -34,7 +34,7 @@ pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
-pnpm lint                   # ESLint
+pnpm lint                   # ESLint, zero warnings allowed (includes the architecture rules below)
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
 
@@ -125,6 +125,28 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+
+## Architecture Rules (enforced by ESLint)
+
+Defined in `client/eslint.config.mjs`. Each message says what to do instead.
+
+- **Client and shared code never imports `lib/server/`.** This covers `components/`, top-level `lib/*.ts`, `features/*/domain/` and `"use client"` files. Type-only imports are fine.
+- **Pages and route handlers use services** (`getServices()`), not `storage`/`redis` directly. `admin/export` is the one deliberate exception.
+- **Integration tests go through HTTP only.** No `@/lib/server` or route-module imports in `tests/integration/*.test.ts`.
+- **300 lines of code per file at most.** Files that were already bigger are capped at their size when the rule arrived (`OVERSIZED` in the config). They may shrink, never grow. Split instead of raising a cap.
+- **React Compiler rules are errors.** Don't call setState synchronously in an effect, read refs during render, or call impure functions during render. Derive values instead (see `lib/useIsMounted.ts` and the keyed preview state in `MatchResultForm`).
+
+## Agent Hooks (`.claude/settings.json`)
+
+These run automatically in every Claude Code session on this repo, including the GitHub Actions agents:
+
+| When | What | On failure |
+|------|------|------------|
+| After each Edit/Write in `client/` | ESLint on that file | Problems are fed back immediately |
+| Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~10s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
+| After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
+
+The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a running server); CI runs it.
 
 ## Environment Variables
 

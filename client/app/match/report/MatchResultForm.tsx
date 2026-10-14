@@ -62,13 +62,29 @@ export default function MatchResultForm({
   const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
   const [playedAt, setPlayedAt] = useState<string | null>(null);
   const [isBackdateOpen, setIsBackdateOpen] = useState(false);
+  // Now, as a datetime-local value. Computed once (lazy init), not on every render.
+  const [backdateDefault] = useState(() =>
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [matchPreview, setMatchPreview] = useState<MatchPreview | null>(null);
-  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const previewRequestId = useRef(0);
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
+  // The fetched preview is tagged with the pair (and reload) it belongs to, so
+  // a stale or in-flight result for another pair is simply not shown. That
+  // replaces resetting state from the effect and a request-id race guard.
+  const previewKey =
+    typeof playerOneId === "number" && typeof playerTwoId === "number" && playerOneId !== playerTwoId
+      ? `${playerOneId}-${playerTwoId}-${previewReloadKey}`
+      : null;
+  const [previewResult, setPreviewResult] = useState<{
+    key: string;
+    preview: MatchPreview | null;
+    error: string | null;
+  } | null>(null);
+  const currentPreview = previewResult && previewResult.key === previewKey ? previewResult : null;
+  const matchPreview = currentPreview?.preview ?? null;
+  const previewError = currentPreview?.error ?? null;
+  const isPreviewLoading = previewKey !== null && currentPreview === null;
   const [ratings, setRatings] = useState<Record<number, number>>({});
   const [ratingChanges, setRatingChanges] = useState<Record<number, number>>({});
   const [matchHistory, setMatchHistory] = useState<Match[]>([]);
@@ -86,7 +102,7 @@ export default function MatchResultForm({
   };
 
   // Handle keyboard input for score fields
-  const createScoreKeyDownHandler = (field: "one" | "two") => (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleScoreKeyDown = (field: "one" | "two", event: React.KeyboardEvent<HTMLInputElement>) => {
     const currentScore = field === "one" ? playerOneScore : playerTwoScore;
     const setScore = field === "one" ? setPlayerOneScore : setPlayerTwoScore;
 
@@ -222,28 +238,9 @@ export default function MatchResultForm({
   }, [loadRatings]);
 
   useEffect(() => {
-    const resetPreview = () => {
-      previewRequestId.current += 1;
-      setMatchPreview(null);
-      setPreviewError(null);
-      setIsPreviewLoading(false);
-    };
-
-    if (
-      typeof playerOneId !== "number" ||
-      typeof playerTwoId !== "number" ||
-      playerOneId === playerTwoId
-    ) {
-      resetPreview();
+    if (previewKey === null) {
       return;
     }
-
-    const currentRequestId = previewRequestId.current + 1;
-    previewRequestId.current = currentRequestId;
-
-    setIsPreviewLoading(true);
-    setPreviewError(null);
-
     const controller = new AbortController();
 
     fetch(
@@ -256,36 +253,24 @@ export default function MatchResultForm({
         }
         return response.json() as Promise<MatchPreview>;
       })
-      .then((payload) => {
-        if (previewRequestId.current !== currentRequestId) {
-          return;
-        }
-        setMatchPreview(payload);
+      .then((preview) => {
+        setPreviewResult({ key: previewKey, preview, error: null });
       })
       .catch((error) => {
-        if (previewRequestId.current !== currentRequestId) {
-          return;
-        }
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
         }
-        setMatchPreview(null);
-        setPreviewError(
-          error instanceof Error
-            ? error.message
-            : "Failed to load matchup insights.",
-        );
-      })
-      .finally(() => {
-        if (previewRequestId.current === currentRequestId) {
-          setIsPreviewLoading(false);
-        }
+        setPreviewResult({
+          key: previewKey,
+          preview: null,
+          error: error instanceof Error ? error.message : "Failed to load matchup insights.",
+        });
       });
 
     return () => {
       controller.abort();
     };
-  }, [playerOneId, playerTwoId, previewReloadKey]);
+  }, [previewKey, playerOneId, playerTwoId]);
 
   const validateSubmission = (): boolean => {
     if (!hasValidPlayers) {
@@ -468,7 +453,7 @@ export default function MatchResultForm({
                     const next = Number.parseInt(event.target.value, 10);
                     setPlayerOneScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
                   }}
-                  onKeyDown={createScoreKeyDownHandler("one")}
+                  onKeyDown={(event) => handleScoreKeyDown("one", event)}
                   aria-label="Player One score"
                 />
                 <Button
@@ -523,7 +508,7 @@ export default function MatchResultForm({
                     const next = Number.parseInt(event.target.value, 10);
                     setPlayerTwoScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
                   }}
-                  onKeyDown={createScoreKeyDownHandler("two")}
+                  onKeyDown={(event) => handleScoreKeyDown("two", event)}
                   aria-label="Player Two score"
                 />
                 <Button
@@ -559,7 +544,7 @@ export default function MatchResultForm({
                 <input
                   type="datetime-local"
                   className="rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  defaultValue={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+                  defaultValue={backdateDefault}
                   onChange={(e) => setPlayedAt(e.target.value ? new Date(e.target.value).toISOString() : null)}
                 />
                 <span className="text-xs text-muted-foreground">Leave blank to use today&apos;s date.</span>

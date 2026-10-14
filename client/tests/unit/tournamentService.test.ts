@@ -175,7 +175,7 @@ describe("recordMatchResult", () => {
   }
 
   it("sets winnerId, scores, format on the match", async () => {
-    const { stubs, tournament, svc } = await setupWithTournament();
+    const { tournament, svc } = await setupWithTournament();
     const match = tournament.matches.find((m) => m.round === 0 && !m.isBye)!;
     const winnerId = match.playerOneId!;
 
@@ -190,7 +190,7 @@ describe("recordMatchResult", () => {
   });
 
   it("advances winner into the correct next-round slot", async () => {
-    const { stubs, tournament, svc } = await setupWithTournament();
+    const { tournament, svc } = await setupWithTournament();
     const match = tournament.matches.find((m) => m.round === 0 && m.position === 0 && !m.isBye)!;
     const winnerId = match.playerOneId!;
 

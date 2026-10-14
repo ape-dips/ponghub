@@ -2,19 +2,86 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Architecture rules. Messages say what to do instead, because an agent is
+// usually the one reading them. See CLAUDE.md "Architecture".
+const SERVER_ONLY = {
+  group: ["@/lib/server", "@/lib/server/*", "@/lib/server/**"],
+  allowTypeImports: true,
+  message:
+    "lib/server is server-only (Redis, auth secrets). Client components and shared code in lib/ and " +
+    "features/*/domain must not import it. Fetch from /backend/* instead, or move pure logic out of lib/server.",
+};
+
+const RAW_STORAGE = {
+  group: ["@/lib/server/storage", "@/lib/server/redis", "@/lib/server/redis-client"],
+  message: "Go through the services (getServices() in lib/server/services/factory.ts), not storage or Redis directly.",
+};
+
+// Files over the 300-line limit when it was introduced, capped at their size
+// then. They may shrink, not grow. Lower the cap (or drop the entry) when one
+// gets smaller; never raise it.
+const OVERSIZED = {
+  "components/PlayerInsights.tsx": 951,
+  "app/match/report/MatchResultForm.tsx": 645,
+  "lib/playerStats.ts": 438,
+  "components/ui/chart.tsx": 352,
+  "components/MatchHistoryManager.tsx": 349,
+  "components/ui/combobox.tsx": 328,
+  "components/tournament/BracketView.tsx": 327,
+  "components/PlayerCompareClient.tsx": 324,
+  "components/leaderboard/LeaderboardClient.tsx": 311,
+};
+const maxLines = (max) => ["error", { max, skipBlankLines: true, skipComments: true }];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // React Compiler rules that eslint-config-next 16.3 turned on. Existing
-    // code has violations; warn until they're fixed (#106).
-    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
+    // Client and shared code never reaches into the server.
+    files: [
+      "components/**/*.{ts,tsx}",
+      "lib/*.ts",
+      "features/*/domain/**/*.ts",
+      "app/match/report/MatchResultForm.tsx", // the one "use client" file under app/
+    ],
     rules: {
-      "react-hooks/refs": "warn",
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/purity": "warn",
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [SERVER_ONLY] }],
     },
   },
+  {
+    // Pages and route handlers use services, not storage.
+    files: ["app/**/*.{ts,tsx}"],
+    ignores: ["app/backend/admin/export/route.ts"], // backups read raw storage on purpose
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [RAW_STORAGE] }],
+    },
+  },
+  {
+    // Integration tests go through HTTP only, so storage rewrites don't break
+    // them. State that has no API is seeded via tests/integration/harness/.
+    files: ["tests/integration/**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/server", "@/lib/server/**", "@/app/**"],
+              allowTypeImports: true,
+              message:
+                "Integration tests use the HTTP harness (tests/integration/harness/api.ts, scenario.ts), " +
+                "not services, storage or route modules.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.ts", "features/**/*.ts"],
+    rules: { "max-lines": maxLines(300) },
+  },
+  ...Object.entries(OVERSIZED).map(([file, max]) => ({ files: [file], rules: { "max-lines": maxLines(max) } })),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

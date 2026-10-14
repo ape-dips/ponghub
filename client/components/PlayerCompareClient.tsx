@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
+import { useIsMounted } from "@/lib/useIsMounted";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CartesianGrid,
@@ -72,11 +73,7 @@ export default function PlayerCompareClient({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const isMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const isMounted = useIsMounted();
 
   const playerAId = initialPlayerAId;
   const playerBId = initialPlayerBId;
