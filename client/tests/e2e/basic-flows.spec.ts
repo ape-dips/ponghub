@@ -46,6 +46,12 @@ test.describe("core flows", () => {
     await expect(page.locator('[data-name="match-form"]')).toBeVisible();
   });
 
+  test("legacy /standings redirects to the leaderboard", async ({ page }) => {
+    await page.goto("/standings", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
+  });
+
   test("navigation menu routes to match, history, and players", async ({ page }) => {
     // Verify the navigation menu is visible from root (leaderboard)
     await page.goto("/", { waitUntil: "domcontentloaded" });
