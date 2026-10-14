@@ -47,7 +47,7 @@ Minimum required variables:
 ## Authentication
 
 - Set `PONGHUB_SHARED_SECRET` to a strong passphrase. The API issues short-lived session tokens when this code is supplied.
-- Set `PONGHUB_AUTH_SECRET` to change the signing key (defaults to a development value) and `PONGHUB_AUTH_TOKEN_TTL_SECONDS` to adjust token lifetime (default 7 days).
+- Set `PONGHUB_AUTH_SECRET` to use a dedicated signing key (defaults to one derived from `PONGHUB_SHARED_SECRET`) and `PONGHUB_AUTH_TOKEN_TTL_SECONDS` to adjust token lifetime (default 7 days).
 - Clients must include the issued token in the `X-Ponghub-Token` header for any POST/PUT/PATCH/DELETE request. The web UI provides a "Sign in" button that stores the token locally and attaches it to subsequent requests.
 
 ## Running Locally
