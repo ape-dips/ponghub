@@ -30,17 +30,10 @@ const parseBoolean = (rawValue: string | undefined, fallback: boolean): boolean 
   return fallback;
 };
 
-const clientDefaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
-const serverPublicBaseUrl = clientDefaultBaseUrl.startsWith("http")
-  ? clientDefaultBaseUrl
-  : undefined;
-const serverDefaultBaseUrl =
-  process.env.INTERNAL_API_BASE_URL ??
-  serverPublicBaseUrl ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/backend` : "http://127.0.0.1:3000/backend");
-
-export const API_BASE_URL =
-  typeof window === "undefined" ? serverDefaultBaseUrl : clientDefaultBaseUrl;
+// Base path for /backend/* calls. Only client components fetch from it (in
+// effects and handlers, so always in the browser); server code calls the
+// services directly.
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/backend";
 
 export const SCREENSAVER_IDLE_TIMEOUT_MS = parseNumber(
   process.env.NEXT_PUBLIC_SCREENSAVER_IDLE_TIMEOUT_MS,

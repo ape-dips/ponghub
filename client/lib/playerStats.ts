@@ -133,7 +133,7 @@ export function deriveStatsSnapshot(
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
-export type OpponentInsight = {
+type OpponentInsight = {
   opponentId: number;
   opponentName: string;
   wins: number;

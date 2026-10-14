@@ -52,10 +52,6 @@ export function authEnabled(): boolean {
   return Boolean(getSharedSecret());
 }
 
-export function getAuthHeaderName(): string {
-  return AUTH_HEADER_NAME;
-}
-
 export function generateAuthToken(): string {
   const payload = {
     type: "session",
@@ -111,7 +107,7 @@ export function sharedSecretMatches(candidate: string): boolean {
   return crypto.timingSafeEqual(left, right);
 }
 
-export function extractAuthToken(request: Request): string | null {
+function extractAuthToken(request: Request): string | null {
   const directHeader = request.headers.get(AUTH_HEADER_NAME);
   if (directHeader) {
     return directHeader.trim();

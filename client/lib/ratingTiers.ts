@@ -45,7 +45,7 @@ const buildRatingTiers = (config?: MmrConfig | TierConfig): RatingTier[] => {
   return [...tiersAscending].reverse();
 };
 
-export const RATING_TIERS: RatingTier[] = buildRatingTiers();
+const RATING_TIERS: RatingTier[] = buildRatingTiers();
 
 const ratingTierCache = new Map<string, RatingTier[]>();
 

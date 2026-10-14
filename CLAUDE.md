@@ -148,6 +148,17 @@ These run automatically in every Claude Code session on this repo, including the
 
 The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a running server); CI runs it.
 
+## Review Checklist
+
+What a reviewer (human, `/code-review`, or `.github/workflows/claude-code-review.yml`) checks on every PR, beyond correctness. These are the parts of the harness lint and tests can't enforce:
+
+1. **Behaviour changes come with a test at the right layer** (see Testing): integration for API behaviour, unit for pure logic, e2e for browser flows. A bug fix includes a test that fails without the fix.
+2. **Nothing was weakened to get green.** No relaxed or deleted assertions, lowered coverage floors (`vitest.config.ts`), raised `OVERSIZED` caps or new rule exceptions (`eslint.config.mjs`), edited rating-oracle expectations, new `.skip`, or `eslint-disable` comments without a stated reason.
+3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one.
+4. **Integration tests stay HTTP-only.** State is created through the API or `harness/seed.ts`, not services or storage.
+5. **Reuse before adding.** New UI or logic that duplicates an existing component, hook or `lib/` helper should use it instead (e.g. `PlayerSearchSelect`, `useIsMounted`, `lib/playerStats.ts`).
+6. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
+
 ## Environment Variables
 
 ```env

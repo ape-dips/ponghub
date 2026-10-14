@@ -3,7 +3,7 @@ export type PlayerIdentity = {
   name: string;
 };
 
-export type PlayerAggregateStats = {
+type PlayerAggregateStats = {
   matchesPlayed: number;
   wins: number;
   losses: number;
@@ -46,7 +46,7 @@ export type Player = PlayerIdentity & {
   seasons: Record<string, PlayerAggregateStats>;
 };
 
-export type PlayerLastGame = {
+type PlayerLastGame = {
   matchId: number;
   playedAt: string;
   opponent: Player | null;
@@ -61,7 +61,7 @@ export type PlayerMatchupStats = {
   lastGame: PlayerLastGame | null;
 };
 
-export type HeadToHeadLastGame = {
+type HeadToHeadLastGame = {
   matchId: number;
   playedAt: string;
   winnerId: number;
@@ -104,7 +104,7 @@ export type UpdateMatchRequest = CreateMatchRequest & {
   playedAt?: string;
 };
 
-export type TournamentStatus = "active" | "completed";
+type TournamentStatus = "active" | "completed";
 
 export type TournamentFormat = "bo1" | "bo3" | "bo5";
 

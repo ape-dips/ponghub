@@ -17,7 +17,7 @@ import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { getRatingTier } from "@/lib/ratingTiers";
-import { validateScores } from "@/lib/matchValidation";
+import { validateScores } from "@/features/matches/domain/matchRules";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { stepScore } from "@/lib/matchScores";
 

@@ -34,6 +34,9 @@ updates:
       minor-and-patch:
         applies-to: version-updates
         update-types: [minor, patch]
+      security-nextjs:
+        applies-to: security-updates
+        patterns: ["next", "eslint-config-next"]
       security:
         applies-to: security-updates
         update-types: [minor, patch]

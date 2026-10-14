@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateScores } from "@/lib/matchValidation";
+import { validateScores } from "@/features/matches/domain/matchRules";
 
 describe("match validation", () => {
   it("rejects non-integer scores", () => {
