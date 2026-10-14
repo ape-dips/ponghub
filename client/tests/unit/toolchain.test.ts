@@ -42,6 +42,18 @@ describe("toolchain consistency", () => {
     }
   });
 
+  it("@vitest/coverage-v8 is installed at exactly vitest's version", () => {
+    const installed = (name: string) =>
+      (JSON.parse(readFileSync(path.join(root, "node_modules", name, "package.json"), "utf8")) as {
+        version: string;
+      }).version;
+    expect(
+      installed("@vitest/coverage-v8"),
+      "@vitest/coverage-v8 must match vitest exactly or `pnpm test:coverage` breaks. " +
+        "Bump both together (Dependabot groups them as `vitest`).",
+    ).toBe(installed("vitest"));
+  });
+
   it("pins the Redis image only in docker-compose.redis.yml", () => {
     const compose = readFileSync(path.join(root, "../docker-compose.redis.yml"), "utf8");
     expect(compose).toMatch(/^\s*image:\s*redis:\S+/m);

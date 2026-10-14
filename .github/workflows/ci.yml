@@ -64,8 +64,10 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests
-        run: pnpm test:unit
+      # Unit + integration (every API route over an in-memory Redis), failing
+      # if coverage drops below the floors in vitest.config.ts.
+      - name: Unit & integration tests (with coverage floors)
+        run: pnpm test:coverage
 
   app:
     name: Build, e2e & a11y
