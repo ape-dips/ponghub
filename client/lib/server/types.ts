@@ -1,4 +1,4 @@
-export type RawMatchupRecord = {
+type RawMatchupRecord = {
   wins: number;
   losses: number;
   lastPlayedAt?: string | null;

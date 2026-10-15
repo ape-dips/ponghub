@@ -33,7 +33,10 @@ jobs:
           plugins: 'code-review@claude-code-plugins'
           allowed_bots: 'claude'
           display_report: 'true'
-          prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
+          # The plugin reviews against CLAUDE.md, whose "Review Checklist"
+          # covers what lint and tests can't (test layer, weakened checks,
+          # known-bug tests, reuse).
+          prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }} Also check the PR against the "Review Checklist" section of CLAUDE.md.'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 

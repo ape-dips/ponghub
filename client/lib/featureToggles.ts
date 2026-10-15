@@ -16,7 +16,7 @@ const parseBoolean = (value: string | undefined, fallback: boolean): boolean => 
 
 export type FeatureToggleKey = keyof typeof FEATURE_REGISTRY;
 
-export type FeatureToggleDefinition = {
+type FeatureToggleDefinition = {
   description: string;
   defaultEnabled: boolean;
   envValue?: string;

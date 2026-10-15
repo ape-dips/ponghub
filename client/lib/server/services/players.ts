@@ -19,7 +19,7 @@ import {
 } from "@/lib/playerStats";
 import type { MatchupSnapshot } from "@/lib/playerStats";
 
-export type PlayerStatEntry = {
+type PlayerStatEntry = {
   seasonId: string;
   matchesPlayed: number;
   wins: number;

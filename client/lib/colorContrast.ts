@@ -11,7 +11,7 @@ const OKLCH_PATTERN = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/;
 type Rgb = [number, number, number];
 
 /** Converts an `oklch(L C H)` string to linear-light sRGB, clamped to gamut. */
-export function oklchToLinearRgb(value: string): Rgb {
+function oklchToLinearRgb(value: string): Rgb {
   const match = OKLCH_PATTERN.exec(value.trim());
   if (!match) {
     throw new Error(`Unsupported color "${value}" — expected opaque oklch(L C H)`);
@@ -34,7 +34,7 @@ export function oklchToLinearRgb(value: string): Rgb {
 }
 
 /** WCAG relative luminance (0 = black, 1 = white). */
-export function relativeLuminance(value: string): number {
+function relativeLuminance(value: string): number {
   const [r, g, b] = oklchToLinearRgb(value);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

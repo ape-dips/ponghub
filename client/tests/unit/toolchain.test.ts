@@ -26,11 +26,14 @@ describe("toolchain consistency", () => {
     ).toBe(major(pkg.engines.node));
   });
 
-  it("eslint-config-next is the same version as next", () => {
+  // Same major.minor, not the exact version: a patch-level gap is harmless,
+  // and Dependabot security updates bump next alone (this was blocking #119).
+  it("eslint-config-next is on the same minor as next", () => {
+    const minor = (range: string) => range.match(/\d+\.\d+/)?.[0];
     expect(
-      deps["eslint-config-next"],
-      "eslint-config-next is released in lockstep with next; bump both to the same version.",
-    ).toBe(deps.next);
+      minor(deps["eslint-config-next"]),
+      "eslint-config-next is released in lockstep with next; keep both on the same major.minor.",
+    ).toBe(minor(deps.next));
   });
 
   it("react, react-dom and their types agree", () => {

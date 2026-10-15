@@ -14,7 +14,7 @@ type ActivityFeedProps = {
   playerNames: Record<number, string>;
 };
 
-export function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string): string {
   const now = Date.now();
   const then = new Date(iso).getTime();
   const diffMs = now - then;

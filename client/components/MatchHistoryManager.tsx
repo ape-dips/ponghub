@@ -6,7 +6,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { Match, Player, UpdateMatchRequest } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { validateScores } from "@/lib/matchValidation";
+import { validateScores } from "@/features/matches/domain/matchRules";
 import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters";
 import MatchHistoryList from "@/components/match-history/MatchHistoryList";
 import type { DayFilterValue, MatchDraft } from "@/components/match-history/types";

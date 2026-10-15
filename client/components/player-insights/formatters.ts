@@ -1,6 +1,6 @@
-export const DEFAULT_LOCALE = "en-US";
+const DEFAULT_LOCALE = "en-US";
 
-export const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   dateStyle: "medium",
 });
 
@@ -29,17 +29,17 @@ export const eloDeltaFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 0,
 });
 
-export const weekdayFormatterLong = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+const weekdayFormatterLong = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   weekday: "long",
   timeZone: "UTC",
 });
 
-export const weekdayFormatterShort = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+const weekdayFormatterShort = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   weekday: "short",
   timeZone: "UTC",
 });
 
-export const hourFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+const hourFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   hour: "numeric",
   timeZone: "UTC",
 });
@@ -49,8 +49,8 @@ export const listFormatter = new Intl.ListFormat(DEFAULT_LOCALE, {
   type: "conjunction",
 });
 
-export const WEEKDAY_REFERENCE_DATES = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2025, 0, 5 + index)));
-export const HOUR_REFERENCE_DATES = Array.from({ length: 24 }, (_, hour) => new Date(Date.UTC(2025, 0, 1, hour)));
+const WEEKDAY_REFERENCE_DATES = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2025, 0, 5 + index)));
+const HOUR_REFERENCE_DATES = Array.from({ length: 24 }, (_, hour) => new Date(Date.UTC(2025, 0, 1, hour)));
 
 export const WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const ELO_CHART_MATCH_LIMIT = 20;
