@@ -211,9 +211,16 @@ Never commit `.env.production.local` — it contains production secrets.
 
 **Season cutover:** follow `docs/season-cutover.md` exactly. The step order prevents data loss.
 
-## GitHub Issues
+## GitHub Issues & Project Board
 
-When creating issues (via `gh` CLI or GitHub MCP), always add appropriate labels before finishing. Available labels: `bug`, `enhancement`, `documentation`, `good first issue`, `help wanted`, `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`.
+All work is tracked on the board at https://github.com/users/ape-dips/projects/1. Follow `docs/github-projects.md`. In short:
+
+- Every issue is a sub-issue of its parent and goes on the board with **Work type** (Epic, Feature, Task, Bug or Chore), Priority, Size, Area and Agent set. A task is one PR, so split anything bigger.
+- Before starting an issue, set Status `In progress` (`client/scripts/gh-status.sh <issue> "In progress"`). After opening the PR, set it to `In review`.
+- Branch `<type>/<issue>-<slug>`. PR body starts with `Closes #N`. Use one PR per task or bug.
+- Work discovered along the way becomes a new issue under the right parent, not scope creep.
+
+Triage happens locally in Claude Code sessions, not in GitHub Actions.
 
 ## Claude Code — Plugins & MCP Servers
 
