@@ -5367,5 +5367,83 @@
       11,
       5
     ]
+  },
+  {
+    "id": 414,
+    "recordedAt": "2026-11-13T11:26:13.364Z",
+    "playerIds": [
+      1,
+      7
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      8
+    ]
+  },
+  {
+    "id": 415,
+    "recordedAt": "2026-11-13T11:26:21.172Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      7
+    ]
+  },
+  {
+    "id": 416,
+    "recordedAt": "2026-11-13T11:26:22.183Z",
+    "playerIds": [
+      1,
+      6
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      7
+    ]
+  },
+  {
+    "id": 417,
+    "recordedAt": "2026-11-13T12:33:43.100Z",
+    "playerIds": [
+      1,
+      7
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      9
+    ]
+  },
+  {
+    "id": 418,
+    "recordedAt": "2026-11-13T12:33:43.698Z",
+    "playerIds": [
+      1,
+      7
+    ],
+    "winnerId": 1,
+    "scores": [
+      11,
+      9
+    ]
+  },
+  {
+    "id": 419,
+    "recordedAt": "2026-11-13T13:37:58.097Z",
+    "playerIds": [
+      1,
+      4
+    ],
+    "winnerId": 4,
+    "scores": [
+      13,
+      15
+    ]
   }
 ]
