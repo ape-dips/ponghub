@@ -29,7 +29,7 @@ pnpm redis:seed             # Seed sample data into local Redis (Office cast, lo
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
-pnpm test:e2e               # Playwright e2e tests (headless)
+pnpm test:e2e               # Playwright e2e against a fresh production build (PLAYWRIGHT_DEV=1: against the dev server)
 pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
@@ -47,7 +47,7 @@ Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-
 | Main checkout | 3000 | _(none)_ |
 | Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
 
-`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. Playwright and pa11y target the same port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
+`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` builds and serves the app on the dev port + 1000 (`scripts/e2e-server.mjs`), so it runs next to the worktree's dev server. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -93,7 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
-| `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
+| `tests/e2e/` | Playwright tests, one spec per area; shared fixtures in `tests/e2e/support/` |
 
 ### Services
 
@@ -121,6 +121,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 | Pure logic (rating maths, stats helpers) | Unit | `tests/unit/` |
 | Browser flows, keyboard UX, rendering | e2e | `tests/e2e/` |
 
+- **e2e tests own their data.** Import `test`/`expect` from `tests/e2e/support/fixtures.ts`, not `@playwright/test`. Each worker gets its own players (`players`), plus `record()` for matches and `loggedIn()` for the browser, so tests assert exact names, scores and ratings regardless of the seed or other tests. A spec that changes global state (active season, settings) is named `*.serial.spec.ts` and runs alone after the parallel ones. e2e has no retries; a flaky test is a bug to fix, not to retry.
 - **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
 - **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.

@@ -37,10 +37,17 @@ const loadSharedSecret = (): string | null => {
 };
 
 const sharedSecret = loadSharedSecret();
-const localUrl = `http://127.0.0.1:${currentWorktreeEnv().port}`;
+// Locally, e2e runs against a fresh production build on this worktree's e2e
+// port (scripts/e2e-server.mjs). PLAYWRIGHT_DEV=1 uses the worktree's dev
+// server instead: faster to iterate, but dev-mode reloads can abort navigations.
+const useDevServer = process.env.PLAYWRIGHT_DEV === "1";
+const worktree = currentWorktreeEnv();
+const localUrl = `http://127.0.0.1:${useDevServer ? worktree.port : worktree.e2ePort}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Creates each worker's own players before any test runs (tests/e2e/support).
+  globalSetup: "./tests/e2e/support/global-setup.ts",
   timeout: 30_000,
   workers: 4,
   fullyParallel: true,
@@ -51,18 +58,25 @@ export default defineConfig({
   expect: {
     timeout: 10_000,
   },
+  // Specs run in parallel on their own data. Specs that change global state
+  // (seasons, settings) are named *.serial.spec.ts and run alone afterwards.
+  projects: [
+    { name: "parallel", testIgnore: /\.serial\.spec\.ts$/ },
+    { name: "serial", testMatch: /\.serial\.spec\.ts$/, dependencies: ["parallel"], workers: 1 },
+  ],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? localUrl,
     trace: "retain-on-failure",
   },
   // PLAYWRIGHT_BASE_URL means the app is already running (CI starts a
-  // production build), so don't spawn a dev server.
+  // production build), so don't spawn one.
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
-    command: "pnpm dev",
+    command: useDevServer ? "pnpm dev" : "node scripts/e2e-server.mjs",
     cwd: "./",
     url: localUrl,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    // Never reuse a production server: it could be a build of older code.
+    reuseExistingServer: useDevServer,
+    timeout: useDevServer ? 60_000 : 240_000,
     env: {
       ...process.env,
       ...(sharedSecret ? { PONGHUB_SHARED_SECRET: sharedSecret } : {}),

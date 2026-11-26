@@ -10,7 +10,7 @@ const wt = (name: string) => ({
 
 describe("resolveWorktreeEnv", () => {
   it("keeps port 3000 and unprefixed keys in the main checkout", () => {
-    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, keyPrefix: "" });
+    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, e2ePort: 4000, keyPrefix: "" });
   });
 
   it("gives a linked worktree its own port and key prefix", () => {
@@ -28,6 +28,7 @@ describe("resolveWorktreeEnv", () => {
   it("lets PORT and PONGHUB_KEY_PREFIX override the derived values", () => {
     expect(resolveWorktreeEnv(wt("feature-a"), { PORT: "4321", PONGHUB_KEY_PREFIX: "x:" })).toEqual({
       port: 4321,
+      e2ePort: 5321,
       keyPrefix: "x:",
     });
   });

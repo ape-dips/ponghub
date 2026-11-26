@@ -4,7 +4,8 @@
 //   main checkout   → port 3000, no prefix (same as before)
 //   linked worktree → port 3100–3899 hashed from its path, prefix "wt-<name>:"
 //
-// PORT and PONGHUB_KEY_PREFIX override the derived values.
+// PORT and PONGHUB_KEY_PREFIX override the derived values. e2ePort (port + 1000)
+// is where Playwright runs its production build (scripts/e2e-server.mjs).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -15,8 +16,10 @@ export const resolveWorktreeEnv = ({ toplevel, gitDir, commonDir }, env) => {
   const isMain = norm(gitDir) === norm(commonDir);
   const name = path.basename(toplevel).toLowerCase().replace(/[^a-z0-9-]+/g, "-");
   const hash = createHash("sha1").update(norm(toplevel)).digest().readUInt32BE(0);
+  const port = env.PORT ? Number(env.PORT) : isMain ? 3000 : 3100 + (hash % 800);
   return {
-    port: env.PORT ? Number(env.PORT) : isMain ? 3000 : 3100 + (hash % 800),
+    port,
+    e2ePort: port + 1000,
     keyPrefix: env.PONGHUB_KEY_PREFIX ?? (isMain ? "" : `wt-${name}:`),
   };
 };
@@ -35,7 +38,8 @@ export const currentWorktreeEnv = (env = process.env) => {
     );
   } catch {
     // Not a git checkout (e.g. a tarball): behave like the main checkout.
-    return { port: env.PORT ? Number(env.PORT) : 3000, keyPrefix: env.PONGHUB_KEY_PREFIX ?? "" };
+    const port = env.PORT ? Number(env.PORT) : 3000;
+    return { port, e2ePort: port + 1000, keyPrefix: env.PONGHUB_KEY_PREFIX ?? "" };
   }
 };
 
