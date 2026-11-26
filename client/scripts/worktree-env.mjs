@@ -1,0 +1,40 @@
+// Port and Redis key prefix for the current git worktree, so several agents can
+// run `pnpm dev` and `pnpm test:e2e` side by side without sharing a server or data.
+//
+//   main checkout   → port 3000, no prefix (same as before)
+//   linked worktree → port 3100–3899 hashed from its path, prefix "wt-<name>:"
+//
+// PORT and PONGHUB_KEY_PREFIX override the derived values.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import path from "node:path";
+
+const norm = (p) => path.resolve(p).split(path.sep).join("/").toLowerCase();
+
+export const resolveWorktreeEnv = ({ toplevel, gitDir, commonDir }, env) => {
+  const isMain = norm(gitDir) === norm(commonDir);
+  const name = path.basename(toplevel).toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  const hash = createHash("sha1").update(norm(toplevel)).digest().readUInt32BE(0);
+  return {
+    port: env.PORT ? Number(env.PORT) : isMain ? 3000 : 3100 + (hash % 800),
+    keyPrefix: env.PONGHUB_KEY_PREFIX ?? (isMain ? "" : `wt-${name}:`),
+  };
+};
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+
+export const currentWorktreeEnv = (env = process.env) => {
+  try {
+    return resolveWorktreeEnv(
+      {
+        toplevel: git("rev-parse", "--show-toplevel"),
+        gitDir: git("rev-parse", "--absolute-git-dir"),
+        commonDir: path.resolve(git("rev-parse", "--git-common-dir")),
+      },
+      env,
+    );
+  } catch {
+    // Not a git checkout (e.g. a tarball): behave like the main checkout.
+    return { port: env.PORT ? Number(env.PORT) : 3000, keyPrefix: env.PONGHUB_KEY_PREFIX ?? "" };
+  }
+};

@@ -7,7 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node ./scripts/dev.mjs",
     "redis:up": "node ./scripts/local-redis.mjs up",
     "redis:down": "node ./scripts/local-redis.mjs down",
     "redis:seed": "node ./scripts/seed-local-redis.mjs",

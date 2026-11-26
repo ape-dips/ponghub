@@ -47,6 +47,7 @@ describe("KvStorage key prefixing", () => {
     } else {
       process.env.VERCEL_ENV = originalVercelEnv;
     }
+    delete process.env.PONGHUB_KEY_PREFIX;
   });
 
   it("uses preview: prefix when VERCEL_ENV is preview", async () => {
@@ -81,6 +82,29 @@ describe("KvStorage key prefixing", () => {
     const { KvStorage } = await import("@/lib/server/storage");
     const storage = new KvStorage();
     await storage.loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
+  });
+  it("uses PONGHUB_KEY_PREFIX locally so parallel worktrees get their own data", async () => {
+    delete process.env.VERCEL_ENV;
+    process.env.PONGHUB_KEY_PREFIX = "wt-a:";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    await new KvStorage().loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("wt-a:matches");
+  });
+
+  it("ignores PONGHUB_KEY_PREFIX on Vercel so a stray env var can't hide production data", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.PONGHUB_KEY_PREFIX = "wt-a:";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    await new KvStorage().loadMatches();
 
     expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
   });

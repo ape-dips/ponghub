@@ -2,6 +2,9 @@ import { defineConfig } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { extractEnvValue } from "./lib/env";
+// Each git worktree gets its own port, so reuseExistingServer only ever finds
+// this worktree's dev server, never another agent's. See scripts/worktree-env.mjs.
+import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
 
 const loadSharedSecret = (): string | null => {
   const fromEnv = process.env.PONGHUB_SHARED_SECRET?.trim();
@@ -32,6 +35,7 @@ const loadSharedSecret = (): string | null => {
 };
 
 const sharedSecret = loadSharedSecret();
+const localUrl = `http://127.0.0.1:${currentWorktreeEnv().port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -46,7 +50,7 @@ export default defineConfig({
     timeout: 10_000,
   },
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? localUrl,
     trace: "retain-on-failure",
   },
   // PLAYWRIGHT_BASE_URL means the app is already running (CI starts a
@@ -54,7 +58,7 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
     command: "pnpm dev",
     cwd: "./",
-    url: "http://127.0.0.1:3000",
+    url: localUrl,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     env: {

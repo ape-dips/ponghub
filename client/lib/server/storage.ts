@@ -5,7 +5,13 @@ import { kvDebug } from "@/lib/server/redis";
 import type { Match, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
-const KEY_PREFIX = process.env.VERCEL_ENV === "preview" ? "preview:" : "";
+// Vercel previews share production's Redis, so they get their own namespace.
+// Locally, each git worktree gets one too (PONGHUB_KEY_PREFIX, set by
+// scripts/dev.mjs) so parallel agents don't overwrite each other's data.
+// The local override is ignored on Vercel so it can never hide production data.
+const KEY_PREFIX = process.env.VERCEL_ENV
+  ? process.env.VERCEL_ENV === "preview" ? "preview:" : ""
+  : process.env.PONGHUB_KEY_PREFIX ?? "";
 const PLAYERS_KEY = `${KEY_PREFIX}players`;
 const MATCHES_KEY = `${KEY_PREFIX}matches`;
 const SEASONS_KEY = `${KEY_PREFIX}seasons`;
