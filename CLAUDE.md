@@ -31,6 +31,7 @@ pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
 pnpm test:e2e               # Playwright e2e tests (headless)
 pnpm test:e2e:ui            # Playwright interactive UI mode
+SMOKE_BASE_URL=https://… pnpm test:smoke   # Read-only smoke test of a deployed app (see Preview smoke test)
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
@@ -128,6 +129,14 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+
+## Preview smoke test
+
+`.github/workflows/preview-smoke.yml` runs on `deployment_status` (state `success`, environment starting with `Preview`) after Vercel deploys a preview. It checks out the deployed commit and runs `client/tests/smoke/preview.smoke.ts` via `playwright.smoke.config.ts` against the deployment URL (`SMOKE_BASE_URL`). The spec is **read-only** (GETs only, no clicks or form input), so it never writes to the preview's `preview:` Redis keys. Keep it that way. Per page route it checks: HTTP 200, `X-Robots-Tag: noindex`, a visible `<h1>`, no console errors or uncaught exceptions, no failed or 4xx/5xx `/backend` requests. It also GETs the read-only `/backend` endpoints (`no-store`) and `/robots.txt`. A new page route belongs in `ROUTES` there.
+
+Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.app pnpm test:smoke`.
+
+**Deployment Protection:** if the Vercel project has it enabled (Project Settings → Deployment Protection), previews return 401 to CI. The owner must enable "Protection Bypass for Automation" there and add the generated value as the GitHub repo secret `VERCEL_AUTOMATION_BYPASS_SECRET`. The workflow passes it as the `x-vercel-protection-bypass` header. Without protection the secret is optional; the spec fails with this hint on a 401/403. (Whether this project uses protection could not be checked from the agent sandbox: the Vercel CLI is not logged in.)
 
 ## Architecture Rules (enforced by ESLint)
 
