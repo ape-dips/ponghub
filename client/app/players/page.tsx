@@ -7,7 +7,7 @@ import { getServices } from "@/lib/server/services/factory";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Players | Ponghub",
+  title: "Players | PongHub",
 };
 
 export default async function PlayersPage() {

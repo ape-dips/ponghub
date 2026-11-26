@@ -20,7 +20,7 @@ type PlayerStats = {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Leaderboard | Ponghub",
+  title: "Leaderboard | PongHub",
 };
 
 const INACTIVE_TIMER = INACTIVE_THRESHOLD_DAYS * 86400;

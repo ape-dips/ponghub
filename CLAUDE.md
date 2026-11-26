@@ -14,6 +14,10 @@ Most relevant here: `01-getting-started/` (server and client components, fetchin
 
 Before adding any color, font, or design token to a component, read **`client/THEME.md`**. It covers the full token architecture, when to use each semantic class, chart theming, and how to retheme the site in one line. Never write raw `oklch()`, `#hex`, or `bg-zinc-*` values directly in components.
 
+## Design Rubric
+
+Before writing UI or user-visible copy, read **`docs/design-rubric.md`**: layout, typography, terminology, tone of voice, empty/loading/error copy and the banned AI-slop patterns, each backed by an owner correction. The copy rules marked [lint] are enforced by `ponghub/ui-copy` (`client/eslint-rules/ui-copy.mjs`) in `pnpm lint` and the post-edit hook.
+
 ## Project Overview
 
 PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. Built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
@@ -34,7 +38,7 @@ pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
-pnpm lint                   # ESLint, zero warnings allowed (includes the architecture rules below)
+pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
 
@@ -89,6 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
+| `eslint-rules/` | Local ESLint rules (`ui-copy.mjs`, see docs/design-rubric.md) |
 | `scripts/` | Standalone seed scripts (`seed-local-redis.mjs`, `seed-preview-upstash.mjs`) |
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
@@ -138,6 +143,7 @@ Defined in `client/eslint.config.mjs`. Each message says what to do instead.
 - **Integration tests go through HTTP only.** No `@/lib/server` or route-module imports in `tests/integration/*.test.ts`.
 - **300 lines of code per file at most.** Files that were already bigger are capped at their size when the rule arrived (`OVERSIZED` in the config). They may shrink, never grow. Split instead of raising a cap.
 - **React Compiler rules are errors.** Don't call setState synchronously in an effect, read refs during render, or call impure functions during render. Derive values instead (see `lib/useIsMounted.ts` and the keyed preview state in `MatchResultForm`).
+- **UI copy follows `docs/design-rubric.md`** (`ponghub/ui-copy`, in `app/` and `components/` `.tsx`). No emoji, exclamation marks, "please"/"successfully", marketing words or "Failed to …". Use the glossary terms (PongHub, Leaderboard, match, head-to-head, ELO, Sign in). Rewrite the copy rather than disabling the rule.
 
 ## Agent Hooks (`.claude/settings.json`)
 
@@ -160,7 +166,8 @@ What a reviewer (human, `/code-review`, or `.github/workflows/claude-code-review
 3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one.
 4. **Integration tests stay HTTP-only.** State is created through the API or `harness/seed.ts`, not services or storage.
 5. **Reuse before adding.** New UI or logic that duplicates an existing component, hook or `lib/` helper should use it instead (e.g. `PlayerSearchSelect`, `useIsMounted`, `lib/playerStats.ts`).
-6. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
+6. **UI and copy follow `docs/design-rubric.md`.** The lint covers banned words and terminology. A reviewer checks the rest against its designer checklist (§9): bare page headings, no decoration or duplicated nav, casing, one label per action, empty/loading/error patterns.
+7. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
 
 ## Environment Variables
 

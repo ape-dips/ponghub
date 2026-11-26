@@ -17,7 +17,7 @@ export async function generateMetadata({
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   return {
-    title: tournament ? `${tournament.name} | Ponghub` : "Tournament | Ponghub",
+    title: tournament ? `${tournament.name} | PongHub` : "Tournament | PongHub",
   };
 }
 

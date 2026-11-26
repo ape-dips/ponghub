@@ -31,7 +31,7 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ponghub",
+  title: "PongHub",
   description: "Table tennis match tracker",
   robots: {
     index: false,

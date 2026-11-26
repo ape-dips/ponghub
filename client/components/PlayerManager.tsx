@@ -59,7 +59,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to add player");
+        throw new Error(message || "Could not add player");
       }
 
       const player: Player = await response.json();
@@ -122,7 +122,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to update player");
+        throw new Error(message || "Could not update player");
       }
 
       const updatedPlayer: Player = await response.json();
@@ -166,7 +166,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       }
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to delete player");
+        throw new Error(message || "Could not delete player");
       }
 
       setPlayers((prev) => prev.filter((item) => item.id !== playerId));

@@ -5,7 +5,7 @@ import { getServices } from "@/lib/server/services/factory";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Match History | Ponghub",
+  title: "Match History | PongHub",
 };
 export default async function MatchHistoryPage() {
   const { playerService, matchService } = await getServices();

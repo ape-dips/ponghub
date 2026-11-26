@@ -69,11 +69,11 @@ const ELO_CHART_CONFIG: ChartConfig = {
 } satisfies ChartConfig;
 
 const WEEKDAY_CHART_CONFIG: ChartConfig = {
-  day: { label: "Matches logged", color: "var(--chart-1)" },
+  day: { label: "Matches played", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 const HOURLY_CHART_CONFIG: ChartConfig = {
-  count: { label: "Matches logged", color: "var(--chart-1)" },
+  count: { label: "Matches played", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
@@ -433,7 +433,7 @@ export default function PlayerInsights({
   if (players.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Add a player first to unlock the stats dashboard.
+        Add a player to see insights.
       </p>
     );
   }
@@ -511,7 +511,7 @@ export default function PlayerInsights({
                 {insights.dominators?.[0] && (
                   <div className="rounded-2xl border border-border bg-muted/30 p-4">
                     <p className="mb-1 font-stats text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      😈 Nemesis
+                      Nemesis
                     </p>
                     <p className="text-base font-semibold text-foreground">
                       {insights.dominators[0].opponentName}
@@ -519,24 +519,18 @@ export default function PlayerInsights({
                     <p className="mt-0.5 font-stats text-sm text-loss">
                       {insights.dominators[0].losses}–{insights.dominators[0].wins} record against you
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      You&apos;ve yet to find an answer
-                    </p>
                   </div>
                 )}
                 {insights.victims?.[0] && (
                   <div className="rounded-2xl border border-border bg-muted/30 p-4">
                     <p className="mb-1 font-stats text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      🎯 Favourite Victim
+                      Favourite Victim
                     </p>
                     <p className="text-base font-semibold text-foreground">
                       {insights.victims[0].opponentName}
                     </p>
                     <p className="mt-0.5 font-stats text-sm text-win">
                       {insights.victims[0].wins}–{insights.victims[0].losses} record
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Yet to beat you
                     </p>
                   </div>
                 )}
@@ -563,7 +557,7 @@ export default function PlayerInsights({
                       {eloDeltaFormatter.format(Math.round(chartDelta))} across the viewed span
                     </span>
                   ) : (
-                    `Log a match to start plotting ${insights.player.name}'s rating.`
+                    `Record a match to plot ${insights.player.name}'s rating.`
                   )}
                 </CardDescription>
                 <ButtonGroup className="mt-2">
@@ -709,7 +703,7 @@ export default function PlayerInsights({
                   )
                 ) : (
                   <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
-                    Not enough matches yet to chart rating movement. Record a few games to unlock the trendline.
+                    Not enough matches yet to chart rating movement.
                   </div>
                 )}
               </CardContent>
@@ -723,7 +717,7 @@ export default function PlayerInsights({
                     ? `Most matches land on ${dayOfWeekActivity.peakLabels.length === 1
                         ? dayOfWeekActivity.peakLabels[0]
                         : listFormatter.format(dayOfWeekActivity.peakLabels)}.`
-                    : "Log weekday matches to unlock this chart."}
+                    : "No matches recorded yet."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-2">
@@ -761,7 +755,7 @@ export default function PlayerInsights({
                               return (
                                 <div className="space-y-1">
                                   <p className="font-semibold text-foreground">{dayItem.label}</p>
-                                  <p className="text-muted-foreground">{value as number} matches logged</p>
+                                  <p className="text-muted-foreground">{value as number} matches played</p>
                                 </div>
                               );
                             }}
@@ -796,7 +790,7 @@ export default function PlayerInsights({
                     ? `Heaviest traffic lands around ${hourlyActivity.peakLabels.length === 1
                         ? hourlyActivity.peakLabels[0]
                         : listFormatter.format(hourlyActivity.peakLabels)}.`
-                    : "Log matches to surface when games usually start."}
+                    : "No matches recorded yet."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-2">
@@ -835,7 +829,7 @@ export default function PlayerInsights({
                               return (
                                 <div className="space-y-1">
                                   <p className="font-semibold text-foreground">{formatHour(bucket.hour)}</p>
-                                  <p className="text-muted-foreground">{value as number} matches logged</p>
+                                  <p className="text-muted-foreground">{value as number} matches played</p>
                                 </div>
                               );
                             }}
@@ -848,7 +842,7 @@ export default function PlayerInsights({
                   )
                 ) : (
                   <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
-                    Log a few matches to visualize the daily rhythm.
+                    No matches recorded yet.
                   </div>
                 )}
               </CardContent>
@@ -864,11 +858,11 @@ export default function PlayerInsights({
                 </p>
               </header>
               {isLoadingMatchups ? (
-                <p className="text-sm text-muted-foreground">Refreshing matchup stats…</p>
+                <p className="text-sm text-muted-foreground">Refreshing head-to-head stats…</p>
               ) : null}
               {headToHeadRows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No rivalries logged yet. Record a few matches to unlock the head-to-head breakdown.
+                  No head-to-head records yet.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
@@ -888,7 +882,7 @@ export default function PlayerInsights({
                                     : "text-muted-foreground hover:text-foreground"
                                 }`}
                               >
-                                Games
+                                Matches
                                 <span aria-hidden="true" className="text-xs">
                                   {sortIndicator("games")}
                                 </span>

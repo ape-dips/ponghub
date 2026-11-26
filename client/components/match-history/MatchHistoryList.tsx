@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { RotateCcw } from "lucide-react";
 import type { Match, Player } from "@/lib/types";
 import type { MatchDraft } from "./types";
 import { formatDate } from "./utils";
@@ -263,7 +264,7 @@ export default function MatchHistoryList({
                 aria-label={`Rematch ${playerOne?.name ?? 'Player 1'} vs ${playerTwo?.name ?? 'Player 2'}`}
                 onClick={(e) => e.stopPropagation()}
               >
-                <span aria-hidden="true">⚡</span>
+                <RotateCcw className="size-4" aria-hidden="true" />
                 <span>Rematch</span>
               </Link>
             </div>

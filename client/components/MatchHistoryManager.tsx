@@ -186,7 +186,7 @@ export default function MatchHistoryManager({
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to delete match");
+        throw new Error(message || "Could not delete match");
       }
 
       setMatches((current) => current.filter((item) => item.id !== match.id));
@@ -322,7 +322,7 @@ export default function MatchHistoryManager({
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to update match");
+        throw new Error(message || "Could not update match");
       }
 
       const updatedMatch: Match = await response.json();
@@ -352,7 +352,7 @@ export default function MatchHistoryManager({
   if (matches.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No matches recorded yet. Log a game to see it appear here instantly.
+        No matches recorded yet.
       </p>
     );
   }

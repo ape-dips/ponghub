@@ -148,7 +148,7 @@ export function RecordMatchDialog({
 
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? "Failed to record result");
+        throw new Error(data.error ?? "Could not record result");
       }
 
       const updated = (await response.json()) as Tournament;
@@ -171,7 +171,7 @@ export function RecordMatchDialog({
         if (changes.length > 0) setRatingChanges(changes);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to record result");
+      toast.error(error instanceof Error ? error.message : "Could not record result");
     } finally {
       setIsSubmitting(false);
     }
@@ -312,7 +312,7 @@ export function RecordMatchDialog({
               <>
                 <Button type="button" variant="ghost" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
                 <Button type="submit" disabled={!isValid || isSubmitting}>
-                  {isSubmitting ? "Saving..." : isEditing ? "Update Result" : "Save Result"}
+                  {isSubmitting ? "Saving…" : isEditing ? "Update Result" : "Save Result"}
                 </Button>
               </>
             )}
