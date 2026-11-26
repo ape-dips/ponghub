@@ -86,7 +86,7 @@ export default function LeaderboardClient({
               size="lg"
               className="flex-1 min-w-fit max-w-xs rounded-2xl text-base"
               onClick={handleNewClick}
-              aria-label="Record a match"
+              aria-label="New: Record a match"
               title="Record a match"
             >
               New

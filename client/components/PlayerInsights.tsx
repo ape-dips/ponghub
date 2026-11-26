@@ -993,7 +993,7 @@ export default function PlayerInsights({
                                 <Link
                                   href={`/matchup?a=${selectedPlayerId}&b=${row.opponentId}`}
                                   className="text-xs text-highlight hover:underline underline-offset-4 whitespace-nowrap"
-                                  aria-label={`View full head-to-head between you and ${row.opponentName}`}
+                                  aria-label={`H2H: view full head-to-head between you and ${row.opponentName}`}
                                 >
                                   H2H →
                                 </Link>

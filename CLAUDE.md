@@ -93,7 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
-| `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
+| `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`, `a11y.spec.ts`) |
 
 ### Services
 
@@ -124,6 +124,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
 - **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.
+- **Accessibility in browser flows** (`tests/e2e/a11y.spec.ts`, helper `tests/e2e/support/axe.ts`): axe-core checks WCAG 2.1 AA on every route and on open states (login dialog, comboboxes, validation errors, nav menu/drawer), on desktop and mobile viewports, failing on serious/critical violations. A new route or interactive widget gets an entry there. Known a11y bugs are `test.fail("KNOWN BUG: #<issue> ...")`; drop `.fail` when fixed. `pnpm test:a11y` (pa11y) remains the page-load check.
 - **Known bugs** are `it.fails("KNOWN BUG: ...")`. They pass while the bug exists and go red once it's fixed. When you fix one, drop `.fails` so the test guards the fix.
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
