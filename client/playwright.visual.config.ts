@@ -33,7 +33,15 @@ export default defineConfig<VisualOptions>({
   // No {platform} suffix: there is one set of baselines, the Linux one.
   snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",
   expect: {
-    toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", maxDiffPixels: 0 },
+    toHaveScreenshot: {
+      animations: "disabled",
+      caret: "hide",
+      scale: "css",
+      maxDiffPixels: 0,
+      // Full-page shots of /history (every match) take seconds on a CI runner,
+      // and updating needs two identical shots in a row. Time, not tolerance.
+      timeout: 30_000,
+    },
   },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
