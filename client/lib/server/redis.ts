@@ -47,7 +47,31 @@ type RedisLike = {
 	json: {
 		get: (key: string) => Promise<unknown>;
 	};
+	/** SET key token NX PX ttlMs. True when this caller now holds the lock. */
+	acquireLock: (key: string, token: string, ttlMs: number) => Promise<boolean>;
+	/** Deletes the lock only if `token` still holds it, so an expired holder can't free someone else's lock. */
+	releaseLock: (key: string, token: string) => Promise<void>;
 };
+
+// Compare-and-delete must be one atomic step, so it runs as a Lua script.
+// Both node-redis (EVAL) and the Upstash REST API support it.
+const RELEASE_LOCK_SCRIPT = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) end return 0`;
+
+// Upstash's client serializes non-string arguments as JSON but sends strings
+// as-is, so the lock token stored by SET and compared in Lua is the same text.
+function upstashRedis(redis: Redis): RedisLike {
+	return {
+		get: <T>(key: string) => redis.get<T>(key),
+		set: <T>(key: string, value: T) => redis.set(key, value),
+		type: (key: string) => redis.type(key),
+		json: { get: (key: string) => redis.json.get(key) },
+		acquireLock: async (key: string, token: string, ttlMs: number) =>
+			(await redis.set(key, token, { nx: true, px: ttlMs })) === "OK",
+		releaseLock: async (key: string, token: string) => {
+			await redis.eval(RELEASE_LOCK_SCRIPT, [key], [token]);
+		},
+	};
+}
 
 const useLocalRedis = Boolean(LOCAL_REDIS_URL) && (isTruthy(FORCE_LOCAL_REDIS) || !REST_URL);
 
@@ -98,6 +122,18 @@ if (useLocalRedis) {
 				throw new Error("RedisJSON is not available in local Redis");
 			},
 		},
+		acquireLock: async (key: string, token: string, ttlMs: number) => {
+			const client = await getLocalClient();
+			const reply = await client.set(key, token, {
+				condition: "NX",
+				expiration: { type: "PX", value: ttlMs },
+			});
+			return reply === "OK";
+		},
+		releaseLock: async (key: string, token: string) => {
+			const client = await getLocalClient();
+			await client.eval(RELEASE_LOCK_SCRIPT, { keys: [key], arguments: [token] });
+		},
 	};
 
 	logDebug("Using local Redis connection");
@@ -116,8 +152,8 @@ if (useLocalRedis) {
 	logDebug(`KV token present: ${Boolean(TOKEN)}`);
 
 	const kvToken = requireEnvValue("KV_REST_API_TOKEN", TOKEN);
-	redisRead = new Redis({ url, token: kvToken });
-	redisWrite = new Redis({ url, token: kvToken });
+	redisRead = upstashRedis(new Redis({ url, token: kvToken }));
+	redisWrite = upstashRedis(new Redis({ url, token: kvToken }));
 }
 
 export { redisRead, redisWrite };

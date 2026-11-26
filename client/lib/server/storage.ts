@@ -2,6 +2,7 @@ import "server-only";
 
 import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
 import { kvDebug } from "@/lib/server/redis";
+import { ServerError, ServiceUnavailableError } from "@/lib/server/errors";
 import type { Match, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
 
@@ -16,6 +17,19 @@ const PLAYERS_KEY = `${KEY_PREFIX}players`;
 const MATCHES_KEY = `${KEY_PREFIX}matches`;
 const SEASONS_KEY = `${KEY_PREFIX}seasons`;
 const TOURNAMENTS_KEY = `${KEY_PREFIX}tournaments`;
+// Every write loads whole lists, changes them and saves them back, often
+// across several keys (a match also rewrites players' stats). One lock per
+// namespace serializes those writes so they can't overwrite each other (#140).
+const WRITE_LOCK_KEY = `${KEY_PREFIX}lock:writes`;
+
+export type WriteLockOptions = {
+  /** Lock expiry, so a crashed request can't block writes for ever. A write must finish well inside it. */
+  ttlMs?: number;
+  /** How long to wait for another write before answering 503. */
+  waitMs?: number;
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type MatchRecord = {
   id: number;
@@ -71,9 +85,39 @@ function matchToRecord(match: Match): object {
 
 export class KvStorage {
   private client: RedisClient;
+  private lockToken: string | null = null;
+  private lockOptions: Required<WriteLockOptions>;
 
-  constructor(client?: RedisClient) {
+  constructor(client?: RedisClient, lockOptions: WriteLockOptions = {}) {
     this.client = client ?? new UpstashRedisClient();
+    this.lockOptions = { ttlMs: 10_000, waitMs: 8_000, ...lockOptions };
+  }
+
+  holdsWriteLock(): boolean {
+    return this.lockToken !== null;
+  }
+
+  /** Runs `write` while holding the namespace's write lock. Saves are refused outside it. */
+  async withWriteLock<T>(write: () => Promise<T>): Promise<T> {
+    if (this.lockToken) return write();
+    const token = crypto.randomUUID();
+    const deadline = Date.now() + this.lockOptions.waitMs;
+    while (!(await this.client.acquireLock(WRITE_LOCK_KEY, token, this.lockOptions.ttlMs))) {
+      if (Date.now() >= deadline) {
+        throw new ServiceUnavailableError("Another change is being saved. Try again in a moment.");
+      }
+      await sleep(20 + Math.random() * 30);
+    }
+    this.lockToken = token;
+    try {
+      return await write();
+    } finally {
+      this.lockToken = null;
+      // If this fails the lock still expires after ttlMs; don't mask write's own error.
+      await this.client.releaseLock(WRITE_LOCK_KEY, token).catch((error: unknown) => {
+        kvDebug("error", "Failed to release the write lock:", error);
+      });
+    }
   }
 
   private async loadList<T>(key: string): Promise<T[]> {
@@ -81,6 +125,9 @@ export class KvStorage {
   }
 
   private async saveList<T>(key: string, values: T[]): Promise<void> {
+    if (!this.lockToken) {
+      throw new ServerError(`Refusing to save ${key} outside withWriteLock(): a concurrent write could be lost`);
+    }
     kvDebug("info", `Persisting ${key}, length=${values.length}`);
     await this.client.set(key, values);
   }

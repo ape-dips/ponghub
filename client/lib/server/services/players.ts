@@ -63,7 +63,9 @@ export class PlayerService {
       }
       players.push(normalized);
     }
-    if (changed) {
+    // Reads don't hold the write lock, so they normalize in memory only; the
+    // next write saves the normalized records.
+    if (changed && this.storage.holdsWriteLock()) {
       await this.savePlayers(players);
     }
     return players;
