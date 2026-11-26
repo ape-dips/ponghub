@@ -34,6 +34,7 @@ pnpm test:e2e:ui            # Playwright interactive UI mode
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
+pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
 pnpm lint                   # ESLint, zero warnings allowed (includes the architecture rules below)
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
@@ -94,6 +95,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
 | `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
+| `tests/visual/` | Visual regression (`playwright.visual.config.ts`): every route × desktop/mobile × theme, baselines in `__screenshots__/` |
 
 ### Services
 
@@ -120,6 +122,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 | API behaviour: validation, auth, what a write changes, what a read returns | Integration | `tests/integration/` |
 | Pure logic (rating maths, stats helpers) | Unit | `tests/unit/` |
 | Browser flows, keyboard UX, rendering | e2e | `tests/e2e/` |
+| How a page looks (layout, spacing, theme tokens) | Visual | `tests/visual/` |
 
 - **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
@@ -128,6 +131,16 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+
+### Visual regression
+
+`pnpm test:visual` screenshots every page route on desktop and mobile in every theme in `lib/themes`. It compares them pixel for pixel with `tests/visual/__screenshots__/`. `.github/workflows/visual.yml` runs it on every PR. On failure it uploads the `visual-diffs` artifact: expected, actual and diff images, plus an HTML report with a slider.
+
+- **Deterministic by construction.** It runs against its own production server (`tests/visual/serve.mjs`) on its own port, with its own Redis prefix (`<worktree prefix>visual:`). The server reseeds that prefix on every start, with `Date` frozen and `Math.random` seeded (`freeze-time.mjs`). `global-setup.ts` adds a half-played tournament. The browser clock is frozen at the same instant, animations are off and fonts are loaded before each shot. Nothing else writes to that data, so e2e tests running in parallel can't change it.
+- **Baselines are Linux-only and made in CI.** Fonts render differently per OS, so the suite skips itself on Windows and macOS (`VISUAL_ANY_OS=1` runs it anyway, to try a change; never commit those images). It's not part of `pnpm test` or `pnpm test:e2e`.
+- **Updating baselines:** only when the visual change is intended. Run the **Visual regression** workflow on the PR branch (Actions → Run workflow, mode `update`), or add the `update-visual-baselines` label to the PR. It regenerates every image on Linux and commits the result to the branch. The images then show up in the PR diff.
+- **The designer role approves every baseline change.** They review the changed images in the PR (or the `visual-diffs` artifact) against `client/THEME.md` before merge. **Never regenerate baselines just to make CI pass.** A diff you didn't intend is a regression: fix the code.
+- New page route: add it to `routes` in `tests/visual/routes.spec.ts` (and `.pa11yci.cjs`). Mask or freeze anything that changes between runs instead of loosening `maxDiffPixels`.
 
 ## Architecture Rules (enforced by ESLint)
 
@@ -160,7 +173,8 @@ What a reviewer (human, `/code-review`, or `.github/workflows/claude-code-review
 3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one.
 4. **Integration tests stay HTTP-only.** State is created through the API or `harness/seed.ts`, not services or storage.
 5. **Reuse before adding.** New UI or logic that duplicates an existing component, hook or `lib/` helper should use it instead (e.g. `PlayerSearchSelect`, `useIsMounted`, `lib/playerStats.ts`).
-6. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
+6. **Baseline images change only with designer approval.** A change under `tests/visual/__screenshots__/` must be an intended visual change. The designer role has reviewed it against `client/THEME.md`. It must not be a regeneration to get CI green. Raising `maxDiffPixels`, adding masks over real content or dropping routes/themes from the suite counts as weakening.
+7. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
 
 ## Environment Variables
 
