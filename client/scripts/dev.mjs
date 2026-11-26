@@ -3,7 +3,7 @@
 // An explicit `--port N` (or PORT) still wins.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { currentWorktreeEnv } from "./worktree-env.mjs";
+import { LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
 
 // Next loads .env.local itself; read it here too to know whether Redis is local.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -15,7 +15,11 @@ const env = currentWorktreeEnv(
 );
 if (portFlag < 0) args.push("--port", String(env.port));
 
-const childEnv = { ...process.env, PONGHUB_KEY_PREFIX: env.keyPrefix };
+const childEnv = {
+  ...process.env,
+  PONGHUB_KEY_PREFIX: env.keyPrefix,
+  PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
+};
 console.info(`ponghub dev: http://127.0.0.1:${env.port}  redis prefix "${env.keyPrefix}"`);
 
 // A fresh worktree namespace starts with the sample data. Skipped (with a
@@ -28,5 +32,6 @@ if (process.env.KV_USE_LOCAL_REDIS === "1") {
   if (seed.status !== 0) console.warn("Seeding skipped: is Redis running? (pnpm redis:up)");
 }
 
-const child = spawn("next", ["dev", ...args], { env: childEnv, stdio: "inherit", shell: true });
+// One command string: passing args alongside shell:true is deprecated (DEP0190).
+const child = spawn(["next", "dev", ...args].join(" "), { env: childEnv, stdio: "inherit", shell: true });
 child.on("exit", (code) => process.exit(code ?? 0));

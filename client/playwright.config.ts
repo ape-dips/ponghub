@@ -4,7 +4,7 @@ import path from "node:path";
 import { extractEnvValue } from "./lib/env";
 // Each git worktree gets its own port, so reuseExistingServer only ever finds
 // this worktree's dev server, never another agent's. See scripts/worktree-env.mjs.
-import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
+import { LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./scripts/worktree-env.mjs";
 
 const loadSharedSecret = (): string | null => {
   const fromEnv = process.env.PONGHUB_SHARED_SECRET?.trim();
@@ -31,7 +31,9 @@ const loadSharedSecret = (): string | null => {
     }
   }
 
-  return null;
+  // Same fallback scripts/dev.mjs gives the dev server, so login works locally.
+  process.env.PONGHUB_SHARED_SECRET = LOCAL_SHARED_SECRET;
+  return LOCAL_SHARED_SECRET;
 };
 
 const sharedSecret = loadSharedSecret();

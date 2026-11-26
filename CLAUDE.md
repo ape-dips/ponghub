@@ -23,7 +23,7 @@ PongHub is a table tennis match tracking app. Players record matches, and the sy
 All commands run from the `client/` directory using `pnpm`:
 
 ```bash
-pnpm dev                    # Start dev server on :3000
+pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
@@ -38,13 +38,16 @@ pnpm lint                   # ESLint, zero warnings allowed (includes the archit
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
 
-To start the dev server **in the background on Windows** (e.g. when validating with Chrome DevTools):
-```powershell
-# Replace 3001 with any free port; use 3000 for the main project
-Start-Process -FilePath "pwsh" -ArgumentList "-NonInteractive", "-Command", "Set-Location 'C:\Users\Aksel\ponghub\client'; pnpm dev -- --port 3001" -WindowStyle Hidden
-# Poll until ready (~8s cold start)
-Start-Sleep -Seconds 8; Invoke-WebRequest -Uri "http://localhost:3001" -TimeoutSec 10 -UseBasicParsing
-```
+### Parallel worktrees
+
+Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-env.mjs`), so several agents can run `pnpm dev` and `pnpm test:e2e` at once:
+
+| Checkout | Port | Redis key prefix |
+|----------|------|------------------|
+| Main checkout | 3000 | _(none)_ |
+| Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
+
+`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. Playwright and pa11y target the same port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -174,6 +177,7 @@ PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PO
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
+PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
 ```
 
 ## Redis Environments
@@ -183,7 +187,7 @@ deployments from sharing production data:
 
 | Environment | `VERCEL_ENV` | Key prefix | Example |
 |-------------|-------------|------------|---------|
-| Local dev | unset | _(none)_ | `tournaments` |
+| Local dev | unset | _(none)_, or `wt-<folder>:` in a linked worktree | `tournaments` |
 | Vercel preview | `preview` | `preview:` | `preview:tournaments` |
 | Vercel production | `production` | _(none)_ | `tournaments` |
 

@@ -38,3 +38,8 @@ export const currentWorktreeEnv = (env = process.env) => {
     return { port: env.PORT ? Number(env.PORT) : 3000, keyPrefix: env.PONGHUB_KEY_PREFIX ?? "" };
   }
 };
+
+// Shared secret for local dev and e2e when .env.local doesn't set one, so auth
+// behaves like production and e2e can log in without setup. Local-only: Vercel
+// never runs scripts/dev.mjs, and production sets its own secret.
+export const LOCAL_SHARED_SECRET = "ponghub-local";
