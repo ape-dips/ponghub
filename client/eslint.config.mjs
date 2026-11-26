@@ -78,6 +78,25 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // e2e specs get their own players and auth from the shared fixtures, so they
+    // never depend on the seed or race other tests for the same data.
+    files: ["tests/e2e/**/*.spec.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              importNames: ["test"],
+              message: "Import test/expect from ./support/fixtures so the spec gets its own data.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.ts", "features/**/*.ts"],
     rules: { "max-lines": maxLines(300) },
   },
