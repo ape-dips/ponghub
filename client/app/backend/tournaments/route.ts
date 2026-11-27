@@ -1,4 +1,4 @@
-import { getServices } from "@/lib/server/services/factory";
+import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 import type { CreateTournamentRequest } from "@/lib/types";
@@ -16,10 +16,11 @@ export async function POST(request: Request) {
   try {
     requireAuthToken(request);
     const payload = (await request.json().catch(() => ({}))) as Partial<CreateTournamentRequest>;
-    const { tournamentService } = await getServices();
-    const tournament = await tournamentService.createTournament(
-      String(payload.name ?? ""),
-      Array.isArray(payload.participantIds) ? payload.participantIds.map(Number) : [],
+    const tournament = await withWriteLock(({ tournamentService }) =>
+      tournamentService.createTournament(
+        String(payload.name ?? ""),
+        Array.isArray(payload.participantIds) ? payload.participantIds.map(Number) : [],
+      ),
     );
     return jsonNoStore(tournament, { status: 201 });
   } catch (error) {

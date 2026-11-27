@@ -15,8 +15,22 @@ export type Services = {
 };
 
 // Deliberately uncached: every call reads the current state from Redis.
+// Read-only: saving through these services throws. Writes use withWriteLock().
 export async function getServices(): Promise<Services> {
+  return buildServices(new KvStorage());
+}
+
+/**
+ * Runs a write with services loaded while holding the write lock, so the
+ * whole load-change-save can't interleave with another write and lose it.
+ * Do request parsing and auth before calling this, to keep the lock short.
+ */
+export async function withWriteLock<T>(write: (services: Services) => Promise<T>): Promise<T> {
   const storage = new KvStorage();
+  return storage.withWriteLock(async () => write(await buildServices(storage)));
+}
+
+async function buildServices(storage: KvStorage): Promise<Services> {
   const seasonsService = await SeasonsService.create(storage);
 
   // Forward ref: PlayerService is constructed before MatchService, but needs to call

@@ -6,6 +6,8 @@ import { ServerError } from "@/lib/server/errors";
 export interface RedisClient {
   get<T>(key: string): Promise<T[] | null>;
   set<T>(key: string, value: T[]): Promise<void>;
+  acquireLock(key: string, token: string, ttlMs: number): Promise<boolean>;
+  releaseLock(key: string, token: string): Promise<void>;
 }
 
 export class UpstashRedisClient implements RedisClient {
@@ -92,6 +94,14 @@ export class UpstashRedisClient implements RedisClient {
       throw error;
     }
   }
+
+  acquireLock(key: string, token: string, ttlMs: number): Promise<boolean> {
+    return redisWrite.acquireLock(key, token, ttlMs);
+  }
+
+  releaseLock(key: string, token: string): Promise<void> {
+    return redisWrite.releaseLock(key, token);
+  }
 }
 
 export class InMemoryRedisClient implements RedisClient {
@@ -104,5 +114,18 @@ export class InMemoryRedisClient implements RedisClient {
 
   async set<T>(key: string, value: T[]): Promise<void> {
     this.store.set(key, [...value]);
+  }
+
+  private locks = new Map<string, { token: string; expiresAt: number }>();
+
+  async acquireLock(key: string, token: string, ttlMs: number): Promise<boolean> {
+    const held = this.locks.get(key);
+    if (held && held.expiresAt > Date.now()) return false;
+    this.locks.set(key, { token, expiresAt: Date.now() + ttlMs });
+    return true;
+  }
+
+  async releaseLock(key: string, token: string): Promise<void> {
+    if (this.locks.get(key)?.token === token) this.locks.delete(key);
   }
 }

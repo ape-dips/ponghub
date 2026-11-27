@@ -184,7 +184,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
       scores: [11, 9] as [number, number],
     };
 
-    await storage.saveMatches([match]);
+    await storage.withWriteLock(() => storage.saveMatches([match]));
     const loaded = await storage.loadMatches();
 
     expect(loaded).toEqual([match]);
@@ -209,7 +209,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
       scores: [11, 5] as [number, number],
     };
 
-    await storageA.saveMatches([match]);
+    await storageA.withWriteLock(() => storageA.saveMatches([match]));
 
     expect(await storageA.loadMatches()).toEqual([match]);
     expect(await storageB.loadMatches()).toEqual([]);
