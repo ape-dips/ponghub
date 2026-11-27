@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import ponghubRules from "./eslint-rules/ui-copy.mjs";
 
 // Architecture rules. Messages say what to do instead, because an agent is
 // usually the one reading them. See CLAUDE.md "Architecture".
@@ -21,7 +22,7 @@ const RAW_STORAGE = {
 // then. They may shrink, not grow. Lower the cap (or drop the entry) when one
 // gets smaller; never raise it.
 const OVERSIZED = {
-  "components/PlayerInsights.tsx": 951,
+  "components/PlayerInsights.tsx": 945,
   "app/match/report/MatchResultForm.tsx": 645,
   "lib/playerStats.ts": 438,
   "components/ui/chart.tsx": 352,
@@ -99,6 +100,14 @@ const eslintConfig = defineConfig([
   {
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.ts", "features/**/*.ts"],
     rules: { "max-lines": maxLines(300) },
+  },
+  {
+    // User-visible copy follows docs/design-rubric.md. components/ui/ is
+    // vendored shadcn/ui and carries no product copy of its own.
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    ignores: ["components/ui/**"],
+    plugins: { ponghub: ponghubRules },
+    rules: { "ponghub/ui-copy": "error" },
   },
   ...Object.entries(OVERSIZED).map(([file, max]) => ({ files: [file], rules: { "max-lines": maxLines(max) } })),
   // Override default ignores of eslint-config-next.

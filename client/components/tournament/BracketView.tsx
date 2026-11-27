@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Trophy } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthContext";
 import { RecordMatchDialog } from "@/components/tournament/RecordMatchDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -189,12 +190,12 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? "Failed to delete tournament");
+        throw new Error(data.error ?? "Could not delete tournament");
       }
       toast.success("Tournament deleted");
       router.push("/tournament");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete tournament");
+      toast.error(error instanceof Error ? error.message : "Could not delete tournament");
       setIsDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -257,12 +258,10 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
       {/* Winner banner */}
       {tournament.status === "completed" && tournament.winnerId && (
         <div className="mt-8 flex items-center gap-2 rounded-xl border border-border bg-muted/30 px-4 py-3">
-          <span className="text-xl">🏆</span>
+          <Trophy className="size-5 text-highlight" aria-hidden="true" />
           <div>
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Tournament Winner</p>
-            <p className="text-base font-bold text-foreground">
-              {playerMap.get(tournament.winnerId) ?? "Unknown"}
-            </p>
+            <p className="text-base font-bold text-foreground">{playerMap.get(tournament.winnerId) ?? "Unknown"}</p>
           </div>
         </div>
       )}
@@ -321,7 +320,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
                 onClick={handleDelete}
                 disabled={isDeleting}
               >
-                {isDeleting ? "Deleting..." : "Delete"}
+                {isDeleting ? "Deleting…" : "Delete"}
               </Button>
             </div>
           </DialogContent>
@@ -334,7 +333,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
             <DialogTitle className="sr-only">Tournament Winner</DialogTitle>
             <div className="flex flex-col items-center gap-5 px-8 pt-10 pb-8 text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-rank-2/20 border-2 border-rank-2/40">
-                <span className="text-5xl leading-none">🏆</span>
+                <Trophy className="size-10 text-highlight" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">

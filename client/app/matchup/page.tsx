@@ -22,7 +22,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const idB = parseId(resolved.b);
 
   if (idA === null || idB === null) {
-    return { title: "Head-to-Head — PongHub" };
+    return { title: "Head-to-Head | PongHub" };
   }
 
   const { playerService } = await getServices();
@@ -31,10 +31,10 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const playerB = players.find((p) => p.id === idB);
 
   if (!playerA || !playerB) {
-    return { title: "Head-to-Head — PongHub" };
+    return { title: "Head-to-Head | PongHub" };
   }
 
-  return { title: `${playerA.name} vs ${playerB.name} — PongHub` };
+  return { title: `${playerA.name} vs ${playerB.name} | PongHub` };
 }
 
 export default async function MatchupPage({ searchParams }: PageProps) {

@@ -249,7 +249,7 @@ export default function MatchResultForm({
     )
       .then((response) => {
         if (!response.ok) {
-          throw new Error("Failed to load matchup insights.");
+          throw new Error("Could not load head-to-head stats.");
         }
         return response.json() as Promise<MatchPreview>;
       })
@@ -263,7 +263,7 @@ export default function MatchResultForm({
         setPreviewResult({
           key: previewKey,
           preview: null,
-          error: error instanceof Error ? error.message : "Failed to load matchup insights.",
+          error: error instanceof Error ? error.message : "Could not load head-to-head stats.",
         });
       });
 
@@ -344,7 +344,7 @@ export default function MatchResultForm({
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Failed to record match");
+        throw new Error(message || "Could not record match");
       }
 
       const match: Match = await response.json();
@@ -385,9 +385,9 @@ export default function MatchResultForm({
         setRatingChanges(deltas);
       }
     } catch (error) {
-      console.error("Failed to record match", error);
+      console.error("Could not record match", error);
       setSubmitError(
-        error instanceof Error ? error.message : "Failed to record match",
+        error instanceof Error ? error.message : "Could not record match",
       );
       toast.error("Could not record match", {
         description:
@@ -568,7 +568,7 @@ export default function MatchResultForm({
             )}
 
             {hasValidPlayers && isPreviewLoading && (
-              <p className="text-sm text-muted-foreground">Loading matchup stats…</p>
+              <p className="text-sm text-muted-foreground">Loading head-to-head stats…</p>
             )}
 
             {hasValidPlayers && previewError && (
@@ -649,14 +649,14 @@ export default function MatchResultForm({
                   className="rounded-lg bg-card px-4 py-3 shadow-sm text-center"
                   data-name="preview-head-to-head"
                 >
-                  <p className="text-xs uppercase text-muted-foreground">Head to head</p>
+                  <p className="text-xs uppercase text-muted-foreground">Head-to-head</p>
                   <p className="text-lg font-semibold text-foreground">
                     {MATCH_TOTALS_VISIBLE
                       ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins ?? 0}-${matchPreview.headToHead.playerTwoWins ?? 0} ${matchPreview.playerTwo.name}`
                       : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
+                    {MATCH_TOTALS_VISIBLE ? `Matches played: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
                   </p>
                 </div>
                 <div className="text-right">

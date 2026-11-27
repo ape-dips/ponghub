@@ -47,14 +47,14 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const resolvedSearchParams = (await searchParams) ?? {};
   const selectedPlayerId = parsePlayerId(resolvedSearchParams);
   if (selectedPlayerId === undefined) {
-    return { title: "Player Insights | Ponghub" };
+    return { title: "Player Insights | PongHub" };
   }
 
   const { playerService } = await getServices();
   const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
-    title: selectedPlayer ? `${selectedPlayer.name} | Ponghub` : "Player Insights | Ponghub",
+    title: selectedPlayer ? `${selectedPlayer.name} | PongHub` : "Player Insights | PongHub",
   };
 }
 
