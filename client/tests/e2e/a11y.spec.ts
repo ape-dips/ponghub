@@ -1,4 +1,5 @@
-import { test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test } from "./support/fixtures";
 import { expectNoA11yViolations } from "./support/axe";
 
 const VIEWPORTS = [
