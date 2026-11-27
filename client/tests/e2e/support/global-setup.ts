@@ -6,7 +6,7 @@ import { createPlayer, listPlayers, login } from "./api";
 // Each Playwright worker gets its own players (see fixtures.ts), and names are
 // stable so repeated local runs reuse them instead of piling up new ones.
 
-export const PLAYERS_PER_WORKER = 4;
+export const PLAYERS_PER_WORKER = 6;
 const LETTERS = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"];
 
 export const workerPlayerName = (worker: number, slot: number) => `E2E w${worker} ${LETTERS[slot]}`;
