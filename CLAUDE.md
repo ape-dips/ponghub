@@ -216,6 +216,10 @@ Never commit `.env.production.local` — it contains production secrets.
 
 **Season cutover:** follow `docs/season-cutover.md` exactly. The step order prevents data loss.
 
+## Agent Team
+
+PongHub is built by a team of agents (PM, designer, tester, builder, reviewer) running in parallel worktrees under herdr. Roles, model choice, the issue flow, the definition of done and the merge policy are in **`docs/agent-team.md`**. Start agents with `client/scripts/agent-worktree.sh`.
+
 ## GitHub Issues & Project Board
 
 All work is tracked on the board at https://github.com/users/ape-dips/projects/1. Follow `docs/github-projects.md`. In short:
