@@ -36,10 +36,15 @@ const watch = (page: Page) => {
 };
 
 test.beforeAll(async ({ request }) => {
-  const res = await request.get("/robots.txt");
-  if (res.status() === 401 || res.status() === 403) {
+  // No redirect-following: Deployment Protection answers 302 to vercel.com/sso-api.
+  const res = await request.get("/robots.txt", { maxRedirects: 0 });
+  if ([301, 302, 303, 307, 308, 401, 403].includes(res.status())) {
+    const hasSecret = Boolean(process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
     throw new Error(
-      `Preview returned ${res.status()}: Deployment Protection is on. Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (see CLAUDE.md, "Preview smoke test").`,
+      `Preview answered ${res.status()} (${res.headers()["location"] ?? "no redirect"}) for /robots.txt: Deployment Protection is blocking the smoke test. ` +
+        (hasSecret
+          ? "VERCEL_AUTOMATION_BYPASS_SECRET is set but was rejected: check it matches the project's Protection Bypass for Automation secret."
+          : "Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (see CLAUDE.md, \"Preview smoke test\")."),
     );
   }
 });

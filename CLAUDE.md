@@ -136,7 +136,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 
 Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.app pnpm test:smoke`.
 
-**Deployment Protection:** if the Vercel project has it enabled (Project Settings → Deployment Protection), previews return 401 to CI. The owner must enable "Protection Bypass for Automation" there and add the generated value as the GitHub repo secret `VERCEL_AUTOMATION_BYPASS_SECRET`. The workflow passes it as the `x-vercel-protection-bypass` header. Without protection the secret is optional; the spec fails with this hint on a 401/403. (Confirmed: the first run of this workflow on PR #181 got a 401/403 from the preview, so this project uses protection and the secret is required.)
+**Deployment Protection (on for this project, so the secret is required):** previews answer 302 to `vercel.com/sso-api` without a bypass. Owner steps: Vercel project `ponghub` → Settings → Deployment Protection → Protection Bypass for Automation → enable and copy the secret → `gh secret set VERCEL_AUTOMATION_BYPASS_SECRET` (paste it when prompted). The workflow sends it as the `x-vercel-protection-bypass` header. Until the secret exists the job emits a `::warning::` ("Preview smoke skipped") and exits green without running Playwright. If the secret is set but the preview still answers 302/401/403, the spec fails with a message saying so.
 
 ## Architecture Rules (enforced by ESLint)
 
