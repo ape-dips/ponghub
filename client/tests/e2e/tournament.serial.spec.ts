@@ -28,16 +28,16 @@ test.afterEach(async ({ request, token }) => {
 });
 
 /**
- * Gives the players distinct ratings: each beats the next one. Rating order is
- * then unambiguous no matter what earlier runs left in the database.
+ * Gives the players distinct ratings from any starting point: each beats the
+ * next two, 11-0. A single chain of wins leaves middle players tied on a fresh
+ * database, which would make the seeding ambiguous.
  */
 const spreadRatings = async (
-  record: (winner: ApiPlayer, loser: ApiPlayer) => Promise<unknown>,
+  record: (winner: ApiPlayer, loser: ApiPlayer, scores?: [number, number]) => Promise<unknown>,
   players: ApiPlayer[],
 ) => {
   for (const [i, winner] of players.entries()) {
-    const loser = players[i + 1];
-    if (loser) await record(winner, loser);
+    for (const loser of players.slice(i + 1, i + 3)) await record(winner, loser, [11, 0]);
   }
 };
 
