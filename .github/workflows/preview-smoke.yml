@@ -34,6 +34,7 @@ jobs:
     steps:
       - name: Check bypass secret
         id: secret
+        working-directory: ${{ github.workspace }} # client/ does not exist before checkout
         run: |
           if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
             echo "::warning title=Preview smoke skipped::Preview smoke skipped: add VERCEL_AUTOMATION_BYPASS_SECRET, see CLAUDE.md"
