@@ -20,6 +20,8 @@
     "test:smoke": "playwright test -c playwright.smoke.config.ts",
     "test:a11y": "pa11y-ci --config .pa11yci.cjs",
     "theme:preview": "playwright test --config playwright.themes.config.ts",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
+    "test:visual:update": "playwright test --config playwright.visual.config.ts --update-snapshots",
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test:coverage": "vitest --run --coverage",

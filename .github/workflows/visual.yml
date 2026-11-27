@@ -1,0 +1,162 @@
+name: Visual regression
+
+# Screenshots every route (desktop + mobile, each shipped theme) and compares
+# them with the committed Linux baselines in client/tests/visual/__screenshots__.
+# See "Visual regression" in CLAUDE.md.
+#
+#   compare  every PR and push to main. On failure the diff images are
+#            uploaded as the `visual-diffs` artifact.
+#   update   regenerates the baselines on Linux and commits them to the branch.
+#            Trigger: Actions → Visual regression → Run workflow (pick the PR
+#            branch), or add the `update-visual-baselines` label to the PR
+#            (works before this file reaches main). Only when the visual change
+#            is intended: the designer approves the new images in the PR diff.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "client/**"
+      - ".github/workflows/visual.yml"
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/visual.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "update = regenerate and commit baselines; compare = just check"
+        type: choice
+        options: [update, compare]
+        default: update
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: client
+
+env:
+  KV_USE_LOCAL_REDIS: "1"
+  REDIS_URL: redis://localhost:6379
+  NEXT_TELEMETRY_DISABLED: "1"
+  VISUAL_SKIP_BUILD: "1"
+
+jobs:
+  compare:
+    name: Visual regression
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.action != 'labeled') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'compare')
+    # Pinned, not ubuntu-latest: baselines are only valid for one font stack.
+    # Change it together with regenerated baselines.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: client/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: client/package.json
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Start Redis
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+
+      - name: Compare screenshots
+        run: pnpm test:visual
+
+      - name: Upload diff images
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diffs
+          # test-results/ holds <name>-expected/-actual/-diff.png per failure;
+          # the HTML report shows them side by side with a slider.
+          path: |
+            client/test-results/
+            client/playwright-report/
+          retention-days: 14
+
+  update:
+    name: Update visual baselines
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'update') ||
+      (github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+       github.event.label.name == 'update-visual-baselines')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # commit the baselines
+      pull-requests: write # remove the label
+      actions: write # dispatch the compare run for the new commit
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Refuse the default branch
+        if: env.BRANCH == github.event.repository.default_branch
+        run: |
+          echo "Baselines change in a PR, where the designer reviews them. Pick the PR branch." >&2
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BRANCH }}
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: client/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: client/package.json
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Start Redis
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+
+      # From scratch, so screenshots of removed routes or projects go too.
+      - name: Regenerate baselines
+        run: |
+          rm -rf tests/visual/__screenshots__
+          pnpm test:visual --update-snapshots=all
+
+      - name: Commit baselines
+        id: commit
+        run: |
+          git add tests/visual/__screenshots__
+          if git diff --cached --quiet; then
+            echo "Baselines already match; nothing to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test(visual): update baselines" -m "Generated by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git push origin "HEAD:${BRANCH}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN don't start workflows, so start the
+      # compare check for the new commit explicitly. Dispatch only works once
+      # this file is on the default branch; before that, push any commit.
+      - name: Run compare on the new commit
+        if: steps.commit.outputs.changed == 'true'
+        run: gh workflow run visual.yml --ref "$BRANCH" -f mode=compare || echo "::warning::Could not dispatch the compare run; push a commit to re-run it."
+
+      - name: Remove the label
+        if: always() && github.event.action == 'labeled'
+        run: gh pr edit "${{ github.event.pull_request.number }}" --remove-label update-visual-baselines
