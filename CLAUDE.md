@@ -31,6 +31,7 @@ pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
 pnpm test:e2e               # Playwright e2e against a fresh production build (PLAYWRIGHT_DEV=1: against the dev server)
 pnpm test:e2e:ui            # Playwright interactive UI mode
+SMOKE_BASE_URL=https://… pnpm test:smoke   # Read-only smoke test of a deployed app (see Preview smoke test)
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
@@ -130,6 +131,14 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+
+## Preview smoke test
+
+`.github/workflows/preview-smoke.yml` runs on `deployment_status` (state `success`, environment starting with `Preview`) after Vercel deploys a preview. It checks out the deployed commit and runs `client/tests/smoke/preview.smoke.ts` via `playwright.smoke.config.ts` against the deployment URL (`SMOKE_BASE_URL`). The spec is **read-only** (GETs only, no clicks or form input), so it never writes to the preview's `preview:` Redis keys. Keep it that way. Per page route it checks: HTTP 200, `X-Robots-Tag: noindex`, a visible `<h1>`, no console errors or uncaught exceptions, no failed or 4xx/5xx `/backend` requests. It also GETs the read-only `/backend` endpoints (`no-store`) and `/robots.txt`. A new page route belongs in `ROUTES` there.
+
+Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.app pnpm test:smoke`.
+
+**Deployment Protection (on for this project, so the secret is required):** previews answer 302 to `vercel.com/sso-api` without a bypass. Owner steps: Vercel project `ponghub` → Settings → Deployment Protection → Protection Bypass for Automation → enable and copy the secret → `gh secret set VERCEL_AUTOMATION_BYPASS_SECRET` (paste it when prompted). The workflow sends it as the `x-vercel-protection-bypass` header. Until the secret exists the job emits a `::warning::` ("Preview smoke skipped") and exits green without running Playwright. If the secret is set but the preview still answers 302/401/403, the spec fails with a message saying so.
 
 ## Architecture Rules (enforced by ESLint)
 
