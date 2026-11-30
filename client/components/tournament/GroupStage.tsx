@@ -1,0 +1,92 @@
+"use client";
+
+import { groupStandings } from "@/lib/tournamentGroups";
+import type { Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
+import { isGroupMatch } from "./bracket";
+import { MatchCard } from "./MatchCard";
+
+type GroupStageProps = {
+  tournament: Tournament;
+  names: Map<number, string>;
+  canRecord: boolean;
+  onOpen: (match: TournamentMatch) => void;
+};
+
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const num = "px-2 text-right font-stats tabular-nums";
+
+function GroupTable({ tournament, group, names }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string> }) {
+  const rows = groupStandings(tournament, group.id);
+  const advance = tournament.advancePerGroup ?? 2;
+  return (
+    <table className="w-full table-fixed text-sm">
+      <caption className="sr-only">{`${group.name} table`}</caption>
+      <thead>
+        <tr className="border-b border-border text-xs text-muted-foreground">
+          <th scope="col" className="w-9 py-2 pl-3 text-left font-medium">
+            <abbr title="Rank" className="no-underline">#</abbr>
+          </th>
+          <th scope="col" className="py-2 pl-1 text-left font-medium">Player</th>
+          <th scope="col" className={`${num} hidden w-10 font-medium sm:table-cell`}><abbr title="Played" className="no-underline">P</abbr></th>
+          <th scope="col" className={`${num} w-10 font-medium`}><abbr title="Won" className="no-underline">W</abbr></th>
+          <th scope="col" className={`${num} hidden w-10 font-medium sm:table-cell`}><abbr title="Lost" className="no-underline">L</abbr></th>
+          <th scope="col" className={`${num} w-14 pr-3 font-medium`}><abbr title="Difference" className="no-underline">±</abbr></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const through = row.rank <= advance;
+          const name = names.get(row.playerId) ?? "Unknown";
+          return (
+            <tr key={row.playerId} data-player-id={row.playerId} className="relative h-14 border-b border-border last:border-0 lg:h-11">
+              <td className={`pl-3 font-stats ${through ? "text-highlight" : "text-muted-foreground"}`}>
+                {through && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary" />}
+                {row.rank}
+              </td>
+              <td className="truncate pl-1 text-base text-foreground lg:text-sm" title={name}>{name}</td>
+              <td className={`${num} hidden text-muted-foreground sm:table-cell`}>{row.played}</td>
+              <td className={`${num} text-foreground`}>{row.won}</td>
+              <td className={`${num} hidden text-muted-foreground sm:table-cell`}>{row.lost}</td>
+              <td className={`${num} pr-3 text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** One section per group: its table, then its matches. */
+export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageProps) {
+  const groups = tournament.groups ?? [];
+  const advance = tournament.advancePerGroup ?? 2;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{advance === 1 ? "Group winners advance." : `Top ${advance} in each group advance.`}</p>
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-6">
+        {groups.map((group) => {
+          const matches = tournament.matches.filter((m) => isGroupMatch(m) && m.groupId === group.id);
+          const played = matches.filter((m) => m.winnerId !== undefined).length;
+          return (
+            <section key={group.id} aria-labelledby={`group-${group.id}`} data-group={group.id} className="min-w-0 space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 id={`group-${group.id}`} className="font-display text-2xl tracking-wide text-foreground">{group.name}</h3>
+                <span className="font-stats text-xs text-muted-foreground">{`${played}/${matches.length} played`}</span>
+              </div>
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <GroupTable tournament={tournament} group={group} names={names} />
+              </div>
+              <ul className="grid gap-2 sm:grid-cols-2" aria-label={`${group.name} matches`}>
+                {matches.map((match) => (
+                  <li key={match.id}>
+                    <MatchCard match={match} names={names} canRecord={canRecord} onOpen={onOpen} variant="list" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
