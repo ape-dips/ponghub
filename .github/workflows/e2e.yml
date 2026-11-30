@@ -1,7 +1,8 @@
 name: E2E
 
-# The browser tier: production build, pa11y and the Playwright e2e suite, about
-# 5 minutes. Runs when it can find something:
+# The browser tier: production build, pa11y, the Playwright e2e suite and the
+# layout checks (tests/design/layout.spec.ts), about 7 minutes. Runs when it
+# can find something:
 #   - PRs that are ready for review (drafts get only ci.yml; marking a PR ready
 #     starts this), and main, to catch PRs that pass alone but break together
 #   - when the change can affect the running app: not for changes that only
@@ -77,8 +78,10 @@ jobs:
       - name: Seed Redis
         run: pnpm redis:seed
 
+      # build:prod writes the stamp the layout checks look for, so they reuse
+      # this build instead of making their own.
       - name: Build
-        run: pnpm build
+        run: pnpm build:prod
 
       - name: Start app
         id: start
@@ -101,6 +104,14 @@ jobs:
         # Runs even when pa11y fails, so one PR shows both results.
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: pnpm test:e2e
+
+      # Every route on 5 viewports × 3 datasets (incl. long names and no data):
+      # nothing past the screen edge, no clipped or overlapping text, tap
+      # targets ≥ 24px. Its own servers and Redis prefixes, so e2e's writes
+      # don't matter.
+      - name: Layout checks
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:layout
 
       - name: Upload Playwright report
         if: failure()

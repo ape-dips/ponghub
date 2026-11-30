@@ -12,6 +12,9 @@ for review.
 Colour, fonts and tokens live in [`client/THEME.md`](../client/THEME.md). The
 domain glossary lives in [`CONTEXT.md`](../CONTEXT.md). This file doesn't repeat
 either one.
+[`design-principles.md`](design-principles.md) says what to aim for: the owner's
+decisions on density, numbers and phone layouts, and how the layout checks and
+design shots measure them.
 
 ## 1. Layout
 

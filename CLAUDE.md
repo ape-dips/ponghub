@@ -18,6 +18,8 @@ Before adding any color, font, or design token to a component, read **`client/TH
 
 Before writing UI or user-visible copy, read **`docs/design-rubric.md`**: layout, typography, terminology, tone of voice, empty/loading/error copy and the banned AI-slop patterns, each backed by an owner correction. The copy rules marked [lint] are enforced by `ponghub/ui-copy` (`client/eslint-rules/ui-copy.mjs`) in `pnpm lint` and the post-edit hook.
 
+**`docs/design-principles.md`** adds what good looks like: the owner's decisions on density, numbers, phone tables, tap targets and wide screens, and what each layout measurement means. To see a UI change on several displays, use the `design-review` skill (`pnpm design:shots`, below).
+
 ## Project Overview
 
 PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. Built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
@@ -29,7 +31,7 @@ All commands run from the `client/` directory using `pnpm`:
 ```bash
 pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
-pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
+pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
@@ -40,9 +42,11 @@ pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
 pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
+pnpm test:layout            # Layout checks: every route × 5 viewports × 3 datasets, nothing off-screen/clipped/overlapping (any OS)
+pnpm design:shots           # Screenshots + layout measurements for a design review → client/design-shots/ (--routes affected --before for a PR)
 pnpm build:prod             # The production build e2e and visual share, if its inputs changed (scripts/prod-build.mjs)
 pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
-pnpm verify                 # Before pushing: lint, typecheck, unit (coverage) and build in parallel, then e2e on that build
+pnpm verify                 # Before pushing: lint, typecheck, unit (coverage) and build in parallel, then e2e and layout checks on that build
 ```
 
 ### Parallel worktrees
@@ -54,7 +58,7 @@ Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-
 | Main checkout | 3000 | _(none)_ |
 | Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
 
-`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` serves the production build on the dev port + 1000 (`scripts/e2e-server.mjs`) and visual regression on + 2000, so both run next to the worktree's dev server and each other. They share one build (`scripts/prod-build.mjs`): it is reused while its inputs (everything in `client/` except `tests/`, `scripts/`, docs and test configs, plus `.env*` and `NEXT_PUBLIC_*`) are unchanged, a lock stops two runs in a worktree building at once, and a rebuild waits until this worktree's e2e/visual server has stopped. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once across the machine. The rest queue instead of slowing each other into timeouts. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
+`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` serves the production build on the dev port + 1000 (`scripts/e2e-server.mjs`) and visual regression on + 2000, so both run next to the worktree's dev server and each other. They share one build (`scripts/prod-build.mjs`): it is reused while its inputs (everything in `client/` except `tests/`, `scripts/`, docs and test configs, plus `.env*` and `NEXT_PUBLIC_*`) are unchanged, a lock stops two runs in a worktree building at once, and a rebuild waits until this worktree's e2e/visual server has stopped and no layout or design-shots run is using the build (they register in `node_modules/.cache/ponghub-build-holders/`, `scripts/build-holders.mjs`). Layout checks and design shots start their own servers on free ports, one per dataset, with a per-run Redis prefix (`<worktree prefix>design-<pid>-<dataset>:`) deleted afterwards, so any number run at once. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once across the machine. The rest queue instead of slowing each other into timeouts. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -97,12 +101,13 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
 | `eslint-rules/` | Local ESLint rules (`ui-copy.mjs`, see docs/design-rubric.md) |
-| `scripts/` | Standalone seed scripts (`seed-local-redis.mjs`, `seed-preview-upstash.mjs`) |
+| `scripts/` | Standalone seed scripts (`seed-local-redis.mjs` with the datasets in `seed-data.mjs`, `seed-preview-upstash.mjs`) and test/build tooling |
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
 | `tests/e2e/` | Playwright tests, one spec per area; shared fixtures in `tests/e2e/support/` |
 | `tests/visual/` | Visual regression (`playwright.visual.config.ts`): every route × desktop/mobile × theme, baselines in `__screenshots__/` |
+| `tests/design/` | Layout checks (`layout.spec.ts`, `playwright.layout.config.ts`) and design shots (`shots.spec.ts`, `playwright.design.config.ts`); the page route list (`routes.mjs`) and the in-page measurements (`inspect.ts`) |
 
 ### Services
 
@@ -129,6 +134,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 | API behaviour: validation, auth, what a write changes, what a read returns | Integration | `tests/integration/` |
 | Pure logic (rating maths, stats helpers) | Unit | `tests/unit/` |
 | Browser flows, keyboard UX, rendering | e2e | `tests/e2e/` |
+| A page's layout holds on every display and with awkward data (nothing off-screen, clipped or overlapping) | Layout | `tests/design/layout.spec.ts` |
 | How a page looks (layout, spacing, theme tokens) | Visual | `tests/visual/` |
 
 - **e2e tests own their data.** Import `test`/`expect` from `tests/e2e/support/fixtures.ts`, not `@playwright/test`. Each worker gets its own players (`players`), plus `record()` for matches and `loggedIn()` for the browser, so tests assert exact names, scores and ratings regardless of the seed or other tests. Players keep their matches across tests and runs, so derive expected records and ratings from what the API stored (`support/matches.ts`). Read-only stats pages (insights, compare, matchup) use the `rivalry` fixture: a fixed league (`support/rivalry.ts`) that global setup rebuilds before every run, so its numbers are exact. Seasons have no API, so `support/seasons.ts` writes them straight to Redis. It is the only e2e file that knows a storage key; always `restoreSeasons()` afterwards. A spec that changes global state (active season, settings), writes players, or needs an edit/delete to survive is named `*.serial.spec.ts` and runs alone after the parallel ones (until #140's fix lands). e2e has no retries; a flaky test is a bug to fix, not to retry.
@@ -136,6 +142,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
 - **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.
 - **Accessibility in browser flows** (`tests/e2e/a11y.spec.ts`, helper `tests/e2e/support/axe.ts`): axe-core checks WCAG 2.1 AA on every route and on open states (login dialog, comboboxes, validation errors, nav menu/drawer), on desktop and mobile viewports, failing on serious/critical violations. A new route or interactive widget gets an entry there. Known a11y bugs are `test.fail("KNOWN BUG: #<issue> ...")`; drop `.fail` when fixed. `pnpm test:a11y` (pa11y) remains the page-load check.
+- **Layout checks** (`pnpm test:layout`) load every route on five viewports (320–1920px) with three datasets: `office`, `stress` (a 35-letter name, diacritics, 40 players, a player with no matches) and `empty`. They fail on content past the screen edge, horizontal page scroll, text clipped without an ellipsis or spilling out of its box, overlapping text or controls, and (on touch viewports) axe `target-size` under 24px. A known violation is an entry in `KNOWN_BUGS` in `layout.spec.ts` (`"<viewport>/<dataset>/<page>": <issue>`, `*` for any segment, `{ issue, os: "linux" }` when only CI's fonts make it overflow), which marks that test `test.fail`. Remove the entry in the PR that fixes it. A new page route goes in `tests/design/routes.mjs`, which the visual suite shares.
 - **Known bugs** are `it.fails("KNOWN BUG: ...")`. They pass while the bug exists and go red once it's fixed. When you fix one, drop `.fails` so the test guards the fix.
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
@@ -150,9 +157,9 @@ Cheap checks run constantly. Expensive ones run when they can find something.
 | Edit hook | Every file edit | ESLint on that file | ~2s |
 | Stop hook | End of every agent turn that changed `client/` | Typecheck, lint of changed files, full Vitest | ~10s |
 | Targeted e2e | While working on a flow | `pnpm test:e2e tests/e2e/<spec>` (reuses the build if only tests changed) | seconds + the spec |
-| `pnpm verify` | Before every push | Everything above plus the full e2e suite | 2–4 min |
+| `pnpm verify` | Before every push | Everything above plus the full e2e suite and the layout checks | 4–6 min |
 | CI (`ci.yml`) | Every PR push, drafts included, and `main` | Lint, typecheck, unit + integration with coverage | ~1 min |
-| E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e | ~5 min |
+| E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e, layout checks | ~7 min |
 | Visual (`visual.yml`) | PRs ready for review, when the change can affect pixels | Screenshots of every route × viewport × theme | ~3 min |
 | Preview smoke | Each Vercel preview deploy | Read-only checks against the deployment | seconds |
 
@@ -174,7 +181,7 @@ Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.
 - **Baselines are Linux-only and made in CI.** Fonts render differently per OS, so the suite skips itself on Windows and macOS (`VISUAL_ANY_OS=1` runs it anyway, to try a change; never commit those images). It's not part of `pnpm test` or `pnpm test:e2e`.
 - **Updating baselines:** only when the visual change is intended. Run the **Visual regression** workflow on the PR branch (Actions → Run workflow, mode `update`), or add the `update-visual-baselines` label to the PR. It regenerates every image on Linux and commits the result to the branch. The images then show up in the PR diff.
 - **The designer role approves every baseline change.** They review the changed images in the PR (or the `visual-diffs` artifact) against `client/THEME.md` before merge. **Never regenerate baselines just to make CI pass.** A diff you didn't intend is a regression: fix the code.
-- New page route: add it to `routes` in `tests/visual/routes.spec.ts` (and `.pa11yci.cjs`). Mask or freeze anything that changes between runs instead of loosening `maxDiffPixels`.
+- New page route: add it to `routes` in `tests/design/routes.mjs` (shared by the visual suite, layout checks and design shots) and `.pa11yci.cjs`. Mask or freeze anything that changes between runs instead of loosening `maxDiffPixels`.
 
 ## Architecture Rules (enforced by ESLint)
 
@@ -208,7 +215,7 @@ What a reviewer (human, `/code-review`, or `.github/workflows/claude-code-review
 
 1. **Behaviour changes come with a test at the right layer** (see Testing): integration for API behaviour, unit for pure logic, e2e for browser flows. A bug fix includes a test that fails without the fix.
 2. **Nothing was weakened to get green.** No relaxed or deleted assertions, lowered coverage floors (`vitest.config.ts`), raised `OVERSIZED` caps or new rule exceptions (`eslint.config.mjs`), edited rating-oracle expectations, new `.skip`, or `eslint-disable` comments without a stated reason.
-3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one.
+3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one. The same goes for `KNOWN_BUGS` in `tests/design/layout.spec.ts`: an entry is added only with its issue and removed only with the fix.
 4. **Integration tests stay HTTP-only.** State is created through the API or `harness/seed.ts`, not services or storage.
 5. **Reuse before adding.** New UI or logic that duplicates an existing component, hook or `lib/` helper should use it instead (e.g. `PlayerSearchSelect`, `useIsMounted`, `lib/playerStats.ts`).
 6. **UI and copy follow `docs/design-rubric.md`.** The lint covers banned words and terminology. A reviewer checks the rest against its designer checklist (§9): bare page headings, no decoration or duplicated nav, casing, one label per action, empty/loading/error patterns.

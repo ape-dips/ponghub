@@ -10,7 +10,8 @@
 //   Pages are dynamic and server env (Redis prefix, secrets) is read at runtime,
 //   so one build serves e2e and visual alike.
 // - One builder per worktree: a lock serializes builds, and a rebuild waits while
-//   this worktree's e2e or visual server still serves the old build.
+//   this worktree's e2e or visual server still serves the old build, or while a
+//   process holds it (build-holders.mjs: the design apps, on random ports).
 // - A few builders per machine: at most PONGHUB_BUILD_SLOTS (default 3) `next
 //   build`s run at once across all worktrees; the rest queue instead of
 //   starving each other into timeouts.
@@ -22,12 +23,14 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { holdersDir, otherHolders } from "./build-holders.mjs";
 import { currentWorktreeEnv } from "./worktree-env.mjs";
 
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAMP = path.join(clientDir, ".next", "ponghub-build-inputs");
 const LOCK = path.join(clientDir, "node_modules", ".cache", "ponghub-build.lock");
 const SLOTS_DIR = path.join(tmpdir(), "ponghub-build-slots");
+const HOLDERS = holdersDir(clientDir);
 const ENV_FILES = [".env", ".env.local", ".env.production", ".env.production.local"];
 
 const NOT_INPUTS = [
@@ -167,9 +170,11 @@ export async function ensureBuild(env = process.env) {
     if (stamp() === wanted) return log("Another run in this worktree just built these inputs: reusing it.");
 
     const { e2ePort, visualPort } = currentWorktreeEnv(env);
-    for (let waited = 0; (await listening(e2ePort)) || (await listening(visualPort)); waited += 2) {
-      if (waited === 0) log(`Waiting for this worktree's server on :${e2ePort} or :${visualPort} to stop before rebuilding.`);
-      if (waited >= 600) throw new Error(`A server on :${e2ePort} or :${visualPort} kept running for 10 min. Stop it and retry.`);
+    const inUse = async () => (await listening(e2ePort)) || (await listening(visualPort)) || otherHolders(HOLDERS).length > 0;
+    for (let waited = 0; await inUse(); waited += 2) {
+      const what = `this worktree's server on :${e2ePort} or :${visualPort}, or a design run (pids ${otherHolders(HOLDERS).join(", ") || "none"})`;
+      if (waited === 0) log(`Waiting for ${what} to stop before rebuilding.`);
+      if (waited >= 600) throw new Error(`${what} kept running for 10 min. Stop it and retry.`);
       await sleep(2000);
     }
 

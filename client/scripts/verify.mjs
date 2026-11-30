@@ -2,7 +2,8 @@
 //
 //   1. In parallel: lint, typecheck, unit + integration with coverage floors,
 //      and the production build (reused when its inputs are unchanged).
-//   2. e2e against that build, once all of step 1 passed.
+//   2. e2e, then the layout checks, against that build, once all of step 1
+//      passed. One after the other: both start production servers.
 //
 // Output of the parallel steps is buffered and printed per step, so it doesn't
 // interleave. The build streams live (it's the long one). Visual regression
@@ -64,6 +65,15 @@ if (results.some((r) => !r.ok)) {
   process.exit(1);
 }
 
+const playwright = (args) =>
+  new Promise((done) =>
+    spawn(process.execPath, [bin.playwright, ...args], { env: callerEnv, stdio: "inherit" }).on("exit", (code) => done(code ?? 1)),
+  );
+
 console.log("\n▶ e2e");
-const e2e = spawn(process.execPath, [bin.playwright, "test"], { env: callerEnv, stdio: "inherit" });
-e2e.on("exit", (code) => process.exit(code ?? 1));
+const e2e = await playwright(["test"]);
+console.log("\n▶ layout checks");
+const layout = await playwright(["test", "-c", "playwright.layout.config.ts"]);
+const failed = [e2e && "e2e", layout && "layout checks"].filter(Boolean);
+if (failed.length) console.error(`\nverify failed: ${failed.join(" and ")}.`);
+process.exit(failed.length ? 1 : 0);
