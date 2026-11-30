@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
-import { listMatches, type ApiPlayer } from "./support/api";
+import { listMatches, listPlayers, type ApiPlayer } from "./support/api";
+import { activeMmr, displayedRating, listStoredMatches } from "./support/matches";
 
 // Every test records matches between this worker's own players (fixtures.ts),
 // so it can check exactly what was stored without racing other tests.
@@ -52,8 +53,8 @@ test.describe("match recording", () => {
     await expect(matchForm(page).getByRole("combobox").first()).toHaveValue(one.name);
     await expect(matchForm(page).getByRole("combobox").nth(1)).toHaveValue(two.name);
 
-    await page.locator('input[aria-label="Player One score"]').fill("12");
-    await page.locator('input[aria-label="Player Two score"]').fill("10");
+    await page.locator('input[aria-label="Player one score"]').fill("12");
+    await page.locator('input[aria-label="Player two score"]').fill("10");
     const posted = matchPosted(page);
     await page.getByRole("button", { name: "Record result" }).click();
     const response = await posted;
@@ -92,8 +93,8 @@ test.describe("match recording", () => {
     players,
   }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
-    const p1Score = page.locator('input[aria-label="Player One score"]');
-    const p2Score = page.locator('input[aria-label="Player Two score"]');
+    const p1Score = page.locator('input[aria-label="Player one score"]');
+    const p2Score = page.locator('input[aria-label="Player two score"]');
     await pickPlayersByKeyboard(page, players[0], players[1]);
     await expect(matchForm(page).locator('[data-name="preview-details"]')).toBeVisible();
 
@@ -119,11 +120,11 @@ test.describe("match recording", () => {
     await expect(p2Score).toHaveValue("11");
   });
 
-  test("tab order skips score inputs: P1 → P2 → Backdate → H2H → Submit", async ({ page, players }) => {
+  test("tab order skips score inputs: P1 → P2 → head-to-head → Backdate → Submit", async ({ page, players }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
     const form = matchForm(page);
     const submitButton = page.getByRole("button", { name: "Record result" });
-    const h2hLink = page.getByRole("link", { name: /View full H2H/ });
+    const h2hLink = page.getByRole("link", { name: "Full head-to-head" });
 
     // Submit stays disabled (unfocusable) until both players are picked
     await pickPlayersByKeyboard(page, players[0], players[1]);
@@ -134,9 +135,9 @@ test.describe("match recording", () => {
     await page.keyboard.press("Tab");
     await expect(form.getByRole("combobox").nth(1)).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Backdate this match?" })).toBeFocused();
-    await page.keyboard.press("Tab");
     await expect(h2hLink).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Backdate this match?" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(submitButton).toBeFocused();
   });
@@ -159,5 +160,85 @@ test.describe("match recording", () => {
     await expect(page.getByText(/Final score/)).toBeVisible();
     await expect(matchForm(page).getByRole("combobox").first()).toBeFocused();
     expect(await lastMatchBetween(page, one, two)).toMatchObject({ winnerId: one.id, scores: [11, 9] });
+  });
+
+  test("after recording, a confirmation shows the score and each player's new ELO and rating change", async ({
+    page,
+    request,
+    players,
+    loggedIn,
+  }) => {
+    const [one, two] = players;
+    await loggedIn();
+    await page.goto("/match", { waitUntil: "networkidle" });
+    await pickPlayersByKeyboard(page, one, two);
+    await expect(matchForm(page).locator('[data-name="preview-details"]')).toBeVisible();
+
+    const posted = matchPosted(page);
+    await page.getByRole("button", { name: "Record result" }).click();
+    const { id } = (await (await posted).json()) as { id: number };
+
+    const all = await listStoredMatches(request);
+    const before = all.filter((m) => m.id !== id);
+    const roster = await listPlayers(request);
+    const mmr = await activeMmr(request);
+    const confirmation = page.getByRole("status", { name: "Match recorded" });
+    await expect(confirmation).toContainText(`${one.name} 11-9 ${two.name}`);
+    for (const player of [one, two]) {
+      const after = displayedRating(roster, all, mmr, player.id);
+      const delta = after - displayedRating(roster, before, mmr, player.id);
+      const sign = delta > 0 ? "+" : "−";
+      await expect(confirmation.getByRole("listitem").filter({ hasText: player.name })).toHaveText(
+        `${player.name}${after}${delta === 0 ? "" : `${sign}${Math.abs(delta)}`}`,
+      );
+    }
+  });
+
+  test("player two's list starts with player one's recent opponents", async ({ page, players, record }) => {
+    const [one, two, three] = players;
+    await record(one, three, [11, 5]);
+    await record(two, one, [11, 7]);
+    await page.goto("/match", { waitUntil: "networkidle" });
+    const form = matchForm(page);
+    await form.getByRole("combobox").first().click();
+    await page.keyboard.type(one.name);
+    await page.keyboard.press("Enter");
+
+    await form.getByRole("combobox").nth(1).click();
+    const options = form.getByRole("option");
+    // The first option clears the pick; then the most recent opponent, then the one before.
+    await expect(options.nth(1)).toHaveText(`${two.name}Recent`);
+    await expect(options.nth(2)).toHaveText(`${three.name}Recent`);
+  });
+});
+
+test.describe("match recording on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("big controls, one full-width Record result button and no keyboard hints", async ({ page, players }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+    const form = matchForm(page);
+    await pickPlayersByKeyboard(page, players[0], players[1]);
+
+    const picker = form.getByRole("combobox").first();
+    const pickerBox = (await picker.boundingBox())!;
+    expect(pickerBox.height).toBeGreaterThanOrEqual(48);
+    expect(await picker.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
+    expect(await picker.evaluate((el) => getComputedStyle(el).textAlign)).toMatch(/left|start/);
+
+    for (const name of ["Raise player one score", "Lower player one score", "Raise player two score", "Lower player two score"]) {
+      const box = (await form.getByRole("button", { name }).boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await form.getByRole("button", { name: "Raise player two score" }).tap();
+    await expect(page.locator('input[aria-label="Player two score"]')).toHaveValue("10");
+
+    const submit = (await form.getByRole("button", { name: "Record result" }).boundingBox())!;
+    const formBox = (await form.boundingBox())!;
+    expect(submit.width).toBeGreaterThanOrEqual(formBox.width - 1);
+    expect(submit.height).toBeGreaterThanOrEqual(48);
+    await expect(form.getByText("swap winner")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
