@@ -39,6 +39,7 @@ describe("PlayerService normalization", () => {
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue(rawPlayers),
       savePlayers,
+      holdsWriteLock: () => true,
     } as unknown as KvStorage;
 
     const service = await PlayerService.create(storage, createSeasonStub(), () => []);
@@ -68,6 +69,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
         { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
       ]),
       savePlayers,
+      holdsWriteLock: () => true,
     } as unknown as KvStorage;
 
     const service = await PlayerService.create(storage, createSeasonStub(), () => []);
@@ -105,6 +107,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
         { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
       ]),
       savePlayers,
+      holdsWriteLock: () => true,
     } as unknown as KvStorage;
 
     const service = await PlayerService.create(storage, createSeasonStub(), () => []);
@@ -130,6 +133,7 @@ describe("PlayerService.buildHeadToHead", () => {
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue(players.map((p) => ({ ...p, seasons: {} }))),
       savePlayers: vi.fn().mockResolvedValue(undefined),
+      holdsWriteLock: () => true,
     } as unknown as KvStorage;
     return PlayerService.create(storage, createSeasonStub(), () => []);
   };

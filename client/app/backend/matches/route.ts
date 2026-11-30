@@ -1,4 +1,4 @@
-import { getServices } from "@/lib/server/services/factory";
+import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -15,8 +15,7 @@ export async function POST(request: Request) {
   try {
     requireAuthToken(request);
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const { matchService } = await getServices();
-    const match = await matchService.recordMatch(payload);
+    const match = await withWriteLock(({ matchService }) => matchService.recordMatch(payload));
     return jsonNoStore(match, { status: 201 });
   } catch (error) {
     return handleApiError(error);

@@ -1,0 +1,85 @@
+import type { Page } from "@playwright/test";
+import { test } from "./support/fixtures";
+import { expectNoA11yViolations } from "./support/axe";
+
+const VIEWPORTS = [
+  { name: "desktop", size: { width: 1280, height: 800 } },
+  { name: "mobile", size: { width: 375, height: 700 } },
+];
+
+const ROUTES = [
+  "/",
+  "/players",
+  "/players/insights?player=3",
+  "/players/compare",
+  "/matchup?a=2&b=3",
+  "/match",
+  "/history",
+  "/stats",
+  "/tournament",
+];
+
+const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
+
+for (const { name, size } of VIEWPORTS) {
+  test.describe(`a11y (${name})`, () => {
+    test.use({ viewport: size });
+
+    for (const route of ROUTES) {
+      test(`route ${route}`, async ({ page }) => {
+        await open(page, route);
+        await expectNoA11yViolations(page);
+      });
+    }
+
+    test("login dialog", async ({ page }) => {
+      await open(page, "/");
+      // Recording while signed out opens the login dialog (also reachable on mobile).
+      await page.getByRole("button", { name: "Record a match" }).click();
+      await page.getByRole("dialog").waitFor();
+      // Scoped to the dialog: the info toast behind it has its own contrast bug (#185).
+      await expectNoA11yViolations(page, "[role=dialog]");
+    });
+
+    // Drop `.fail` when #182 is fixed.
+    test.fail("KNOWN BUG: #182 record-match form: comboboxes open", async ({ page }) => {
+      await open(page, "/match");
+      const form = page.locator('[data-name="match-form"]');
+      await form.getByRole("combobox").first().click();
+      await form.locator("[role='option']").first().waitFor();
+      await expectNoA11yViolations(page);
+    });
+
+    test("record-match form: validation error", async ({ page }) => {
+      await open(page, "/match");
+      const form = page.locator('[data-name="match-form"]');
+      // The submit button is disabled until valid, so Enter-submit reaches validation.
+      await form.evaluate((f) => (f as HTMLFormElement).requestSubmit());
+      await page.getByText("Pick two different players to record the match.").waitFor();
+      await expectNoA11yViolations(page);
+    });
+  });
+}
+
+test.describe("a11y (desktop menus)", () => {
+  test.use({ viewport: VIEWPORTS[0].size });
+
+  // Drop `.fail` when #183 is fixed.
+  test.fail("KNOWN BUG: #183 navigation menu open", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("button", { name: "Match" }).first().click();
+    await expectNoA11yViolations(page);
+  });
+});
+
+test.describe("a11y (mobile menus)", () => {
+  test.use({ viewport: VIEWPORTS[1].size });
+
+  // Drop `.fail` when #183 is fixed (same Radix aria-hidden cause as the desktop menu).
+  test.fail("KNOWN BUG: #183 navigation drawer open", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("button", { name: "Toggle navigation menu" }).click();
+    await page.getByRole("menu").waitFor();
+    await expectNoA11yViolations(page);
+  });
+});

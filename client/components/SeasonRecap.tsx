@@ -34,7 +34,6 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
         <CollapsibleTrigger asChild>
           <button
             className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Toggle season recap"
           >
             <span>{label}</span>
             <span

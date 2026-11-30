@@ -36,3 +36,9 @@ export class ServerError extends HttpError {
     super(500, message);
   }
 }
+
+export class ServiceUnavailableError extends HttpError {
+  constructor(message: string) {
+    super(503, message);
+  }
+}

@@ -1,4 +1,4 @@
-import { getServices } from "@/lib/server/services/factory";
+import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -23,8 +23,7 @@ export async function POST(request: Request) {
       return jsonNoStore({ error: "Player name must be 100 characters or less" }, { status: 400 });
     }
 
-    const { playerService } = await getServices();
-    const created = await playerService.createPlayer(name);
+    const created = await withWriteLock(({ playerService }) => playerService.createPlayer(name));
     return jsonNoStore(created, { status: 201 });
   } catch (error) {
     return handleApiError(error);

@@ -102,7 +102,7 @@ export function CreateTournamentDialog({
       }
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? "Failed to create tournament");
+        throw new Error(data.error ?? "Could not create tournament");
       }
 
       const tournament = (await response.json()) as Tournament;
@@ -111,7 +111,7 @@ export function CreateTournamentDialog({
       resetDialog();
       router.push(`/tournament/${tournament.id}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create tournament");
+      toast.error(error instanceof Error ? error.message : "Could not create tournament");
     } finally {
       setIsSubmitting(false);
     }
@@ -222,7 +222,7 @@ export function CreateTournamentDialog({
                 Cancel
               </Button>
               <Button onClick={handleCreate} disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create Tournament"}
+                {isSubmitting ? "Creating…" : "Create Tournament"}
               </Button>
             </DialogFooter>
           </div>

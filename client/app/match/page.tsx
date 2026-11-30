@@ -7,7 +7,7 @@ import type { MmrConfig } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Record Match | Ponghub",
+  title: "Record Match | PongHub",
 };
 
 export default async function MatchPage({

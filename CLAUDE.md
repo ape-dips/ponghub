@@ -14,6 +14,10 @@ Most relevant here: `01-getting-started/` (server and client components, fetchin
 
 Before adding any color, font, or design token to a component, read **`client/THEME.md`**. It covers the full token architecture, when to use each semantic class, chart theming, and how to retheme the site in one line. Never write raw `oklch()`, `#hex`, or `bg-zinc-*` values directly in components.
 
+## Design Rubric
+
+Before writing UI or user-visible copy, read **`docs/design-rubric.md`**: layout, typography, terminology, tone of voice, empty/loading/error copy and the banned AI-slop patterns, each backed by an owner correction. The copy rules marked [lint] are enforced by `ponghub/ui-copy` (`client/eslint-rules/ui-copy.mjs`) in `pnpm lint` and the post-edit hook.
+
 ## Project Overview
 
 PongHub is a table tennis match tracking app. Players record matches, and the system calculates ELO-based ratings per season. Built with Next.js 16 (App Router), backed by Vercel KV (Upstash Redis).
@@ -23,28 +27,33 @@ PongHub is a table tennis match tracking app. Players record matches, and the sy
 All commands run from the `client/` directory using `pnpm`:
 
 ```bash
-pnpm dev                    # Start dev server on :3000
+pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
 pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
-pnpm test:e2e               # Playwright e2e tests (headless)
+pnpm test:e2e               # Playwright e2e against a fresh production build (PLAYWRIGHT_DEV=1: against the dev server)
 pnpm test:e2e:ui            # Playwright interactive UI mode
+SMOKE_BASE_URL=https://… pnpm test:smoke   # Read-only smoke test of a deployed app (see Preview smoke test)
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
-pnpm lint                   # ESLint, zero warnings allowed (includes the architecture rules below)
+pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
+pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
 pnpm verify                 # lint + test + build (full CI check — run before committing)
 ```
 
-To start the dev server **in the background on Windows** (e.g. when validating with Chrome DevTools):
-```powershell
-# Replace 3001 with any free port; use 3000 for the main project
-Start-Process -FilePath "pwsh" -ArgumentList "-NonInteractive", "-Command", "Set-Location 'C:\Users\Aksel\ponghub\client'; pnpm dev -- --port 3001" -WindowStyle Hidden
-# Poll until ready (~8s cold start)
-Start-Sleep -Seconds 8; Invoke-WebRequest -Uri "http://localhost:3001" -TimeoutSec 10 -UseBasicParsing
-```
+### Parallel worktrees
+
+Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-env.mjs`), so several agents can run `pnpm dev` and `pnpm test:e2e` at once:
+
+| Checkout | Port | Redis key prefix |
+|----------|------|------------------|
+| Main checkout | 3000 | _(none)_ |
+| Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
+
+`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` builds and serves the app on the dev port + 1000 (`scripts/e2e-server.mjs`), so it runs next to the worktree's dev server. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -86,11 +95,13 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
+| `eslint-rules/` | Local ESLint rules (`ui-copy.mjs`, see docs/design-rubric.md) |
 | `scripts/` | Standalone seed scripts (`seed-local-redis.mjs`, `seed-preview-upstash.mjs`) |
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
-| `tests/e2e/` | Playwright tests (`basic-flows.spec.ts`) |
+| `tests/e2e/` | Playwright tests, one spec per area; shared fixtures in `tests/e2e/support/` |
+| `tests/visual/` | Visual regression (`playwright.visual.config.ts`): every route × desktop/mobile × theme, baselines in `__screenshots__/` |
 
 ### Services
 
@@ -117,14 +128,35 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 | API behaviour: validation, auth, what a write changes, what a read returns | Integration | `tests/integration/` |
 | Pure logic (rating maths, stats helpers) | Unit | `tests/unit/` |
 | Browser flows, keyboard UX, rendering | e2e | `tests/e2e/` |
+| How a page looks (layout, spacing, theme tokens) | Visual | `tests/visual/` |
 
+- **e2e tests own their data.** Import `test`/`expect` from `tests/e2e/support/fixtures.ts`, not `@playwright/test`. Each worker gets its own players (`players`), plus `record()` for matches and `loggedIn()` for the browser, so tests assert exact names, scores and ratings regardless of the seed or other tests. Players keep their matches across tests and runs, so derive expected records and ratings from what the API stored (`support/matches.ts`). Read-only stats pages (insights, compare, matchup) use the `rivalry` fixture: a fixed league (`support/rivalry.ts`) that global setup rebuilds before every run, so its numbers are exact. Seasons have no API, so `support/seasons.ts` writes them straight to Redis. It is the only e2e file that knows a storage key; always `restoreSeasons()` afterwards. A spec that changes global state (active season, settings), writes players, or needs an edit/delete to survive is named `*.serial.spec.ts` and runs alone after the parallel ones (until #140's fix lands). e2e has no retries; a flaky test is a bug to fix, not to retry.
 - **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
 - **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.
+- **Accessibility in browser flows** (`tests/e2e/a11y.spec.ts`, helper `tests/e2e/support/axe.ts`): axe-core checks WCAG 2.1 AA on every route and on open states (login dialog, comboboxes, validation errors, nav menu/drawer), on desktop and mobile viewports, failing on serious/critical violations. A new route or interactive widget gets an entry there. Known a11y bugs are `test.fail("KNOWN BUG: #<issue> ...")`; drop `.fail` when fixed. `pnpm test:a11y` (pa11y) remains the page-load check.
 - **Known bugs** are `it.fails("KNOWN BUG: ...")`. They pass while the bug exists and go red once it's fixed. When you fix one, drop `.fails` so the test guards the fix.
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+
+### Preview smoke test
+
+`.github/workflows/preview-smoke.yml` runs on `deployment_status` (state `success`, environment starting with `Preview`) after Vercel deploys a preview. It checks out the deployed commit and runs `client/tests/smoke/preview.smoke.ts` via `playwright.smoke.config.ts` against the deployment URL (`SMOKE_BASE_URL`). The spec is **read-only** (GETs only, no clicks or form input), so it never writes to the preview's `preview:` Redis keys. Keep it that way. Per page route it checks: HTTP 200, `X-Robots-Tag: noindex`, a visible `<h1>`, no console errors or uncaught exceptions, no failed or 4xx/5xx `/backend` requests. It also GETs the read-only `/backend` endpoints (`no-store`) and `/robots.txt`. A new page route belongs in `ROUTES` there.
+
+Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.app pnpm test:smoke`.
+
+**Deployment Protection (on for this project, so the secret is required):** previews answer 302 to `vercel.com/sso-api` without a bypass. Owner steps: Vercel project `ponghub` → Settings → Deployment Protection → Protection Bypass for Automation → enable and copy the secret → `gh secret set VERCEL_AUTOMATION_BYPASS_SECRET` (paste it when prompted). The workflow sends it as the `x-vercel-protection-bypass` header. Until the secret exists the job emits a `::warning::` ("Preview smoke skipped") and exits green without running Playwright. If the secret is set but the preview still answers 302/401/403, the spec fails with a message saying so.
+
+### Visual regression
+
+`pnpm test:visual` screenshots every page route on desktop and mobile in every theme in `lib/themes`. It compares them pixel for pixel with `tests/visual/__screenshots__/`. `.github/workflows/visual.yml` runs it on every PR. On failure it uploads the `visual-diffs` artifact: expected, actual and diff images, plus an HTML report with a slider.
+
+- **Deterministic by construction.** It runs against its own production server (`tests/visual/serve.mjs`) on its own port, with its own Redis prefix (`<worktree prefix>visual:`). The server reseeds that prefix on every start, with `Date` frozen and `Math.random` seeded (`freeze-time.mjs`). `global-setup.ts` adds a half-played tournament. The browser clock is frozen at the same instant, animations are off and fonts are loaded before each shot. Nothing else writes to that data, so e2e tests running in parallel can't change it.
+- **Baselines are Linux-only and made in CI.** Fonts render differently per OS, so the suite skips itself on Windows and macOS (`VISUAL_ANY_OS=1` runs it anyway, to try a change; never commit those images). It's not part of `pnpm test` or `pnpm test:e2e`.
+- **Updating baselines:** only when the visual change is intended. Run the **Visual regression** workflow on the PR branch (Actions → Run workflow, mode `update`), or add the `update-visual-baselines` label to the PR. It regenerates every image on Linux and commits the result to the branch. The images then show up in the PR diff.
+- **The designer role approves every baseline change.** They review the changed images in the PR (or the `visual-diffs` artifact) against `client/THEME.md` before merge. **Never regenerate baselines just to make CI pass.** A diff you didn't intend is a regression: fix the code.
+- New page route: add it to `routes` in `tests/visual/routes.spec.ts` (and `.pa11yci.cjs`). Mask or freeze anything that changes between runs instead of loosening `maxDiffPixels`.
 
 ## Architecture Rules (enforced by ESLint)
 
@@ -135,6 +167,7 @@ Defined in `client/eslint.config.mjs`. Each message says what to do instead.
 - **Integration tests go through HTTP only.** No `@/lib/server` or route-module imports in `tests/integration/*.test.ts`.
 - **300 lines of code per file at most.** Files that were already bigger are capped at their size when the rule arrived (`OVERSIZED` in the config). They may shrink, never grow. Split instead of raising a cap.
 - **React Compiler rules are errors.** Don't call setState synchronously in an effect, read refs during render, or call impure functions during render. Derive values instead (see `lib/useIsMounted.ts` and the keyed preview state in `MatchResultForm`).
+- **UI copy follows `docs/design-rubric.md`** (`ponghub/ui-copy`, in `app/` and `components/` `.tsx`). No emoji, exclamation marks, "please"/"successfully", marketing words or "Failed to …". Use the glossary terms (PongHub, Leaderboard, match, head-to-head, ELO, Sign in). Rewrite the copy rather than disabling the rule.
 
 ## Agent Hooks (`.claude/settings.json`)
 
@@ -157,7 +190,9 @@ What a reviewer (human, `/code-review`, or `.github/workflows/claude-code-review
 3. **`it.fails("KNOWN BUG: …")` changes only together with the fix.** When a bug is fixed, `.fails` is dropped in the same PR. A known-bug test is never deleted or flipped without one.
 4. **Integration tests stay HTTP-only.** State is created through the API or `harness/seed.ts`, not services or storage.
 5. **Reuse before adding.** New UI or logic that duplicates an existing component, hook or `lib/` helper should use it instead (e.g. `PlayerSearchSelect`, `useIsMounted`, `lib/playerStats.ts`).
-6. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
+6. **UI and copy follow `docs/design-rubric.md`.** The lint covers banned words and terminology. A reviewer checks the rest against its designer checklist (§9): bare page headings, no decoration or duplicated nav, casing, one label per action, empty/loading/error patterns.
+7. **Baseline images change only with designer approval.** A change under `tests/visual/__screenshots__/` must be an intended visual change. The designer role has reviewed it against `client/THEME.md`. It must not be a regeneration to get CI green. Raising `maxDiffPixels`, adding masks over real content or dropping routes/themes from the suite counts as weakening.
+8. **Docs follow behaviour.** A change to commands, env vars, architecture rules, hooks or the season cutover updates CLAUDE.md, README or `docs/` in the same PR.
 
 ## Environment Variables
 
@@ -174,6 +209,7 @@ PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PO
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
+PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
 ```
 
 ## Redis Environments
@@ -183,7 +219,7 @@ deployments from sharing production data:
 
 | Environment | `VERCEL_ENV` | Key prefix | Example |
 |-------------|-------------|------------|---------|
-| Local dev | unset | _(none)_ | `tournaments` |
+| Local dev | unset | _(none)_, or `wt-<folder>:` in a linked worktree | `tournaments` |
 | Vercel preview | `preview` | `preview:` | `preview:tournaments` |
 | Vercel production | `production` | _(none)_ | `tournaments` |
 
@@ -200,7 +236,8 @@ Never commit `.env.production.local` — it contains production secrets.
 
 - **Server-only code** lives in `lib/server/`. Never import from client components.
 - **Stats are derived, not stored.** Match records are source of truth; player stats are computed on read.
-- **Legacy normalization** happens in `PlayerService.loadPlayers()` — old formats are upgraded on load.
+- **Legacy normalization** happens in `PlayerService.loadPlayers()`: old formats are upgraded in memory on load and saved by the next write.
+- **Writes go through `withWriteLock()`** (`lib/server/services/factory.ts`), not `getServices()`. Each write loads whole lists, changes them and saves them back, so concurrent writes would overwrite each other (#140). `withWriteLock` holds one Redis lock per namespace (`SET NX PX`, Lua compare-and-delete to release) for the whole load-change-save. `KvStorage` refuses to save outside it, and a write that waits more than 8s answers 503. Parse and validate the request before calling it so the lock stays short.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
 - **No caching, on purpose.** `getServices()` builds fresh services from Redis on every call, and API responses are `Cache-Control: no-store`. Traffic is low, so correctness beats saving Redis reads. Don't add module-level, in-memory or CDN caching back.
 - **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.
@@ -211,9 +248,20 @@ Never commit `.env.production.local` — it contains production secrets.
 
 **Season cutover:** follow `docs/season-cutover.md` exactly. The step order prevents data loss.
 
-## GitHub Issues
+## Agent Team
 
-When creating issues (via `gh` CLI or GitHub MCP), always add appropriate labels before finishing. Available labels: `bug`, `enhancement`, `documentation`, `good first issue`, `help wanted`, `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`.
+PongHub is built by a team of agents (PM, designer, tester, builder, reviewer) running in parallel worktrees under herdr. Roles, model choice, the issue flow, the definition of done and the merge policy are in **`docs/agent-team.md`**. Start agents with `client/scripts/agent-worktree.sh`.
+
+## GitHub Issues & Project Board
+
+All work is tracked on the board at https://github.com/users/ape-dips/projects/1. Follow `docs/github-projects.md`. In short:
+
+- Every issue is a sub-issue of its parent and goes on the board with **Work type** (Epic, Feature, Task, Bug or Chore), Priority, Size, Area and Agent set. A task is one PR, so split anything bigger.
+- Before starting an issue, set Status `In progress` (`client/scripts/gh-status.sh <issue> "In progress"`). After opening the PR, set it to `In review`.
+- Branch `<type>/<issue>-<slug>`. PR body starts with `Closes #N`. Use one PR per task or bug.
+- Work discovered along the way becomes a new issue under the right parent, not scope creep.
+
+Triage happens locally in Claude Code sessions, not in GitHub Actions.
 
 ## Claude Code — Plugins & MCP Servers
 

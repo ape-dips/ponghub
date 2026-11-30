@@ -1,0 +1,86 @@
+name: Preview smoke
+
+# After Vercel deploys a preview, run the read-only smoke subset in
+# client/tests/smoke against the deployment URL. Never writes data.
+# Setup (Deployment Protection bypass secret): see CLAUDE.md, "Preview smoke test".
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-smoke-${{ github.event.deployment.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: client
+
+jobs:
+  smoke:
+    name: Smoke test preview
+    # Vercel names the environment "Preview" (or "Preview – <project>").
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment_status.environment, 'Preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SMOKE_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      # Only needed when Vercel Deployment Protection is on. Empty is fine otherwise.
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Check bypass secret
+        id: secret
+        working-directory: ${{ github.workspace }} # client/ does not exist before checkout
+        run: |
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "::warning title=Preview smoke skipped::Preview smoke skipped: add VERCEL_AUTOMATION_BYPASS_SECRET, see CLAUDE.md"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the deployed commit
+        if: steps.secret.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.deployment.sha }}
+
+      - name: Set up pnpm
+        if: steps.secret.outputs.present == 'true'
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: client/package.json
+
+      - name: Set up Node
+        if: steps.secret.outputs.present == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: client/package.json
+          cache: pnpm
+          cache-dependency-path: client/pnpm-lock.yaml
+
+      - name: Install dependencies
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke test ${{ env.SMOKE_BASE_URL }}
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm test:smoke
+
+      - name: Upload Playwright report
+        if: failure() && steps.secret.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-report
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 7

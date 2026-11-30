@@ -23,7 +23,7 @@ export default function AuthControls() {
   };
 
   if (!isMounted || status === "loading") {
-    return <span className="text-sm text-muted-foreground">Loading...</span>;
+    return <span className="text-sm text-muted-foreground">Loading…</span>;
   }
 
   if (!isAuthEnabled) {
@@ -37,7 +37,7 @@ export default function AuthControls() {
       variant="outline"
       size="sm"
     >
-      {isLoggingOut ? "Signing out..." : "Sign out"}
+      {isLoggingOut ? "Signing out…" : "Sign out"}
     </Button>
   ) : (
     <Button onClick={openLogin} size="sm">

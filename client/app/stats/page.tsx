@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import type { LucideIcon } from "lucide-react";
+import { Activity, Flame, Repeat, Swords, TrendingUp, Trophy, Zap } from "lucide-react";
 import { getServices } from "@/lib/server/services/factory";
 import { computeGlobalStats } from "@/lib/globalStats";
 import type { GlobalStats } from "@/lib/globalStats";
@@ -6,25 +8,23 @@ import type { GlobalStats } from "@/lib/globalStats";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Hall of Fame — PongHub",
+  title: "Hall of Fame | PongHub",
 };
 
 type StatCardProps = {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   playerName: string | null;
   value: string | null;
 };
 
-function StatCard({ label, icon, playerName, value }: StatCardProps) {
+function StatCard({ label, icon: Icon, playerName, value }: StatCardProps) {
   const isEmpty = playerName === null || value === null;
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
       <div className="flex items-center gap-2">
-        <span className="text-xl" aria-hidden>
-          {icon}
-        </span>
+        <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
         <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {label}
         </span>
@@ -45,7 +45,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
   return [
     {
       label: "Highest ELO Ever",
-      icon: "🏆",
+      icon: Trophy,
       playerName: stats.highestEloEver?.playerName ?? null,
       value: stats.highestEloEver
         ? Math.round(stats.highestEloEver.elo).toString()
@@ -53,7 +53,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
     },
     {
       label: "Biggest Single Gain",
-      icon: "📈",
+      icon: TrendingUp,
       playerName: stats.biggestSingleGain?.playerName ?? null,
       value: stats.biggestSingleGain
         ? `+${Math.round(stats.biggestSingleGain.gain)} vs ${stats.biggestSingleGain.opponentName}`
@@ -61,7 +61,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
     },
     {
       label: "Most Lopsided Win",
-      icon: "💥",
+      icon: Zap,
       playerName: stats.mostLopsidedWin?.winnerName ?? null,
       value: stats.mostLopsidedWin
         ? `${stats.mostLopsidedWin.score} vs ${stats.mostLopsidedWin.loserName}`
@@ -69,15 +69,15 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
     },
     {
       label: "Longest Win Streak",
-      icon: "🔥",
+      icon: Flame,
       playerName: stats.longestWinStreak?.playerName ?? null,
       value: stats.longestWinStreak
         ? `${stats.longestWinStreak.count} in a row`
         : null,
     },
     {
-      label: "Most Played Matchup",
-      icon: "🏓",
+      label: "Most Played Head-to-Head",
+      icon: Repeat,
       playerName: stats.mostPlayedMatchup
         ? `${stats.mostPlayedMatchup.playerOneName} vs ${stats.mostPlayedMatchup.playerTwoName}`
         : null,
@@ -87,7 +87,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
     },
     {
       label: "Most Active Player",
-      icon: "⚡",
+      icon: Activity,
       playerName: stats.mostActivePlayer?.playerName ?? null,
       value: stats.mostActivePlayer
         ? `${stats.mostActivePlayer.matchCount} matches`
@@ -95,7 +95,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
     },
     {
       label: "Most Upsets",
-      icon: "😤",
+      icon: Swords,
       playerName: stats.mostUpsets?.playerName ?? null,
       value: stats.mostUpsets
         ? `${stats.mostUpsets.upsetCount} upset${stats.mostUpsets.upsetCount !== 1 ? "s" : ""}`

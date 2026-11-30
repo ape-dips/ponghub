@@ -1,7 +1,10 @@
 import { createClient } from "redis";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
-const KEY_PREFIX = process.env.KEY_PREFIX ?? "";
+// PONGHUB_KEY_PREFIX is the per-worktree namespace (see worktree-env.mjs).
+const KEY_PREFIX = process.env.PONGHUB_KEY_PREFIX ?? process.env.KEY_PREFIX ?? "";
+// --if-empty: leave existing data alone (used by scripts/dev.mjs on startup).
+const IF_EMPTY = process.argv.includes("--if-empty");
 
 const cast = [
   "Michael",
@@ -133,6 +136,10 @@ const seed = async () => {
 
   try {
     await client.connect();
+
+    if (IF_EMPTY && (await client.exists(`${KEY_PREFIX}players`))) {
+      return;
+    }
 
     const players = buildPlayers();
     const matches = buildMatches();

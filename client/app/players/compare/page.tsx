@@ -7,7 +7,7 @@ import PlayerCompareClient from "@/components/PlayerCompareClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Compare Players — PongHub",
+  title: "Compare Players | PongHub",
 };
 
 function parsePlayerId(value: string | string[] | undefined): number | undefined {

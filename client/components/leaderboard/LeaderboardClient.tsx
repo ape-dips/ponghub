@@ -86,7 +86,7 @@ export default function LeaderboardClient({
               size="lg"
               className="flex-1 min-w-fit max-w-xs rounded-2xl text-base"
               onClick={handleNewClick}
-              aria-label="Record a match"
+              aria-label="New: Record a match"
               title="Record a match"
             >
               New
@@ -212,7 +212,7 @@ export default function LeaderboardClient({
                             <Link
                               href={`/players/insights?player=${row.id}&sort=games`}
                               className="font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                              aria-label={`View ${row.name}'s head-to-head ledger sorted by games played`}
+                              aria-label={`View ${row.name}'s head-to-head ledger sorted by matches played`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               {row.played}
