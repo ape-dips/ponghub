@@ -23,6 +23,8 @@
     "theme:preview": "playwright test --config playwright.themes.config.ts",
     "test:visual": "node ./scripts/playwright-with-build.mjs test --config playwright.visual.config.ts",
     "test:visual:update": "node ./scripts/playwright-with-build.mjs test --config playwright.visual.config.ts --update-snapshots",
+    "test:layout": "playwright test -c playwright.layout.config.ts",
+    "design:shots": "node ./scripts/design-shots.mjs",
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test:coverage": "vitest --run --coverage",

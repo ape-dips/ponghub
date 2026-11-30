@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { holdBuild, otherHolders } from "@/scripts/build-holders.mjs";
 import { fingerprint, isBuildInput, withDirLock, withSlot } from "@/scripts/prod-build.mjs";
 
 describe("isBuildInput", () => {
@@ -112,5 +113,39 @@ describe("locks", () => {
       }, { pollMs: 5 });
     await Promise.all([job(), job(), job(), job(), job()]);
     expect(peak).toBe(2);
+  });
+});
+
+describe("build holders", () => {
+  let dir: string;
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("ignores this process's own hold, so a holder can still call ensureBuild", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "holders-"));
+    const release = holdBuild(dir);
+    expect(readdirSync(dir)).toEqual([String(process.pid)]);
+    expect(otherHolders(dir)).toEqual([]);
+    release();
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it("doesn't wait for the holder that started this build (PONGHUB_BUILD_PARENT)", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "holders-"));
+    writeFileSync(path.join(dir, String(process.ppid)), "");
+    process.env.PONGHUB_BUILD_PARENT = String(process.ppid);
+    try {
+      expect(otherHolders(dir)).toEqual([]);
+    } finally {
+      delete process.env.PONGHUB_BUILD_PARENT;
+    }
+  });
+
+  it("reports live holders and drops entries of exited processes", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "holders-"));
+    const parent = process.ppid;
+    writeFileSync(path.join(dir, String(parent)), "");
+    writeFileSync(path.join(dir, "999999999"), "");
+    expect(otherHolders(dir)).toEqual([parent]);
+    expect(readdirSync(dir)).toEqual([String(parent)]);
   });
 });

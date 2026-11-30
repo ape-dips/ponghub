@@ -13,7 +13,7 @@ This file covers who does what and when work is done.
 | Role | Owns | Model | Never |
 |------|------|-------|-------|
 | **PM** | The board. Turns ideas and bug reports into issues with acceptance criteria, splits them into one-PR tasks, sets Priority/Size/Area and moves them to `Ready`. Decides what is next. | Opus, high | Writes code |
-| **Designer** | `docs/design-rubric.md`, `client/THEME.md`, and the visual baselines. Reviews every PR that changes UI or copy against the rubric's designer checklist and the `visual-diffs` images. The only role that adds `update-visual-baselines`. | Opus, high | Approves a baseline change it didn't look at |
+| **Designer** | `docs/design-rubric.md`, `docs/design-principles.md`, `client/THEME.md`, and the visual baselines. Reviews every PR that changes UI or copy with the `design-review` skill: shoots the affected pages on five displays with normal, awkward and empty data, and checks them against the principles and the rubric's designer checklist. Findings are advice. The layout checks are what block. Also reviews the `visual-diffs` images. The only role that adds `update-visual-baselines`. | Opus, high | Approves a baseline change it didn't look at |
 | **Tester** | Test coverage and bug hunting. For every feature: the e2e flow (and integration test for the API) that proves it, written from the acceptance criteria rather than the implementation. Files bugs as issues plus a `KNOWN BUG` test. | Sonnet, high | Weakens a test to get green |
 | **Builder** | One `Ready` issue → one PR, test first. | Sonnet, high. Opus for ratings, storage, auth, concurrency or anything the PM marks hard | Takes on work outside the issue |
 | **Reviewer** | Reads each PR against the Review Checklist in `CLAUDE.md` and the issue's acceptance criteria. Runs `/code-review`. Approves or requests changes. | Opus, high | Reviews its own PR |
@@ -25,7 +25,7 @@ Choose the model by what the work needs, not by role prestige: **Opus** where th
 1. **PM** writes the issue: problem, acceptance criteria a tester can check, out-of-scope list. Status `Ready`.
 2. **Builder** sets `In progress`, branches `task/<issue>-<slug>` in its own worktree, writes the failing test first (at the layer `CLAUDE.md` says), implements, runs `pnpm verify` (it includes e2e), then opens a PR (`Closes #N`) and sets `In review`. A PR opened as a draft gets only the cheap CI tier. Mark it ready once `pnpm verify` is green to start e2e and visual. It watches `gh pr checks --watch` and fixes failures until green.
 3. **Tester** checks the PR covers every acceptance criterion with a test that would fail without the change. Missing coverage → request changes or push the test.
-4. **Designer** (PRs touching `app/`, `components/`, copy or `tests/visual/`) reviews the screenshots and the rubric checklist. An intended visual change → adds `update-visual-baselines`, reviews the regenerated images in the PR diff, approves.
+4. **Designer** (PRs touching `app/`, `components/`, copy or `tests/visual/`) runs the `design-review` skill (`pnpm design:shots --routes affected --before`) and posts its findings as one PR comment. An intended visual change → adds `update-visual-baselines`, reviews the regenerated images in the PR diff, approves.
 5. **Reviewer** approves when the checklist holds and CI is green.
 6. **Merge** follows the merge policy below.
 
