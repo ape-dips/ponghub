@@ -175,11 +175,14 @@ These run automatically in every Claude Code session on this repo, including the
 
 | When | What | On failure |
 |------|------|------------|
+| Before every Bash/PowerShell command | `guard-main.mjs` blocks merging PRs (`gh pr merge`, merge API calls) and pushing to `main` | The command is denied with what to do instead: push the branch, open a PR, leave merging to the owner |
 | After each Edit/Write in `client/` | ESLint on that file | Problems are fed back immediately |
 | Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~10s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
 | After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
 
-The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a running server); CI runs it.
+The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`.
+
+**`main` has no GitHub branch protection:** a private repo on the Free plan can't have it. The guard hook (plus `permissions.deny` in `settings.json`) is what stops agents merging or pushing to `main`. It only applies to Claude Code sessions, so CI being green before a merge is enforced by agents following the rules and the owner checking, not by GitHub. e2e isn't part of the hooks (it needs a running server); CI runs it.
 
 ## Review Checklist
 
