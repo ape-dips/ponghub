@@ -18,10 +18,11 @@ export const createTournament = async (
   token: string,
   name: string,
   participants: ApiPlayer[],
+  options: { kind?: "knockout" | "groups"; groupCount?: number; advancePerGroup?: 1 | 2 } = {},
 ): Promise<ApiTournament> => {
   const response = await request.post("/backend/tournaments", {
     headers: authHeaders(token),
-    data: { name, participantIds: participants.map((p) => p.id) },
+    data: { name, participantIds: participants.map((p) => p.id), ...options },
   });
   await expect(response).toBeOK();
   return (await response.json()) as ApiTournament;
@@ -63,4 +64,18 @@ export const storedMatches = async (request: APIRequestContext) => {
   const response = await request.get("/backend/matches");
   await expect(response).toBeOK();
   return (await response.json()) as StoredMatch[];
+};
+
+/**
+ * Gives the players distinct ratings from any starting point: each beats the
+ * next two, 11-0. A single chain of wins leaves middle players tied on a fresh
+ * database, which would make the seeding ambiguous.
+ */
+export const spreadRatings = async (
+  record: (winner: ApiPlayer, loser: ApiPlayer, scores?: [number, number]) => Promise<unknown>,
+  players: ApiPlayer[],
+) => {
+  for (const [i, winner] of players.entries()) {
+    for (const loser of players.slice(i + 1, i + 3)) await record(winner, loser, [11, 0]);
+  }
 };

@@ -37,9 +37,12 @@ export function roundShortName(index: number, total: number): string {
   return `R${index + 1}`;
 }
 
-/** The round to show first: the earliest one with a match left to play, else the final. */
+/**
+ * The round to show first: the earliest one with a match still undecided, else
+ * the final. During a group stage that is round one, its players still to come.
+ */
 export function currentRound(rounds: TournamentMatch[][]): number {
-  const open = rounds.findIndex((round) => round.some((m) => hasPlayers(m) && !isDecided(m)));
+  const open = rounds.findIndex((round) => round.some((m) => !m.isBye && !isDecided(m)));
   return open === -1 ? Math.max(rounds.length - 1, 0) : open;
 }
 

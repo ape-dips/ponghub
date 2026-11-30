@@ -4,15 +4,31 @@ import { ratingsOf } from "./tournament";
 
 // Browser helpers for the tournament pages.
 
-/** The bracket card between two players (or one player and "TBD" if you pass null). */
-export const card = (page: Page, one: ApiPlayer, two: ApiPlayer | null): Locator =>
-  page
-    .getByRole("button")
+/**
+ * The match card between two players (or one player and "TBD" if you pass null),
+ * in the bracket by default. Up next shows the same matches, so scope it.
+ */
+export const card = (page: Page, one: ApiPlayer, two: ApiPlayer | null, scope: Locator = page.getByTestId("bracket")): Locator =>
+  scope
+    .locator("[data-match-id]")
     .filter({ hasText: one.name })
     .filter({ hasText: two ? two.name : "TBD" });
 
-/** Game scores shown on a card: player one's games first, then player two's. */
-export const cardScores = (match: Locator) => match.locator(".tabular-nums span").allTextContents();
+/** A signed-in visitor can open the card to record or edit it. */
+export const expectPlayable = async (match: Locator) => {
+  await expect(match).toHaveRole("button");
+  await expect(match).toBeEnabled();
+};
+export const expectNotPlayable = async (match: Locator) => {
+  await expect(match).toBeVisible();
+  await expect(match).not.toHaveRole("button");
+};
+
+/** Scores shown on a card: player one's games first, then player two's (a best of 1 shows the points). */
+export const cardScores = async (match: Locator) => {
+  const games = await match.locator("[data-game]").allTextContents();
+  return games.length > 0 ? games : match.locator("[data-series]").allTextContents();
+};
 
 type Game = [number, number];
 
@@ -30,7 +46,7 @@ export const recordSeries = async (
   const request = page.request;
   await match.click();
   const dialog = page.getByRole("dialog");
-  if (format) await dialog.getByRole("button", { name: format }).click();
+  if (format) await dialog.getByRole("radio", { name: format }).click();
   const inputs = dialog.getByRole("textbox");
   for (const [i, [one, two]] of (games ?? []).entries()) {
     await expect(inputs).not.toHaveCount(0);
@@ -40,7 +56,7 @@ export const recordSeries = async (
   }
   // Reading ratings recomputes them server-side, so only do it where asked.
   const before = checkRatings ? await ratingsOf(request, players) : null;
-  await dialog.getByRole("button", { name: /^(Save|Update) Result$/ }).click();
+  await dialog.getByRole("button", { name: /^(Save|Update) result$/ }).click();
   await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
   await expect(dialog.getByText(/ELO$/).first()).toBeVisible();
   if (!before) return dialog;

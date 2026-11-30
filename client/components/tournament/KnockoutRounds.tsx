@@ -33,7 +33,7 @@ export function KnockoutRounds({ rounds, names, canRecord, onOpen, champion, slo
         />
       )}
       <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{roundName(shown, total)}</h3>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul data-testid="rounds" className="grid gap-3 sm:grid-cols-2">
         {rounds[shown]?.map((match) => (
           <li key={match.id}>
             <MatchCard

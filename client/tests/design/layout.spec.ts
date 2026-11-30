@@ -20,10 +20,6 @@ const KNOWN_BUGS: Record<string, number | { issue: number; os: NodeJS.Platform }
   "phone-sm/stress/standings": 214,
   "phone/stress/standings": { issue: 214, os: "linux" },
   "phone-sm/stress/insights": 215,
-  "phone-sm/stress/tournaments": 216,
-  "phone-sm/stress/tournament": 217,
-  "phone/stress/tournament": 217,
-  "tablet/stress/tournament": 217,
   "tablet/*/*": { issue: 219, os: "linux" },
   "tablet/states/match-form-error": { issue: 219, os: "linux" },
 };

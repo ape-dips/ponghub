@@ -55,12 +55,12 @@ function SideRow({ side, list }: { side: Side; list: boolean }) {
       {side.games.length > 0 && (
         <span className="flex shrink-0 gap-1.5 font-stats text-xs text-muted-foreground">
           {side.games.map((g, i) => (
-            <span key={i} className="w-4 text-right">{g}</span>
+            <span key={i} data-game className="w-4 text-right">{g}</span>
           ))}
         </span>
       )}
       {side.series !== null && (
-        <span className={`w-6 shrink-0 text-right font-stats text-base ${side.won ? "text-highlight" : "text-muted-foreground"}`}>
+        <span data-series className={`w-6 shrink-0 text-right font-stats text-base ${side.won ? "text-highlight" : "text-muted-foreground"}`}>
           {side.series}
         </span>
       )}
