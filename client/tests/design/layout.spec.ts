@@ -7,18 +7,25 @@ import { selectedDatasets, type Dataset } from "./apps";
 import { appUrl, expect, openStable, pages, STATES, test } from "./fixtures";
 import { inspectPage } from "./inspect";
 
-/** "<viewport>/<dataset>/<page>" → issue. Drop the entry when the issue is fixed. */
-/** "<viewport>/<dataset>/<page>" → issue. Drop the entry in the PR that fixes it. */
-const KNOWN_BUGS: Record<string, number> = {
+/**
+ * "<viewport>/<dataset>/<page>" (or "<viewport>/states/<state>") → issue. `*` is
+ * any one segment. `os` limits an entry to a platform: text width depends on the
+ * fonts installed, so a few-pixel overflow can exist on Linux (CI) and not on
+ * Windows. Drop the entry in the PR that fixes it.
+ */
+const KNOWN_BUGS: Record<string, number | { issue: number; os: NodeJS.Platform }> = {
   "phone-sm/stress/players": 213,
   "phone-sm/stress/history": 213,
   "phone/stress/history": 213,
   "phone-sm/stress/standings": 214,
+  "phone/stress/standings": { issue: 214, os: "linux" },
   "phone-sm/stress/insights": 215,
   "phone-sm/stress/tournaments": 216,
   "phone-sm/stress/tournament": 217,
   "phone/stress/tournament": 217,
   "tablet/stress/tournament": 217,
+  "tablet/*/*": { issue: 219, os: "linux" },
+  "tablet/states/match-form-error": { issue: 219, os: "linux" },
 };
 
 async function expectSoundLayout(page: import("@playwright/test").Page, touch: boolean, include?: string) {
@@ -35,7 +42,11 @@ async function expectSoundLayout(page: import("@playwright/test").Page, touch: b
 }
 
 const knownBug = (key: string) => {
-  const issue = KNOWN_BUGS[key];
+  const matches = (pattern: string) => pattern.split("/").every((part, i) => part === "*" || part === key.split("/")[i]);
+  const issue = Object.entries(KNOWN_BUGS)
+    .filter(([pattern]) => matches(pattern))
+    .map(([, bug]) => (typeof bug === "number" ? { issue: bug, os: process.platform } : bug))
+    .find((bug) => bug.os === process.platform)?.issue;
   test.fail(issue !== undefined, `KNOWN BUG: #${issue} layout violation at ${key}`);
 };
 
@@ -58,7 +69,7 @@ test.describe("office states", () => {
   for (const state of STATES) {
     test(state.name, async ({ page, hasTouch, viewport }, testInfo) => {
       test.skip(state.narrowOnly && viewport!.width >= 768, "the nav is a drawer only below 768px");
-      knownBug(`${testInfo.project.name}/office/${state.name}`);
+      knownBug(`${testInfo.project.name}/states/${state.name}`);
       await openStable(page, appUrl("office") + state.path);
       await state.open(page);
       await expectSoundLayout(page, hasTouch, state.name === "match-form-error" ? undefined : "[role=dialog], [role=menu]");
