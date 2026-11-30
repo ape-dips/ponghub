@@ -49,7 +49,7 @@ Anything discovered along the way becomes a new issue for the PM, never extra sc
 
 ## Merge policy
 
-PRs into `main` deploy to production (`ponghub.no`). A PR merges only when all required checks are green, the reviewer has approved, and, for UI/copy, the designer has approved. Who presses merge is set by the owner. Until they say otherwise, agents never merge into `main`.
+PRs into `main` deploy to production (`ponghub.no`). A PR merges only when all required checks are green, the reviewer has approved, and, for UI/copy, the designer has approved. Who presses merge is set by the owner. Until they say otherwise, agents never merge into `main`. The `guard-main` hook (`.claude/hooks/guard-main.mjs`) enforces this: it denies `gh pr merge`, merge API calls and pushes to `main` in every Claude Code session. GitHub doesn't protect `main` (private repo, Free plan), so this hook and the rules above are the only guard.
 
 ## Running the team (operator notes)
 
