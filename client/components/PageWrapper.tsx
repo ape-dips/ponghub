@@ -1,24 +1,29 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 type PageWrapperProps = {
   /** Page title - will be rendered as h1 */
   title: string;
-  /** Optional subtitle/description text */
+  /**
+   * A short line of facts under the title, such as a tournament's player count
+   * and date. Not a page description: pages have none (design rubric §1.2).
+   */
   description?: string;
   /** Main content */
   children: ReactNode;
-  /** Optional className for main wrapper */
+  /** Optional className for main wrapper (e.g. a narrower `max-w-*`) */
   className?: string;
   /** Optional className for the header section */
   headerClassName?: string;
 };
 
 /**
- * Semantic page wrapper component providing consistent structure:
- * - <main> as page container
- * - <article> as self-contained content
- * - <header> with h1 title
- * - Proper heading hierarchy
+ * The page: a <main> with the h1 and the content below it, mobile first
+ * (docs/design-principles.md, "Mobile first", point 2).
+ * - Gutters 16px, 24px from `sm`, 32px from `lg`, the same as SiteHeader.
+ * - Content capped at `max-w-6xl` and centred; pass a narrower cap in className.
+ * - The heading is the page name in the display face, `text-4xl` up to `lg:text-6xl`.
+ * No card around the page: content sits on the page background.
  */
 export default function PageWrapper({
   title,
@@ -30,19 +35,24 @@ export default function PageWrapper({
   const titleId = `page-title-${title.toLowerCase().replace(/\s+/g, "-")}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main className={`mx-auto flex w-full flex-1 flex-col gap-4 sm:gap-6 md:gap-10 px-4 sm:px-6 md:px-8 py-8 sm:py-12 md:py-16 ${className}`}>
-        <article aria-labelledby={titleId}>
-          <header className={`space-y-1 sm:space-y-2 ${headerClassName}`}>
-            <h1 id={titleId} className="font-display text-4xl sm:text-5xl md:text-6xl tracking-wide text-foreground">
-              {title}
-            </h1>
-            {description && <p className="text-sm sm:text-base text-muted-foreground">{description}</p>}
-          </header>
-        </article>
+    <main
+      aria-labelledby={titleId}
+      className={cn(
+        "mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6 sm:pt-8 lg:gap-8 lg:px-8 lg:pt-12 lg:pb-16",
+        className,
+      )}
+    >
+      <header className={cn("flex flex-col gap-1", headerClassName)}>
+        <h1
+          id={titleId}
+          className="font-display text-4xl leading-none tracking-wide break-words text-foreground uppercase sm:text-5xl lg:text-6xl"
+        >
+          {title}
+        </h1>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </header>
 
-        {children}
-      </main>
-    </div>
+      {children}
+    </main>
   );
 }

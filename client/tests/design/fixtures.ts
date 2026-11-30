@@ -36,7 +36,7 @@ export async function openStable(page: Page, url: string) {
   await page.addStyleTag({ content: ".recharts-wrapper * { transition: none !important; }" });
 }
 
-/** Open states worth checking: dialogs and menus cover the page differently per width. narrowOnly: below 768px, where the nav is a drawer. */
+/** Open states worth checking: dialogs and menus cover the page differently per width. narrowOnly: below 1024px (lg), where the nav is the tab bar. */
 export const STATES = [
   {
     name: "sign-in-dialog",
@@ -48,12 +48,12 @@ export const STATES = [
     },
   },
   {
-    name: "nav-drawer",
+    name: "more-sheet",
     path: "/",
     narrowOnly: true,
     open: async (page: Page) => {
-      await page.getByRole("button", { name: "Toggle navigation menu" }).click();
-      await page.getByRole("menu").waitFor();
+      await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+      await page.getByRole("dialog", { name: "More" }).waitFor();
     },
   },
   {

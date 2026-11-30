@@ -20,6 +20,7 @@ import { getRatingTier } from "@/lib/ratingTiers";
 import { validateScores } from "@/features/matches/domain/matchRules";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { stepScore } from "@/lib/matchScores";
+import { readErrorMessage } from "@/lib/responseError";
 
 interface MatchResultFormProps {
   players: Player[];
@@ -343,8 +344,7 @@ export default function MatchResultForm({
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not record match");
+        throw new Error(await readErrorMessage(response, "Could not record match"));
       }
 
       const match: Match = await response.json();

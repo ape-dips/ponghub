@@ -24,8 +24,10 @@ test.describe("navigation", () => {
 
   test("navigation menu routes to match, history, and players", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Match" }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Players" })).toBeVisible();
+    const banner = page.getByRole("banner");
+    await expect(banner.getByRole("link", { name: "Record match" })).toBeVisible();
+    await expect(banner.getByRole("link", { name: "History" })).toBeVisible();
+    await expect(banner.getByRole("button", { name: "More" })).toBeVisible();
 
     await page.goto("/match", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/match$/);

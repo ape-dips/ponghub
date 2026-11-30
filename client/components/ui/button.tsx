@@ -14,13 +14,15 @@ const buttonVariants = cva(
         outline: "border border-border bg-transparent text-current hover:bg-muted/20",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-muted text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-highlight underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
+        // Below lg every size is at least 44px tall (icon: 44px square), the
+        // touch minimum in docs/design-principles.md. Desktop stays dense.
+        default: "h-10 px-4 py-2 max-lg:min-h-11",
+        sm: "h-9 rounded-md px-3 max-lg:min-h-11",
         lg: "h-11 rounded-md px-6",
-        icon: "h-10 w-10",
+        icon: "h-10 w-10 max-lg:min-h-11 max-lg:min-w-11",
       },
     },
     defaultVariants: {
