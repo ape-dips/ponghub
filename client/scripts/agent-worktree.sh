@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Start a Claude Code agent on one issue in its own git worktree, under herdr.
+# See docs/agent-team.md for roles, model choice and the rules every agent follows.
+#
+#   client/scripts/agent-worktree.sh start <issue> <slug> <model> <effort> <prompt-file> [base-branch]
+#   client/scripts/agent-worktree.sh remove <slug>     # after the PR is merged or closed
+#
+#   model:  opus | sonnet       effort: low | medium | high | xhigh
+#   base:   branch to start from (default: origin/main)
+#
+# Env: HC (herdr CLI, default "hc"), PONGHUB_WORKTREES (default: ../ponghub-wt
+# next to the repo). The effort is always passed explicitly: otherwise the agent
+# inherits CLAUDE_EFFORT from whichever session launched it.
+set -euo pipefail
+
+ROOT=$(git rev-parse --show-toplevel)
+WT_ROOT=${PONGHUB_WORKTREES:-$(dirname "$ROOT")/ponghub-wt}
+HC=${HC:-hc}
+
+start() {
+  local issue=$1 slug=$2 model=$3 effort=$4 prompt_file=$5 base=${6:-origin/main}
+  local wt="$WT_ROOT/$slug" branch="task/$issue-$slug"
+  [ -f "$prompt_file" ] || { echo "No prompt file: $prompt_file" >&2; exit 1; }
+
+  git -C "$ROOT" fetch -q origin
+  git -C "$ROOT" worktree add -q "$wt" -b "$branch" "$base"
+  cp "$ROOT/client/.env.local" "$wt/client/.env.local"
+  (cd "$wt/client" && pnpm install --frozen-lockfile --prefer-offline >/dev/null)
+
+  local prompt
+  prompt="$(cat "$ROOT/docs/agent-team.md")
+
+---
+You are working on issue #$issue in worktree $wt on branch $branch (from $base).
+
+$(cat "$prompt_file")"
+
+  local cwd=$wt
+  command -v cygpath >/dev/null && cwd=$(cygpath -w "$wt")
+  "$HC" run --bg --no-parent --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
+    claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt"
+}
+
+remove() {
+  local slug=$1 wt="$WT_ROOT/$1"
+  local prefix
+  prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
+  git -C "$ROOT" worktree remove --force "$wt" || rm -rf "$wt"
+  git -C "$ROOT" worktree prune
+  # Drop the worktree's Redis namespace (and the visual suite's, nested under it).
+  if [ -n "$prefix" ]; then
+    (cd "$ROOT/client" && PREFIX="$prefix" node -e '
+      const { createClient } = require("redis");
+      (async () => {
+        const c = createClient({ url: process.env.REDIS_URL });
+        await c.connect();
+        const keys = await c.keys(process.env.PREFIX + "*");
+        if (keys.length) await c.del(keys);
+        console.log(`Removed ${keys.length} Redis keys under ${process.env.PREFIX}`);
+        await c.quit();
+      })();')
+  fi
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  start) start "$@" ;;
+  remove) remove "$@" ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
+esac
