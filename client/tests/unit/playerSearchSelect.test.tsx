@@ -32,8 +32,8 @@ describe("PlayerSearchSelect", () => {
     await user.clear(input);
 
     const listbox = screen.getByRole("listbox");
-    const clearButton = within(listbox).getAllByRole("button")[0];
-    await user.click(clearButton);
+    const clearOption = within(listbox).getAllByRole("option")[0];
+    await user.click(clearOption);
 
     expect(handleChange).toHaveBeenCalledWith("");
   });
@@ -54,7 +54,7 @@ describe("PlayerSearchSelect", () => {
     await user.click(input);
     const listbox = screen.getByRole("listbox");
 
-    expect(within(listbox).queryByRole("button", { name: "Jim" })).toBeNull();
-    expect(within(listbox).getByRole("button", { name: "Pam" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "Jim" })).toBeNull();
+    expect(within(listbox).getByRole("option", { name: "Pam" })).toBeInTheDocument();
   });
 });

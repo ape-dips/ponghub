@@ -240,6 +240,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           )}
           aria-controls={listboxId}
           aria-expanded={isOpen}
+          aria-activedescendant={isOpen && filteredItems.length > 0 ? optionId(listboxId, highlightedIndex) : undefined}
           aria-autocomplete="list"
           role="combobox"
           {...props}
@@ -248,7 +249,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           <button
             type="button"
             tabIndex={-1}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
+            className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground"
             onClick={() => {
               // Clear the selection by selecting the first item (which should be the empty option if available)
               if (filteredItems.length > 0) {
@@ -326,10 +327,15 @@ export function ComboboxList<T>({ children }: ComboboxListProps<T>) {
   );
 }
 
-type ComboboxItemProps<T> = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "value"> & {
+type ComboboxItemProps<T> = Omit<React.LiHTMLAttributes<HTMLLIElement>, "value"> & {
   value: T;
 };
 
+/** Option ids, so the input can point at the highlighted one (aria-activedescendant). */
+const optionId = (listboxId: string, index: number) => `${listboxId}-option-${index}`;
+
+// The option itself is the interactive element (#182): no button nested in
+// role="option". It is picked with the mouse or via the input's keyboard handling.
 export function ComboboxItem<T>({ value, className, children, ...props }: ComboboxItemProps<T>) {
   const {
     filteredItems,
@@ -338,6 +344,7 @@ export function ComboboxItem<T>({ value, className, children, ...props }: Combob
     selectItem,
     selectedItem,
     getItemLabel,
+    listboxId,
   } = useComboboxContext<T>();
 
   const index = filteredItems.findIndex((item) => item === value);
@@ -345,24 +352,23 @@ export function ComboboxItem<T>({ value, className, children, ...props }: Combob
   const isSelected = selectedItem === value;
 
   return (
-    <li role="option" aria-selected={isSelected}>
-      <button
-        type="button"
-        tabIndex={-1}
-        className={cn(
-          "flex w-full items-center justify-between px-4 py-2 text-left text-sm transition",
-          isHighlighted ? "bg-muted text-foreground" : "text-muted-foreground",
-          isSelected ? "font-semibold" : "",
-          className,
-        )}
-        onMouseEnter={() => setHighlightedIndex(index)}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => selectItem(value)}
-        {...props}
-      >
-        {children ?? getItemLabel(value)}
-        {isSelected ? <span className="text-xs text-muted-foreground">Selected</span> : null}
-      </button>
+    <li
+      role="option"
+      id={optionId(listboxId, index)}
+      aria-selected={isSelected}
+      className={cn(
+        "flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm transition",
+        isHighlighted ? "bg-muted text-foreground" : "text-muted-foreground",
+        isSelected ? "font-semibold" : "",
+        className,
+      )}
+      onMouseEnter={() => setHighlightedIndex(index)}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => selectItem(value)}
+      {...props}
+    >
+      {children ?? getItemLabel(value)}
+      {isSelected ? <span className="text-xs text-muted-foreground">Selected</span> : null}
     </li>
   );
 }
