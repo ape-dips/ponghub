@@ -20,16 +20,19 @@ async function capture(page: Page, testInfo: TestInfo, meta: { dataset: Dataset;
   const dir = path.join(shotsDir(), meta.dataset, meta.name);
   mkdirSync(dir, { recursive: true });
   const base = testInfo.project.name;
-  const { width, height } = page.viewportSize()!;
+  const { height } = page.viewportSize()!;
   const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   const tiles = meta.tiled ? Math.min(Math.ceil(pageHeight / height), MAX_TILES) : 1;
   const files: string[] = [];
   for (let k = 0; k < tiles; k++) {
     const file = `${base}${k ? `-${k + 1}` : ""}.png`;
-    const clip = { x: 0, y: k * height, width, height: Math.min(height, pageHeight - k * height) };
-    await page.screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide", ...(meta.tiled ? { fullPage: true, clip } : {}) });
+    // Scroll and shoot the viewport: what a user sees, sticky header included.
+    // fullPage + clip renders the whole page per tile, minutes for 360 history rows.
+    if (meta.tiled) await page.evaluate((y) => window.scrollTo(0, y), k * height);
+    await page.screenshot({ path: path.join(dir, file), animations: "disabled", caret: "hide" });
     files.push(file);
   }
+  await page.evaluate(() => window.scrollTo(0, 0));
   const inspection = await page.evaluate(inspectPage, { touch: meta.touch });
   const record = { dataset: meta.dataset, page: meta.name, project: base, url: page.url(), files, tilesOmitted: Math.ceil(pageHeight / height) - tiles, ...inspection };
   writeFileSync(path.join(dir, `${base}.json`), JSON.stringify(record, null, 2));

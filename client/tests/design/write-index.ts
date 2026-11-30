@@ -70,7 +70,7 @@ function summary(shots: Shot[], dir: string) {
     const m = widest.metrics;
     lines.push(
       "",
-      `Metrics at ${widest.viewport.width}px: ${m.type.length} text styles, ${m.colors.length} text colours, ${m.backgrounds.length} backgrounds, radii ${m.radii.map((r) => r.value).join(" ") || "none"}.`,
+      `Metrics at ${widest.viewport.width}px${m.rootFontSize === 16 ? "" : ` (sizes at a 16px root; this page's root is ${m.rootFontSize}px)`}: ${m.type.length} text styles, ${m.colors.length} text colours, ${m.backgrounds.length} backgrounds, radii ${m.radii.map((r) => r.value).join(" ") || "none"}.`,
       `- Text styles: ${m.type.slice(0, 10).map((t) => `${t.value} ×${t.count}`).join("; ")}`,
       `- Spacing off the 4px grid: ${offGrid(m.spacing).join(", ") || "none"}`,
       `- Icons: ${m.icons.filter((i) => i.detail.includes("no accessible name") && i.detail.includes("no tooltip")).length} of ${m.icons.length} have neither an accessible name nor a tooltip`,

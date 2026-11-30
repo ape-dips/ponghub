@@ -10,7 +10,8 @@ export type Inspection = {
   viewport: { width: number; height: number; pageHeight: number };
   violations: Finding[];
   advisories: Finding[];
-  metrics: { type: Count[]; spacing: Count[]; colors: Count[]; backgrounds: Count[]; radii: Count[]; icons: Finding[] };
+  /** Sizes are at a 16px root: the root font scales up on wide screens (globals.css), which would put every size off the grid. */
+  metrics: { rootFontSize: number; type: Count[]; spacing: Count[]; colors: Count[]; backgrounds: Count[]; radii: Count[]; icons: Finding[] };
 };
 
 export function inspectPage({ touch }: { touch: boolean }): Inspection {
@@ -230,12 +231,15 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
     }
     return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 30);
   };
+  const rootFontSize = parseFloat(style(document.documentElement).fontSize);
+  /** "18.2502px" at an 18.25px root → "16px". */
+  const at16 = (value: string) => value.replace(/[\d.]+px/g, (v) => `${Math.round((parseFloat(v) * 16 * 100) / rootFontSize) / 100}px`);
   const type = counts(
     textEls.map((el) => {
       const s = style(el);
       const first = s.fontFamily.split(",")[0].replace(/["']/g, "").trim();
       const family = /^(-apple-system|system-ui|BlinkMacSystemFont)$/.test(first) ? "system sans" : first;
-      return [`${family} ${s.fontSize}/${s.lineHeight} w${s.fontWeight}${s.textTransform === "none" ? "" : ` ${s.textTransform}`}`, textOf(el).slice(0, 30)];
+      return [`${family} ${at16(s.fontSize)}/${at16(s.lineHeight)} w${s.fontWeight}${s.textTransform === "none" ? "" : ` ${s.textTransform}`}`, textOf(el).slice(0, 30)];
     }),
   );
   const spacing = counts(
@@ -243,7 +247,7 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
       const s = style(el);
       return [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft, s.marginTop, s.marginBottom, s.rowGap, s.columnGap]
         .filter((v) => v && v !== "0px" && v !== "normal" && v !== "auto")
-        .map((v) => [v] as [string]);
+        .map((v) => [at16(v)] as [string]);
     }),
   );
   const colors = counts(textEls.map((el) => [style(el).color, textOf(el).slice(0, 30)]));
@@ -254,7 +258,7 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
     elements
       .map((el) => style(el).borderRadius)
       .filter((r) => r !== "0px")
-      .map((r) => [parseFloat(r) > 9999 ? "full" : r] as [string]),
+      .map((r) => [parseFloat(r) > 9999 ? "full" : at16(r)] as [string]),
   );
   for (const svg of scope.querySelectorAll("svg")) {
     if (!painted(svg) || svg.parentElement?.closest("svg")) continue;
@@ -269,6 +273,6 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
     viewport: { width: vw, height: window.innerHeight, pageHeight: document.documentElement.scrollHeight },
     violations,
     advisories,
-    metrics: { type, spacing, colors, backgrounds, radii, icons },
+    metrics: { rootFontSize, type, spacing, colors, backgrounds, radii, icons },
   };
 }
