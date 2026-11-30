@@ -171,7 +171,7 @@ entry.
 | `horizontal-scroll` | The page is wider than the screen (WCAG 1.4.10 reflow). The detail names the widest elements | Find the element named and fix it as above. A table drops columns on phones |
 | `text-spill` | Text runs out of its own box, usually one long word | `break-words`, or `truncate` with the full text in a tooltip |
 | `clipped-text` | Text is cut off by `overflow: hidden` with no ellipsis | Add `truncate` / `line-clamp-*`, or give it room |
-| `overlap` | Two pieces of text or controls cover each other | Fix the layout. Don't change z-index |
+| `overlap` | Two pieces of text or controls cover each other. Content scrolling under the sticky header or the tab bar only counts at that bar's end of the page, so the check also runs scrolled to the bottom | Fix the layout. Don't change z-index. Covered by the tab bar: the page lost the shell's bottom padding |
 | axe `target-size` | A control is smaller than 24×24px with no spacing around it | Bigger hit area (`min-h-6 min-w-6`, padding) |
 
 Advisories and metrics are in `summary.md` and the `.json` next to each image.

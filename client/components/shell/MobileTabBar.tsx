@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useKeyboardOpen } from "./useKeyboardOpen";
 import { history, isActive, isMoreActive, leaderboard, moreItems, record, tournaments, type NavItem } from "./navItems";
 
 const tab =
@@ -80,16 +81,21 @@ function MoreTab({ pathname }: { pathname: string }) {
  * The phone and tablet navigation: five tabs fixed to the bottom edge, above
  * the home indicator. Hidden from `lg`, where SiteHeader shows the top nav.
  * AppShell pads the page by `--tab-bar-height` so the bar never covers content.
+ * It steps aside while the on-screen keyboard is open, where it would ride up
+ * and cover the field being typed in.
  */
 export default function MobileTabBar() {
   const pathname = usePathname();
+  const keyboardOpen = useKeyboardOpen();
   return (
     <nav
       aria-label="Main"
       data-tab-bar
+      hidden={keyboardOpen}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <div className="mx-auto grid h-(--tab-bar-height) max-w-xl grid-cols-5 px-1">
+      {/* The 1px top border counts towards --tab-bar-height, so the shell pads by exactly the bar. */}
+      <div className="mx-auto grid h-[calc(var(--tab-bar-height)-1px)] max-w-xl grid-cols-5 px-1">
         <Tab item={leaderboard} pathname={pathname} />
         <Tab item={history} pathname={pathname} />
         <RecordTab pathname={pathname} />

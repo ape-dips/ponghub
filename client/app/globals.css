@@ -103,16 +103,6 @@ html {
   --tab-bar-height: 4rem;
 }
 
-/*
- * Hide the tab bar while the on-screen keyboard is probably open: a touch
- * screen with focus in a text field. It would otherwise ride up above the
- * keyboard and cover the field.
- */
-@media (pointer: coarse) {
-  body:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="range"]), textarea, [contenteditable="true"]):focus) [data-tab-bar] {
-    display: none;
-  }
-}
 
 @layer base {
   /*
