@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { AUTH_STORAGE_KEY, type ApiPlayer } from "./support/api";
-import { filterBy, historyRows } from "./support/history-page";
+import { filterBy, historyRows, rowAction } from "./support/history-page";
 import { listStoredMatches } from "./support/matches";
 import { expectToast, watchToasts } from "./support/toasts";
 
@@ -14,8 +14,8 @@ const isStored = async (page: Page, id: number) => (await listStoredMatches(page
 
 const openPair = async (page: Page, a: ApiPlayer, b: ApiPlayer) => {
   await page.goto("/history");
-  await filterBy(page, "Filter player", a);
-  await filterBy(page, "And opponent", b);
+  await filterBy(page, "Player", a);
+  await filterBy(page, "Opponent", b);
   return historyRows(page);
 };
 
@@ -34,7 +34,7 @@ test.describe("history writes need a session", () => {
     const deletes: string[] = [];
     page.on("request", (r) => r.method() === "DELETE" && deletes.push(r.url()));
 
-    await rows.first().getByRole("button", { name: `Delete match ${a.name} vs ${b.name}` }).click();
+    await rowAction(rows.first(), "Delete", a, b);
 
     await expectToast(page, "Sign in to manage match history");
     await expect(dialog(page)).toBeVisible();
@@ -49,8 +49,8 @@ test.describe("history writes need a session", () => {
     const match = await record(a, b, [15, 13]);
     const rows = await openPair(page, a, b);
 
-    await rows.first().getByRole("button", { name: `Edit match ${a.name} vs ${b.name}` }).click();
-    await page.getByLabel("Player Two points").fill("5");
+    await rowAction(rows.first(), "Edit", a, b);
+    await page.getByLabel("Player two points").fill("5");
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(dialog(page)).toBeVisible();
@@ -61,16 +61,15 @@ test.describe("history writes need a session", () => {
     const [a, b] = players;
     const match = await record(a, b, [16, 14]);
     const rows = await openPair(page, a, b);
-    const deleteButton = rows.first().getByRole("button", { name: `Delete match ${a.name} vs ${b.name}` });
-
-    await deleteButton.click();
+    
+    await rowAction(rows.first(), "Delete", a, b);
     await dialog(page).getByLabel("Access code").fill(process.env.PONGHUB_SHARED_SECRET!);
     await dialog(page).getByRole("button", { name: "Sign in" }).click();
     await expect(dialog(page)).toHaveCount(0);
     expect(await isStored(page, match.id)).toBe(true);
 
     page.once("dialog", (d) => void d.accept());
-    await deleteButton.click();
+    await rowAction(rows.first(), "Delete", a, b);
 
     await expectToast(page, "Match removed");
     await expect(rows.filter({ hasText: `${a.name} 16-14 ${b.name}` })).toHaveCount(0);
@@ -90,7 +89,7 @@ test.describe("history writes need a session", () => {
 
     page.once("dialog", (d) => void d.accept());
     const rejected = page.waitForResponse((r) => r.request().method() === "DELETE");
-    await rows.first().getByRole("button", { name: `Delete match ${a.name} vs ${b.name}` }).click();
+    await rowAction(rows.first(), "Delete", a, b);
 
     expect((await rejected).status()).toBe(401);
     await expect(dialog(page)).toBeVisible();

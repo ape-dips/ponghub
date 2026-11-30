@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -358,7 +358,7 @@ export default function MatchHistoryManager({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MatchHistoryFilters
         players={sortedPlayers}
         filterPlayerOneId={filterPlayerOneId}

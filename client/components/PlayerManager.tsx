@@ -183,7 +183,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PlayerAddForm
         value={newPlayerName}
         onChange={setNewPlayerName}

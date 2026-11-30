@@ -337,15 +337,8 @@ const optionId = (listboxId: string, index: number) => `${listboxId}-option-${in
 // The option itself is the interactive element (#182): no button nested in
 // role="option". It is picked with the mouse or via the input's keyboard handling.
 export function ComboboxItem<T>({ value, className, children, ...props }: ComboboxItemProps<T>) {
-  const {
-    filteredItems,
-    highlightedIndex,
-    setHighlightedIndex,
-    selectItem,
-    selectedItem,
-    getItemLabel,
-    listboxId,
-  } = useComboboxContext<T>();
+  const { filteredItems, highlightedIndex, setHighlightedIndex, selectItem, selectedItem, getItemLabel, listboxId } =
+    useComboboxContext<T>();
 
   const index = filteredItems.findIndex((item) => item === value);
   const isHighlighted = index === highlightedIndex;
