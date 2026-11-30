@@ -99,6 +99,66 @@ A layout that only holds with nice data is broken.
     - A layout is checked at 320px (the smallest phone still in use) and at 1920px.
     - Above about 1280px, content stops growing and centres.
 
+## Mobile first (owner direction 2026-11-30)
+
+Most people open PongHub on a phone beside the table. Design at 390px first, and
+let `sm:` (640), `md:` (768) and `lg:` (1024) add room. Unprefixed classes are
+the phone layout. Check every change at 320px and 1920px.
+
+1. **App shell.**
+   - Below `lg`, use a compact top bar: about 56px, logo left, sign-in or account
+     right (#184).
+   - Below `lg`, add a fixed bottom tab bar with five tabs: Leaderboard, History,
+     Record (the primary action, centre, filled), Tournaments, More.
+   - More opens a sheet with Players, Insights, Compare and Hall of Fame. It
+     respects `env(safe-area-inset-bottom)`, and page content gets bottom padding
+     so the bar never covers it.
+   - From `lg`, use the top nav, with no descriptions under the items (rubric §1.2).
+2. **Page.**
+   - The heading is `font-display`, `text-4xl` on phones up to `lg:text-6xl`, all
+     caps (owner decision).
+   - Gutters are 16px on phones, 24px at `sm` and 32px at `lg`. Content is capped
+     at `max-w-6xl` and centred.
+3. **No card around the page on phones.** Content sits on the page background.
+   Cards are for discrete things: a match, a player, a group. Never nest a card
+   in a card. Each level of nesting eats 32px of a 390px screen. From `md`, a
+   panel may get a card when it groups a section.
+4. **Lists before tables on phones.**
+   - A row is at least 56px tall: primary text 16px, secondary 14px muted, the
+     number right-aligned.
+   - A table keeps at most four columns on a phone. Secondary columns are
+     `hidden sm:table-cell` (owner decision).
+   - Row actions sit in one 44px overflow button or a swipe-free menu, not three
+     buttons per row.
+5. **Numbers.**
+   - Numbers use `font-stats` (tabular already) and are right-aligned in columns.
+   - Percentages are whole numbers: "75%". A decimal is allowed only where values
+     would otherwise tie.
+   - ELO is an integer.
+6. **Touch.**
+   - Every control is at least 44×44px below `lg` (`h-11`, `size-11`). It may be
+     denser from `lg`.
+   - Inputs use 16px text on phones (iOS zooms on smaller), left-aligned
+     placeholders, and a height of 44–48px.
+7. **One primary action per screen.** On a phone it spans the full width at the
+   end of the form. Keyboard hints (←/→, Space, Enter) show only for a fine
+   pointer: `hidden pointer-fine:flex` or an equivalent media query.
+8. **Dialogs on phones.**
+   - Full width with 16px margins, or a bottom sheet, with the primary button
+     reachable by thumb.
+   - Long content scrolls inside the dialog, never the page behind it.
+   - Lists that grow (participants, players) grow downwards inside a scroll area.
+     They never shrink their items.
+9. **Real data.**
+   - Names in rows are `min-w-0 truncate`, with the full name in `title`.
+   - Headings `break-words`.
+   - Nothing depends on a name being short.
+10. **Wide screens are a bonus, not the design.**
+    - At `lg+`, use the extra room for side-by-side panels (a table and its
+      detail).
+    - Don't stretch a phone column to 1100px. Cap rows and forms at a readable
+      width (`max-w-xl` for forms).
+
 ## Reading the measurements
 
 Violations fail `pnpm test:layout`. A violation on a known bug is listed in
