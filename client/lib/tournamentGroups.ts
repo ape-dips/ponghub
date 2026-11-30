@@ -1,0 +1,172 @@
+// The group stage of a "groups" tournament: who goes in which group, who plays
+// whom, and the group tables. Pure and client-importable, so the server uses it
+// to fill the knockout and the UI uses it to show the tables.
+import type { GroupStanding, Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
+
+export const MIN_GROUP_SIZE = 3;
+const GROUP_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** The most groups `players` can fill with at least three each. */
+export function maxGroupCount(players: number): number {
+  return Math.min(Math.floor(players / MIN_GROUP_SIZE), GROUP_LETTERS.length);
+}
+
+/** ceil(players / 4), capped so every group still has three players. */
+export function defaultGroupCount(players: number): number {
+  return Math.max(1, Math.min(Math.ceil(players / 4), maxGroupCount(players)));
+}
+
+/**
+ * Splits players (best seed first) into groups snake-style: seeds 1..G go to
+ * groups A..G, seeds G+1..2G to groups G..A, and so on.
+ */
+export function assignGroups(seededIds: number[], groupCount: number): TournamentGroup[] {
+  const groups: TournamentGroup[] = Array.from({ length: groupCount }, (_, i) => ({
+    id: GROUP_LETTERS[i],
+    name: `Group ${GROUP_LETTERS[i]}`,
+    playerIds: [],
+  }));
+  seededIds.forEach((id, i) => {
+    const offset = i % groupCount;
+    const forwards = Math.floor(i / groupCount) % 2 === 0;
+    groups[forwards ? offset : groupCount - 1 - offset].playerIds.push(id);
+  });
+  return groups;
+}
+
+/**
+ * Every pair in the group once, by the circle method, so nobody plays twice in
+ * a round. `round` is the round-robin round; the better seed is player one.
+ */
+export function roundRobinMatches(group: TournamentGroup): TournamentMatch[] {
+  const seed = (id: number) => group.playerIds.indexOf(id);
+  const slots: (number | null)[] = [...group.playerIds];
+  if (slots.length % 2 === 1) slots.push(null);
+  const matches: TournamentMatch[] = [];
+  for (let round = 0; round < slots.length - 1; round++) {
+    for (let i = 0; i < slots.length / 2; i++) {
+      const a = slots[i];
+      const b = slots[slots.length - 1 - i];
+      if (a === null || b === null) continue;
+      const [one, two] = seed(a) < seed(b) ? [a, b] : [b, a];
+      matches.push({
+        id: `g${group.id}m${matches.length}`,
+        round,
+        position: matches.length,
+        playerOneId: one,
+        playerTwoId: two,
+        isBye: false,
+        stage: "group",
+        groupId: group.id,
+      });
+    }
+    // Keep the first slot fixed and rotate the rest one step.
+    slots.splice(1, 0, slots.pop()!);
+  }
+  return matches;
+}
+
+export const isGroupMatch = (m: TournamentMatch) => m.stage === "group";
+
+function groupMatches(tournament: Tournament, groupId: string): TournamentMatch[] {
+  return tournament.matches.filter((m) => isGroupMatch(m) && m.groupId === groupId);
+}
+
+type Row = GroupStanding & { seed: number };
+
+function emptyRow(playerId: number, seed: number): Row {
+  return { playerId, seed, rank: 0, played: 0, won: 0, lost: 0, gamesWon: 0, gamesLost: 0, pointsWon: 0, pointsLost: 0 };
+}
+
+function tally(rows: Map<number, Row>, match: TournamentMatch) {
+  const one = rows.get(match.playerOneId!);
+  const two = rows.get(match.playerTwoId!);
+  if (!one || !two) return;
+  const [winner, loser] = match.winnerId === one.playerId ? [one, two] : [two, one];
+  one.played++;
+  two.played++;
+  winner.won++;
+  loser.lost++;
+  for (const [a, b] of match.scores ?? []) {
+    one.pointsWon += a;
+    one.pointsLost += b;
+    two.pointsWon += b;
+    two.pointsLost += a;
+    if (a > b) {
+      one.gamesWon++;
+      two.gamesLost++;
+    } else if (b > a) {
+      two.gamesWon++;
+      one.gamesLost++;
+    }
+  }
+}
+
+/** Game difference, then point difference, then the original seed. */
+function byDifference(a: Row, b: Row): number {
+  return (
+    b.gamesWon - b.gamesLost - (a.gamesWon - a.gamesLost) ||
+    b.pointsWon - b.pointsLost - (a.pointsWon - a.pointsLost) ||
+    a.seed - b.seed
+  );
+}
+
+/**
+ * The group table, best first. Ordered by wins; then, between exactly two
+ * players level on wins, the match they played; then game difference, point
+ * difference and the original seed. Head-to-head is skipped for three or more
+ * level players, where it can go round in a circle.
+ */
+export function groupStandings(tournament: Tournament, groupId: string): GroupStanding[] {
+  const group = tournament.groups?.find((g) => g.id === groupId);
+  if (!group) return [];
+  const rows = new Map(group.playerIds.map((id, seed) => [id, emptyRow(id, seed)]));
+  const decided = groupMatches(tournament, groupId).filter((m) => m.winnerId !== undefined);
+  for (const match of decided) tally(rows, match);
+
+  const byWins = new Map<number, Row[]>();
+  for (const row of rows.values()) byWins.set(row.won, [...(byWins.get(row.won) ?? []), row]);
+
+  const ordered = [...byWins.keys()]
+    .sort((a, b) => b - a)
+    .flatMap((wins) => {
+      const level = byWins.get(wins)!.sort(byDifference);
+      if (level.length !== 2) return level;
+      const [a, b] = level;
+      const meeting = decided.find((m) => [m.playerOneId, m.playerTwoId].every((id) => id === a.playerId || id === b.playerId));
+      return meeting?.winnerId === b.playerId ? [b, a] : level;
+    });
+
+  return ordered.map((row, i) => ({
+    playerId: row.playerId,
+    rank: i + 1,
+    played: row.played,
+    won: row.won,
+    lost: row.lost,
+    gamesWon: row.gamesWon,
+    gamesLost: row.gamesLost,
+    pointsWon: row.pointsWon,
+    pointsLost: row.pointsLost,
+  }));
+}
+
+/** True once every group match has a result. */
+export function isGroupStageComplete(tournament: Tournament): boolean {
+  const matches = tournament.matches.filter(isGroupMatch);
+  return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
+}
+
+/**
+ * The knockout seeds, best first: the group winners in group order, then the
+ * runners-up in group order (A1, B1, ..., A2, B2, ...).
+ */
+export function groupQualifiers(tournament: Tournament): number[] {
+  const groups = tournament.groups ?? [];
+  const tables = groups.map((g) => groupStandings(tournament, g.id));
+  const places = tournament.advancePerGroup ?? 2;
+  const seeds: number[] = [];
+  for (let place = 0; place < places; place++) {
+    for (const table of tables) if (table[place]) seeds.push(table[place].playerId);
+  }
+  return seeds;
+}
