@@ -4,8 +4,9 @@ name: Visual regression
 # them with the committed Linux baselines in client/tests/visual/__screenshots__.
 # See "Visual regression" in CLAUDE.md.
 #
-#   compare  every PR and push to main. On failure the diff images are
-#            uploaded as the `visual-diffs` artifact.
+#   compare  every PR that touches client/. On failure the diff images are
+#            uploaded as the `visual-diffs` artifact. Not on push to main:
+#            the PR already compared it, and main is live by then.
 #   update   regenerates the baselines on Linux and commits them to the branch.
 #            Trigger: Actions → Visual regression → Run workflow (pick the PR
 #            branch), or add the `update-visual-baselines` label to the PR
@@ -15,11 +16,6 @@ name: Visual regression
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths:
-      - "client/**"
-      - ".github/workflows/visual.yml"
-  push:
-    branches: [main]
     paths:
       - "client/**"
       - ".github/workflows/visual.yml"
@@ -54,7 +50,6 @@ jobs:
   compare:
     name: Visual regression
     if: >-
-      github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.action != 'labeled') ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'compare')
     # Pinned, not ubuntu-latest: baselines are only valid for one font stack.
