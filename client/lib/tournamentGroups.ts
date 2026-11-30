@@ -1,6 +1,7 @@
 // The group stage of a "groups" tournament: who goes in which group, who plays
 // whom, and the group tables. Pure and client-importable, so the server uses it
 // to fill the knockout and the UI uses it to show the tables.
+import { groupKnockoutOrder } from "@/lib/tournamentKnockout";
 import type { GroupStanding, Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
 
 export const MIN_GROUP_SIZE = 3;
@@ -169,4 +170,22 @@ export function groupQualifiers(tournament: Tournament): number[] {
     for (const table of tables) if (table[place]) seeds.push(table[place].playerId);
   }
   return seeds;
+}
+
+/**
+ * For a groups tournament, which group place fills each round-1 knockout slot,
+ * by match id: e.g. { r0m0: ["A1", null], r0m1: ["A2", "C2"] } (null for a bye).
+ * Lets the UI label the knockout before the group stage ends.
+ */
+export function knockoutSlotLabels(tournament: Tournament): Record<string, [string | null, string | null]> {
+  const groups = tournament.groups ?? [];
+  if (groups.length === 0) return {};
+  const advance = tournament.advancePerGroup ?? 2;
+  const qualifiers = groups.length * advance;
+  const label = (seed: number) =>
+    seed > qualifiers ? null : `${groups[(seed - 1) % groups.length].id}${Math.ceil(seed / groups.length)}`;
+  const order = groupKnockoutOrder(groups.length, advance);
+  const labels: Record<string, [string | null, string | null]> = {};
+  for (let i = 0; i < order.length / 2; i++) labels[`r0m${i}`] = [label(order[i * 2]), label(order[i * 2 + 1])];
+  return labels;
 }

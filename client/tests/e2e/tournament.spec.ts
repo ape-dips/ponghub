@@ -11,16 +11,14 @@ import {
 } from "./support/tournament";
 import { card, cardScores, finishRecording, recordSeries } from "./support/tournament-ui";
 
-// WORKAROUND #193: tournament storage is read-modify-write, so two workers
-// creating, deleting or finishing tournaments at the same moment can drop one
-// (the page 404s). Until #193 is fixed this spec is serial: it runs alone, after
-// the parallel specs. Move it back to tournament.spec.ts when #193 is green.
-// Tournaments are otherwise not global state: each test names its own and
+// Tournament writes go through the write lock (#193, guarded by
+// tests/integration/concurrentWrites.test.ts), so this spec runs in parallel.
+// Tournaments are not global state: each test names its own and
 // deletes it afterwards, so repeated local runs do not pile them up.
 //
 // The series winner is derived from the games typed into the dialog, so the UI
-// can't hit #137 (the API accepting a winner that contradicts the scores). That
-// stays covered by the integration test.
+// can't send a winner that contradicts the scores. The API's check for that
+// (#137) is covered by the integration tests.
 
 const createdIds: string[] = [];
 test.afterEach(async ({ request, token }) => {

@@ -5,6 +5,7 @@ import {
   groupQualifiers,
   groupStandings,
   isGroupStageComplete,
+  knockoutSlotLabels,
   maxGroupCount,
   roundRobinMatches,
 } from "@/lib/tournamentGroups";
@@ -237,5 +238,28 @@ describe("group stage progress", () => {
     const t = makeTournament({ kind: "groups", groups, advancePerGroup: 2, matches, participantIds: range(6) });
     expect(groupQualifiers(t)).toEqual([5, 6, 4, 3]);
     expect(groupQualifiers({ ...t, advancePerGroup: 1 })).toEqual([5, 6]);
+  });
+});
+
+describe("knockoutSlotLabels", () => {
+  const groups = (n: number) => assignGroups(range(n * 3), n);
+
+  it("names the group place in each round-1 slot, with byes empty", () => {
+    const t = makeTournament({ kind: "groups", groups: groups(3), advancePerGroup: 2 });
+    expect(knockoutSlotLabels(t)).toEqual({
+      r0m0: ["A1", null],
+      r0m1: ["A2", "C2"],
+      r0m2: ["B1", null],
+      r0m3: ["C1", "B2"],
+    });
+  });
+
+  it("covers group winners only when one goes through", () => {
+    const t = makeTournament({ kind: "groups", groups: groups(4), advancePerGroup: 1 });
+    expect(knockoutSlotLabels(t)).toEqual({ r0m0: ["A1", "D1"], r0m1: ["B1", "C1"] });
+  });
+
+  it("is empty for a knockout tournament", () => {
+    expect(knockoutSlotLabels(makeTournament())).toEqual({});
   });
 });
