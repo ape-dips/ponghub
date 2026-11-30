@@ -1,8 +1,9 @@
 // Production server for the visual suite: frozen clock, UTC, its own port and
 // Redis prefix, reseeded with fixed data on every start. Started by
-// playwright.visual.config.ts. Set VISUAL_SKIP_BUILD=1 when `pnpm build` already ran.
+// playwright.visual.config.ts. Shares the production build with e2e (scripts/prod-build.mjs).
 import { spawnSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { ensureBuild } from "../../scripts/prod-build.mjs";
 import { LOCAL_SHARED_SECRET } from "../../scripts/worktree-env.mjs";
 import { VISUAL_KEY_PREFIX, VISUAL_PORT } from "./constants.mjs";
 
@@ -23,7 +24,7 @@ const run = (args, extraEnv = {}) => {
 
 // Full reseed (no --if-empty): same players, matches and seasons every run.
 run(["node", preload, "scripts/seed-local-redis.mjs"]);
-if (process.env.VISUAL_SKIP_BUILD !== "1") run(["pnpm", "exec", "next", "build"]);
+await ensureBuild(env);
 
 const child = spawn(["pnpm", "exec", "next", "start", "--port", String(VISUAL_PORT)].join(" "), {
   env: { ...env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} ${preload}`.trim() },

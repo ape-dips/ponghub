@@ -33,15 +33,16 @@ pnpm redis:seed             # Seed sample data into local Redis (Office cast, lo
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
-pnpm test:e2e               # Playwright e2e against a fresh production build (PLAYWRIGHT_DEV=1: against the dev server)
+pnpm test:e2e               # Playwright e2e against a production build of the current code, rebuilt only when app code changed (PLAYWRIGHT_DEV=1: dev server)
 pnpm test:e2e:ui            # Playwright interactive UI mode
 SMOKE_BASE_URL=https://… pnpm test:smoke   # Read-only smoke test of a deployed app (see Preview smoke test)
 pnpm test                   # Run both unit and e2e
 pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (needs PA11Y_CHROME_PATH, see THEME.md)
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
 pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
+pnpm build:prod             # The production build e2e and visual share, if its inputs changed (scripts/prod-build.mjs)
 pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
-pnpm verify                 # lint + test + build (full CI check — run before committing)
+pnpm verify                 # Before pushing: lint, typecheck, unit (coverage) and build in parallel, then e2e on that build
 ```
 
 ### Parallel worktrees
@@ -53,7 +54,7 @@ Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-
 | Main checkout | 3000 | _(none)_ |
 | Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
 
-`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` builds and serves the app on the dev port + 1000 (`scripts/e2e-server.mjs`), so it runs next to the worktree's dev server. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
+`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` serves the production build on the dev port + 1000 (`scripts/e2e-server.mjs`) and visual regression on + 2000, so both run next to the worktree's dev server and each other. They share one build (`scripts/prod-build.mjs`): it is reused while its inputs (everything in `client/` except `tests/`, `scripts/`, docs and test configs, plus `.env*` and `NEXT_PUBLIC_*`) are unchanged, a lock stops two runs in a worktree building at once, and a rebuild waits until this worktree's e2e/visual server has stopped. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once across the machine. The rest queue instead of slowing each other into timeouts. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -140,6 +141,23 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
 
+### Test ladder
+
+Cheap checks run constantly. Expensive ones run when they can find something.
+
+| Rung | When | What | Cost |
+|------|------|------|------|
+| Edit hook | Every file edit | ESLint on that file | ~2s |
+| Stop hook | End of every agent turn that changed `client/` | Typecheck, lint of changed files, full Vitest | ~10s |
+| Targeted e2e | While working on a flow | `pnpm test:e2e tests/e2e/<spec>` (reuses the build if only tests changed) | seconds + the spec |
+| `pnpm verify` | Before every push | Everything above plus the full e2e suite | 2–4 min |
+| CI (`ci.yml`) | Every PR push, drafts included, and `main` | Lint, typecheck, unit + integration with coverage | ~1 min |
+| E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e | ~5 min |
+| Visual (`visual.yml`) | PRs ready for review, when the change can affect pixels | Screenshots of every route × viewport × theme | ~3 min |
+| Preview smoke | Each Vercel preview deploy | Read-only checks against the deployment | seconds |
+
+Open a PR as a **draft** while it's still changing, to get only the cheap tier. Marking it ready starts the browser tiers. Changes that only touch unit/integration tests or docs never start them. GitHub concurrency only cancels an older run of the same PR. Runs on `main` are grouped per commit, so merges never cancel or queue behind each other.
+
 ### Preview smoke test
 
 `.github/workflows/preview-smoke.yml` runs on `deployment_status` (state `success`, environment starting with `Preview`) after Vercel deploys a preview. It checks out the deployed commit and runs `client/tests/smoke/preview.smoke.ts` via `playwright.smoke.config.ts` against the deployment URL (`SMOKE_BASE_URL`). The spec is **read-only** (GETs only, no clicks or form input), so it never writes to the preview's `preview:` Redis keys. Keep it that way. Per page route it checks: HTTP 200, `X-Robots-Tag: noindex`, a visible `<h1>`, no console errors or uncaught exceptions, no failed or 4xx/5xx `/backend` requests. It also GETs the read-only `/backend` endpoints (`no-store`) and `/robots.txt`. A new page route belongs in `ROUTES` there.
@@ -150,7 +168,7 @@ Run it by hand against any deployment: `SMOKE_BASE_URL=https://<preview>.vercel.
 
 ### Visual regression
 
-`pnpm test:visual` screenshots every page route on desktop and mobile in every theme in `lib/themes`. It compares them pixel for pixel with `tests/visual/__screenshots__/`. `.github/workflows/visual.yml` runs it on every PR. On failure it uploads the `visual-diffs` artifact: expected, actual and diff images, plus an HTML report with a slider.
+`pnpm test:visual` screenshots every page route on desktop and mobile in every theme in `lib/themes`. It compares them pixel for pixel with `tests/visual/__screenshots__/`. `.github/workflows/visual.yml` runs it on PRs that are ready for review and change something that can affect pixels (see Test ladder). On failure it uploads the `visual-diffs` artifact: expected, actual and diff images, plus an HTML report with a slider.
 
 - **Deterministic by construction.** It runs against its own production server (`tests/visual/serve.mjs`) on its own port, with its own Redis prefix (`<worktree prefix>visual:`). The server reseeds that prefix on every start, with `Date` frozen and `Math.random` seeded (`freeze-time.mjs`). `global-setup.ts` adds a half-played tournament. The browser clock is frozen at the same instant, animations are off and fonts are loaded before each shot. Nothing else writes to that data, so e2e tests running in parallel can't change it.
 - **Baselines are Linux-only and made in CI.** Fonts render differently per OS, so the suite skips itself on Windows and macOS (`VISUAL_ANY_OS=1` runs it anyway, to try a change; never commit those images). It's not part of `pnpm test` or `pnpm test:e2e`.
@@ -180,9 +198,9 @@ These run automatically in every Claude Code session on this repo, including the
 | Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~10s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
 | After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
 
-The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`.
+The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a server); `pnpm verify` and CI run it.
 
-**`main` has no GitHub branch protection:** a private repo on the Free plan can't have it. The guard hook (plus `permissions.deny` in `settings.json`) is what stops agents merging or pushing to `main`. It only applies to Claude Code sessions, so CI being green before a merge is enforced by agents following the rules and the owner checking, not by GitHub. e2e isn't part of the hooks (it needs a running server); CI runs it.
+**`main` has no GitHub branch protection:** a private repo on the Free plan can't have it. The guard hook (plus `permissions.deny` in `settings.json`) is what stops agents merging or pushing to `main`. It only applies to Claude Code sessions, so CI being green before a merge is enforced by agents following the rules and the owner checking, not by GitHub.
 
 ## Review Checklist
 
@@ -213,6 +231,7 @@ PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PO
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
 PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
+PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
 ```
 
 ## Redis Environments
