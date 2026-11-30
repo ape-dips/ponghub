@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -119,7 +119,7 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
 
   if (match.isBye) {
     return (
-      <div className="w-48 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2">
+      <div data-match-id={match.id} className="w-48 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2">
         <span className="text-xs font-medium text-muted-foreground truncate block">{p1Name}</span>
         <span className="text-xs text-muted-foreground">BYE — auto advanced</span>
       </div>
@@ -129,6 +129,7 @@ function MatchCard({ match, playerMap, canRecord, onClick }: MatchCardProps) {
   return (
     <button
       type="button"
+      data-match-id={match.id}
       onClick={() => isClickable && onClick(match)}
       disabled={!isClickable}
       className={`w-48 rounded-lg border bg-card text-left transition-all ${
@@ -223,6 +224,7 @@ export function BracketView({ initialTournament, players }: BracketViewProps) {
 
       {/* Bracket grid */}
       <div
+        data-testid="bracket"
         className="relative"
         style={{
           display: "grid",

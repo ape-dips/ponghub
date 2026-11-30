@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -162,13 +162,15 @@ export function CreateTournamentDialog({
                   {selectedIds.length} selected
                 </p>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-3">
+              <div role="group" aria-label="Players" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-3">
                 {filteredPlayers.map((player) => {
                   const isSelected = selectedIds.includes(player.id);
                   return (
                     <button
                       key={player.id}
                       type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
                       onClick={() => togglePlayer(player.id)}
                       className={`flex shrink-0 items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
                         isSelected
