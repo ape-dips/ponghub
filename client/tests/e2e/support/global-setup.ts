@@ -1,4 +1,5 @@
 import { request as playwrightRequest, type FullConfig } from "@playwright/test";
+import { prepareRivalry } from "./rivalry";
 import { createPlayer, listPlayers, login } from "./api";
 
 // Players are created here, one at a time, rather than inside tests: player
@@ -23,6 +24,7 @@ export default async function globalSetup(config: FullConfig) {
         if (!existing.has(name)) await createPlayer(request, token, name);
       }
     }
+    await prepareRivalry(request, token);
   } finally {
     await request.dispose();
   }

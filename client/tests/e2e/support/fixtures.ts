@@ -1,5 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 import { listPlayers, login, loginPage, recordMatch, type ApiMatch, type ApiPlayer } from "./api";
+import { loadRivalry, type Rivalry } from "./rivalry";
 import { PLAYERS_PER_WORKER, workerPlayerName } from "./global-setup";
 
 type Fixtures = {
@@ -10,6 +11,8 @@ type Fixtures = {
   /** This worker's own players: no other test running at the same time uses them. */
   players: ApiPlayer[];
   /** Records a match between this worker's players and confirms it was stored. */
+  /** The fixed league with a known history (see rivalry.ts): read-only, shared by all workers. */
+  rivalry: Rivalry;
   record: (winner: ApiPlayer, loser: ApiPlayer, scores?: [number, number]) => Promise<ApiMatch>;
 };
 
@@ -37,6 +40,9 @@ export const test = base.extend<Fixtures>({
       return player;
     });
     await provide(mine);
+  },
+  rivalry: async ({ request }, provide) => {
+    await provide(await loadRivalry(request));
   },
   record: async ({ request, token }, provide) => {
     await provide((winner, loser, scores) => recordMatch(request, token, { winner, loser, scores }));
