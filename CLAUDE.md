@@ -97,6 +97,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/featureToggles.ts` | Feature flag system (reads from env/storage) |
 | `lib/ratingTiers.ts` | Maps ELO ratings to named tiers (e.g. Bronze, Silver) |
 | `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
+| `lib/tournament*.ts` | Tournament rules: groups and standings, knockout bracket, series (pure, client-importable) |
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
@@ -115,7 +116,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 - **PlayerService** — Loads/normalizes players; aggregates season stats from match history
 - **MatchService** — CRUD for matches; generates sequential IDs; triggers player updates
 - **SeasonsService** — Active/historical season management; per-season MMR settings
-- **TournamentService** — Single-elimination bracket management; seeding, byes, round advancement
+- **TournamentService** — Knockout and groups + knockout tournaments: seeding, byes, round advancement, filling the knockout from the group tables. The rules are pure, client-importable functions in `lib/tournamentGroups.ts` (groups, round robin, standings), `lib/tournamentKnockout.ts` (bracket, seeding) and `lib/tournamentSeries.ts` (deciding a best-of series); the service wires them to storage
 
 ### Authentication
 
