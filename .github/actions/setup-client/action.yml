@@ -1,0 +1,57 @@
+name: Set up client
+description: >-
+  pnpm, Node and client dependencies, plus Chromium for Playwright when asked.
+  The browser is cached per Playwright version, so a cache hit only installs the
+  system libraries.
+
+inputs:
+  playwright:
+    description: Install Chromium for Playwright
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        # Version comes from "packageManager" in client/package.json
+        package_json_file: client/package.json
+
+    - uses: actions/setup-node@v7
+      with:
+        # Version comes from "engines.node" in client/package.json
+        node-version-file: client/package.json
+        cache: pnpm
+        cache-dependency-path: client/pnpm-lock.yaml
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: client
+      run: pnpm install --frozen-lockfile
+
+    - name: Playwright version
+      if: inputs.playwright == 'true'
+      id: pw
+      shell: bash
+      working-directory: client
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Chromium
+      if: inputs.playwright == 'true'
+      id: pw-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
+
+    - name: Install Chromium
+      if: inputs.playwright == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: client
+      run: pnpm exec playwright install --with-deps chromium
+
+    - name: Install Chromium system libraries
+      if: inputs.playwright == 'true' && steps.pw-cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: client
+      run: pnpm exec playwright install-deps chromium

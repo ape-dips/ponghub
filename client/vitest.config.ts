@@ -10,6 +10,10 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // A worktree's Redis namespace must not leak into tests that read storage
+    // keys: a shell with PONGHUB_KEY_PREFIX set failed 17 of them. Tests that
+    // need a prefix stub it themselves.
+    env: { PONGHUB_KEY_PREFIX: "" },
     // Worker threads instead of child processes: the full suite runs in ~12s
     // instead of ~60s on Windows, fast enough for agent hooks to run it all.
     pool: "threads",

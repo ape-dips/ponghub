@@ -23,7 +23,7 @@ Choose the model by what the work needs, not by role prestige: **Opus** where th
 ## How an issue flows
 
 1. **PM** writes the issue: problem, acceptance criteria a tester can check, out-of-scope list. Status `Ready`.
-2. **Builder** sets `In progress`, branches `task/<issue>-<slug>` in its own worktree, writes the failing test first (at the layer `CLAUDE.md` says), implements, runs `pnpm verify` and `pnpm test:e2e`, then opens a PR (`Closes #N`) and sets `In review`. It watches `gh pr checks --watch` and fixes failures until green.
+2. **Builder** sets `In progress`, branches `task/<issue>-<slug>` in its own worktree, writes the failing test first (at the layer `CLAUDE.md` says), implements, runs `pnpm verify` (it includes e2e), then opens a PR (`Closes #N`) and sets `In review`. A PR opened as a draft gets only the cheap CI tier. Mark it ready once `pnpm verify` is green to start e2e and visual. It watches `gh pr checks --watch` and fixes failures until green.
 3. **Tester** checks the PR covers every acceptance criterion with a test that would fail without the change. Missing coverage → request changes or push the test.
 4. **Designer** (PRs touching `app/`, `components/`, copy or `tests/visual/`) reviews the screenshots and the rubric checklist. An intended visual change → adds `update-visual-baselines`, reviews the regenerated images in the PR diff, approves.
 5. **Reviewer** approves when the checklist holds and CI is green.
@@ -55,6 +55,6 @@ PRs into `main` deploy to production (`ponghub.no`). A PR merges only when all r
 
 - Start an agent: `client/scripts/agent-worktree.sh start <issue> <slug> <opus|sonnet> <effort> <prompt-file> [base]`. Clean up after merge: `... remove <slug>` (removes the worktree and its Redis namespace).
 - Every worktree gets its own dev port, e2e port (+1000), visual port (+2000) and Redis namespace. Redis itself is shared (`pnpm redis:up` once).
-- **Capacity:** each `pnpm test:e2e` builds the app. With more than about 4 agents building at once on one machine, timeouts start to look like flakes. Stagger e2e runs or run fewer builders.
+- **Capacity:** e2e and visual share one production build per worktree, rebuilt only when app code changed. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once on the machine; more queue. The test runs themselves still share the CPU: many agents running e2e at once makes each run slower.
 - **Credentials:** when the Vertex/Google token expires, every agent stops with `invalid_grant`. herdr then shows them as `blocked (auth)`. After re-authenticating, resume each one with `hc send --force <t> "Continue"`.
 - `experimental.agentUpgrade: false` in `next.config.ts` stops `next dev`/`next build` from exiting with an upgrade notice when an agent runs them. Security upgrades arrive as Dependabot PRs.

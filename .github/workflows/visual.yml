@@ -4,9 +4,11 @@ name: Visual regression
 # them with the committed Linux baselines in client/tests/visual/__screenshots__.
 # See "Visual regression" in CLAUDE.md.
 #
-#   compare  every PR that touches client/. On failure the diff images are
-#            uploaded as the `visual-diffs` artifact. Not on push to main:
-#            the PR already compared it, and main is live by then.
+#   compare  PRs that are ready for review (not drafts; marking a PR ready
+#            starts it) and whose change can affect pixels: not for changes
+#            that only touch unit/integration/e2e tests or docs. On failure the
+#            diff images are uploaded as the `visual-diffs` artifact. Not on
+#            push to main: the PR already compared it, and main is live by then.
 #   update   regenerates the baselines on Linux and commits them to the branch.
 #            Trigger: Actions → Visual regression → Run workflow (pick the PR
 #            branch), or add the `update-visual-baselines` label to the PR
@@ -15,10 +17,15 @@ name: Visual regression
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - "client/**"
+      - "!client/tests/unit/**"
+      - "!client/tests/integration/**"
+      - "!client/tests/e2e/**"
+      - "!client/**/*.md"
       - ".github/workflows/visual.yml"
+      - ".github/actions/setup-client/**"
   workflow_dispatch:
     inputs:
       mode:
@@ -30,10 +37,13 @@ on:
 permissions:
   contents: read
 
-# Baseline updates get their own group: a push landing right after the label
-# must not cancel the update (a newer compare run only cancels older compares).
+# Three groups per branch, so only a newer run of the same kind cancels a run:
+#   update   the label or an update dispatch. A push landing right after the
+#            label doesn't cancel it, nor does the compare it dispatches.
+#   compare  pushes and compare dispatches. A newer one cancels the older.
+#   (own)    any other label: its run does nothing and must cancel nothing.
 concurrency:
-  group: visual-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'labeled' || github.event_name == 'workflow_dispatch') && 'update' || 'compare' }}
+  group: visual-${{ github.head_ref || github.ref }}-${{ ((github.event_name == 'workflow_dispatch' && inputs.mode == 'update') || github.event.label.name == 'update-visual-baselines') && 'update' || (github.event.action == 'labeled' && github.run_id) || 'compare' }}
   cancel-in-progress: true
 
 defaults:
@@ -44,13 +54,12 @@ env:
   KV_USE_LOCAL_REDIS: "1"
   REDIS_URL: redis://localhost:6379
   NEXT_TELEMETRY_DISABLED: "1"
-  VISUAL_SKIP_BUILD: "1"
 
 jobs:
   compare:
     name: Visual regression
     if: >-
-      (github.event_name == 'pull_request' && github.event.action != 'labeled') ||
+      (github.event_name == 'pull_request' && github.event.action != 'labeled' && !github.event.pull_request.draft) ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'compare')
     # Pinned, not ubuntu-latest: baselines are only valid for one font stack.
     # Change it together with regenerated baselines.
@@ -58,19 +67,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/setup-client
         with:
-          package_json_file: client/package.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: client/package.json
-          cache: pnpm
-          cache-dependency-path: client/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          playwright: "true"
       - name: Start Redis
         run: docker compose -f ../docker-compose.redis.yml up -d --wait
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm build
 
       - name: Compare screenshots
         run: pnpm test:visual
@@ -112,19 +113,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.BRANCH }}
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/setup-client
         with:
-          package_json_file: client/package.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: client/package.json
-          cache: pnpm
-          cache-dependency-path: client/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          playwright: "true"
       - name: Start Redis
         run: docker compose -f ../docker-compose.redis.yml up -d --wait
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm build
 
       # From scratch, so screenshots of removed routes or projects go too.
       - name: Regenerate baselines
