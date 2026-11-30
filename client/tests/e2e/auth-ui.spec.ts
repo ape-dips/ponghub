@@ -45,7 +45,7 @@ test.describe("login and logout", () => {
     await dialog(page).getByLabel("Access code").fill("definitely-wrong");
     await dialog(page).getByRole("button", { name: "Sign in" }).click();
 
-    await expectToast(page, "Login failed", "Invalid code");
+    await expectToast(page, "Could not sign in", "Invalid code");
     await expect(dialog(page)).toBeVisible();
     expect(await storedToken(page)).toBeNull();
     await dialog(page).getByRole("button", { name: "Cancel" }).click();
@@ -58,7 +58,7 @@ test.describe("login and logout", () => {
     await header(page).getByRole("button", { name: "Sign in" }).click();
     await dialog(page).getByRole("button", { name: "Sign in" }).click();
 
-    await expectToast(page, "Login failed", "Enter the access code");
+    await expectToast(page, "Could not sign in", "Enter the access code");
     expect(await storedToken(page)).toBeNull();
   });
 

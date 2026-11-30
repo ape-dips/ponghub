@@ -16,7 +16,7 @@ test.describe("matchup page", () => {
     const { ada, ben } = rivalry;
     await page.goto(`/matchup?a=${ada.id}&b=${ben.id}`, { waitUntil: "networkidle" });
 
-    await expect(page).toHaveTitle(`${ada.name} vs ${ben.name} — PongHub`);
+    await expect(page).toHaveTitle(`${ada.name} vs ${ben.name} | PongHub`);
     await expect(page.getByRole("heading", { name: "Head-to-Head", level: 1 })).toBeVisible();
     await expect(page.getByText("2–1", { exact: true })).toBeVisible();
     await expect(page.getByText("3 matches played")).toBeVisible();

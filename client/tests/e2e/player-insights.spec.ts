@@ -44,7 +44,7 @@ test.describe("player insights", () => {
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("dee"));
     await expect(stat(page, "Win rate")).toContainText("No matches in past 7 days.");
-    await expect(page.getByText("No rivalries logged yet.")).toBeVisible();
+    await expect(page.getByText("No head-to-head records yet.")).toBeVisible();
   });
 
   test("the head-to-head ledger lists each opponent with the win rate against them", async ({ page, rivalry }) => {

@@ -14,7 +14,7 @@ test.describe("compare players", () => {
     await page.goto(`/players/compare?a=${ada.id}&b=${ben.id}`, { waitUntil: "networkidle" });
 
     await expect(page.getByRole("heading", { name: "Compare Players" })).toBeVisible();
-    await expect(page.getByLabel("Head to head record: 2–1")).toBeVisible();
+    await expect(page.getByLabel("Head-to-head record: 2–1")).toBeVisible();
 
     const adaStats = column(page, ada.name);
     await expect(adaStats).toContainText(rivalry.elo("ada"));
@@ -32,7 +32,7 @@ test.describe("compare players", () => {
   test("a player without a streak shows a dash", async ({ page, rivalry }) => {
     await page.goto(`/players/compare?a=${rivalry.ada.id}&b=${rivalry.cy.id}`, { waitUntil: "networkidle" });
 
-    await expect(page.getByLabel("Head to head record: 1–0")).toBeVisible();
+    await expect(page.getByLabel("Head-to-head record: 1–0")).toBeVisible();
     const cyStats = column(page, rivalry.cy.name);
     await expect(cyStats).toContainText("0.0%");
     await expect(cyStats).toContainText("0W – 1L");
@@ -43,7 +43,7 @@ test.describe("compare players", () => {
     await page.goto(`/players/compare?a=${rivalry.ben.id}&b=${rivalry.cy.id}`, { waitUntil: "networkidle" });
 
     await expect(page.getByText("H2H", { exact: true })).toBeVisible();
-    await expect(page.getByLabel(/Head to head record/)).toHaveCount(0);
+    await expect(page.getByLabel(/Head-to-head record/)).toHaveCount(0);
   });
 
   test("picking both players in the selectors fills in the comparison", async ({ page, rivalry }) => {
@@ -59,6 +59,6 @@ test.describe("compare players", () => {
 
     await expect(column(page, rivalry.ada.name)).toContainText("3W – 1L");
     await expect(column(page, rivalry.ben.name)).toContainText("1W – 2L");
-    await expect(page.getByLabel("Head to head record: 2–1")).toBeVisible();
+    await expect(page.getByLabel("Head-to-head record: 2–1")).toBeVisible();
   });
 });

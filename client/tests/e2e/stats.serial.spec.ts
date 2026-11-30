@@ -33,7 +33,7 @@ test.describe("Hall of Fame", () => {
       ],
       ["Longest Win Streak", `${stats.longestWinStreak!.count} in a row`, stats.longestWinStreak!.playerName],
       [
-        "Most Played Matchup",
+        "Most Played Head-to-Head",
         `${stats.mostPlayedMatchup!.count} matches`,
         `${stats.mostPlayedMatchup!.playerOneName} vs ${stats.mostPlayedMatchup!.playerTwoName}`,
       ],
