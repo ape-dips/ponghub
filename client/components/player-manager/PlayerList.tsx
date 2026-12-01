@@ -89,7 +89,7 @@ export default function PlayerList({
             <Link
               href={`/players/insights?player=${player.id}`}
               title={player.name}
-              className="min-w-0 flex-1 truncate py-2 text-base font-semibold text-foreground underline-offset-4 hover:underline"
+              className="min-w-0 flex-1 truncate py-2.5 text-base font-semibold text-foreground underline-offset-4 hover:underline"
             >
               {player.name}
             </Link>
