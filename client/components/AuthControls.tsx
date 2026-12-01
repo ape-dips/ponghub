@@ -22,8 +22,13 @@ export default function AuthControls() {
     }
   };
 
+  // Hold the button's space until auth is known, so the top bar doesn't shift.
   if (!isMounted || status === "loading") {
-    return <span className="text-sm text-muted-foreground">Loading…</span>;
+    return (
+      <Button variant="outline" size="sm" className="invisible rounded-full">
+        Sign in
+      </Button>
+    );
   }
 
   if (!isAuthEnabled) {
@@ -36,11 +41,13 @@ export default function AuthControls() {
       disabled={isLoggingOut}
       variant="outline"
       size="sm"
+      className="rounded-full"
     >
       {isLoggingOut ? "Signing out…" : "Sign out"}
     </Button>
   ) : (
-    <Button onClick={openLogin} size="sm">
+    // Outline, not filled: Record match is the one filled action in the top bar.
+    <Button onClick={openLogin} variant="outline" size="sm" className="rounded-full">
       Sign in
     </Button>
   );

@@ -9,10 +9,10 @@ import { useKeyboardOpen } from "./useKeyboardOpen";
 import { history, isActive, isMoreActive, leaderboard, moreItems, record, tournaments, type NavItem } from "./navItems";
 
 const tab =
-  "group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-highlight data-[active=true]:text-highlight";
+  "group flex min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-highlight data-[active=true]:text-highlight";
 const pill =
   "flex h-8 w-14 max-w-full items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-highlight/15 group-data-[active=true]:bg-highlight/15";
-const label = "max-w-full truncate px-0.5 leading-4 tracking-tight";
+const label = "max-w-full truncate leading-4 tracking-tight";
 
 function Tab({ item, pathname }: { item: NavItem; pathname: string }) {
   const Icon = item.icon;
@@ -94,8 +94,10 @@ export default function MobileTabBar() {
       hidden={keyboardOpen}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      {/* The 1px top border counts towards --tab-bar-height, so the shell pads by exactly the bar. */}
-      <div className="mx-auto grid h-[calc(var(--tab-bar-height)-1px)] max-w-xl grid-cols-5 px-1">
+      {/* The 1px top border counts towards --tab-bar-height, so the shell pads by exactly the bar.
+          Each tab starts at its own width and shares the rest (flex-auto), not five equal columns:
+          at 320px "Leaderboard" and "Tournaments" need the room "History" and "More" don't. */}
+      <div className="mx-auto flex h-[calc(var(--tab-bar-height)-1px)] max-w-xl px-1">
         <Tab item={leaderboard} pathname={pathname} />
         <Tab item={history} pathname={pathname} />
         <RecordTab pathname={pathname} />
