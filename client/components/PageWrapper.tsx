@@ -22,7 +22,8 @@ type PageWrapperProps = {
  * (docs/design-principles.md, "Mobile first", point 2).
  * - Gutters 16px, 24px from `sm`, 32px from `lg`, the same as SiteHeader.
  * - Content capped at `max-w-6xl` and centred; pass a narrower cap in className.
- * - The heading is the page name in the display face, `text-4xl` up to `lg:text-6xl`.
+ * - The heading is the page name in the display face, `text-4xl` up to `lg:text-6xl`,
+ *   at `leading-[1.1]`: the display glyphs hang below a tighter line box into the line under it.
  * No card around the page: content sits on the page background.
  */
 export default function PageWrapper({
@@ -42,10 +43,10 @@ export default function PageWrapper({
         className,
       )}
     >
-      <header className={cn("flex flex-col gap-1", headerClassName)}>
+      <header className={cn("flex flex-col gap-2", headerClassName)}>
         <h1
           id={titleId}
-          className="font-display text-4xl leading-none tracking-wide break-words text-foreground uppercase sm:text-5xl lg:text-6xl"
+          className="font-display text-4xl leading-[1.1] tracking-wide break-words text-foreground uppercase sm:text-5xl lg:text-6xl"
         >
           {title}
         </h1>
