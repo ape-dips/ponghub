@@ -17,6 +17,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import ChartLegendItem from "@/components/compare/ChartLegendItem";
+import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 type Props = {
   playerA: Player;
@@ -113,57 +116,50 @@ export default function MatchupClient({
   const hasChart = chartData.length > 1;
 
   return (
-    <div className="space-y-8">
-      {/* H2H badge */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm text-center">
-        <h1 className="text-lg font-semibold text-muted-foreground uppercase tracking-widest mb-3">
-          Head-to-Head
-        </h1>
-        <div className="flex items-center justify-center gap-4 flex-wrap">
-          <span className="text-3xl font-display text-foreground">{playerA.name}</span>
-          <span className="text-4xl font-display tabular-nums text-highlight">
+    <div className="flex flex-col gap-8 md:gap-6">
+      <section aria-label="Head-to-head score" className={cn(panelStyle, "flex flex-col items-center gap-2")}>
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
+          <span className="break-words text-right font-display text-2xl leading-tight text-foreground sm:text-4xl">
+            {playerA.name}
+          </span>
+          <span className="font-stats text-4xl text-highlight sm:text-5xl">
             {winsA}–{winsB}
           </span>
-          <span className="text-3xl font-display text-foreground">{playerB.name}</span>
+          <span className="break-words text-left font-display text-2xl leading-tight text-foreground sm:text-4xl">
+            {playerB.name}
+          </span>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {total === 0
             ? "No matches recorded yet."
             : `${total} match${total === 1 ? "" : "es"} played`}
         </p>
-      </div>
+      </section>
 
-      {/* ELO overlay chart */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-foreground mb-4">ELO rating over time</h2>
-        <div className="flex items-center gap-4 mb-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-6 bg-chart-1 rounded" />
-            {playerA.name}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-6 bg-chart-2 rounded" />
-            {playerB.name}
-          </span>
+      <section aria-labelledby="matchup-elo" className={cn(panelStyle, "flex min-w-0 flex-col gap-3")}>
+        <h2 id="matchup-elo" className={sectionHeadingStyle}>ELO over time</h2>
+        <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <ChartLegendItem swatch="bg-chart-1" name={playerA.name} />
+          <ChartLegendItem swatch="bg-chart-2" name={playerB.name} />
         </div>
         {!isMounted ? (
-          <div className="h-48 w-full rounded-2xl border border-border bg-muted/30" aria-hidden="true" />
+          <div className="h-48 w-full sm:h-56" aria-hidden="true" />
         ) : hasChart ? (
           <ChartContainer
             config={CHART_CONFIG}
-            className="aspect-auto h-48 w-full rounded-2xl border border-border bg-muted/30 p-4 sm:h-56"
+            className="aspect-auto h-48 w-full sm:h-56"
           >
             <LineChart
               accessibilityLayer
               data={chartData}
-              margin={{ left: 40, right: 16, bottom: 8, top: 16 }}
+              margin={{ left: 0, right: 8, bottom: 4, top: 8 }}
             >
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                width={48}
-                tick={{ fill: "var(--muted-foreground)", fontSize: "0.75rem" }}
+                width={40}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 domain={[eloMin, eloMax]}
                 tickFormatter={(v: number) => String(Math.round(v))}
               />
@@ -216,19 +212,16 @@ export default function MatchupClient({
             </LineChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
+          <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">
             Not enough data to chart rating movement.
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Match list */}
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
-        <div className="px-6 py-4 border-b border-border">
-          <h2 className="text-base font-semibold text-foreground">Match history</h2>
-        </div>
+      <section aria-labelledby="matchup-history" className={cn(panelStyle, "flex flex-col gap-1")}>
+        <h2 id="matchup-history" className={sectionHeadingStyle}>Match history</h2>
         {sortedMatches.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-muted-foreground">
+          <p className="py-4 text-sm text-muted-foreground">
             No matches recorded between these players yet.
           </p>
         ) : (
@@ -238,24 +231,21 @@ export default function MatchupClient({
               const isAOne = idOne === playerA.id;
               const nameOne = isAOne ? playerA.name : playerB.name;
               const nameTwo = isAOne ? playerB.name : playerA.name;
-              const scoreOne = match.scores[0];
-              const scoreTwo = match.scores[1];
-              const winnerName = match.winnerId === idOne ? nameOne : nameTwo;
+              const winnerIsOne = match.winnerId === idOne;
+              const winnerScore = winnerIsOne ? match.scores[0] : match.scores[1];
+              const loserScore = winnerIsOne ? match.scores[1] : match.scores[0];
               return (
-                <li
-                  key={match.id}
-                  className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-foreground">{winnerName}</span>
-                    <span className="font-stats text-foreground tabular-nums">
-                      {scoreOne}–{scoreTwo}
-                    </span>
-                    <span className="text-muted-foreground">
-                      {winnerName === nameOne ? nameTwo : nameOne}
-                    </span>
+                <li key={match.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-base">
+                      <span className="font-semibold text-foreground">{winnerIsOne ? nameOne : nameTwo}</span>
+                      <span className="mx-2 font-stats text-foreground">
+                        {winnerScore}–{loserScore}
+                      </span>
+                      <span className="text-muted-foreground">{winnerIsOne ? nameTwo : nameOne}</span>
+                    </p>
                   </div>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="shrink-0 text-sm text-muted-foreground">
                     {dateFormatter.format(new Date(match.recordedAt))}
                   </span>
                 </li>
@@ -263,7 +253,7 @@ export default function MatchupClient({
             })}
           </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }

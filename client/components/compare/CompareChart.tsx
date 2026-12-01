@@ -6,6 +6,7 @@ import type { EloTimelinePoint } from "@/lib/playerStats";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import ChartLegendItem from "./ChartLegendItem";
 
 type CompareChartProps = {
   historyA: EloTimelinePoint[];
@@ -14,18 +15,6 @@ type CompareChartProps = {
   nameB: string;
   isMounted: boolean;
 };
-
-/** A swatch and a name, for the legend above the chart. */
-function LegendItem({ swatch, name }: { swatch: string; name: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className={cn("h-0.5 w-5 shrink-0 rounded-full", swatch)} aria-hidden="true" />
-      <span className="truncate" title={name}>
-        {name}
-      </span>
-    </span>
-  );
-}
 
 /** Both players' ELO by match number, overlaid. */
 export default function CompareChart({ historyA, historyB, nameA, nameB, isMounted }: CompareChartProps) {
@@ -58,8 +47,8 @@ export default function CompareChart({ historyA, historyB, nameA, nameB, isMount
         ELO by match
       </h2>
       <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <LegendItem swatch="bg-chart-1" name={nameA} />
-        <LegendItem swatch="bg-chart-2" name={nameB} />
+        <ChartLegendItem swatch="bg-chart-1" name={nameA} />
+        <ChartLegendItem swatch="bg-chart-2" name={nameB} />
       </div>
       {!isMounted ? (
         <div className="h-56 w-full" aria-hidden="true" />
