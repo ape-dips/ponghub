@@ -62,7 +62,10 @@ export default function LeaderboardClient({
           ) : null}
           <div className="ml-auto flex items-center gap-1">
             <LeaderboardSettings placementRulesActive={placementRulesActive} />
+            {/* Outline, not filled: the Record tab (phone) and the header's Record match
+                (desktop) are the screen's one primary action (design principles, mobile first 7). */}
             <Button
+              variant="outline"
               className="h-11 gap-1.5 rounded-xl px-4 text-base lg:h-10"
               onClick={handleNewClick}
               aria-label="New: Record a match"

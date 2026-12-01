@@ -18,6 +18,8 @@ const num = "px-2 text-right font-stats tabular-nums";
 function GroupTable({ tournament, group, names }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string> }) {
   const rows = groupStandings(tournament, group.id);
   const advance = tournament.advancePerGroup ?? 2;
+  // Until the group has a result, the order is only the draw: nobody is through yet.
+  const started = rows.some((row) => row.played > 0);
   return (
     <table className="w-full table-fixed text-sm">
       <caption className="sr-only">{`${group.name} table`}</caption>
@@ -35,10 +37,10 @@ function GroupTable({ tournament, group, names }: { tournament: Tournament; grou
       </thead>
       <tbody>
         {rows.map((row) => {
-          const through = row.rank <= advance;
+          const through = started && row.rank <= advance;
           const name = names.get(row.playerId) ?? "Unknown";
           return (
-            <tr key={row.playerId} data-player-id={row.playerId} className="relative h-14 border-b border-border last:border-0 lg:h-11">
+            <tr key={row.playerId} data-player-id={row.playerId} data-advancing={through || undefined} className="relative h-14 border-b border-border last:border-0 lg:h-11">
               <td className={`pr-3 text-right font-stats ${through ? "text-highlight" : "text-muted-foreground"}`}>
                 {through && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary" />}
                 {row.rank}

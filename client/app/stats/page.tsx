@@ -51,7 +51,7 @@ function StatCard({ label, icon: Icon, playerName, value, detail }: StatCardProp
 function buildCards(stats: GlobalStats): StatCardProps[] {
   return [
     {
-      label: "Highest ELO Ever",
+      label: "Highest ELO",
       icon: Trophy,
       playerName: stats.highestEloEver?.playerName ?? null,
       value: stats.highestEloEver
@@ -59,28 +59,28 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
         : null,
     },
     {
-      label: "Biggest Single Gain",
+      label: "Biggest single gain",
       icon: TrendingUp,
       playerName: stats.biggestSingleGain?.playerName ?? null,
       value: stats.biggestSingleGain ? `+${Math.round(stats.biggestSingleGain.gain)}` : null,
       detail: stats.biggestSingleGain ? ` vs ${stats.biggestSingleGain.opponentName}` : undefined,
     },
     {
-      label: "Most Lopsided Win",
+      label: "Most lopsided win",
       icon: Zap,
       playerName: stats.mostLopsidedWin?.winnerName ?? null,
       value: stats.mostLopsidedWin?.score ?? null,
       detail: stats.mostLopsidedWin ? ` vs ${stats.mostLopsidedWin.loserName}` : undefined,
     },
     {
-      label: "Longest Win Streak",
+      label: "Longest win streak",
       icon: Flame,
       playerName: stats.longestWinStreak?.playerName ?? null,
       value: stats.longestWinStreak ? String(stats.longestWinStreak.count) : null,
       detail: " in a row",
     },
     {
-      label: "Most Played Head-to-Head",
+      label: "Most played head-to-head",
       icon: Repeat,
       playerName: stats.mostPlayedMatchup
         ? `${stats.mostPlayedMatchup.playerOneName} vs ${stats.mostPlayedMatchup.playerTwoName}`
@@ -89,14 +89,14 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
       detail: " matches",
     },
     {
-      label: "Most Active Player",
+      label: "Most active player",
       icon: Activity,
       playerName: stats.mostActivePlayer?.playerName ?? null,
       value: stats.mostActivePlayer ? String(stats.mostActivePlayer.matchCount) : null,
       detail: " matches",
     },
     {
-      label: "Most Upsets",
+      label: "Most upsets",
       icon: Swords,
       playerName: stats.mostUpsets?.playerName ?? null,
       value: stats.mostUpsets ? String(stats.mostUpsets.upsetCount) : null,
@@ -114,7 +114,7 @@ export default async function StatsPage() {
   const cards = buildCards(stats);
 
   return (
-    <PageWrapper title="Hall of Fame" description="All-time records from match history." className="max-w-6xl">
+    <PageWrapper title="Hall of Fame" className="max-w-6xl">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
           <StatCard key={card.label} {...card} />
