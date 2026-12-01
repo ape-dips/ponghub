@@ -44,6 +44,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
   const [kind, setKind] = useState<TournamentKind>("knockout");
   const [pickedGroups, setPickedGroups] = useState<number | null>(null);
   const [advance, setAdvance] = useState<1 | 2>(2);
+  const [anyOrder, setAnyOrder] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const rating = (player: Player) => getPlayerRating(player, currentSeasonId);
@@ -66,6 +67,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
     setKind("knockout");
     setPickedGroups(null);
     setAdvance(2);
+    setAnyOrder(false);
     setOpen(false);
   };
 
@@ -90,7 +92,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
       const body: CreateTournamentRequest = {
         name: name.trim(),
         participantIds: seeded.map((p) => p.id),
-        ...(kind === "groups" ? { kind, groupCount: groups, advancePerGroup: advance } : {}),
+        ...(kind === "groups" ? { kind, groupCount: groups, advancePerGroup: advance, ...(anyOrder ? { anyOrder } : {}) } : {}),
       };
       const response = await fetch(`${API_BASE_URL}/tournaments`, {
         method: "POST",
@@ -149,7 +151,24 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
               />
             </div>
             {kind === "groups" && (
-              <GroupOptions players={seeded.length} groups={groups} advance={advance} onGroups={setPickedGroups} onAdvance={setAdvance} />
+              <>
+                <GroupOptions players={seeded.length} groups={groups} advance={advance} onGroups={setPickedGroups} onAdvance={setAdvance} />
+                <div className="space-y-2">
+                  <span className={`block ${sectionLabel}`}>Group matches</span>
+                  <Segmented
+                    label="Group matches"
+                    value={anyOrder ? "any" : "rounds"}
+                    onChange={(v) => setAnyOrder(v === "any")}
+                    options={[
+                      { value: "rounds", label: "In rounds" },
+                      { value: "any", label: "Any order" },
+                    ]}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    {anyOrder ? "Players play their group matches whenever both have time." : "Up next lists who plays next, round by round."}
+                  </p>
+                </div>
+              </>
             )}
             <ParticipantPicker players={players} selectedIds={selectedIds} rating={rating} onToggle={togglePlayer} />
           </div>

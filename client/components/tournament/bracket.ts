@@ -49,10 +49,12 @@ export function currentRound(rounds: TournamentMatch[][]): number {
 /**
  * Matches that can be played right now, at most `limit`, and no player twice,
  * so the list reads as "who's at the tables next". Group matches come in
- * round-robin order, taking turns between groups so every table is busy.
+ * round-robin order, taking turns between groups so every table is busy. When
+ * the group matches are played in any order there is no queue for them: the
+ * players pick their own time, and only the knockout is listed.
  */
 export function upNext(tournament: Tournament, limit = 4): TournamentMatch[] {
-  const open = tournament.matches.filter((m) => hasPlayers(m) && !isDecided(m));
+  const open = tournament.matches.filter((m) => hasPlayers(m) && !isDecided(m) && !(tournament.anyOrder && isGroupMatch(m)));
   const byGroup = new Map<string, TournamentMatch[]>();
   for (const m of open.filter(isGroupMatch)) {
     byGroup.set(m.groupId ?? "", [...(byGroup.get(m.groupId ?? "") ?? []), m]);
@@ -101,4 +103,10 @@ export function groupProblem(players: number, groups: number, advance: 1 | 2): s
   if (groups > maxGroupCount(players)) return `${players} players make at most ${maxGroupCount(players)} groups of ${MIN_GROUP_SIZE}.`;
   if (groups * advance < 2) return "At least two players must advance.";
   return null;
+}
+
+/** A group's matches as listed: round order, or the ones still to play first when the order is free. */
+export function groupListOrder(matches: TournamentMatch[], anyOrder: boolean): TournamentMatch[] {
+  if (!anyOrder) return matches;
+  return [...matches.filter((m) => !isDecided(m)), ...matches.filter(isDecided)];
 }

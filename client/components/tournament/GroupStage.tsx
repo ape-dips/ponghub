@@ -2,7 +2,7 @@
 
 import { groupStandings } from "@/lib/tournamentGroups";
 import type { Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
-import { isGroupMatch } from "./bracket";
+import { groupListOrder, isGroupMatch } from "./bracket";
 import { GroupMatchList } from "./GroupMatchList";
 
 type GroupStageProps = {
@@ -64,7 +64,10 @@ export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageP
   const advance = tournament.advancePerGroup ?? 2;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{advance === 1 ? "Group winners advance." : `Top ${advance} in each group advance.`}</p>
+      <p className="text-sm text-muted-foreground">
+        {advance === 1 ? "Group winners advance." : `Top ${advance} in each group advance.`}
+        {tournament.anyOrder && " Group matches can be played in any order."}
+      </p>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-6">
         {groups.map((group) => {
           const matches = tournament.matches.filter((m) => isGroupMatch(m) && m.groupId === group.id);
@@ -78,7 +81,7 @@ export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageP
               <div className="overflow-hidden rounded-lg border border-border bg-card">
                 <GroupTable tournament={tournament} group={group} names={names} />
               </div>
-              <GroupMatchList label={`${group.name} matches`} matches={matches} names={names} canRecord={canRecord} onOpen={onOpen} />
+              <GroupMatchList label={`${group.name} matches`} matches={groupListOrder(matches, tournament.anyOrder === true)} names={names} canRecord={canRecord} onOpen={onOpen} />
             </section>
           );
         })}
