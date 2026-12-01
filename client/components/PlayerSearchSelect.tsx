@@ -104,7 +104,6 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           // 48px tall, 16px text (iOS zooms on smaller), left-aligned (design-principles, Mobile first 6).
           className={cn(
             "h-12 truncate bg-card text-left text-base placeholder:text-muted-foreground lg:h-11",
-            allowEmptyOption && value !== "" && "pr-12 lg:pr-10",
             className,
           )}
           autoFocus={autoFocus}

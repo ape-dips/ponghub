@@ -217,6 +217,23 @@ test.describe("match recording", () => {
 test.describe("match recording on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test("a picked name stops before the clear button, which is a 44px target (#232)", async ({ page, players }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+    await pickPlayersByKeyboard(page, players[0], players[1]);
+    const form = matchForm(page);
+    const picker = form.getByRole("combobox").first();
+    const clear = (await form.getByRole("button", { name: "Clear selection" }).first().boundingBox())!;
+    expect(clear.width).toBeGreaterThanOrEqual(44);
+    expect(clear.height).toBeGreaterThanOrEqual(44);
+    const text = await picker.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const right = el.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      return { right, overflow: style.textOverflow };
+    });
+    expect(text.right).toBeLessThanOrEqual(clear.x);
+    expect(text.overflow).toBe("ellipsis");
+  });
+
   test("big controls, one full-width Record result button and no keyboard hints", async ({ page, players }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
     const form = matchForm(page);

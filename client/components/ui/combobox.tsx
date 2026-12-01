@@ -235,8 +235,8 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-11 w-full rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:bg-muted",
-            className,
+            "h-11 w-full truncate rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:bg-muted",
+            showClear && selectedItem != null && "pr-12 lg:pr-10", className, // room for the clear button (#232)
           )}
           aria-controls={listboxId}
           aria-expanded={isOpen}
