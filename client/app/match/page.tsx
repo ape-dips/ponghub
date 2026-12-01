@@ -27,7 +27,7 @@ export default async function MatchPage({
   const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
-    <PageWrapper title="Record Match" className="max-w-4xl">
+    <PageWrapper title="Record Match" className="max-w-xl">
       <MatchResultForm
         players={players}
         mmrConfig={mmrConfig}

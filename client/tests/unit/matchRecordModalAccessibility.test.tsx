@@ -41,7 +41,7 @@ describe("MatchRecordModal Accessibility", () => {
       { wrapper: Wrapper }
     );
 
-    const dialogTitle = screen.getByText("Record Match Result");
+    const dialogTitle = screen.getByText("Record match");
     expect(dialogTitle).toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe("MatchRecordModal Accessibility", () => {
       { wrapper: Wrapper }
     );
 
-    const dialogTitle = screen.getByText("Record Match Result");
+    const dialogTitle = screen.getByText("Record match");
     
     // sr-only elements should have display: none or similar visual hiding
     // but be available to screen readers via aria attributes
@@ -79,7 +79,7 @@ describe("MatchRecordModal Accessibility", () => {
     expect(dialog).toBeInTheDocument();
 
     // Dialog should be accessible via title
-    const dialogTitle = screen.getByText("Record Match Result");
+    const dialogTitle = screen.getByText("Record match");
     expect(dialogTitle).toBeInTheDocument();
   });
 
@@ -111,7 +111,7 @@ describe("MatchRecordModal Accessibility", () => {
     );
 
     // Modal should be open
-    const dialogTitle = screen.getByText("Record Match Result");
+    const dialogTitle = screen.getByText("Record match");
     expect(dialogTitle).toBeInTheDocument();
 
     // Rerender with closed state
@@ -126,6 +126,6 @@ describe("MatchRecordModal Accessibility", () => {
 
     // Dialog content should not be visible when closed
     // (Radix Dialog removes from DOM when closed with `open` prop)
-    expect(screen.queryByText("Record Match Result")).not.toBeInTheDocument();
+    expect(screen.queryByText("Record match")).not.toBeInTheDocument();
   });
 });

@@ -140,6 +140,8 @@ test.describe("match recording", () => {
     await expect(page.getByRole("button", { name: "Backdate this match?" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(submitButton).toBeFocused();
+    // With a mouse the shortcuts are listed under the button.
+    await expect(form.getByText("swap winner")).toBeVisible();
   });
 
   test("Enter submits the match, shows the result and returns focus to Player 1", async ({
@@ -157,7 +159,7 @@ test.describe("match recording", () => {
     await page.keyboard.press("Enter");
     expect((await posted).ok()).toBe(true);
 
-    await expect(page.getByText(/Final score/)).toBeVisible();
+    await expect(page.getByRole("status", { name: "Match recorded" })).toContainText(`${one.name} 11-9 ${two.name}`);
     await expect(matchForm(page).getByRole("combobox").first()).toBeFocused();
     expect(await lastMatchBetween(page, one, two)).toMatchObject({ winnerId: one.id, scores: [11, 9] });
   });

@@ -23,7 +23,6 @@ const RAW_STORAGE = {
 // gets smaller; never raise it.
 const OVERSIZED = {
   "components/PlayerInsights.tsx": 945,
-  "app/match/report/MatchResultForm.tsx": 645,
   "lib/playerStats.ts": 438,
   "components/ui/chart.tsx": 352,
   "components/MatchHistoryManager.tsx": 349,
