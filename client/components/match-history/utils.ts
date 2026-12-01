@@ -43,10 +43,3 @@ export const getDayFilterRange = (dayFilter: DayFilterValue, now = new Date()): 
       return {};
   }
 };
-
-export const formatDate = (iso: string): string =>
-  new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    hour12: false,
-  }).format(new Date(iso));

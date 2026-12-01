@@ -48,8 +48,7 @@ for (const { name, size } of VIEWPORTS) {
       await expectNoA11yViolations(page, "[data-sonner-toaster]");
     });
 
-    // Drop `.fail` when #182 is fixed.
-    test.fail("KNOWN BUG: #182 record-match form: comboboxes open", async ({ page }) => {
+    test("record-match form: comboboxes open", async ({ page }) => {
       await open(page, "/match");
       const form = page.locator('[data-name="match-form"]');
       await form.getByRole("combobox").first().click();
