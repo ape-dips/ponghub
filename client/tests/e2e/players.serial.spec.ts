@@ -97,7 +97,7 @@ test.describe("players page", () => {
 
     await page.goto(`/players/insights?player=${stored.id}`, { waitUntil: "networkidle" });
 
-    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("100.0%");
+    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("100%");
     await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("Last 7d: 1-0");
     await expect(page.getByText("Longest streak", { exact: true }).locator("xpath=..")).toContainText("Single win");
   });

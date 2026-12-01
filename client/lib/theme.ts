@@ -14,3 +14,15 @@ export const rankStyle = {
   text: "text-foreground",
   size: "font-display text-xl leading-none",
 };
+
+/**
+ * A page section: bare on the page background on phones, a card from `md`
+ * (docs/design-principles.md, "Mobile first" 3). Never put a tile inside one.
+ */
+export const panelStyle = "md:rounded-2xl md:border md:border-border md:bg-card md:p-6";
+
+/** A discrete tile (one stat, one record). A card at every width, never inside another card. */
+export const tileStyle = "rounded-xl border border-border bg-card p-4";
+
+/** A section heading inside a page. */
+export const sectionHeadingStyle = "text-lg font-semibold text-foreground";
