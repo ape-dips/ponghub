@@ -68,7 +68,7 @@ export default function LeaderboardRow({
       className="cursor-pointer transition-colors duration-100 hover:bg-muted/60"
       onClick={() => router.push(href)}
     >
-      <td className={cn("h-14 pl-1 pr-2 text-center sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{rank}</td>
+      <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{rank}</td>
       <td className="min-w-0 py-2 pr-2 sm:px-3">
         <div className="flex min-w-0 items-center gap-2">
           <span

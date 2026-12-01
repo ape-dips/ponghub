@@ -13,7 +13,7 @@ type LeaderboardTableProps = {
   mmrConfig?: MmrConfig;
 };
 
-const headClass = "py-2 font-stats text-xs font-medium uppercase tracking-widest text-muted-foreground";
+const headClass = "font-stats text-xs uppercase tracking-widest text-muted-foreground [&>th]:py-2 [&>th]:font-medium";
 
 /**
  * Phones get rank, player and ELO (with the week's trend under it). Wider
@@ -36,8 +36,8 @@ export default function LeaderboardTable({
       <thead className="border-b border-border">
         <tr className={headClass}>
           <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-16 sm:px-3">
-            <span className="sr-only sm:not-sr-only">Rank</span>
-            <span aria-hidden="true" className="sm:hidden">#</span>
+            <span aria-hidden="true">#</span>
+            <span className="sr-only">Rank</span>
           </th>
           <th scope="col" className="pr-2 text-left sm:px-3">Player</th>
           <th scope="col" className="hidden w-32 px-3 text-left lg:table-cell">Form</th>
