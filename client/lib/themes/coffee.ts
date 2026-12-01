@@ -2,7 +2,7 @@ import type { Theme } from "./types";
 
 /** Golf at midday: cream and white surfaces, forest-green text, sand buttons. */
 export const coffee: Theme = {
-  label: "Coffee",
+  label: "Aksel numbah two",
   colorScheme: "light",
   tokens: {
     background: "oklch(0.965 0.015 100)",
