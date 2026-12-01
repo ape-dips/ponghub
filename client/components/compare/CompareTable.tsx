@@ -20,7 +20,7 @@ type StatRow = {
   score?: (side: PlayerInsights) => number;
 };
 
-const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, useGrouping: false });
 
 /**
  * One row per stat, player A's value left and B's right, so the two read across

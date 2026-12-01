@@ -1,19 +1,25 @@
 const DEFAULT_LOCALE = "en-US";
+/** Dates read day first ("15 Jan 2026"), as in History and Head-to-Head. */
+const DATE_LOCALE = "en-GB";
 
-const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  dateStyle: "medium",
+const dateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
 });
 
+/** ELO and counts: whole numbers, no thousands separator ("1062", as on the Leaderboard). */
 export const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 0,
+  useGrouping: false,
 });
 
-export const chartDateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+export const chartDateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
   month: "short",
   day: "numeric",
 });
 
-export const chartDateTimeFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+export const chartDateTimeFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
   dateStyle: "medium",
   timeStyle: "short",
 });
