@@ -21,17 +21,15 @@ const peaks = (buckets: Bucket[]) => {
   return { max, labels: buckets.filter((bucket) => max > 0 && bucket.count === max).map((bucket) => bucket.label) };
 };
 
-function ActivityPanel({ id, title, buckets, peakOf = buckets, summary, labelBars, isMounted }: {
+function ActivityPanel({ id, title, buckets, summary, labelBars, isMounted }: {
   id: string;
   title: string;
   buckets: Bucket[];
-  /** Buckets the summary's peak comes from, when the chart shows only some of them. */
-  peakOf?: Bucket[];
   summary: (peakLabels: string) => string;
   labelBars: boolean;
   isMounted: boolean;
 }) {
-  const { max, labels } = peaks(peakOf);
+  const { max, labels } = peaks(buckets);
   return (
     <section aria-labelledby={id} className={cn(panelStyle, "flex min-w-0 flex-col gap-3")}>
       <div className="flex flex-col gap-1">
@@ -79,7 +77,7 @@ function ActivityPanel({ id, title, buckets, peakOf = buckets, summary, labelBar
   );
 }
 
-/** When the player plays: weekdays and the hours of the working day. */
+/** When the player plays: weekdays and the hours of the day they play in. */
 export default function ActivityPanels({ insights, isMounted }: { insights: PlayerInsights; isMounted: boolean }) {
   const weekdays = useMemo<Bucket[]>(
     () =>
@@ -101,7 +99,9 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
       })),
     [insights],
   );
-  const workingHours = allHours.slice(6, 19);
+  // The working day, widened to any hour the player has played, so the busiest hour is always on the chart.
+  const active = allHours.filter((bucket) => bucket.count > 0).map((bucket) => bucket.key);
+  const shownHours = allHours.slice(Math.min(6, ...active), Math.max(18, ...active) + 1);
 
   return (
     <div className="grid min-w-0 gap-8 md:gap-6 lg:grid-cols-2">
@@ -116,8 +116,7 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
       <ActivityPanel
         id="daily-rhythm"
         title="Daily rhythm"
-        buckets={workingHours}
-        peakOf={allHours}
+        buckets={shownHours}
         summary={(times) => `Busiest around ${times}.`}
         labelBars={false}
         isMounted={isMounted}

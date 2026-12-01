@@ -44,7 +44,7 @@ function Toggle<T extends string | number>({ label, options, value, onChange }: 
           size="sm"
           variant={option === value ? "default" : "ghost"}
           aria-pressed={option === value}
-          className="h-11 min-w-11 rounded-none px-3 lg:h-9"
+          className="h-11 min-w-11 rounded-none px-3 tabular-nums lg:h-9"
           onClick={() => onChange(option)}
         >
           {text}

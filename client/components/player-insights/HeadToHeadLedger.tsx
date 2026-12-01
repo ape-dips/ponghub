@@ -94,9 +94,9 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                     href={`/players/insights?player=${row.opponentId}&sort=${totalsVisible ? sort.key : "winRate"}`}
                     title={row.opponentName}
                     aria-label={`View ${row.opponentName}'s head-to-head ledger`}
-                    className="block truncate text-base font-semibold text-foreground underline-offset-4 hover:underline"
+                    className="flex min-h-11 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline"
                   >
-                    {row.opponentName}
+                    <span className="min-w-0 truncate">{row.opponentName}</span>
                   </Link>
                 </td>
                 {totalsVisible ? (
@@ -112,7 +112,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                   <Link
                     href={`/matchup?a=${playerId}&b=${row.opponentId}`}
                     aria-label={`H2H: view full head-to-head between you and ${row.opponentName}`}
-                    className="inline-flex min-h-11 items-center text-sm font-semibold text-highlight underline-offset-4 hover:underline lg:min-h-8"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-semibold text-highlight underline-offset-4 hover:underline lg:min-h-8"
                   >
                     H2H
                   </Link>
