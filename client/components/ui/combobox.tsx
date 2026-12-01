@@ -249,7 +249,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           <button
             type="button"
             tabIndex={-1}
-            className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground"
+            className="absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 lg:right-1 lg:size-9 items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground"
             onClick={() => {
               // Clear the selection by selecting the first item (which should be the empty option if available)
               if (filteredItems.length > 0) {

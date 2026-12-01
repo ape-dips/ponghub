@@ -18,7 +18,8 @@ function Delta({ value }: { value: number }) {
  */
 export default function RecordedMatch({ recorded }: { recorded: Recorded | null }) {
   return (
-    <div role="status" aria-label="Match recorded">
+    // sr-only while empty, so the waiting live region takes no space in the form.
+    <div role="status" aria-label="Match recorded" className={cn(!recorded && "sr-only")}>
       {recorded && (
         <div className="rounded-lg bg-muted/40 px-4 py-3">
           <p className="truncate text-sm font-semibold text-foreground">
