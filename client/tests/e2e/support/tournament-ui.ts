@@ -6,7 +6,7 @@ import { ratingsOf } from "./tournament";
 
 /**
  * The match card between two players (or one player and "TBD" if you pass null),
- * in the bracket by default. Up next shows the same matches, so scope it.
+ * in the bracket by default. Group lists and the phone round list have them too, so scope it.
  */
 export const card = (page: Page, one: ApiPlayer, two: ApiPlayer | null, scope: Locator = page.getByTestId("bracket")): Locator =>
   scope

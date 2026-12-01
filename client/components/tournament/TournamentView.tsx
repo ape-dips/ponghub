@@ -93,7 +93,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
 
       {championName && <ChampionBanner name={championName} />}
 
-      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={setActiveMatch} />
+      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={setActiveMatch} totalRounds={rounds.length} />
 
       {mounted && authStatus === "unauthenticated" && tournament.status === "active" && (
         <p className="text-sm text-muted-foreground">Sign in to record match results.</p>

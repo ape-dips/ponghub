@@ -5,7 +5,7 @@ import { Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { Tournament, TournamentMatch } from "@/lib/types";
-import { MatchCard } from "./MatchCard";
+import { roundShortName } from "./bracket";
 
 export function StatusBadge({ status }: { status: Tournament["status"] }) {
   const active = status === "active";
@@ -63,18 +63,46 @@ type UpNextProps = {
   names: Map<number, string>;
   canRecord: boolean;
   onOpen: (match: TournamentMatch) => void;
+  /** Knockout rounds in the bracket, to name a knockout match's round. */
+  totalRounds: number;
 };
 
-/** Who's at the tables next: matches that can be played now, nobody twice. */
-export function UpNext({ matches, names, canRecord, onOpen }: UpNextProps) {
+function UpNextRow({ match, names, totalRounds }: Omit<UpNextProps, "matches" | "canRecord" | "onOpen"> & { match: TournamentMatch }) {
+  const [one, two] = [match.playerOneId, match.playerTwoId].map((id) => (id === null ? "TBD" : (names.get(id) ?? "Unknown")));
+  const where = match.groupId ? `Group ${match.groupId}` : roundShortName(match.round, totalRounds);
+  return (
+    <>
+      <span title={one} className="min-w-0 flex-1 truncate text-foreground">{one}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">v</span>
+      <span title={two} className="min-w-0 flex-1 truncate text-foreground">{two}</span>
+      <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">{where}</span>
+    </>
+  );
+}
+
+/** Who's at the tables next: matches that can be played now, nobody twice. One line each. */
+export function UpNext({ matches, names, canRecord, onOpen, totalRounds }: UpNextProps) {
   if (matches.length === 0) return null;
+  const row = "flex min-h-11 w-full items-center gap-2 px-3 text-left text-base lg:min-h-10 lg:text-sm";
   return (
     <section aria-labelledby="up-next" className="space-y-3">
       <h2 id="up-next" className="font-display text-2xl tracking-wide text-foreground sm:text-3xl">Up next</h2>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card lg:max-w-2xl">
         {matches.map((match) => (
           <li key={match.id}>
-            <MatchCard match={match} names={names} canRecord={canRecord} onOpen={onOpen} variant="list" />
+            {canRecord ? (
+              <button
+                type="button"
+                onClick={() => onOpen(match)}
+                className={`${row} transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
+              >
+                <UpNextRow match={match} names={names} totalRounds={totalRounds} />
+              </button>
+            ) : (
+              <div className={row}>
+                <UpNextRow match={match} names={names} totalRounds={totalRounds} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

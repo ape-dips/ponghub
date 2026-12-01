@@ -3,7 +3,7 @@
 import { groupStandings } from "@/lib/tournamentGroups";
 import type { Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
 import { isGroupMatch } from "./bracket";
-import { MatchCard } from "./MatchCard";
+import { GroupMatchList } from "./GroupMatchList";
 
 type GroupStageProps = {
   tournament: Tournament;
@@ -23,7 +23,7 @@ function GroupTable({ tournament, group, names }: { tournament: Tournament; grou
       <caption className="sr-only">{`${group.name} table`}</caption>
       <thead>
         <tr className="border-b border-border text-xs text-muted-foreground">
-          <th scope="col" className="w-9 py-2 pl-3 text-left font-medium">
+          <th scope="col" className="w-10 py-2 pr-3 text-right font-medium">
             <abbr title="Rank" className="no-underline">#</abbr>
           </th>
           <th scope="col" className="py-2 pl-1 text-left font-medium">Player</th>
@@ -39,7 +39,7 @@ function GroupTable({ tournament, group, names }: { tournament: Tournament; grou
           const name = names.get(row.playerId) ?? "Unknown";
           return (
             <tr key={row.playerId} data-player-id={row.playerId} className="relative h-14 border-b border-border last:border-0 lg:h-11">
-              <td className={`pl-3 font-stats ${through ? "text-highlight" : "text-muted-foreground"}`}>
+              <td className={`pr-3 text-right font-stats ${through ? "text-highlight" : "text-muted-foreground"}`}>
                 {through && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary" />}
                 {row.rank}
               </td>
@@ -76,13 +76,7 @@ export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageP
               <div className="overflow-hidden rounded-lg border border-border bg-card">
                 <GroupTable tournament={tournament} group={group} names={names} />
               </div>
-              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={`${group.name} matches`}>
-                {matches.map((match) => (
-                  <li key={match.id}>
-                    <MatchCard match={match} names={names} canRecord={canRecord} onOpen={onOpen} variant="list" />
-                  </li>
-                ))}
-              </ul>
+              <GroupMatchList label={`${group.name} matches`} matches={matches} names={names} canRecord={canRecord} onOpen={onOpen} />
             </section>
           );
         })}
