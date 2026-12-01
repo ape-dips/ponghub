@@ -46,14 +46,25 @@ $(cat "$prompt_file")"
   local cwd=$wt
   command -v cygpath >/dev/null && cwd=$(cygpath -w "$wt")
   # Parented to the launching terminal, so the agent shows under it in the herdr tree.
-  "$HC" run --bg --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
-    claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt"
+  local started pid
+  started=$("$HC" run --json --bg --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
+    claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt")
+  echo "$started"
+  # Keep Windows out of Modern Standby while the agent runs: locked, the laptop
+  # would otherwise freeze it until someone unlocks (scripts/keep-awake.mjs).
+  local address
+  address=$(node -e 'try { console.log(JSON.parse(process.argv[1]).address ?? "") } catch { console.log("") }' "$started")
+  pid=$([ -n "$address" ] && "$HC" get --json "$address" | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s).pid ?? "") } catch { console.log("") } })')
+  if [ -n "$pid" ]; then node "$ROOT/client/scripts/keep-awake.mjs" "$pid"; fi
 }
 
 remove() {
   local slug=$1 wt="$WT_ROOT/$1"
   local prefix
   prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
+  # Servers and test runs started from the worktree outlive the agent that
+  # started them (on Windows, stopping a shell leaves its children running).
+  node "$ROOT/client/scripts/kill-worktree-processes.mjs" "$wt"
   git -C "$ROOT" worktree remove --force "$wt" || rm -rf "$wt"
   git -C "$ROOT" worktree prune
   # Drop the worktree's Redis namespace (and the visual suite's, nested under it).

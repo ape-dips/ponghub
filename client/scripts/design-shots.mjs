@@ -17,6 +17,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes, tournamentGroupsRoute, tournamentRoute } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
+import { keepAwake } from "./keep-awake.mjs";
+
+keepAwake();
 
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
