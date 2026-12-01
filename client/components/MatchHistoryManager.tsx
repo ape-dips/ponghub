@@ -11,6 +11,7 @@ import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters"
 import MatchHistoryList from "@/components/match-history/MatchHistoryList";
 import type { DayFilterValue, MatchDraft } from "@/components/match-history/types";
 import { getDayFilterRange } from "@/components/match-history/utils";
+import { readErrorMessage } from "@/lib/responseError";
 
 type MatchHistoryManagerProps = {
   initialMatches: Match[];
@@ -185,8 +186,7 @@ export default function MatchHistoryManager({
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not delete match");
+        throw new Error(await readErrorMessage(response, "Could not delete match"));
       }
 
       setMatches((current) => current.filter((item) => item.id !== match.id));
@@ -321,8 +321,7 @@ export default function MatchHistoryManager({
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not update match");
+        throw new Error(await readErrorMessage(response, "Could not update match"));
       }
 
       const updatedMatch: Match = await response.json();

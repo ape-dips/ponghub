@@ -37,8 +37,15 @@ for (const { name, size } of VIEWPORTS) {
       // Recording while signed out opens the login dialog (also reachable on mobile).
       await page.getByRole("button", { name: "Record a match" }).click();
       await page.getByRole("dialog").waitFor();
-      // Scoped to the dialog: the info toast behind it has its own contrast bug (#185).
-      await expectNoA11yViolations(page, "[role=dialog]");
+      await expectNoA11yViolations(page);
+    });
+
+    test("info toast", async ({ page }) => {
+      await open(page, "/");
+      // The auth gate's "Sign in to record matches" toast (#185).
+      await page.getByRole("button", { name: "Record a match" }).click();
+      await page.locator("[data-sonner-toast]").first().waitFor();
+      await expectNoA11yViolations(page, "[data-sonner-toaster]");
     });
 
     // Drop `.fail` when #182 is fixed.
@@ -64,10 +71,11 @@ for (const { name, size } of VIEWPORTS) {
 test.describe("a11y (desktop menus)", () => {
   test.use({ viewport: VIEWPORTS[0].size });
 
-  // Drop `.fail` when #183 is fixed.
-  test.fail("KNOWN BUG: #183 navigation menu open", async ({ page }) => {
+  // #183: an open menu leaves nothing focusable under aria-hidden.
+  test("navigation menu open", async ({ page }) => {
     await open(page, "/");
-    await page.getByRole("button", { name: "Match" }).first().click();
+    await page.getByRole("banner").getByRole("button", { name: "More" }).click();
+    await page.getByRole("menu").waitFor();
     await expectNoA11yViolations(page);
   });
 });
@@ -75,11 +83,11 @@ test.describe("a11y (desktop menus)", () => {
 test.describe("a11y (mobile menus)", () => {
   test.use({ viewport: VIEWPORTS[1].size });
 
-  // Drop `.fail` when #183 is fixed (same Radix aria-hidden cause as the desktop menu).
-  test.fail("KNOWN BUG: #183 navigation drawer open", async ({ page }) => {
+  // #183: the open sheet leaves nothing focusable under aria-hidden.
+  test("More sheet open", async ({ page }) => {
     await open(page, "/");
-    await page.getByRole("button", { name: "Toggle navigation menu" }).click();
-    await page.getByRole("menu").waitFor();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+    await page.getByRole("dialog", { name: "More" }).waitFor();
     await expectNoA11yViolations(page);
   });
 });

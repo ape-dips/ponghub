@@ -126,8 +126,7 @@ test.describe("players page", () => {
     await expect(row(page, name)).toHaveCount(0);
   });
 
-  test("KNOWN BUG: #195 the error toast shows the message, not the raw JSON body", async ({ page, loggedIn }) => {
-    test.fail();
+  test("#195 the error toast shows the message, not the raw JSON body", async ({ page, loggedIn }) => {
     await loggedIn();
     await openPlayers(page);
 

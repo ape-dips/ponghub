@@ -168,13 +168,31 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
     if (!control || style(control).position !== "absolute") return false;
     return Boolean(control.offsetParent?.contains(b.owner) && b.owner.matches("input, textarea, select, [role=combobox]"));
   };
+  /** The fixed or sticky element an element rides with (the header, the tab bar, a dialog), or null. */
+  const pinnedBy = (el: Element) => {
+    for (let a: Element | null = el; !root(a); a = a!.parentElement) {
+      const p = style(a!).position;
+      if (p === "fixed" || p === "sticky") return a;
+    }
+    return null;
+  };
+  // Content scrolls under a pinned bar on purpose. It only covers content for
+  // good at its own end of the page: a top bar at the top, a bottom bar
+  // (the tab bar) at the bottom. layout.spec.ts checks both ends.
+  const scrollEnd = { top: window.scrollY <= 0, bottom: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1 };
+  const coversForGood = (a: Item, b: Item) => {
+    const [pa, pb] = [pinnedBy(a.owner), pinnedBy(b.owner)];
+    if (pa === pb || (pa && pb)) return true;
+    const r = (pa ?? pb)!.getBoundingClientRect();
+    return (r.top + r.bottom) / 2 < window.innerHeight / 2 ? scrollEnd.top : scrollEnd.bottom;
+  };
   items.sort((a, b) => a.r.top - b.r.top);
   const reported = new Set<string>();
   for (let i = 0; i < items.length; i++)
     for (let j = i + 1; j < items.length && items[j].r.top < items[i].r.bottom - 2; j++) {
       const [a, b] = [items[i], items[j]];
       if (a.owner === b.owner || a.owner.contains(b.owner) || b.owner.contains(a.owner)) continue;
-      if (adorns(a, b) || adorns(b, a)) continue;
+      if (adorns(a, b) || adorns(b, a) || !coversForGood(a, b)) continue;
       const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       const key = `${describe(a.owner)}|${describe(b.owner)}`;

@@ -35,7 +35,7 @@ Output goes to `client/design-shots/current/` (gitignored):
 - `summary.md`, the digest: per page, the images, the violations, advisories and metrics.
 - `<dataset>/<page>/<viewport>-<theme>[-N].png`: one tile per screen height. Phones are 2x.
 - `<dataset>/<page>/<viewport>-<theme>.json`: every finding and measurement for that shot.
-- `<dataset>/state-<name>/…`: open states: the sign-in dialog, the nav drawer and the match form error.
+- `<dataset>/state-<name>/…`: open states: the sign-in dialog, the More sheet (below 1024px) and the match form error.
 - `index.html`: everything side by side for a human. With `--before`, the main branch's baselines come first.
 
 ## 2. Read the numbers first

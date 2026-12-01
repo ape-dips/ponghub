@@ -1,16 +1,47 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import IdleScreensaver from "./IdleScreensaver";
 import SiteHeader from "./SiteHeader";
+import MobileTabBar from "./shell/MobileTabBar";
 import { AuthProvider } from "./auth/AuthContext";
 
+/** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
+const MODAL_OPEN = "data-scroll-locked";
+
+/**
+ * Makes the shell inert while a Radix modal is open. Radix hides everything
+ * outside the modal with aria-hidden, but leaves it focusable, so axe reports
+ * aria-hidden-focus (#183). Modals portal to <body>, outside the shell, so
+ * they stay usable. The observer runs before Radix returns focus on close.
+ */
+function useInertWhileModalOpen() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sync = () => {
+      if (ref.current) ref.current.inert = document.body.hasAttribute(MODAL_OPEN);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { attributes: true, attributeFilter: [MODAL_OPEN] });
+    sync();
+    return () => observer.disconnect();
+  }, []);
+  return ref;
+}
+
 export default function AppShell({ children }: { children: ReactNode }) {
+  const shell = useInertWhileModalOpen();
   return (
     <AuthProvider>
       <IdleScreensaver />
-      <SiteHeader />
-      <main className="min-h-[calc(100vh-4rem)]">{children}</main>
+      <div ref={shell} className="flex min-h-dvh flex-col">
+        <SiteHeader />
+        {/* Pages render their own <main>. The bottom padding keeps the tab bar off the last row. */}
+        <div id="content" className="flex flex-1 flex-col pb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom))] lg:pb-0">
+          {children}
+        </div>
+        <MobileTabBar />
+      </div>
     </AuthProvider>
   );
 }
