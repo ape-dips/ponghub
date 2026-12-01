@@ -72,10 +72,10 @@ function UpNextRow({ match, names, totalRounds }: Omit<UpNextProps, "matches" | 
   const where = match.groupId ? `Group ${match.groupId}` : roundShortName(match.round, totalRounds);
   return (
     <>
-      <span title={one} className="min-w-0 flex-1 truncate text-foreground">{one}</span>
-      <span className="shrink-0 text-xs text-muted-foreground">v</span>
-      <span title={two} className="min-w-0 flex-1 truncate text-foreground">{two}</span>
-      <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">{where}</span>
+      <span title={one} className="min-w-0 truncate text-right text-foreground">{one}</span>
+      <span className="text-xs text-muted-foreground">v</span>
+      <span title={two} className="min-w-0 truncate text-foreground">{two}</span>
+      <span className="text-right text-xs text-muted-foreground">{where}</span>
     </>
   );
 }
@@ -83,7 +83,8 @@ function UpNextRow({ match, names, totalRounds }: Omit<UpNextProps, "matches" | 
 /** Who's at the tables next: matches that can be played now, nobody twice. One line each. */
 export function UpNext({ matches, names, canRecord, onOpen, totalRounds }: UpNextProps) {
   if (matches.length === 0) return null;
-  const row = "flex min-h-11 w-full items-center gap-2 px-3 text-left text-base lg:min-h-10 lg:text-sm";
+  const row =
+    "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_4rem] items-center gap-2 px-3 text-left text-base lg:min-h-10 lg:text-sm";
   return (
     <section aria-labelledby="up-next" className="space-y-3">
       <h2 id="up-next" className="font-display text-2xl tracking-wide text-foreground sm:text-3xl">Up next</h2>

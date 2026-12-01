@@ -44,6 +44,9 @@ export const recordSeries = async (
   { format, games, checkRatings = false }: { format?: "Best of 3" | "Best of 5"; games?: Game[]; checkRatings?: boolean } = {},
 ) => {
   const request = page.request;
+  // The server renders cards as plain boxes (sign-in lives in localStorage);
+  // a click before the page swaps in the button would do nothing.
+  await expectPlayable(match);
   await match.click();
   const dialog = page.getByRole("dialog");
   if (format) await dialog.getByRole("radio", { name: format }).click();
