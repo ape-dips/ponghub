@@ -6,7 +6,8 @@
 #   client/scripts/agent-worktree.sh remove <slug>     # after the PR is merged or closed
 #
 #   model:  opus | sonnet       effort: low | medium | high | xhigh
-#   base:   branch to start from (default: origin/main)
+#   base:   branch to start from (default: origin/main); ignored when task/<issue>-<slug>
+#           already exists locally or on origin, which is resumed instead
 #
 # Env: HC (herdr CLI, default "hc"), PONGHUB_WORKTREES (default: ../ponghub-wt
 # next to the repo). The effort is always passed explicitly: otherwise the agent
@@ -23,7 +24,14 @@ start() {
   [ -f "$prompt_file" ] || { echo "No prompt file: $prompt_file" >&2; exit 1; }
 
   git -C "$ROOT" fetch -q origin
-  git -C "$ROOT" worktree add -q "$wt" -b "$branch" "$base"
+  # Resume an existing task branch (local or on origin) instead of failing on -b.
+  if git -C "$ROOT" show-ref -q --verify "refs/heads/$branch"; then
+    git -C "$ROOT" worktree add -q "$wt" "$branch"
+  elif git -C "$ROOT" show-ref -q --verify "refs/remotes/origin/$branch"; then
+    git -C "$ROOT" worktree add -q "$wt" -b "$branch" --track "origin/$branch"
+  else
+    git -C "$ROOT" worktree add -q "$wt" -b "$branch" "$base"
+  fi
   cp "$ROOT/client/.env.local" "$wt/client/.env.local"
   (cd "$wt/client" && pnpm install --frozen-lockfile --prefer-offline >/dev/null)
 
@@ -37,7 +45,8 @@ $(cat "$prompt_file")"
 
   local cwd=$wt
   command -v cygpath >/dev/null && cwd=$(cygpath -w "$wt")
-  "$HC" run --bg --no-parent --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
+  # Parented to the launching terminal, so the agent shows under it in the herdr tree.
+  "$HC" run --bg --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
     claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt"
 }
 

@@ -14,18 +14,6 @@ import { inspectPage } from "./inspect";
  * Windows. Drop the entry in the PR that fixes it.
  */
 const KNOWN_BUGS: Record<string, number | { issue: number; os: NodeJS.Platform }> = {
-  "phone-sm/stress/players": 213,
-  "phone-sm/stress/history": 213,
-  "phone/stress/history": 213,
-  "phone-sm/stress/standings": 214,
-  "phone/stress/standings": { issue: 214, os: "linux" },
-  "phone-sm/stress/insights": 215,
-  "phone-sm/stress/tournaments": 216,
-  "phone-sm/stress/tournament": 217,
-  "phone/stress/tournament": 217,
-  "tablet/stress/tournament": 217,
-  "tablet/*/*": { issue: 219, os: "linux" },
-  "tablet/states/match-form-error": { issue: 219, os: "linux" },
 };
 
 async function expectSoundLayout(page: import("@playwright/test").Page, touch: boolean, include?: string) {
@@ -38,6 +26,17 @@ async function expectSoundLayout(page: import("@playwright/test").Page, touch: b
     const { violations: small } = await axe.analyze();
     const targets = small.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")}: ${n.failureSummary?.split("\n").pop()?.trim()}`));
     expect(targets, "tap targets under 24×24px (WCAG 2.5.8)").toEqual([]);
+  }
+  // Scrolled to the end, the tab bar (or any bottom bar) must not cover the last content.
+  const scrolled = await page.evaluate(() => {
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo(0, end);
+    return end > 0;
+  });
+  if (scrolled) {
+    const { violations: atEnd } = await page.evaluate(inspectPage, { touch });
+    const covered = atEnd.filter((v) => v.check === "overlap").map((v) => `${v.selector} "${v.text}" (${v.detail})`);
+    expect(covered, "overlaps at the end of the page (a bar covering the last content?)").toEqual([]);
   }
 }
 
@@ -68,7 +67,7 @@ for (const dataset of selectedDatasets()) {
 test.describe("office states", () => {
   for (const state of STATES) {
     test(state.name, async ({ page, hasTouch, viewport }, testInfo) => {
-      test.skip(state.narrowOnly && viewport!.width >= 768, "the nav is a drawer only below 768px");
+      test.skip(state.narrowOnly && viewport!.width >= 1024, "the tab bar and its More sheet are only below 1024px");
       knownBug(`${testInfo.project.name}/states/${state.name}`);
       await openStable(page, appUrl("office") + state.path);
       await state.open(page);

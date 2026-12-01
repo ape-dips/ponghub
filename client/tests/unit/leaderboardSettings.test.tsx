@@ -76,12 +76,12 @@ describe("LeaderboardSettings theme swatches", () => {
     expect(items.map((item) => item.textContent)).toEqual(Object.values(themes).map((t) => t.label));
     expect(screen.getByRole("menuitemradio", { name: "Isak Numbah One" })).toHaveAttribute("aria-checked", "true");
 
-    await user.click(screen.getByRole("menuitemradio", { name: "Coffee" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Aksel numbah two" }));
 
     expect(document.cookie).toContain("theme=coffee");
     expect(document.documentElement.dataset.theme).toBe("coffee");
     expect(style.textContent).toContain(`--primary:${themes.coffee.tokens.primary};`);
-    expect(screen.getByRole("menuitemradio", { name: "Coffee" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: "Aksel numbah two" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("adds Dark Reader's opt-out once when switching to a dark theme", async () => {
@@ -97,7 +97,7 @@ describe("LeaderboardSettings theme swatches", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Isak Numbah One" }));
     expect(locks()).toBe(1);
 
-    await user.click(screen.getByRole("menuitemradio", { name: "Neon" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(locks()).toBe(1);
   });
 });

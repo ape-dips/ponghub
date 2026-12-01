@@ -4,15 +4,31 @@ import { ratingsOf } from "./tournament";
 
 // Browser helpers for the tournament pages.
 
-/** The bracket card between two players (or one player and "TBD" if you pass null). */
-export const card = (page: Page, one: ApiPlayer, two: ApiPlayer | null): Locator =>
-  page
-    .getByRole("button")
+/**
+ * The match card between two players (or one player and "TBD" if you pass null),
+ * in the bracket by default. Group lists and the phone round list have them too, so scope it.
+ */
+export const card = (page: Page, one: ApiPlayer, two: ApiPlayer | null, scope: Locator = page.getByTestId("bracket")): Locator =>
+  scope
+    .locator("[data-match-id]")
     .filter({ hasText: one.name })
     .filter({ hasText: two ? two.name : "TBD" });
 
-/** Game scores shown on a card: player one's games first, then player two's. */
-export const cardScores = (match: Locator) => match.locator(".tabular-nums span").allTextContents();
+/** A signed-in visitor can open the card to record or edit it. */
+export const expectPlayable = async (match: Locator) => {
+  await expect(match).toHaveRole("button");
+  await expect(match).toBeEnabled();
+};
+export const expectNotPlayable = async (match: Locator) => {
+  await expect(match).toBeVisible();
+  await expect(match).not.toHaveRole("button");
+};
+
+/** Scores shown on a card: player one's games first, then player two's (a best of 1 shows the points). */
+export const cardScores = async (match: Locator) => {
+  const games = await match.locator("[data-game]").allTextContents();
+  return games.length > 0 ? games : match.locator("[data-series]").allTextContents();
+};
 
 type Game = [number, number];
 
@@ -28,9 +44,12 @@ export const recordSeries = async (
   { format, games, checkRatings = false }: { format?: "Best of 3" | "Best of 5"; games?: Game[]; checkRatings?: boolean } = {},
 ) => {
   const request = page.request;
+  // The server renders cards as plain boxes (sign-in lives in localStorage);
+  // a click before the page swaps in the button would do nothing.
+  await expectPlayable(match);
   await match.click();
   const dialog = page.getByRole("dialog");
-  if (format) await dialog.getByRole("button", { name: format }).click();
+  if (format) await dialog.getByRole("radio", { name: format }).click();
   const inputs = dialog.getByRole("textbox");
   for (const [i, [one, two]] of (games ?? []).entries()) {
     await expect(inputs).not.toHaveCount(0);
@@ -40,7 +59,7 @@ export const recordSeries = async (
   }
   // Reading ratings recomputes them server-side, so only do it where asked.
   const before = checkRatings ? await ratingsOf(request, players) : null;
-  await dialog.getByRole("button", { name: /^(Save|Update) Result$/ }).click();
+  await dialog.getByRole("button", { name: /^(Save|Update) result$/ }).click();
   await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
   await expect(dialog.getByText(/ELO$/).first()).toBeVisible();
   if (!before) return dialog;
@@ -57,7 +76,10 @@ export const recordSeries = async (
 
 export const finishRecording = async (page: Page) => {
   const done = page.getByRole("button", { name: "Done" });
-  await done.click();
+  // The dialog also closes itself 5s after saving (RecordMatchDialog), and a
+  // ratings check under load can outlast that. Either way it must end up closed,
+  // which the assertion below checks; a missed click is not a failure on its own.
+  await done.click({ timeout: 5_000 }).catch(() => undefined);
   // After the final, the winner card replaces the record dialog, so wait for Done only.
   await expect(done).toHaveCount(0);
 };

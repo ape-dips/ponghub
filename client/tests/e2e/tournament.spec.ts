@@ -7,39 +7,24 @@ import {
   expectedSeeding,
   getTournament,
   ratingsOf,
+  spreadRatings,
   storedMatches,
 } from "./support/tournament";
-import { card, cardScores, finishRecording, recordSeries } from "./support/tournament-ui";
+import { card, cardScores, expectNotPlayable, expectPlayable, finishRecording, recordSeries } from "./support/tournament-ui";
 
-// WORKAROUND #193: tournament storage is read-modify-write, so two workers
-// creating, deleting or finishing tournaments at the same moment can drop one
-// (the page 404s). Until #193 is fixed this spec is serial: it runs alone, after
-// the parallel specs. Move it back to tournament.spec.ts when #193 is green.
-// Tournaments are otherwise not global state: each test names its own and
+// Tournament writes go through the write lock (#193, guarded by
+// tests/integration/concurrentWrites.test.ts), so this spec runs in parallel.
+// Tournaments are not global state: each test names its own and
 // deletes it afterwards, so repeated local runs do not pile them up.
 //
 // The series winner is derived from the games typed into the dialog, so the UI
-// can't hit #137 (the API accepting a winner that contradicts the scores). That
-// stays covered by the integration test.
+// can't send a winner that contradicts the scores. The API's check for that
+// (#137) is covered by the integration tests.
 
 const createdIds: string[] = [];
 test.afterEach(async ({ request, token }) => {
   for (const id of createdIds.splice(0)) await deleteTournament(request, token, id);
 });
-
-/**
- * Gives the players distinct ratings from any starting point: each beats the
- * next two, 11-0. A single chain of wins leaves middle players tied on a fresh
- * database, which would make the seeding ambiguous.
- */
-const spreadRatings = async (
-  record: (winner: ApiPlayer, loser: ApiPlayer, scores?: [number, number]) => Promise<unknown>,
-  players: ApiPlayer[],
-) => {
-  for (const [i, winner] of players.entries()) {
-    for (const loser of players.slice(i + 1, i + 3)) await record(winner, loser, [11, 0]);
-  }
-};
 
 const tournamentIdFromUrl = (page: Page) => /\/tournament\/([\w-]+)$/.exec(page.url())![1];
 
@@ -59,21 +44,21 @@ test.describe("tournament bracket", () => {
     await page.goto("/tournament", { waitUntil: "domcontentloaded" });
 
     await test.step("create it from the dialog, with the seed preview in rating order", async () => {
-      await page.getByRole("button", { name: "+ New Tournament" }).click();
+      await page.getByRole("button", { name: "New tournament" }).click();
       const dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Tournament Name").fill(name);
+      await dialog.getByLabel("Name", { exact: true }).fill(name);
       // Pick in reverse of seed order: seeding must come from ratings, not clicks.
       for (const player of [s6, s5, s4, s3, s2, s1]) {
-        await dialog.getByRole("button", { name: `${player.name} ELO` }).click();
+        await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
       }
       await expect(dialog.getByText("6 selected")).toBeVisible();
-      const seeds = dialog.getByText(/^Seed \d+$/);
+      const seeds = dialog.getByRole("list", { name: "Seeds" }).getByRole("listitem");
       await expect(seeds).toHaveCount(6);
       for (const [i, player] of [s1, s2, s3, s4, s5, s6].entries()) {
-        await expect(seeds.nth(i)).toHaveText(`Seed ${i + 1}`);
-        await expect(seeds.nth(i).locator("xpath=following-sibling::p[1]")).toHaveText(player.name);
+        await expect(seeds.nth(i).locator("span").nth(0)).toHaveText(String(i + 1));
+        await expect(seeds.nth(i).locator("span").nth(1)).toHaveText(player.name);
       }
-      await dialog.getByRole("button", { name: "Create Tournament" }).click();
+      await dialog.getByRole("button", { name: "Create tournament" }).click();
       await expect(page).toHaveURL(/\/tournament\/[\w-]+$/);
     });
     const id = tournamentIdFromUrl(page);
@@ -83,19 +68,20 @@ test.describe("tournament bracket", () => {
       await expect(page.getByRole("heading", { name })).toBeVisible();
       await expect(page.getByText(/^6 players · /)).toBeVisible();
       await expect(page.getByText("Active", { exact: true })).toBeVisible();
+      const bracket = page.getByTestId("bracket");
       for (const label of ["Quarterfinal", "Semifinal", "Final"]) {
-        await expect(page.getByText(label, { exact: true })).toBeVisible();
+        await expect(bracket.getByText(label, { exact: true })).toBeVisible();
       }
       // Seeds 1 and 2 skip round one; 4v5 and 3v6 are played.
-      const byes = page.locator("div.border-dashed");
+      const byes = bracket.locator("div.border-dashed");
       await expect(byes).toHaveCount(2);
       await expect(byes.nth(0)).toContainText(s1.name);
       await expect(byes.nth(1)).toContainText(s2.name);
-      await expect(byes.first()).toContainText("BYE — auto advanced");
-      await expect(card(page, s4, s5)).toBeEnabled();
-      await expect(card(page, s3, s6)).toBeEnabled();
-      await expect(card(page, s1, null)).toBeDisabled();
-      await expect(card(page, s2, null)).toBeDisabled();
+      await expect(byes.first()).toContainText("Bye");
+      await expectPlayable(card(page, s4, s5));
+      await expectPlayable(card(page, s3, s6));
+      await expectNotPlayable(card(page, s1, null));
+      await expectNotPlayable(card(page, s2, null));
       const tournament = await getTournament(request, id);
       expect(tournament?.participantIds).toEqual([s1, s2, s3, s4, s5, s6].map((p) => p.id));
     });
@@ -103,9 +89,9 @@ test.describe("tournament bracket", () => {
     await test.step("round one, best of 1: the higher seed wins 11-9", async () => {
       await recordSeries(page, card(page, s4, s5), [s4, s5], { checkRatings: true });
       await finishRecording(page);
-      await expect(card(page, s4, s5)).toContainText("Click to edit");
+      await expect(card(page, s4, s5)).toContainText("Edit result");
       expect(await cardScores(card(page, s4, s5))).toEqual(["11", "9"]);
-      await expect(card(page, s1, s4)).toBeEnabled();
+      await expectPlayable(card(page, s1, s4));
     });
 
     await test.step("round one, best of 3: the 6 seed upsets the 3 seed 2-1", async () => {
@@ -113,10 +99,10 @@ test.describe("tournament bracket", () => {
         format: "Best of 3",
         games: [[11, 9], [7, 11], [8, 11]],
       });
-      await expect(dialog.getByText("Series: 1 – 2")).toBeVisible();
+      await expect(dialog.getByText("Series 1 – 2")).toBeVisible();
       await finishRecording(page);
       expect(await cardScores(card(page, s3, s6))).toEqual(["11", "7", "8", "9", "11", "11"]);
-      await expect(card(page, s2, s6)).toBeEnabled();
+      await expectPlayable(card(page, s2, s6));
     });
 
     await test.step("semifinals: the 1 seed wins, the 6 seed upsets the 2 seed", async () => {
@@ -125,19 +111,19 @@ test.describe("tournament bracket", () => {
       await recordSeries(page, card(page, s2, s6), [s2, s6], { games: [[5, 11]] });
       await finishRecording(page);
       expect(await cardScores(card(page, s2, s6))).toEqual(["5", "11"]);
-      await expect(card(page, s1, s6)).toBeEnabled();
-      await expect(page.getByText("Tournament Winner")).toHaveCount(0);
+      await expectPlayable(card(page, s1, s6));
+      await expect(page.getByRole("region", { name: "Champion" })).toHaveCount(0);
     });
 
     await test.step("final, best of 3: the champion is shown", async () => {
       await recordSeries(page, card(page, s1, s6), [s1, s6], { format: "Best of 3", games: [[11, 6], [11, 8]], checkRatings: true });
       await finishRecording(page);
       const winnerCard = page.getByRole("dialog");
-      await expect(winnerCard.getByRole("heading", { name: "Tournament Winner" })).toBeAttached();
+      await expect(winnerCard.getByRole("heading", { name: "Champion" })).toBeAttached();
       await expect(winnerCard.getByText(s1.name, { exact: true })).toBeVisible();
       await expect(winnerCard.getByText(name, { exact: true })).toBeVisible();
       await winnerCard.getByRole("button", { name: "Close", exact: true }).click();
-      await expect(page.getByText("Tournament Winner")).toBeVisible();
+      await expect(page.getByRole("region", { name: "Champion" })).toContainText(s1.name);
       expect(await cardScores(card(page, s1, s6))).toEqual(["11", "11", "6", "8"]);
     });
 
@@ -221,13 +207,13 @@ test.describe("tournament bracket", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox").nth(0).fill("5");
     await dialog.getByRole("textbox").nth(1).fill("11");
-    await dialog.getByRole("button", { name: "Update Result" }).click();
+    await dialog.getByRole("button", { name: "Update result" }).click();
     await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
     await finishRecording(page);
 
-    await expect(page.getByText("Tournament Winner")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Champion" })).toHaveCount(0);
     expect(await cardScores(card(page, s1, s4))).toEqual(["5", "11"]);
-    await expect(card(page, s4, s2)).toBeEnabled();
+    await expectPlayable(card(page, s4, s2));
     await expect(card(page, s1, s2)).toHaveCount(0);
     const edited = (await getTournament(request, tournament.id))!;
     expect(edited.status).toBe("active");
@@ -243,8 +229,7 @@ test.describe("tournament bracket", () => {
     expect(newest).toMatchObject({ winnerId: s4.id, scores: [5, 11] });
   });
 
-  // KNOWN BUG: #197. Passes while the header badge is stale; goes red once fixed.
-  test.fail("KNOWN BUG: #197 status badge reads Completed as soon as the final is recorded", async ({
+  test("the status badge reads Completed as soon as the final is recorded (#197)", async ({
     page,
     players,
     request,
@@ -259,7 +244,7 @@ test.describe("tournament bracket", () => {
     await recordSeries(page, card(page, one, two), [one, two]);
     await finishRecording(page);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(page.getByText("Tournament Winner")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Champion" })).toContainText(one.name);
     await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 3_000 });
   });
 
@@ -279,7 +264,7 @@ test.describe("tournament bracket", () => {
     await page.goto(`/tournament/${tournament.id}`, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: tournament.name })).toBeVisible();
     await expect(page.getByText("Sign in to record match results.")).toBeVisible();
-    await expect(card(page, s1, s4)).toBeDisabled();
+    await expectNotPlayable(card(page, s1, s4));
     await expect(page.getByRole("button", { name: "Delete tournament" })).toHaveCount(0);
   });
 });

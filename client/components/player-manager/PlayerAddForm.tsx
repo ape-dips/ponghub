@@ -10,24 +10,21 @@ type PlayerAddFormProps = {
   isAdding: boolean;
 };
 
+/** One row: the name field and its button, no card around them. */
 export default function PlayerAddForm({ value, onChange, onSubmit, isAdding }: PlayerAddFormProps) {
   return (
-    <form
-      onSubmit={onSubmit}
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:gap-4"
-    >
-      <div className="flex-1">
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-muted-foreground">Add a new player</span>
-          <Input
-            type="text"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            placeholder="Player name"
-          />
-        </label>
-      </div>
-      <Button type="submit" disabled={isAdding}>
+    <form onSubmit={onSubmit} className="flex gap-2">
+      <label className="min-w-0 flex-1">
+        <span className="sr-only">Add a new player</span>
+        <Input
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="New player name…"
+          className="h-12 px-3 lg:h-11"
+        />
+      </label>
+      <Button type="submit" className="h-12 shrink-0 lg:h-11" disabled={isAdding}>
         {isAdding ? "Adding…" : "Add player"}
       </Button>
     </form>

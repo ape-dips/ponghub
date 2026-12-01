@@ -53,7 +53,7 @@ PRs into `main` deploy to production (`ponghub.no`). A PR merges only when all r
 
 ## Running the team (operator notes)
 
-- Start an agent: `client/scripts/agent-worktree.sh start <issue> <slug> <opus|sonnet> <effort> <prompt-file> [base]`. Clean up after merge: `... remove <slug>` (removes the worktree and its Redis namespace).
+- Start an agent: `client/scripts/agent-worktree.sh start <issue> <slug> <opus|sonnet> <effort> <prompt-file> [base]`. Clean up after merge: `... remove <slug>` (removes the worktree and its Redis namespace). The agent is parented to the terminal that ran the script, so it shows under it in the herdr tree. If `task/<issue>-<slug>` already exists (locally or on origin), `start` resumes that branch instead of creating one, e.g. to restart a stopped agent on another machine.
 - Every worktree gets its own dev port, e2e port (+1000), visual port (+2000) and Redis namespace. Redis itself is shared (`pnpm redis:up` once).
 - **Capacity:** e2e and visual share one production build per worktree, rebuilt only when app code changed. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once on the machine; more queue. The test runs themselves still share the CPU: many agents running e2e at once makes each run slower.
 - **Credentials:** when the Vertex/Google token expires, every agent stops with `invalid_grant`. herdr then shows them as `blocked (auth)`. After re-authenticating, resume each one with `hc send --force <t> "Continue"`.

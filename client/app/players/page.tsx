@@ -15,10 +15,7 @@ export default async function PlayersPage() {
   const players = await playerService.listPlayers();
 
   return (
-    <PageWrapper
-      title="Players"
-      className="max-w-5xl"
-    >
+    <PageWrapper title="Players" className="max-w-3xl">
       <PlayerManager initialPlayers={players} />
     </PageWrapper>
   );

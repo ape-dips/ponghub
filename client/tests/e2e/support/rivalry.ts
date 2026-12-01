@@ -69,7 +69,8 @@ export const loadRivalry = async (request: APIRequestContext) => {
     scores,
   }));
   const ratings = calculateEloRatings(asPlayers, asMatches, season?.mmr);
-  const elo = (who: Who) => Math.round(ratings.get(rivals[who].id) ?? Number.NaN).toLocaleString("en-US");
+  // As the app shows ELO: a whole number with no thousands separator.
+  const elo = (who: Who) => String(Math.round(ratings.get(rivals[who].id) ?? Number.NaN));
 
   return { ...rivals, elo };
 };

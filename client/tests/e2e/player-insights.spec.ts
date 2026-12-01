@@ -16,7 +16,7 @@ test.describe("player insights", () => {
     await openInsights(page, rivalry.ada.id);
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ada"));
-    await expect(stat(page, "Win rate")).toContainText("75.0%");
+    await expect(stat(page, "Win rate")).toContainText("75%");
     await expect(stat(page, "Win rate")).toContainText("Last 7d: 3-1");
     await expect(stat(page, "Longest streak")).toContainText("2");
   });
@@ -25,7 +25,7 @@ test.describe("player insights", () => {
     await openInsights(page, rivalry.ben.id);
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ben"));
-    await expect(stat(page, "Win rate")).toContainText("33.3%");
+    await expect(stat(page, "Win rate")).toContainText("33%");
     await expect(stat(page, "Win rate")).toContainText("Last 7d: 1-2");
     await expect(stat(page, "Longest streak")).toContainText("1");
     await expect(stat(page, "Longest streak")).toContainText("Single win");
@@ -34,7 +34,7 @@ test.describe("player insights", () => {
   test("a player who lost their only match has no streak", async ({ page, rivalry }) => {
     await openInsights(page, rivalry.cy.id);
 
-    await expect(stat(page, "Win rate")).toContainText("0.0%");
+    await expect(stat(page, "Win rate")).toContainText("0%");
     await expect(stat(page, "Longest streak")).toContainText("—");
     await expect(stat(page, "Longest streak")).toContainText("Log wins to build streak data.");
   });
@@ -53,9 +53,9 @@ test.describe("player insights", () => {
     const rows = page.locator("table").getByRole("row");
     await expect(rows).toHaveCount(3); // header + two opponents, best win rate first
     await expect(rows.nth(1)).toContainText(rivalry.cy.name);
-    await expect(rows.nth(1)).toContainText("100.0%"); // Ada beat Cy once
+    await expect(rows.nth(1)).toContainText("100%"); // Ada beat Cy once
     await expect(rows.nth(2)).toContainText(rivalry.ben.name);
-    await expect(rows.nth(2)).toContainText("66.7%"); // Ada beat Ben twice in three
+    await expect(rows.nth(2)).toContainText("67%"); // Ada beat Ben twice in three
   });
 
   test("the ledger links each opponent to their full head-to-head page", async ({ page, rivalry }) => {
@@ -75,7 +75,7 @@ test.describe("player insights", () => {
     await page.keyboard.type(rivalry.ada.name);
     await page.keyboard.press("Enter");
 
-    await expect(stat(page, "Win rate")).toContainText("75.0%");
+    await expect(stat(page, "Win rate")).toContainText("75%");
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ada"));
   });
 });

@@ -97,6 +97,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/featureToggles.ts` | Feature flag system (reads from env/storage) |
 | `lib/ratingTiers.ts` | Maps ELO ratings to named tiers (e.g. Bronze, Silver) |
 | `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
+| `lib/tournament*.ts` | Tournament rules: groups and standings, knockout bracket, series (pure, client-importable) |
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
@@ -115,7 +116,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 - **PlayerService** — Loads/normalizes players; aggregates season stats from match history
 - **MatchService** — CRUD for matches; generates sequential IDs; triggers player updates
 - **SeasonsService** — Active/historical season management; per-season MMR settings
-- **TournamentService** — Single-elimination bracket management; seeding, byes, round advancement
+- **TournamentService** — Knockout and groups + knockout tournaments: seeding, byes, round advancement, filling the knockout from the group tables. The rules are pure, client-importable functions in `lib/tournamentGroups.ts` (groups, round robin, standings), `lib/tournamentKnockout.ts` (bracket, seeding) and `lib/tournamentSeries.ts` (deciding a best-of series); the service wires them to storage
 
 ### Authentication
 
@@ -141,8 +142,8 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Integration tests go through HTTP only**, via `tests/integration/harness/` (`login()`, `api.post(...)`, `addPlayers`, `recordWin`, `ratings()`). Don't import services or storage in them. Only `harness/fakeRedis.ts` and `harness/seed.ts` know the storage format, so a storage rewrite touches those two files, not the tests.
 - **The auth sweep** (`tests/integration/auth.test.ts`) finds routes from the file system. A new write route is checked for 401s automatically; a new public write must be added to `PUBLIC_WRITES` deliberately.
 - **Rating oracle** (`tests/unit/ratingOracle.test.ts`) replays concluded seasons from `data_archive/` and must reproduce the ratings production stored. If it fails, rating behaviour changed. Don't edit the expectations.
-- **Accessibility in browser flows** (`tests/e2e/a11y.spec.ts`, helper `tests/e2e/support/axe.ts`): axe-core checks WCAG 2.1 AA on every route and on open states (login dialog, comboboxes, validation errors, nav menu/drawer), on desktop and mobile viewports, failing on serious/critical violations. A new route or interactive widget gets an entry there. Known a11y bugs are `test.fail("KNOWN BUG: #<issue> ...")`; drop `.fail` when fixed. `pnpm test:a11y` (pa11y) remains the page-load check.
-- **Layout checks** (`pnpm test:layout`) load every route on five viewports (320–1920px) with three datasets: `office`, `stress` (a 35-letter name, diacritics, 40 players, a player with no matches) and `empty`. They fail on content past the screen edge, horizontal page scroll, text clipped without an ellipsis or spilling out of its box, overlapping text or controls, and (on touch viewports) axe `target-size` under 24px. A known violation is an entry in `KNOWN_BUGS` in `layout.spec.ts` (`"<viewport>/<dataset>/<page>": <issue>`, `*` for any segment, `{ issue, os: "linux" }` when only CI's fonts make it overflow), which marks that test `test.fail`. Remove the entry in the PR that fixes it. A new page route goes in `tests/design/routes.mjs`, which the visual suite shares.
+- **Accessibility in browser flows** (`tests/e2e/a11y.spec.ts`, helper `tests/e2e/support/axe.ts`): axe-core checks WCAG 2.1 AA on every route and on open states (login dialog, comboboxes, validation errors, the desktop More menu, the phone More sheet, the info toast), on desktop and mobile viewports, failing on serious/critical violations. A new route or interactive widget gets an entry there. Known a11y bugs are `test.fail("KNOWN BUG: #<issue> ...")`; drop `.fail` when fixed. `pnpm test:a11y` (pa11y) remains the page-load check.
+- **Layout checks** (`pnpm test:layout`) load every route on five viewports (320–1920px) with three datasets: `office`, `stress` (a 35-letter name, diacritics, 40 players, a player with no matches) and `empty`. They fail on content past the screen edge, horizontal page scroll, text clipped without an ellipsis or spilling out of its box, overlapping text or controls (a fixed or sticky bar only counts where it covers content for good: the header at the top of the page, the tab bar scrolled to the end), and (on touch viewports) axe `target-size` under 24px. A known violation is an entry in `KNOWN_BUGS` in `layout.spec.ts` (`"<viewport>/<dataset>/<page>": <issue>`, `*` for any segment, `{ issue, os: "linux" }` when only CI's fonts make it overflow), which marks that test `test.fail`. Remove the entry in the PR that fixes it. A new page route goes in `tests/design/routes.mjs`, which the visual suite shares.
 - **Known bugs** are `it.fails("KNOWN BUG: ...")`. They pass while the bug exists and go red once it's fixed. When you fix one, drop `.fails` so the test guards the fix.
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
 import { buildHeadToHead } from "@/lib/playerStats";
 import type { MmrConfig } from "@/lib/types";
+import PageWrapper from "@/components/PageWrapper";
 import PlayerCompareClient from "@/components/PlayerCompareClient";
 
 export const dynamic = "force-dynamic";
@@ -53,23 +54,15 @@ export default async function PlayerComparePage({ searchParams }: PageProps) {
         };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Compare Players</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Select two players to compare their ELO history and stats side by side.
-          </p>
-        </div>
-        <PlayerCompareClient
-          players={players}
-          matches={matches}
-          mmrConfig={mmrConfig}
-          initialPlayerAId={playerAId}
-          initialPlayerBId={playerBId}
-          headToHead={headToHead}
-        />
-      </main>
-    </div>
+    <PageWrapper title="Compare Players" className="max-w-4xl">
+      <PlayerCompareClient
+        players={players}
+        matches={matches}
+        mmrConfig={mmrConfig}
+        initialPlayerAId={playerAId}
+        initialPlayerBId={playerBId}
+        headToHead={headToHead}
+      />
+    </PageWrapper>
   );
 }

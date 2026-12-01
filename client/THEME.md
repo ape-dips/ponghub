@@ -29,9 +29,9 @@ The only intentional exception is `lib/ratingTiers.ts`. Tier dots (Bronze, Silve
 
 | Key | Label | Scheme | Look |
 |---|---|---|---|
-| `neon` | Neon | dark | Season 3: electric lime on midnight blue |
+| `neon` | Dark | dark | Season 3: electric lime on midnight blue |
 | `isak` | Isak Numbah One | dark | Season 4, the site default. Golf, requested by the previous winner: fairway-green surfaces, cream text, sand buttons |
-| `coffee` | Coffee | light | Cream/white surfaces, forest-green text, sand buttons |
+| `coffee` | Aksel numbah two | light | Cream/white surfaces, forest-green text, sand buttons |
 
 Themes are a prize: a season winner picks the next season's theme. Only register announced themes, since every entry appears in the picker. Work-in-progress themes can live on a branch.
 
