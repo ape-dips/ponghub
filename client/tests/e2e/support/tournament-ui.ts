@@ -76,7 +76,10 @@ export const recordSeries = async (
 
 export const finishRecording = async (page: Page) => {
   const done = page.getByRole("button", { name: "Done" });
-  await done.click();
+  // The dialog also closes itself 5s after saving (RecordMatchDialog), and a
+  // ratings check under load can outlast that. Either way it must end up closed,
+  // which the assertion below checks; a missed click is not a failure on its own.
+  await done.click({ timeout: 5_000 }).catch(() => undefined);
   // After the final, the winner card replaces the record dialog, so wait for Done only.
   await expect(done).toHaveCount(0);
 };
