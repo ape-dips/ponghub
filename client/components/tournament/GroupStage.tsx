@@ -63,7 +63,7 @@ export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageP
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{advance === 1 ? "Group winners advance." : `Top ${advance} in each group advance.`}</p>
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-6">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-6">
         {groups.map((group) => {
           const matches = tournament.matches.filter((m) => isGroupMatch(m) && m.groupId === group.id);
           const played = matches.filter((m) => m.winnerId !== undefined).length;
@@ -76,7 +76,7 @@ export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageP
               <div className="overflow-hidden rounded-lg border border-border bg-card">
                 <GroupTable tournament={tournament} group={group} names={names} />
               </div>
-              <ul className="grid gap-2 sm:grid-cols-2" aria-label={`${group.name} matches`}>
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={`${group.name} matches`}>
                 {matches.map((match) => (
                   <li key={match.id}>
                     <MatchCard match={match} names={names} canRecord={canRecord} onOpen={onOpen} variant="list" />

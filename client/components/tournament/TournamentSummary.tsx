@@ -71,7 +71,7 @@ export function UpNext({ matches, names, canRecord, onOpen }: UpNextProps) {
   return (
     <section aria-labelledby="up-next" className="space-y-3">
       <h2 id="up-next" className="font-display text-2xl tracking-wide text-foreground sm:text-3xl">Up next</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {matches.map((match) => (
           <li key={match.id}>
             <MatchCard match={match} names={names} canRecord={canRecord} onOpen={onOpen} variant="list" />

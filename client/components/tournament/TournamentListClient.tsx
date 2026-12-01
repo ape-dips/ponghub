@@ -29,7 +29,7 @@ export function TournamentListClient({ initialTournaments, players, currentSeaso
           <p className="text-muted-foreground">No tournaments yet.</p>
         </div>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {[...active, ...completed].map((tournament) => (
             <li key={tournament.id} className="min-w-0">
               <TournamentCard tournament={tournament} players={playerIdentities} />
