@@ -99,7 +99,10 @@ html {
  */
 :root {
   --radius: 0.625rem;
+  /* The bottom tab bar below lg (components/shell/MobileTabBar.tsx); AppShell pads the page by it. */
+  --tab-bar-height: 4rem;
 }
+
 
 @layer base {
   /*

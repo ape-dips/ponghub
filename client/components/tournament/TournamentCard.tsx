@@ -1,64 +1,49 @@
-﻿import Link from "next/link";
-import { Card, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card";
-import type { Tournament, PlayerIdentity } from "@/lib/types";
-
-function StatusBadge({ status }: { status: Tournament["status"] }) {
-  const isActive = status === "active";
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        isActive
-          ? "bg-win/15 text-win"
-          : "bg-muted text-muted-foreground"
-      }`}
-    >
-      {isActive ? "Active" : "Completed"}
-    </span>
-  );
-}
+import Link from "next/link";
+import { ChevronRight, Trophy } from "lucide-react";
+import type { PlayerIdentity, Tournament } from "@/lib/types";
+import { StatusBadge } from "./TournamentSummary";
 
 type TournamentCardProps = {
   tournament: Tournament;
   players: PlayerIdentity[];
 };
 
+/** One tournament in the list. Long names wrap; the arrow keeps its place (#216). */
 export function TournamentCard({ tournament, players }: TournamentCardProps) {
-  const playerMap = new Map(players.map((p) => [p.id, p.name]));
-
-  const completedMatches = tournament.matches.filter(
-    (m) => !m.isBye && m.winnerId !== undefined,
-  ).length;
-  const totalMatches = tournament.matches.filter((m) => !m.isBye).length;
-
-  const winner = tournament.winnerId ? playerMap.get(tournament.winnerId) : undefined;
+  const winner = tournament.winnerId !== undefined ? players.find((p) => p.id === tournament.winnerId)?.name : undefined;
+  const playable = tournament.matches.filter((m) => !m.isBye);
+  const played = playable.filter((m) => m.winnerId !== undefined).length;
   const formattedDate = new Date(tournament.createdAt).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   });
+  const format = tournament.kind === "groups" ? "Groups + knockout" : "Knockout";
 
   return (
-    <Link href={`/tournament/${tournament.id}`} className="block group">
-      <Card className="py-4 transition-shadow group-hover:shadow-md cursor-pointer">
-        <CardHeader>
-          <div className="flex items-center gap-2 flex-wrap">
-            <CardTitle className="text-base">{tournament.name}</CardTitle>
-            <StatusBadge status={tournament.status} />
-          </div>
-          <CardDescription>
-            {tournament.participantIds.length} players · {formattedDate}
-            {tournament.status === "active" && totalMatches > 0 && (
-              <> · {completedMatches}/{totalMatches} matches played</>
-            )}
-            {tournament.status === "completed" && winner && (
-              <> · Winner: <span className="font-semibold text-muted-foreground">{winner}</span></>
-            )}
-          </CardDescription>
-          <CardAction>
-            <span className="text-muted-foreground group-hover:text-muted-foreground transition-colors text-sm">→</span>
-          </CardAction>
-        </CardHeader>
-      </Card>
+    <Link
+      href={`/tournament/${tournament.id}`}
+      className="group flex min-h-16 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 break-words text-base font-semibold text-foreground [overflow-wrap:anywhere]">{tournament.name}</h2>
+          <StatusBadge status={tournament.status} />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {`${tournament.participantIds.length} players · ${format} · ${formattedDate}`}
+        </p>
+        {tournament.status === "completed" && winner ? (
+          <p className="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
+            <Trophy className="size-4 shrink-0 text-highlight" aria-hidden="true" />
+            <span className="min-w-0 truncate" title={winner}>{`Winner: ${winner}`}</span>
+          </p>
+        ) : (
+          playable.length > 0 && <p className="font-stats text-xs text-muted-foreground">{`${played}/${playable.length} played`}</p>
+        )}
+      </div>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
     </Link>
   );
 }

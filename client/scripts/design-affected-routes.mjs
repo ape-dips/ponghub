@@ -89,9 +89,9 @@ export const readClientFile = (clientDir) => (file) => {
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]).endsWith("design-affected-routes.mjs")) {
-  const { routes, tournamentRoute } = await import("../tests/design/routes.mjs");
+  const { routes, tournamentGroupsRoute, tournamentRoute } = await import("../tests/design/routes.mjs");
   const clientDir = path.resolve(path.dirname(process.argv[1]), "..");
-  const all = [...routes, tournamentRoute];
+  const all = [...routes, tournamentRoute, tournamentGroupsRoute];
   const result = affectedRoutes({ changed: changedFiles(process.argv[2], clientDir), routes: all, read: readClientFile(clientDir) });
   console.log(result.routes.join(","));
 }

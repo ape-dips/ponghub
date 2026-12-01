@@ -27,7 +27,6 @@ const OVERSIZED = {
   "components/ui/chart.tsx": 352,
   "components/MatchHistoryManager.tsx": 349,
   "components/ui/combobox.tsx": 328,
-  "components/tournament/BracketView.tsx": 327,
   "components/PlayerCompareClient.tsx": 324,
   "components/leaderboard/LeaderboardClient.tsx": 311,
 };

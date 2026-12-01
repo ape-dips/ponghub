@@ -4,12 +4,6 @@ const dateFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   dateStyle: "medium",
 });
 
-export const percentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 export const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
   maximumFractionDigits: 0,
 });

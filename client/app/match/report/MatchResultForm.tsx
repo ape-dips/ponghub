@@ -16,6 +16,7 @@ import { useScoreKeys } from "@/components/match-form/useScoreKeys";
 import { validateScores } from "@/features/matches/domain/matchRules";
 import { API_BASE_URL } from "@/lib/config";
 import { INITIAL_RATING } from "@/lib/elo";
+import { readErrorMessage } from "@/lib/responseError";
 import type { CreateMatchRequest, Match, MmrConfig, Player } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -113,7 +114,7 @@ export default function MatchResultForm({
         handleUnauthorized();
         return;
       }
-      if (!response.ok) throw new Error((await response.text()) || "Could not record match");
+      if (!response.ok) throw new Error(await readErrorMessage(response, "Could not record match"));
 
       const match: Match = await response.json();
       preview.reload();

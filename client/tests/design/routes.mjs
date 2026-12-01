@@ -21,14 +21,20 @@ export const routes = [
 /** The tournament detail page. Its id is random, so tournamentPath() looks it up. */
 export const tournamentRoute = { name: "tournament", page: "app/tournament/[id]/page.tsx" };
 
+/** The same page for a groups + knockout tournament: group tables instead of the bracket. */
+export const tournamentGroupsRoute = { name: "tournament-groups", page: "app/tournament/[id]/page.tsx" };
+
 /**
- * Path of the first tournament, or null when there is none (the empty dataset).
+ * Path of the first tournament of a kind ("knockout" also matches old ones
+ * without a kind), or null when there is none (the empty dataset).
  * @param {import("@playwright/test").APIRequestContext} request
  * @param {string} [baseURL]
+ * @param {"knockout" | "groups"} [kind]
  */
-export async function tournamentPath(request, baseURL = "") {
+export async function tournamentPath(request, baseURL = "", kind = "knockout") {
   const response = await request.get(`${baseURL}/backend/tournaments`);
-  /** @type {{ id: string }[]} */
+  /** @type {{ id: string; kind?: string }[]} */
   const tournaments = await response.json();
-  return tournaments.length ? `/tournament/${tournaments[0].id}` : null;
+  const found = tournaments.find((t) => (t.kind ?? "knockout") === kind);
+  return found ? `/tournament/${found.id}` : null;
 }

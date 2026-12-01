@@ -250,15 +250,17 @@ export default async function LeaderboardPage({
       mmrConfig={mmrConfig}
       lastPlayedCutoff={lastPlayedCutoff}
       seasonWinsByPlayerId={seasonWinsByPlayerId}
-      topContent={
-        <SeasonRecapBanner
-          recap={seasonRecap}
-          seasonName={season?.name ?? null}
-          seasonNumber={season?.id ?? 1}
-          title="This week"
-        />
+      bottomContent={
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <SeasonRecapBanner
+            recap={seasonRecap}
+            seasonName={season?.name ?? null}
+            seasonNumber={season?.id ?? 1}
+            title="This week"
+          />
+          <ActivityFeed matches={last10Matches} playerNames={playerNames} />
+        </div>
       }
-      bottomContent={<ActivityFeed matches={last10Matches} playerNames={playerNames} />}
     />
   );
 }

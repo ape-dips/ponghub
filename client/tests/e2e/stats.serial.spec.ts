@@ -6,8 +6,7 @@ import type { GlobalStats } from "@/lib/globalStats";
 // The Hall of Fame (/stats) is global: every player's matches feed it. These
 // tests run serial, with no other writer, so its numbers can be checked exactly.
 
-const card = (page: Page, label: string) =>
-  page.getByText(label, { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-2xl')][1]");
+const card = (page: Page, label: string) => page.getByRole("article", { name: label, exact: true });
 
 const apiStats = async (page: Page) => (await (await page.request.get("/backend/stats")).json()) as GlobalStats;
 

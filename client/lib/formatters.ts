@@ -30,3 +30,14 @@ export const formatSeasonCountdown = (endDate: string | null): string | null => 
   const minutes = Math.max(totalMinutes - hours * 60, 0);
   return `${hours}:${String(minutes).padStart(2, "0")} left`;
 };
+
+/**
+ * A ratio (0–1) as a whole-number percentage: "75%". Rounding never turns a
+ * record with a loss into "100%" or one with a win into "0%".
+ */
+export const formatPercent = (ratio: number): string => {
+  if (!Number.isFinite(ratio) || ratio <= 0) return "0%";
+  if (ratio >= 1) return "100%";
+  const whole = Math.min(Math.max(Math.round(ratio * 100), 1), 99);
+  return `${whole}%`;
+};

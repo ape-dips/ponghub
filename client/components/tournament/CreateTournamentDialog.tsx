@@ -1,21 +1,20 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Plus } from "lucide-react";
 import { API_BASE_URL } from "@/lib/config";
-import type { Player, Tournament } from "@/lib/types";
+import { defaultGroupCount, maxGroupCount } from "@/lib/tournamentGroups";
+import type { CreateTournamentRequest, Player, Tournament, TournamentKind } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { groupProblem } from "./bracket";
+import { CreatePreview, GroupOptions } from "./CreatePreview";
+import { ParticipantPicker } from "./ParticipantPicker";
+import { Segmented } from "./Segmented";
 
 type CreateTournamentDialogProps = {
   players: Player[];
@@ -32,45 +31,41 @@ function getPlayerRating(player: Player, currentSeasonId: string): number {
   return Math.round(Math.max(...seasonStats.map((s) => s.finalElo ?? 1000), 1000));
 }
 
-export function CreateTournamentDialog({
-  players,
-  currentSeasonId,
-  onCreated,
-}: CreateTournamentDialogProps) {
+const sectionLabel = "text-sm font-medium text-foreground";
+
+export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: CreateTournamentDialogProps) {
   const router = useRouter();
   const authPrompt = "Sign in to create tournaments";
   const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [kind, setKind] = useState<TournamentKind>("knockout");
+  const [pickedGroups, setPickedGroups] = useState<number | null>(null);
+  const [advance, setAdvance] = useState<1 | 2>(2);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const filteredPlayers = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return [...players]
-      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
-      .filter((p) => !normalizedQuery || p.name.toLowerCase().includes(normalizedQuery));
-  }, [players, query]);
-
-  const seededPreview = useMemo(() => {
+  const rating = (player: Player) => getPlayerRating(player, currentSeasonId);
+  const seeded = useMemo(() => {
     const ratings = new Map(players.map((p) => [p.id, getPlayerRating(p, currentSeasonId)]));
     return players
       .filter((p) => selectedIds.includes(p.id))
       .sort((a, b) => (ratings.get(b.id) ?? 0) - (ratings.get(a.id) ?? 0));
   }, [players, selectedIds, currentSeasonId]);
+  // Follows the player count (ceil(n / 4)) until the organiser picks a number.
+  const groups = Math.min(Math.max(pickedGroups ?? defaultGroupCount(seeded.length), 1), maxGroupCount(seeded.length));
 
   const togglePlayer = (playerId: number) => {
-    setSelectedIds((prev) =>
-      prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId],
-    );
+    setSelectedIds((prev) => (prev.includes(playerId) ? prev.filter((id) => id !== playerId) : [...prev, playerId]));
   };
 
   const resetDialog = () => {
     setName("");
-    setQuery("");
     setSelectedIds([]);
+    setKind("knockout");
+    setPickedGroups(null);
+    setAdvance(2);
     setOpen(false);
   };
 
@@ -83,19 +78,25 @@ export function CreateTournamentDialog({
       toast.error("Select at least two participants.");
       return;
     }
+    const problem = kind === "groups" ? groupProblem(seeded.length, groups, advance) : null;
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     if (!ensureAuthenticated(authPrompt)) return;
 
     setIsSubmitting(true);
     try {
+      const body: CreateTournamentRequest = {
+        name: name.trim(),
+        participantIds: seeded.map((p) => p.id),
+        ...(kind === "groups" ? { kind, groupCount: groups, advancePerGroup: advance } : {}),
+      };
       const response = await fetch(`${API_BASE_URL}/tournaments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify({
-          name: name.trim(),
-          participantIds: seededPreview.map((p) => p.id),
-        }),
+        body: JSON.stringify(body),
       });
-
       if (response.status === 401) {
         handleUnauthorized();
         return;
@@ -104,14 +105,13 @@ export function CreateTournamentDialog({
         const data = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(data.error ?? "Could not create tournament");
       }
-
       const tournament = (await response.json()) as Tournament;
       toast.success(`Created ${tournament.name}`);
       onCreated?.(tournament);
       resetDialog();
       router.push(`/tournament/${tournament.id}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create tournament");
+      toast.error("Could not create tournament", { description: error instanceof Error ? error.message : undefined });
     } finally {
       setIsSubmitting(false);
     }
@@ -120,112 +120,53 @@ export function CreateTournamentDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm">+ New Tournament</Button>
+        <Button className="h-11 gap-1.5 lg:h-10">
+          <Plus className="size-4" aria-hidden="true" />
+          New tournament
+        </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden border-border bg-muted/30 p-0">
-        <div className="grid min-h-0 flex-1 md:grid-cols-[1.4fr_1fr]">
-          {/* Left column */}
-          <div className="flex flex-col gap-5 overflow-hidden border-b border-border p-6 md:border-b-0 md:border-r">
-            <DialogHeader className="shrink-0 space-y-2 text-left">
-              <DialogTitle>Create a Tournament</DialogTitle>
-            </DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl flex-col overflow-hidden p-0">
+        <div className="shrink-0 px-5 pb-3 pt-5 sm:px-6">
+          <DialogTitle className="pr-8">New tournament</DialogTitle>
+        </div>
 
-            <div className="shrink-0 space-y-2">
-              <label className="text-sm font-medium text-foreground" htmlFor="tournament-name">
-                Tournament Name
-              </label>
-              <Input
-                id="tournament-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Office Spring Open"
-                autoFocus
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 md:grid md:grid-cols-2 md:gap-6">
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <label className={sectionLabel} htmlFor="tournament-name">Name</label>
+              <Input id="tournament-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Office Spring Open…" />
+            </div>
+            <div className="space-y-2">
+              <span className={`block ${sectionLabel}`}>Format</span>
+              <Segmented
+                label="Format"
+                value={kind}
+                onChange={(v) => setKind(v as TournamentKind)}
+                options={[
+                  { value: "knockout", label: "Knockout" },
+                  { value: "groups", label: "Groups + knockout" },
+                ]}
               />
             </div>
-
-            <div className="shrink-0 space-y-2">
-              <label className="text-sm font-medium text-foreground" htmlFor="tournament-player-filter">
-                Filter Players
-              </label>
-              <Input
-                id="tournament-player-filter"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name"
-              />
-            </div>
-
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex shrink-0 items-center justify-between">
-                <p className="text-sm font-medium text-foreground">Participants</p>
-                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                  {selectedIds.length} selected
-                </p>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-3">
-                {filteredPlayers.map((player) => {
-                  const isSelected = selectedIds.includes(player.id);
-                  return (
-                    <button
-                      key={player.id}
-                      type="button"
-                      onClick={() => togglePlayer(player.id)}
-                      className={`flex shrink-0 items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                        isSelected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-muted/30 text-foreground hover:border-border hover:bg-muted"
-                      }`}
-                    >
-                      <span className="font-medium">{player.name}</span>
-                      <span className={`text-xs ${isSelected ? "text-primary-foreground" : "text-muted-foreground"}`}>
-                        ELO {getPlayerRating(player, currentSeasonId)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {kind === "groups" && (
+              <GroupOptions players={seeded.length} groups={groups} advance={advance} onGroups={setPickedGroups} onAdvance={setAdvance} />
+            )}
+            <ParticipantPicker players={players} selectedIds={selectedIds} rating={rating} onToggle={togglePlayer} />
           </div>
 
-          {/* Right column */}
-          <div className="flex flex-col gap-5 overflow-hidden p-6">
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-                Seed Preview
-              </p>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-border bg-card p-4">
-                {seededPreview.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No players selected.</p>
-                ) : (
-                  seededPreview.map((player, i) => (
-                    <div
-                      key={player.id}
-                      className="flex shrink-0 items-center justify-between rounded-xl bg-muted/30 px-3 py-2"
-                    >
-                      <div>
-                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                          Seed {i + 1}
-                        </p>
-                        <p className="font-medium text-foreground">{player.name}</p>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        ELO {getPlayerRating(player, currentSeasonId)}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <DialogFooter className="shrink-0 flex-col gap-2 border-t border-border pt-5 sm:flex-col sm:space-x-0">
-              <Button variant="outline" onClick={resetDialog} disabled={isSubmitting}>
-                Cancel
-              </Button>
-              <Button onClick={handleCreate} disabled={isSubmitting}>
-                {isSubmitting ? "Creating…" : "Create Tournament"}
-              </Button>
-            </DialogFooter>
+          <div className="mt-6 space-y-2 md:mt-0">
+            <p className={sectionLabel}>{kind === "groups" ? "Groups" : "Seeds"}</p>
+            <CreatePreview seeded={seeded} rating={rating} kind={kind} groups={groups} advance={advance} />
           </div>
+        </div>
+
+        <div className="grid shrink-0 grid-cols-[auto_1fr] gap-2 border-t border-border px-5 py-3 sm:flex sm:justify-end sm:px-6">
+          <Button variant="ghost" className="h-11 lg:h-10" onClick={resetDialog} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button className="h-11 lg:h-10" onClick={handleCreate} disabled={isSubmitting}>
+            {isSubmitting ? "Creating…" : "Create tournament"}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

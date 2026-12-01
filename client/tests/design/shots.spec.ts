@@ -54,7 +54,7 @@ for (const dataset of selectedDatasets()) {
 test.describe("office states", () => {
   for (const state of STATES.filter((s) => !stateFilter || stateFilter.has(s.name))) {
     test(state.name, async ({ page, hasTouch, viewport }, testInfo) => {
-      test.skip(state.narrowOnly && viewport!.width >= 768, "the nav is a drawer only below 768px");
+      test.skip(state.narrowOnly && viewport!.width >= 1024, "the tab bar and its More sheet are only below 1024px");
       await openStable(page, appUrl("office") + state.path);
       await state.open(page);
       await capture(page, testInfo, { dataset: "office", name: `state-${state.name}`, touch: hasTouch, tiled: false });
