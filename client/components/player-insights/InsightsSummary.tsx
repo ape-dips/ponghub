@@ -21,13 +21,15 @@ export default function InsightsSummary({ insights, ratingTier, totalsVisible }:
   const recent = insights.recentPerformance;
   const nemesis = insights.dominators?.[0];
   const victim = insights.victims?.[0];
+  // Both rows share the desktop columns, so a lone nemesis or victim tile lines up with the tiles above.
+  const desktopColumns = totalsVisible ? "lg:grid-cols-4" : "lg:grid-cols-3";
 
   return (
     <section aria-labelledby="insights-summary" className="flex flex-col gap-3">
       <h2 id="insights-summary" className="sr-only">
         Summary
       </h2>
-      <div className={cn("grid grid-cols-2 gap-3", totalsVisible ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+      <div className={cn("grid grid-cols-2 gap-3", desktopColumns)}>
         <InsightStat
           label="Current ELO"
           value={
@@ -63,7 +65,7 @@ export default function InsightsSummary({ insights, ratingTier, totalsVisible }:
         />
       </div>
       {nemesis || victim ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", desktopColumns)}>
           {nemesis ? (
             <InsightStat
               label="Nemesis"

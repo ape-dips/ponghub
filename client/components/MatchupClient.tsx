@@ -118,14 +118,15 @@ export default function MatchupClient({
   return (
     <div className="flex flex-col gap-8 md:gap-6">
       <section aria-label="Head-to-head score" className={cn(panelStyle, "flex flex-col items-center gap-2")}>
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
-          <span className="break-words text-right font-display text-2xl leading-tight text-foreground sm:text-4xl">
+        {/* Stacked on phones so long names get the full width; across from sm. */}
+        <div className="grid w-full grid-cols-1 items-center gap-1 text-center sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6">
+          <span className="break-words font-display text-2xl leading-tight text-foreground sm:text-right sm:text-4xl">
             {playerA.name}
           </span>
           <span className="font-stats text-4xl text-highlight sm:text-5xl">
             {winsA}–{winsB}
           </span>
-          <span className="break-words text-left font-display text-2xl leading-tight text-foreground sm:text-4xl">
+          <span className="break-words font-display text-2xl leading-tight text-foreground sm:text-left sm:text-4xl">
             {playerB.name}
           </span>
         </div>
