@@ -121,7 +121,7 @@ test.describe("match history on a phone", () => {
   }) => {
     const [a, b, c] = players;
     await record(a, b, [11, 3]);
-    await record(a, c, [9, 11]);
+    await record(c, a, [11, 9]);
     await page.goto("/history");
     const names = nameIndex(...players);
 

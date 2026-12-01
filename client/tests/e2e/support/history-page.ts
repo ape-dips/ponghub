@@ -10,7 +10,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 /** "26 Nov 2026, 14:05", the one date format (lib/dates.ts). */
 const DATE_TIME = String.raw`\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}`;
 
-export const historyRows = (page: Page): Locator => page.getByRole("list", { name: "Matches" }).locator("> li");
+// CSS, not a role query: tests check the rows behind an open sign-in dialog, where the list is aria-hidden.
+export const historyRows = (page: Page): Locator => page.locator('ul[aria-label="Matches"] > li');
 
 /** Picks a player in one of the filter comboboxes by typing the full name. */
 export const filterBy = async (page: Page, label: "Player" | "Opponent", player: ApiPlayer) => {
