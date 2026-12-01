@@ -17,7 +17,8 @@ test.afterEach(async ({ request, token }) => {
   for (const id of createdIds.splice(0)) await deleteTournament(request, token, id);
 });
 
-const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
+// Each test waits for the element it checks, so the page only needs to have loaded.
+const open = (page: Page, path: string) => page.goto(path, { waitUntil: "domcontentloaded" });
 
 for (const { name, size } of VIEWPORTS) {
   test.describe(`tournament a11y (${name})`, () => {
@@ -30,7 +31,7 @@ for (const { name, size } of VIEWPORTS) {
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
       for (const player of players) {
-        await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \d+ ELO$`) }).click();
+        await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
       }
       await dialog.getByText("6 selected").waitFor();
       await expectNoA11yViolations(page, "[role=dialog]");
