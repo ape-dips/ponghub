@@ -1,0 +1,156 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ChevronLeft } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthContext";
+import { API_BASE_URL } from "@/lib/config";
+import { knockoutSlotLabels } from "@/lib/tournamentGroups";
+import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
+import { useIsMounted } from "@/lib/useIsMounted";
+import { championPath, knockoutRounds, upNext } from "./bracket";
+import { GroupStage } from "./GroupStage";
+import { KnockoutBracket } from "./KnockoutBracket";
+import { KnockoutRounds } from "./KnockoutRounds";
+import { RecordMatchDialog } from "./RecordMatchDialog";
+import { Segmented } from "./Segmented";
+import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
+
+type TournamentViewProps = {
+  initialTournament: Tournament;
+  players: PlayerIdentity[];
+  /** Formatted on the server, so it can't differ at hydration. */
+  createdLabel: string;
+};
+
+type Stage = "group" | "knockout";
+
+export function TournamentView({ initialTournament, players, createdLabel }: TournamentViewProps) {
+  const { status: authStatus, token } = useAuth();
+  const mounted = useIsMounted();
+  const router = useRouter();
+  const [tournament, setTournament] = useState(initialTournament);
+  const [activeMatch, setActiveMatch] = useState<TournamentMatch | null>(null);
+  const [showChampion, setShowChampion] = useState(false);
+  const [pickedStage, setPickedStage] = useState<Stage | null>(null);
+
+  // Auth comes from localStorage, so it waits for hydration (server and first render match).
+  const canRecord = mounted && authStatus === "authenticated";
+  const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
+  const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);
+  const slots = useMemo(() => knockoutSlotLabels(tournament), [tournament]);
+  const champion = useMemo(() => championPath(tournament), [tournament]);
+  const next = useMemo(() => (tournament.status === "active" ? upNext(tournament) : []), [tournament]);
+
+  const isGroups = tournament.kind === "groups" && (tournament.groups?.length ?? 0) > 0;
+  const stage: Stage = pickedStage ?? (isGroups && tournament.stage === "group" ? "group" : "knockout");
+  const championName = tournament.winnerId !== undefined ? (names.get(tournament.winnerId) ?? "Unknown") : null;
+
+  const handleDelete = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/tournaments/${tournament.id}`, {
+        method: "DELETE",
+        headers: { ...(token ? { "X-Ponghub-Token": token } : {}) },
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Could not delete tournament");
+      }
+      toast.success("Tournament deleted");
+      router.push("/tournament");
+      return true;
+    } catch (error) {
+      toast.error("Could not delete tournament", { description: error instanceof Error ? error.message : undefined });
+      return false;
+    }
+  };
+
+  const knockout = (
+    <>
+      <div className="md:hidden">
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+      </div>
+      <div className="hidden md:block">
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground sm:-mt-4">
+        <Link href="/tournament" className="-ml-2 inline-flex h-11 items-center gap-1 rounded-md px-2 hover:text-foreground lg:h-9">
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Tournaments
+        </Link>
+        <StatusBadge status={tournament.status} />
+        <span>
+          {`${tournament.participantIds.length} players · ${isGroups ? "Groups + knockout" : "Knockout"} · ${createdLabel}`}
+        </span>
+      </div>
+
+      {championName && <ChampionBanner name={championName} />}
+
+      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={setActiveMatch} totalRounds={rounds.length} />
+
+      {mounted && authStatus === "unauthenticated" && tournament.status === "active" && (
+        <p className="text-sm text-muted-foreground">Sign in to record match results.</p>
+      )}
+
+      <section aria-labelledby="stage-heading" className="space-y-4">
+        {isGroups ? (
+          <>
+            <h2 id="stage-heading" className="sr-only">Stages</h2>
+            <Segmented
+              label="Stage"
+              className="sm:max-w-xs"
+              value={stage}
+              onChange={(v) => setPickedStage(v as Stage)}
+              options={[
+                { value: "group", label: "Groups" },
+                { value: "knockout", label: "Knockout" },
+              ]}
+            />
+            {stage === "group" ? (
+              <GroupStage tournament={tournament} names={names} canRecord={canRecord} onOpen={setActiveMatch} />
+            ) : (
+              knockout
+            )}
+          </>
+        ) : (
+          <>
+            <h2 id="stage-heading" className="font-display text-2xl tracking-wide text-foreground sm:text-3xl">Bracket</h2>
+            {knockout}
+          </>
+        )}
+      </section>
+
+      {canRecord && (
+        <div className="flex justify-end border-t border-border pt-4">
+          <DeleteTournament name={tournament.name} onDelete={handleDelete} />
+        </div>
+      )}
+
+      {activeMatch && (
+        <RecordMatchDialog
+          tournament={tournament}
+          match={activeMatch}
+          players={players}
+          onClose={() => setActiveMatch(null)}
+          onSaved={(updated) => {
+            setTournament(updated);
+            setActiveMatch(null);
+            if (updated.status === "completed" && tournament.status !== "completed") setShowChampion(true);
+            if (updated.stage === "knockout" && tournament.stage === "group") setPickedStage(null);
+          }}
+        />
+      )}
+
+      {showChampion && championName && (
+        <ChampionDialog name={championName} tournamentName={tournament.name} onClose={() => setShowChampion(false)} />
+      )}
+    </div>
+  );
+}

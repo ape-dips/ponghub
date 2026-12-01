@@ -17,7 +17,6 @@ const KNOWN_BUGS: Record<string, number | { issue: number; os: NodeJS.Platform }
   "phone-sm/stress/players": 213,
   "phone-sm/stress/history": 213,
   "phone/stress/history": 213,
-  "phone-sm/stress/tournaments": 216,
 };
 
 async function expectSoundLayout(page: import("@playwright/test").Page, touch: boolean, include?: string) {

@@ -55,15 +55,27 @@ async function waitForUp(url: string, child: ChildProcess) {
   throw new Error(`design app at ${url} did not answer within 60s`);
 }
 
-// Tournaments go through the API, so they need the server. The stress one has
-// 16 players, long names included; the empty dataset has none.
-const TOURNAMENTS: Partial<Record<Dataset, Parameters<typeof seedTournament>[2]>> = {
-  office: { name: "Dundie Cup", participantIds: [1, 2, 3, 4, 5, 6, 7, 8], decided: 2 },
-  stress: {
-    name: "Wolfeschlegelsteinhausenbergerdorff Memorial Winter Open",
-    participantIds: Array.from({ length: 16 }, (_, i) => i + 3),
-    decided: 3,
-  },
+// Tournaments go through the API, so they need the server. Each dataset with
+// players gets a knockout and a groups + knockout one; the stress ones have 16
+// players, long names included; the empty dataset has none.
+const TOURNAMENTS: Partial<Record<Dataset, Parameters<typeof seedTournament>[2][]>> = {
+  office: [
+    { name: "Dundie Cup", participantIds: [1, 2, 3, 4, 5, 6, 7, 8], decided: 2 },
+    { name: "Scranton Open", participantIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], decided: 4, groupCount: 3 },
+  ],
+  stress: [
+    {
+      name: "Wolfeschlegelsteinhausenbergerdorff Memorial Winter Open",
+      participantIds: Array.from({ length: 16 }, (_, i) => i + 3),
+      decided: 3,
+    },
+    {
+      name: "Wolfeschlegelsteinhausenbergerdorff Memorial Group Stage",
+      participantIds: Array.from({ length: 16 }, (_, i) => i + 3),
+      decided: 6,
+      groupCount: 4,
+    },
+  ],
 };
 
 /**
@@ -129,8 +141,7 @@ export async function startApps(datasets: Dataset[]) {
         children.push(child);
         await waitForUp(url, child);
 
-        const tournament = TOURNAMENTS[dataset];
-        if (tournament) await seedTournament(url, secret, tournament);
+        for (const tournament of TOURNAMENTS[dataset] ?? []) await seedTournament(url, secret, tournament);
         process.env[urlVar(dataset)] = url;
       }),
     );
