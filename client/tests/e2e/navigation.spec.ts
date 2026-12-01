@@ -40,12 +40,25 @@ test.describe("navigation", () => {
     await expect(page.getByRole("button", { name: "Add player" })).toBeVisible();
   });
 
-  test("leaderboard Win rate column is visible on iPhone 15 viewport (393px)", async ({ page }) => {
+  test("on an iPhone 15 (393px) the leaderboard keeps rank, player and ELO and drops the win rate column", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
-    const winRateHeader = page.getByRole("columnheader", { name: /win rate/i });
-    await expect(winRateHeader).toBeVisible();
-    await expect(winRateHeader).toBeInViewport();
+    const table = page.locator("#leaderboard-rankings");
+    for (const name of ["Rank", "Player", "ELO"]) {
+      await expect(table.getByRole("columnheader", { name, exact: true })).toBeInViewport();
+    }
+    await expect(table.getByRole("columnheader", { name: "Win rate" })).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  });
+
+  test("on desktop the leaderboard adds the win rate, 7-day change and form columns", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const table = page.locator("#leaderboard-rankings");
+    for (const name of ["Rank", "Player", "Form", "Win rate", "7d", "ELO"]) {
+      await expect(table.getByRole("columnheader", { name, exact: true })).toBeVisible();
+    }
   });
 });

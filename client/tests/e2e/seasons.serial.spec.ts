@@ -23,9 +23,8 @@ test.afterEach(async () => {
 const rowFor = (page: Page, name: string) =>
   page.locator("#leaderboard-rankings tbody tr").filter({ has: page.locator("a", { hasText: name }) });
 
-// The cell reads "<tier> tier <rating>": the tier name is screen-reader text.
 const ratingOf = async (page: Page, name: string) =>
-  Number((await rowFor(page, name).locator("td").nth(2).innerText()).match(/-?\d+\s*$/)![0]);
+  Number(await rowFor(page, name).locator('[data-name="rating"]').innerText());
 
 const seed = async (...seasons: Parameters<typeof replaceSeasons>[0]) => {
   const previous = await replaceSeasons(seasons);
