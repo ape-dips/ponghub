@@ -46,7 +46,7 @@ pnpm test:layout            # Layout checks: every route × 5 viewports × 3 dat
 pnpm design:shots           # Screenshots + layout measurements for a design review → client/design-shots/ (--routes affected --before for a PR)
 pnpm build:prod             # The production build e2e and visual share, if its inputs changed (scripts/prod-build.mjs)
 pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
-pnpm verify                 # Before pushing: lint, typecheck, unit (coverage) and build in parallel, then e2e and layout checks on that build
+pnpm verify                 # Before pushing: lint, typecheck, unit (coverage), then build, e2e, and layout checks for the pages the change affects (--full: all)
 ```
 
 ### Parallel worktrees
@@ -59,6 +59,8 @@ Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-
 | Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
 
 `PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. `pnpm test:e2e` serves the production build on the dev port + 1000 (`scripts/e2e-server.mjs`) and visual regression on + 2000, so both run next to the worktree's dev server and each other. They share one build (`scripts/prod-build.mjs`): it is reused while its inputs (everything in `client/` except `tests/`, `scripts/`, docs and test configs, plus `.env*` and `NEXT_PUBLIC_*`) are unchanged, a lock stops two runs in a worktree building at once, and a rebuild waits until this worktree's e2e/visual server has stopped and no layout or design-shots run is using the build (they register in `node_modules/.cache/ponghub-build-holders/`, `scripts/build-holders.mjs`). Layout checks and design shots start their own servers on free ports, one per dataset, with a per-run Redis prefix (`<worktree prefix>design-<pid>-<dataset>:`) deleted afterwards, so any number run at once. At most `PONGHUB_BUILD_SLOTS` (default 3) builds run at once across the machine. The rest queue instead of slowing each other into timeouts. pa11y and the theme preview target the dev port, so `reuseExistingServer` only ever finds this worktree's server. When `.env.local` has no `PONGHUB_SHARED_SECRET`, `pnpm dev` and Playwright both use `ponghub-local` (local only), so auth behaves like production and e2e can log in. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees).
+
+**Load on the laptop.** Each tool is capped below Playwright's and Next's one-per-core defaults, which on a 20-thread laptop only made runs contend: `next build` uses 4 workers (`experimental.cpus`), e2e 4, layout checks and design shots 4 locally (CI keeps its defaults). `pnpm verify` runs its browser steps (e2e, layout checks) in one of `PONGHUB_BROWSER_SLOTS` (default 1) machine-wide slots, so verifies in different worktrees take turns with their browsers instead of filling memory together (see docs/agent-team.md, Capacity). On Windows, `pnpm verify`, the Playwright runs and agents started by `agent-worktree.sh` keep the laptop out of Modern Standby while they run (`scripts/keep-awake.mjs`): locked with the screen off, Windows otherwise freezes them until someone unlocks. `PONGHUB_KEEP_AWAKE=0` turns it off. Stopping a shell or an agent on Windows leaves its servers running; `agent-worktree.sh remove` stops a worktree's leftover processes first (`scripts/kill-worktree-processes.mjs <dir>`, usable on its own).
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -155,10 +157,10 @@ Cheap checks run constantly. Expensive ones run when they can find something.
 
 | Rung | When | What | Cost |
 |------|------|------|------|
-| Edit hook | Every file edit | ESLint on that file | ~2s |
-| Stop hook | End of every agent turn that changed `client/` | Typecheck, lint of changed files, full Vitest | ~10s |
+| Edit hook | A few seconds after a burst of edits, in the background | ESLint on the edited files; Claude is woken only on problems | 0s blocking (ESLint itself 7–25s on Windows, mostly start-up) |
+| Stop hook | End of every agent turn that changed `client/` | Typecheck, lint of changed files, full Vitest | ~15–20s |
 | Targeted e2e | While working on a flow | `pnpm test:e2e tests/e2e/<spec>` (reuses the build if only tests changed) | seconds + the spec |
-| `pnpm verify` | Before every push | Everything above plus the full e2e suite and the layout checks | 4–6 min |
+| `pnpm verify` | Before every push | Lint, typecheck, unit (stops here on failure), then build, the full e2e suite, and the layout checks for the pages the change can affect (`--full`: every page). The browser steps wait while another worktree's verify runs its own | 3–5 min |
 | CI (`ci.yml`) | Every PR push, drafts included, and `main` | Lint, typecheck, unit + integration with coverage | ~1 min |
 | E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e, layout checks | ~7 min |
 | Visual (`visual.yml`) | PRs ready for review, when the change can affect pixels | Screenshots of every route × viewport × theme | ~3 min |
@@ -202,8 +204,8 @@ These run automatically in every Claude Code session on this repo, including the
 | When | What | On failure |
 |------|------|------------|
 | Before every Bash/PowerShell command | `guard-main.mjs` blocks merging PRs (`gh pr merge`, merge API calls) and pushing to `main` | The command is denied with what to do instead: push the branch, open a PR, leave merging to the owner |
-| After each Edit/Write in `client/` | ESLint on that file | Problems are fed back immediately |
-| Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~10s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
+| After each Edit/Write in `client/`, in the background (debounced 3s) | ESLint on the files edited since the last run | Claude is woken with the problems; a clean run is silent |
+| Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~15–20s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
 | After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
 
 The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a server); `pnpm verify` and CI run it.
@@ -240,6 +242,8 @@ PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PO
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
 PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
+PONGHUB_BROWSER_SLOTS=1   # Local only: how many verify runs may run their browser tests at once across worktrees
+PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
 ```
 
 ## Redis Environments

@@ -22,8 +22,8 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-lint.mjs\"",
-            "timeout": 60,
-            "statusMessage": "Linting edited file"
+            "asyncRewake": true,
+            "timeout": 120
           },
           {
             "type": "command",
