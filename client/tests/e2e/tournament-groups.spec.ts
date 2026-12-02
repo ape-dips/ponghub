@@ -22,7 +22,7 @@ test("groups tournament on a phone: create, record a group match, standings, kno
   token,
   loggedIn,
 }, testInfo) => {
-  await spreadRatings(record, players);
+  await spreadRatings(record, request, players);
   const [s1, s2, s3, s4, s5, s6] = await expectedSeeding(request, players);
   const name = `E2E Groups w${testInfo.parallelIndex} ${Date.now()}`;
 
