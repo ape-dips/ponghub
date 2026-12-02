@@ -10,6 +10,7 @@ export type ApiTournament = {
   status: "active" | "completed";
   winnerId?: number;
   participantIds: number[];
+  anyOrder?: true;
   matches: { id: string; round: number; position: number; playerOneId: number | null; playerTwoId: number | null; winnerId?: number; isBye: boolean; matchRecordIds?: number[] }[];
 };
 
