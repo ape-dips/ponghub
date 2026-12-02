@@ -16,6 +16,13 @@ export default defineConfig({
   testMatch: "layout.spec.ts",
   globalSetup: "./tests/design/global-setup.ts",
   timeout: 60_000,
+  // 4 locally, not Playwright's half-the-cores (10 on a 20-thread laptop): measured
+  // on the owner's laptop, 4 workers ran the full layout checks in 184s against
+  // 279s, with 28 fewer browsers and 0.8 GB less memory. Each worker drives a
+  // browser against three local servers, so more workers only contend. CI keeps
+  // the default (2 on a 4-core runner). In a full verify the difference was
+  // smaller (10 workers were faster once, by 35s), but always half the browsers.
+  workers: process.env.CI ? undefined : 4,
   fullyParallel: true,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),

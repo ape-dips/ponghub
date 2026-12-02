@@ -25,6 +25,9 @@ export default defineConfig<DesignOptions>({
   globalSetup: "./tests/design/global-setup.ts",
   globalTeardown: "./tests/design/write-index.ts",
   timeout: 90_000,
+  // 4 locally, not Playwright's half-the-cores (10 on a 20-thread laptop), as for
+  // the layout checks, which share this setup (see playwright.layout.config.ts).
+  workers: process.env.CI ? undefined : 4,
   fullyParallel: true,
   retries: 0,
   outputDir: "test-results/design",

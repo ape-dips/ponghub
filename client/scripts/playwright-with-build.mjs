@@ -8,7 +8,10 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { keepAwake } from "./keep-awake.mjs";
 import { ensureBuild } from "./prod-build.mjs";
+
+keepAwake();
 
 const playwrightEnv = { ...process.env };
 if (!process.env.PLAYWRIGHT_BASE_URL && process.env.PLAYWRIGHT_DEV !== "1") {

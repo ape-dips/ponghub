@@ -6,6 +6,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { selectedDatasets, type Dataset } from "./apps";
 import { appUrl, expect, openStable, pages, STATES, test } from "./fixtures";
 import { inspectPage } from "./inspect";
+import { routes } from "./routes.mjs";
+
+// DESIGN_ROUTES (page names, comma-separated) narrows the run, as for design
+// shots: `pnpm verify` checks only the pages a change can affect. Unset: all.
+const routeFilter = process.env.DESIGN_ROUTES ? new Set(process.env.DESIGN_ROUTES.split(",")) : null;
+const checked = (name: string) => !routeFilter || routeFilter.has(name);
+/** An open state belongs to the page it opens on. */
+const stateChecked = (statePath: string) => checked(routes.find((r) => r.path === statePath)?.name ?? "");
 
 /**
  * "<viewport>/<dataset>/<page>" (or "<viewport>/states/<state>") → issue. `*` is
@@ -51,7 +59,7 @@ const knownBug = (key: string) => {
 
 for (const dataset of selectedDatasets()) {
   test.describe(dataset, () => {
-    for (const { name, path } of pages) {
+    for (const { name, path } of pages.filter((p) => checked(p.name))) {
       test(name, async ({ page, hasTouch }, testInfo) => {
         knownBug(`${testInfo.project.name}/${dataset}/${name}`);
         const resolved = await path(dataset as Dataset, page);
@@ -65,7 +73,7 @@ for (const dataset of selectedDatasets()) {
 
 // Open states with the realistic data; the stress data adds nothing to a dialog.
 test.describe("office states", () => {
-  for (const state of STATES) {
+  for (const state of STATES.filter((s) => stateChecked(s.path))) {
     test(state.name, async ({ page, hasTouch, viewport }, testInfo) => {
       test.skip(state.narrowOnly && viewport!.width >= 1024, "the tab bar and its More sheet are only below 1024px");
       knownBug(`${testInfo.project.name}/states/${state.name}`);
