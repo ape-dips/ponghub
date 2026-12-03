@@ -63,6 +63,10 @@ test.describe("player insights", () => {
 
     await page.getByRole("link", { name: `View full head-to-head between you and ${rivalry.ben.name}` }).click();
 
+    // /matchup renders on the server, and Next changes the URL only once that
+    // arrives. With four agents building, that took longer than an expect's 10s
+    // (#233), so wait for it as for any page load: up to the test's timeout.
+    await page.waitForURL(`/matchup?a=${rivalry.ada.id}&b=${rivalry.ben.id}`);
     await expect(page).toHaveURL(`/matchup?a=${rivalry.ada.id}&b=${rivalry.ben.id}`);
     await expect(page.getByRole("heading", { name: "Head-to-Head" })).toBeVisible();
   });
