@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { formatDate } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
 import { TournamentView } from "@/components/tournament/TournamentView";
@@ -35,12 +36,7 @@ export default async function TournamentDetailPage({
     notFound();
   }
 
-  const createdLabel = new Date(tournament.createdAt).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const createdLabel = formatDate(tournament.createdAt, "UTC");
 
   return (
     // Tournament names are free text: the heading wraps a long word instead of running off a phone.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import { useIsMounted } from "@/lib/useIsMounted";
 import {
   CartesianGrid,
@@ -34,20 +35,6 @@ const CHART_CONFIG: ChartConfig = {
   ratingA: { label: "Player A", color: "var(--chart-1)" },
   ratingB: { label: "Player B", color: "var(--chart-2)" },
 } satisfies ChartConfig;
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 type ChartPoint = {
   playedAt: string;
@@ -176,7 +163,7 @@ export default function MatchupClient({
                       return (
                         <div className="space-y-1">
                           <p className="text-xs text-muted-foreground">
-                            {dateTimeFormatter.format(new Date(d.playedAt))}
+                            {formatDateTime(d.playedAt)}
                           </p>
                           <p className="font-semibold text-foreground">
                             {playerA.name}: {Math.round(d.ratingA ?? 0)}
@@ -247,7 +234,7 @@ export default function MatchupClient({
                     </p>
                   </div>
                   <span className="shrink-0 text-sm text-muted-foreground">
-                    {dateFormatter.format(new Date(match.recordedAt))}
+                    {formatDate(match.recordedAt)}
                   </span>
                 </li>
               );

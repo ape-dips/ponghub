@@ -120,6 +120,26 @@ test.describe("match recording", () => {
     await expect(p2Score).toHaveValue("11");
   });
 
+  test("tapping a score selects it, so typing replaces the prefilled number", async ({ page, players }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+    const p1Score = page.locator('input[aria-label="Player one score"]');
+    const p2Score = page.locator('input[aria-label="Player two score"]');
+    await pickPlayersByKeyboard(page, players[0], players[1]);
+    await expect(p2Score).toHaveValue("9");
+
+    // A keyboard: tap the 9 and type 7. It used to read 97.
+    await p2Score.click();
+    await page.keyboard.type("7");
+    await expect(p2Score).toHaveValue("7");
+    // A second digit adds to the first, as in any text box.
+    await page.keyboard.type("5");
+    await expect(p2Score).toHaveValue("75");
+    // A phone keyboard sends text, not key presses.
+    await p1Score.click();
+    await page.keyboard.insertText("3");
+    await expect(p1Score).toHaveValue("3");
+  });
+
   test("tab order skips score inputs: P1 → P2 → head-to-head → Backdate → Submit", async ({ page, players }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
     const form = matchForm(page);

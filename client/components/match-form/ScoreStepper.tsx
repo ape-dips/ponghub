@@ -4,6 +4,7 @@ import type { KeyboardEvent, Ref } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { selectScoreOnFocus } from "./scoreInput";
 
 type ScoreStepperProps = {
   /** "Player one" or "Player two" */
@@ -52,6 +53,7 @@ export default function ScoreStepper({ label, value, leading, onChange, onKeyDow
           onChange(Number.isNaN(next) ? 0 : Math.min(next, 99));
         }}
         onKeyDown={onKeyDown}
+        {...selectScoreOnFocus}
       />
       <Button
         type="button"

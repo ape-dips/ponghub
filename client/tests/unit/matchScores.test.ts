@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeScoresFromLoser, getWinnerAndLoser, stepScore } from "@/lib/matchScores";
+import { computeScoresFromLoser, getWinnerAndLoser, stepScore, typeDigit } from "@/lib/matchScores";
 
 describe("getWinnerAndLoser", () => {
   it("returns winner=1 when p1 leads", () => {
@@ -148,5 +148,25 @@ describe("stepScore", () => {
     it("returns scores unchanged when tied (no valid winner)", () => {
       expect(stepScore("ArrowLeft", 10, 10)).toEqual([10, 10]);
     });
+  });
+});
+
+describe("typeDigit: a digit typed into a score box", () => {
+  it("replaces a selected score: 9, selected, then 7 gives 7, not 97", () => {
+    expect(typeDigit(9, 7, true)).toBe(7);
+    expect(typeDigit(11, 4, true)).toBe(4);
+  });
+
+  it("adds to a one-digit score that isn't selected", () => {
+    expect(typeDigit(1, 3, false)).toBe(13);
+    expect(typeDigit(0, 5, false)).toBe(5);
+  });
+
+  it("starts over on a two-digit score", () => {
+    expect(typeDigit(11, 8, false)).toBe(8);
+  });
+
+  it("never goes above 99", () => {
+    expect(typeDigit(9, 9, false)).toBe(99);
   });
 });

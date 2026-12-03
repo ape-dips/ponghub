@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/dates";
 import { ChevronRight, Trophy } from "lucide-react";
 import type { PlayerIdentity, Tournament } from "@/lib/types";
 import { StatusBadge } from "./TournamentSummary";
@@ -13,12 +14,7 @@ export function TournamentCard({ tournament, players }: TournamentCardProps) {
   const winner = tournament.winnerId !== undefined ? players.find((p) => p.id === tournament.winnerId)?.name : undefined;
   const playable = tournament.matches.filter((m) => !m.isBye);
   const played = playable.filter((m) => m.winnerId !== undefined).length;
-  const formattedDate = new Date(tournament.createdAt).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const formattedDate = formatDate(tournament.createdAt, "UTC");
   const format = tournament.kind === "groups" ? "Groups + knockout" : "Knockout";
 
   return (

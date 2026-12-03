@@ -14,6 +14,8 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
+import { typeDigit } from "@/lib/matchScores";
+import { scoreSelected, selectScoreOnFocus } from "@/components/match-form/scoreInput";
 import type { Match, Player, Season, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
 
 type RatingChange = { name: string; delta: number };
@@ -100,7 +102,7 @@ export function RecordMatchDialog({
 
       if (e.key >= "0" && e.key <= "9") {
         e.preventDefault();
-        set(Math.min(current < 10 ? current * 10 + Number(e.key) : Number(e.key), 99));
+        set(typeDigit(current, Number(e.key), scoreSelected(e.currentTarget)));
         return;
       }
       if (e.key === "Backspace") { e.preventDefault(); set(Math.floor(current / 10)); return; }
@@ -233,6 +235,7 @@ export function RecordMatchDialog({
                   onKeyDown={makeKeyDownHandler(i, field)}
                   readOnly={!!savedTournament}
                   autoFocus={i === 0 && field === "p1"}
+                  {...selectScoreOnFocus}
                 />
               );
               return (

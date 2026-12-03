@@ -1,12 +1,8 @@
-const DEFAULT_LOCALE = "en-US";
-/** Dates read day first ("15 Jan 2026"), as in History and Head-to-Head. */
-const DATE_LOCALE = "en-GB";
+import { formatDate } from "@/lib/dates";
 
-const dateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+const DEFAULT_LOCALE = "en-US";
+/** Chart axis labels read day first ("15 Jan"), as lib/dates does. */
+const DATE_LOCALE = "en-GB";
 
 /** ELO and counts: whole numbers, no thousands separator ("1062", as on the Leaderboard). */
 export const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
@@ -17,11 +13,6 @@ export const numberFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
 export const chartDateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
   month: "short",
   day: "numeric",
-});
-
-export const chartDateTimeFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
-  dateStyle: "medium",
-  timeStyle: "short",
 });
 
 export const eloDeltaFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
@@ -78,8 +69,8 @@ export function formatDateRangeSummary(start: string | null, end: string | null)
 
   const sameDay = startDate.toDateString() === endDate.toDateString();
   const label = sameDay
-    ? dateFormatter.format(startDate)
-    : `${dateFormatter.format(startDate)} – ${dateFormatter.format(endDate)}`;
+    ? formatDate(startDate)
+    : `${formatDate(startDate)} – ${formatDate(endDate)}`;
 
   return {
     label,

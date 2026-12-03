@@ -10,7 +10,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { buildEloChartData, filterEloHistory, type EloHistoryLimit, type EloHistoryRange } from "./eloHistory";
-import { chartDateFormatter, chartDateTimeFormatter, eloDeltaFormatter, ELO_CHART_MATCH_LIMIT, numberFormatter } from "./formatters";
+import { formatDateTime } from "@/lib/dates";
+import { chartDateFormatter, eloDeltaFormatter, ELO_CHART_MATCH_LIMIT, numberFormatter } from "./formatters";
 
 type EloChartDatum = {
   xValue: number;
@@ -68,7 +69,7 @@ function EloTooltip({ value, data }: { value: number; data: EloChartDatum }) {
         {data.score ? ` ${data.score[0]}–${data.score[1]}` : ""}
       </p>
       {data.playedAt ? (
-        <p className="text-muted-foreground">{chartDateTimeFormatter.format(new Date(data.playedAt))}</p>
+        <p className="text-muted-foreground">{formatDateTime(data.playedAt)}</p>
       ) : null}
     </div>
   );

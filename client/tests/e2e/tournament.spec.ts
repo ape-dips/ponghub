@@ -267,4 +267,44 @@ test.describe("tournament bracket", () => {
     await expectNotPlayable(card(page, s1, s4));
     await expect(page.getByRole("button", { name: "Delete tournament" })).toHaveCount(0);
   });
+
+  test("tapping a score selects it, so typing replaces the prefilled number", async ({
+    page,
+    players,
+    request,
+    token,
+    loggedIn,
+  }, testInfo) => {
+    const [one, two] = players;
+    const tournament = await createTournament(request, token, `E2E Score entry w${testInfo.parallelIndex} ${Date.now()}`, [one, two]);
+    createdIds.push(tournament.id);
+    const final = tournament.matches.find((m) => !m.isBye)!;
+    const [p1, p2] = [final.playerOneId, final.playerTwoId].map((id) => players.find((p) => p.id === id)!);
+
+    await loggedIn();
+    await page.goto(`/tournament/${tournament.id}`, { waitUntil: "domcontentloaded" });
+    await expectPlayable(card(page, p1, p2));
+    await card(page, p1, p2).click();
+    const dialog = page.getByRole("dialog");
+    const [first, second] = [dialog.getByRole("textbox").nth(0), dialog.getByRole("textbox").nth(1)];
+    await expect(first).toHaveValue("11");
+    await expect(second).toHaveValue("9");
+
+    // A keyboard: tap the 9 and type 7. It used to read 97.
+    await second.click();
+    await page.keyboard.type("7");
+    await expect(second).toHaveValue("7");
+    // A phone keyboard sends text, not key presses.
+    await first.click();
+    await page.keyboard.insertText("4");
+    await expect(first).toHaveValue("4");
+    await second.click();
+    await page.keyboard.type("11");
+    await expect(second).toHaveValue("11");
+
+    await dialog.getByRole("button", { name: "Save result" }).click();
+    await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
+    await finishRecording(page);
+    expect(await cardScores(card(page, p1, p2))).toEqual(["4", "11"]);
+  });
 });

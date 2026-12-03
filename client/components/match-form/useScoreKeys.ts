@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { stepScore } from "@/lib/matchScores";
+import { stepScore, typeDigit } from "@/lib/matchScores";
+import { scoreSelected } from "./scoreInput";
 
 type Scores = [number, number];
 
@@ -47,8 +48,7 @@ export function useScoreKeys(scores: Scores, setScores: (scores: Scores) => void
 
     if (event.key >= "0" && event.key <= "9") {
       event.preventDefault();
-      const digit = Number.parseInt(event.key, 10);
-      set(Math.min(current < 10 ? current * 10 + digit : digit, 99));
+      set(typeDigit(current, Number.parseInt(event.key, 10), scoreSelected(event.currentTarget)));
     } else if (event.key === "Backspace") {
       event.preventDefault();
       set(Math.floor(current / 10));
