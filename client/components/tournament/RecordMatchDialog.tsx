@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -66,8 +66,6 @@ export function RecordMatchDialog({
   const [savedTournament, setSavedTournament] = useState<Tournament | null>(null);
   const [ratingChanges, setRatingChanges] = useState<RatingChange[] | null>(null);
 
-  const inputRefs = useRef<(HTMLInputElement | null)[][]>([]);
-
   // Series state (memoized — derived from games + winsNeeded)
   const { p1Wins, p2Wins, seriesWinnerId, isValid, winnerName } = useMemo(() => {
     const completed = games.filter((g) => g.p1 !== g.p2);
@@ -108,12 +106,7 @@ export function RecordMatchDialog({
       if (e.key === "Backspace") { e.preventDefault(); set(Math.floor(current / 10)); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); set(Math.min(current + 1, 99)); return; }
       if (e.key === "ArrowDown") { e.preventDefault(); set(Math.max(current - 1, 0)); return; }
-      if (e.key === "Tab") {
-        e.preventDefault();
-        const nextField = field === "p1" ? "p2" : "p1";
-        const nextGame = field === "p2" ? gameIdx + 1 : gameIdx;
-        inputRefs.current[nextGame]?.[nextField === "p1" ? 0 : 1]?.focus();
-      }
+      // Tab is the browser's: the boxes are in the tab order, then Save.
     };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -225,7 +218,6 @@ export function RecordMatchDialog({
               const dimmed = decided && game.p1 === game.p2;
               const input = (field: "p1" | "p2", who: string) => (
                 <Input
-                  ref={(el) => { (inputRefs.current[i] ??= [null, null])[field === "p1" ? 0 : 1] = el; }}
                   type="text"
                   inputMode="numeric"
                   aria-label={`${who}, ${bestOf > 1 ? `match ${i + 1}` : "points"}`}
@@ -235,6 +227,8 @@ export function RecordMatchDialog({
                   onKeyDown={makeKeyDownHandler(i, field)}
                   readOnly={!!savedTournament}
                   autoFocus={i === 0 && field === "p1"}
+                  // Rows left over once the series is decided are out of the tab order too.
+                  tabIndex={dimmed ? -1 : undefined}
                   {...selectScoreOnFocus}
                 />
               );

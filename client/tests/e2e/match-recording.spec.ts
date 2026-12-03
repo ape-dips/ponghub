@@ -140,6 +140,27 @@ test.describe("match recording", () => {
     await expect(p1Score).toHaveValue("3");
   });
 
+  test("Tab and Shift+Tab move between the scores and on out of them", async ({ page, players }) => {
+    await page.goto("/match", { waitUntil: "networkidle" });
+    const form = matchForm(page);
+    const p1Score = page.locator('input[aria-label="Player one score"]');
+    const p2Score = page.locator('input[aria-label="Player two score"]');
+    await pickPlayersByKeyboard(page, players[0], players[1]);
+    await expect(page.getByRole("link", { name: "Full head-to-head" })).toBeVisible();
+
+    await p1Score.click();
+    await page.keyboard.press("Tab");
+    await expect(p2Score).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(p1Score).toBeFocused();
+    // Past either end, focus leaves the scores. Tab used to flip between them for good.
+    await page.keyboard.press("Shift+Tab");
+    await expect(form.getByRole("combobox").first()).toBeFocused();
+    await p2Score.click();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Full head-to-head" })).toBeFocused();
+  });
+
   test("tab order skips score inputs: P1 → P2 → head-to-head → Backdate → Submit", async ({ page, players }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
     const form = matchForm(page);

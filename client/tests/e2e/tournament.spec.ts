@@ -302,6 +302,17 @@ test.describe("tournament bracket", () => {
     await page.keyboard.type("11");
     await expect(second).toHaveValue("11");
 
+    // Tab and Shift+Tab move between the boxes and on to the buttons, both ways.
+    // From the second box both used to do nothing.
+    await page.keyboard.press("Shift+Tab");
+    await expect(first).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(second).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "Save result" })).toBeFocused();
+
     await dialog.getByRole("button", { name: "Save result" }).click();
     await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
     await finishRecording(page);
