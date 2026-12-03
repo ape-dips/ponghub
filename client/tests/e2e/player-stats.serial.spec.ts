@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { listPlayers } from "./support/api";
 import { activeMmr, displayedRating, listStoredMatches, record as recordOf } from "./support/matches";
+import { formatPercent } from "@/lib/formatters";
 
 // Per-player stats on /players/insights. Players keep their matches from earlier
 // tests and runs, so expectations are computed from everything stored for that
@@ -11,8 +12,6 @@ import { activeMmr, displayedRating, listStoredMatches, record as recordOf } fro
 const stat = (page: Page, label: string) =>
   page.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
 
-const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 const expectStatsFor = async (page: Page, playerId: number) => {
   const [all, matches, mmr] = await Promise.all([
     listPlayers(page.request),
@@ -21,8 +20,8 @@ const expectStatsFor = async (page: Page, playerId: number) => {
   ]);
   const { wins, played } = recordOf(matches, playerId);
   await page.goto(`/players/insights?player=${playerId}`);
-  await expect(stat(page, "Current ELO")).toHaveText(displayedRating(all, matches, mmr, playerId).toLocaleString("en-US"));
-  await expect(stat(page, "Win rate")).toHaveText(percent.format(wins / played));
+  await expect(stat(page, "Current ELO")).toHaveText(String(displayedRating(all, matches, mmr, playerId)));
+  await expect(stat(page, "Win rate")).toHaveText(formatPercent(wins / played));
 };
 
 test.describe("player stats", () => {

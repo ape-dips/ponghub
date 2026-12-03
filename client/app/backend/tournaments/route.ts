@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       tournamentService.createTournament(
         String(payload.name ?? ""),
         Array.isArray(payload.participantIds) ? payload.participantIds.map(Number) : [],
+        { kind: payload.kind, groupCount: payload.groupCount, advancePerGroup: payload.advancePerGroup, anyOrder: payload.anyOrder },
       ),
     );
     return jsonNoStore(tournament, { status: 201 });

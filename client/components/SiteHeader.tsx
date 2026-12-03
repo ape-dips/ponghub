@@ -1,43 +1,43 @@
-'use client';
+"use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import AuthControls from "./AuthControls";
 import PongHubLogo from "./PongHubLogo";
-import AppNavigationMenu, { navSections } from "./AppNavigationMenu";
-import { MobileNavDrawer } from "./MobileNavDrawer";
+import DesktopNav from "./shell/DesktopNav";
+import { isActive, record } from "./shell/navItems";
 
+/**
+ * Below `lg`: a 56px top bar with the logo and sign-in (the tab bar has the
+ * nav). From `lg`: logo, the top nav, Record match and sign-in in one row.
+ * Gutters match PageWrapper so the logo lines up with the page heading.
+ */
 export default function SiteHeader() {
+  const pathname = usePathname();
+  const RecordIcon = record.icon;
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-primary/40 bg-background">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
-        {/* Left column — mobile logo only, acts as flex-1 spacer on desktop */}
-        <div className="flex flex-1 items-center">
-          <Link href="/" className="shrink-0 md:hidden" aria-label="PongHub home">
-            <PongHubLogo width={120} height={45} />
+    <header className="sticky top-0 z-40 w-full border-b border-primary/40 bg-background pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6 lg:h-16 lg:gap-6 lg:px-8">
+        <Link
+          href="/"
+          aria-label="PongHub home"
+          className="-ml-1 flex h-11 shrink-0 items-center rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <PongHubLogo width={96} height={36} />
+        </Link>
+        <DesktopNav />
+        <div className="ml-auto flex items-center gap-3">
+          <Link
+            href={record.href}
+            aria-current={isActive(record, pathname) ? "page" : undefined}
+            className={cn(buttonVariants({ size: "sm" }), "hidden rounded-full pl-3 lg:inline-flex")}
+          >
+            <RecordIcon className="size-4" aria-hidden="true" strokeWidth={2.5} />
+            {record.name}
           </Link>
-        </div>
-
-        {/* Center column — logo + nav buttons + auth as one group, naturally centered */}
-        <div className="hidden md:flex items-center">
-          <Link href="/" aria-label="PongHub home" className="flex items-center px-3">
-            <PongHubLogo width={90} height={34} />
-          </Link>
-          <AppNavigationMenu />
-          <div className="pl-2">
-            <AuthControls />
-          </div>
-        </div>
-
-        {/* Right column — mobile controls only on desktop, flex-1 keeps centering balanced */}
-        <div className="flex flex-1 justify-end items-center gap-2">
-          <MobileNavDrawer
-            sections={[
-              { label: 'Match', items: navSections.match },
-              { label: 'Players', items: navSections.players },
-              { label: 'Tournament', items: [{ title: 'Tournaments', href: '/tournament', description: 'Manage and view brackets.' }] },
-              { label: 'Records', items: [{ title: 'Hall of Fame', href: '/stats', description: 'All-time records and achievements.' }] },
-            ]}
-          />
+          <AuthControls />
         </div>
       </div>
     </header>

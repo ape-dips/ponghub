@@ -6,7 +6,8 @@
 #   client/scripts/agent-worktree.sh remove <slug>     # after the PR is merged or closed
 #
 #   model:  opus | sonnet       effort: low | medium | high | xhigh
-#   base:   branch to start from (default: origin/main)
+#   base:   branch to start from (default: origin/main); ignored when task/<issue>-<slug>
+#           already exists locally or on origin, which is resumed instead
 #
 # Env: HC (herdr CLI, default "hc"), PONGHUB_WORKTREES (default: ../ponghub-wt
 # next to the repo). The effort is always passed explicitly: otherwise the agent
@@ -23,7 +24,14 @@ start() {
   [ -f "$prompt_file" ] || { echo "No prompt file: $prompt_file" >&2; exit 1; }
 
   git -C "$ROOT" fetch -q origin
-  git -C "$ROOT" worktree add -q "$wt" -b "$branch" "$base"
+  # Resume an existing task branch (local or on origin) instead of failing on -b.
+  if git -C "$ROOT" show-ref -q --verify "refs/heads/$branch"; then
+    git -C "$ROOT" worktree add -q "$wt" "$branch"
+  elif git -C "$ROOT" show-ref -q --verify "refs/remotes/origin/$branch"; then
+    git -C "$ROOT" worktree add -q "$wt" -b "$branch" --track "origin/$branch"
+  else
+    git -C "$ROOT" worktree add -q "$wt" -b "$branch" "$base"
+  fi
   cp "$ROOT/client/.env.local" "$wt/client/.env.local"
   (cd "$wt/client" && pnpm install --frozen-lockfile --prefer-offline >/dev/null)
 
@@ -37,14 +45,26 @@ $(cat "$prompt_file")"
 
   local cwd=$wt
   command -v cygpath >/dev/null && cwd=$(cygpath -w "$wt")
-  "$HC" run --bg --no-parent --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
-    claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt"
+  # Parented to the launching terminal, so the agent shows under it in the herdr tree.
+  local started pid
+  started=$("$HC" run --json --bg --outlive-parent --name "i$issue-$slug" --label "issue=$issue" --cwd "$cwd" \
+    claude --model "$model" --effort "$effort" --permission-mode auto -n "#$issue $slug" "$prompt")
+  echo "$started"
+  # Keep Windows out of Modern Standby while the agent runs: locked, the laptop
+  # would otherwise freeze it until someone unlocks (scripts/keep-awake.mjs).
+  local address
+  address=$(node -e 'try { console.log(JSON.parse(process.argv[1]).address ?? "") } catch { console.log("") }' "$started")
+  pid=$([ -n "$address" ] && "$HC" get --json "$address" | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s).pid ?? "") } catch { console.log("") } })')
+  if [ -n "$pid" ]; then node "$ROOT/client/scripts/keep-awake.mjs" "$pid"; fi
 }
 
 remove() {
   local slug=$1 wt="$WT_ROOT/$1"
   local prefix
   prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
+  # Servers and test runs started from the worktree outlive the agent that
+  # started them (on Windows, stopping a shell leaves its children running).
+  node "$ROOT/client/scripts/kill-worktree-processes.mjs" "$wt"
   git -C "$ROOT" worktree remove --force "$wt" || rm -rf "$wt"
   git -C "$ROOT" worktree prune
   # Drop the worktree's Redis namespace (and the visual suite's, nested under it).

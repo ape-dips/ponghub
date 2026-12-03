@@ -97,7 +97,7 @@ test.describe("players page", () => {
 
     await page.goto(`/players/insights?player=${stored.id}`, { waitUntil: "networkidle" });
 
-    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("100.0%");
+    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("100%");
     await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("Last 7d: 1-0");
     await expect(page.getByText("Longest streak", { exact: true }).locator("xpath=..")).toContainText("Single win");
   });
@@ -126,8 +126,7 @@ test.describe("players page", () => {
     await expect(row(page, name)).toHaveCount(0);
   });
 
-  test("KNOWN BUG: #195 the error toast shows the message, not the raw JSON body", async ({ page, loggedIn }) => {
-    test.fail();
+  test("#195 the error toast shows the message, not the raw JSON body", async ({ page, loggedIn }) => {
     await loggedIn();
     await openPlayers(page);
 
@@ -212,12 +211,17 @@ test.describe("players page", () => {
     await addPlayer(page, name);
     await expect(row(page, name)).toHaveCount(1);
 
+    // Delete lives in the edit state, so a row shows one action.
+    await expect(page.getByRole("button", { name: `Delete ${name}` })).toHaveCount(0);
+    await page.getByRole("button", { name: `Edit ${name}` }).click();
     await page.getByRole("button", { name: `Delete ${name}` }).click();
     await expect(page.getByText(`Removed ${name}`)).toBeVisible();
     await expect(row(page, name)).toHaveCount(0);
 
+    await page.getByRole("button", { name: `Edit ${players[0].name}` }).click();
     await page.getByRole("button", { name: `Delete ${players[0].name}` }).click();
     await expect(page.getByText("Could not delete player")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
     await expect(row(page, players[0].name)).toHaveCount(1);
   });
 

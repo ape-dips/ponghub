@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
 import { buildHeadToHead, computePlayerInsights } from "@/lib/playerStats";
 import MatchupClient from "@/components/MatchupClient";
+import PageWrapper from "@/components/PageWrapper";
 
 export const dynamic = "force-dynamic";
 
@@ -44,12 +45,9 @@ export default async function MatchupPage({ searchParams }: PageProps) {
 
   if (idA === null || idB === null || idA === idB) {
     return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 px-6 py-16">
-          <h1 className="text-2xl font-semibold text-foreground">Head-to-Head</h1>
-          <p className="text-muted-foreground">Select two different players to compare.</p>
-        </main>
-      </div>
+      <PageWrapper title="Head-to-Head" className="max-w-4xl">
+        <p className="text-muted-foreground">Select two different players to compare.</p>
+      </PageWrapper>
     );
   }
 
@@ -65,12 +63,9 @@ export default async function MatchupPage({ searchParams }: PageProps) {
 
   if (!playerA || !playerB) {
     return (
-      <div className="flex min-h-screen flex-col bg-background">
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 px-6 py-16">
-          <h1 className="text-2xl font-semibold text-foreground">Head-to-Head</h1>
-          <p className="text-muted-foreground">One or both players were not found.</p>
-        </main>
-      </div>
+      <PageWrapper title="Head-to-Head" className="max-w-4xl">
+        <p className="text-muted-foreground">One or both players were not found.</p>
+      </PageWrapper>
     );
   }
 
@@ -87,17 +82,15 @@ export default async function MatchupPage({ searchParams }: PageProps) {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-16">
-        <MatchupClient
-          playerA={playerA}
-          playerB={playerB}
-          h2hStats={h2hStats}
-          eloHistoryA={insightsA?.eloHistory ?? []}
-          eloHistoryB={insightsB?.eloHistory ?? []}
-          filteredMatches={filteredMatches}
-        />
-      </main>
-    </div>
+    <PageWrapper title="Head-to-Head" className="max-w-4xl">
+      <MatchupClient
+        playerA={playerA}
+        playerB={playerB}
+        h2hStats={h2hStats}
+        eloHistoryA={insightsA?.eloHistory ?? []}
+        eloHistoryB={insightsB?.eloHistory ?? []}
+        filteredMatches={filteredMatches}
+      />
+    </PageWrapper>
   );
 }

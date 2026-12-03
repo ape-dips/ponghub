@@ -31,13 +31,14 @@ export default function MatchRecordModal({
 }: MatchRecordModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto p-0">
-        <DialogTitle className="sr-only">Record Match Result</DialogTitle>
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto px-4 pb-4 pt-14 sm:px-6 sm:pb-6">
+        <DialogTitle className="sr-only">Record match</DialogTitle>
         <MatchResultForm
           players={players}
           mmrConfig={mmrConfig}
           initialPlayerOneId={initialPlayerOneId}
           initialPlayerTwoId={initialPlayerTwoId}
+          bare
         />
       </DialogContent>
     </Dialog>

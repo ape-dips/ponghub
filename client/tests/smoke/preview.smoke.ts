@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 const ROUTES: { path: string; heading: RegExp; level?: number }[] = [
   { path: "/", heading: /Leaderboard/ },
   { path: "/players", heading: /^Players$/ },
-  { path: "/players/insights", heading: /Player stats/, level: 2 },
+  { path: "/players/insights", heading: /Player Insights/ },
   { path: "/players/compare", heading: /Compare Players/ },
   { path: "/matchup", heading: /Head-to-Head/ },
   { path: "/match", heading: /Record Match/ },

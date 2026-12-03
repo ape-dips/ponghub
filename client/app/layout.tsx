@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Bebas_Neue, DM_Mono } from "next/font/google";
-import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import AppShell from "@/components/AppShell";
+import { Toaster } from "@/components/ui/sonner";
 import { resolveThemeName, THEME_COOKIE, themes, themeToCss } from "@/lib/themes";
 import "./globals.css";
 
@@ -41,6 +41,14 @@ export const metadata: Metadata = {
   },
 };
 
+// viewport-fit=cover lets env(safe-area-inset-*) report the notch and home
+// indicator, which the header and the bottom tab bar pad around.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -63,7 +71,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} ${dmMono.variable} antialiased`}
       >
-        <Toaster position="top-center" richColors duration={2000} />
+        <Toaster colorScheme={themes[themeName].colorScheme} />
         <AppShell>{children}</AppShell>
         <Analytics />
         <SpeedInsights />

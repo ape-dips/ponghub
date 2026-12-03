@@ -2,6 +2,7 @@
 
 import { forwardRef, useMemo } from "react";
 import type { Player } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import {
   Combobox,
   ComboboxContent,
@@ -22,16 +23,22 @@ type PlayerSearchSelectProps = {
   allowEmptyOption?: boolean;
   emptyOptionLabel?: string;
   excludedIds?: number[];
+  /** Players listed first, in this order, marked "Recent". The rest follow alphabetically. */
+  recentIds?: number[];
   autoFocus?: boolean;
   /** Accessible name, for call sites without an associated <label> */
   ariaLabel?: string;
+  className?: string;
 };
 
 type PlayerOption = {
   id: number | "";
   label: string;
   displayLabel: string;
+  recent?: boolean;
 };
+
+const NO_IDS: number[] = [];
 
 const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>(
   function PlayerSearchSelect({
@@ -42,9 +49,11 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     disabled = false,
     allowEmptyOption = false,
     emptyOptionLabel = "Any player",
-    excludedIds = [],
+    excludedIds = NO_IDS,
+    recentIds = NO_IDS,
     autoFocus = false,
     ariaLabel,
+    className,
   }: PlayerSearchSelectProps, ref) {
     const sortedPlayers = useMemo(
       () => [...players].sort((a, b) => collator.compare(a.name, b.name)),
@@ -52,27 +61,27 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     );
 
     const options = useMemo<PlayerOption[]>(() => {
-      const shouldExclude = (playerId: number) =>
-        excludedIds.includes(playerId) && !(typeof value === "number" && value === playerId);
+      const available = (playerId: number) =>
+        !excludedIds.includes(playerId) || (typeof value === "number" && value === playerId);
 
-      const playersList = sortedPlayers.filter((player) => {
-        if (shouldExclude(player.id)) {
-          return false;
-        }
-        return true;
-      });
-      const optionsList = playersList.map((player) => ({
-        id: player.id,
-        label: player.name,
-        displayLabel: player.name,
-      }));
+      const byId = new Map(sortedPlayers.map((player) => [player.id, player]));
+      const recent = recentIds
+        .filter((id, index) => recentIds.indexOf(id) === index && byId.has(id) && available(id))
+        .map((id) => byId.get(id)!);
+      const recentSet = new Set(recent.map((player) => player.id));
+      const rest = sortedPlayers.filter((player) => !recentSet.has(player.id) && available(player.id));
+
+      const optionsList: PlayerOption[] = [
+        ...recent.map((player) => ({ id: player.id, label: player.name, displayLabel: player.name, recent: true })),
+        ...rest.map((player) => ({ id: player.id, label: player.name, displayLabel: player.name })),
+      ];
 
       if (allowEmptyOption) {
         return [{ id: "", label: "", displayLabel: "" }, ...optionsList];
       }
 
       return optionsList;
-    }, [allowEmptyOption, excludedIds, sortedPlayers, value]);
+    }, [allowEmptyOption, excludedIds, recentIds, sortedPlayers, value]);
 
     const selectedOption = useMemo<PlayerOption | null>(
       () => options.find((option) => option.id === value) ?? null,
@@ -90,8 +99,13 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
         <ComboboxInput
           ref={ref}
           placeholder={placeholder}
-          showClear={allowEmptyOption}
-          className="text-center"
+          // Only once someone is picked: an empty field has nothing to clear.
+          showClear={allowEmptyOption && value !== ""}
+          // 48px tall, 16px text (iOS zooms on smaller), left-aligned (design-principles, Mobile first 6).
+          className={cn(
+            "h-12 truncate bg-card text-left text-base placeholder:text-muted-foreground lg:h-11",
+            className,
+          )}
           autoFocus={autoFocus}
           aria-label={ariaLabel}
         />
@@ -99,8 +113,11 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           <ComboboxEmpty>No players found.</ComboboxEmpty>
           <ComboboxList<PlayerOption>>
             {(option) => (
-              <ComboboxItem key={String(option.id)} value={option}>
-                {option.id === "" ? emptyOptionLabel : option.displayLabel}
+              <ComboboxItem key={String(option.id)} value={option} className="min-h-12 gap-3 text-base lg:min-h-10 lg:text-sm">
+                <span className="min-w-0 truncate" title={option.displayLabel || undefined}>
+                  {option.id === "" ? emptyOptionLabel : option.displayLabel}
+                </span>
+                {option.recent ? <span className="shrink-0 text-xs text-muted-foreground">Recent</span> : null}
               </ComboboxItem>
             )}
           </ComboboxList>

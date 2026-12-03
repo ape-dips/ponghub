@@ -1,26 +1,51 @@
-// `pnpm verify`: what CI checks, on this machine, as fast as it can run.
+// `pnpm verify`: what CI checks, on this machine, cheapest and most often
+// broken first, so a failure shows up in seconds rather than after the build.
 //
-//   1. In parallel: lint, typecheck, unit + integration with coverage floors,
-//      and the production build (reused when its inputs are unchanged).
-//   2. e2e against that build, once all of step 1 passed.
+//   1. In parallel: lint, typecheck, unit + integration with coverage floors
+//      (about 20s). Stops here if any fails.
+//   2. The production build, reused when its inputs are unchanged. Not in
+//      step 1: build and tests together peaked at ~5 GB, and a lint error
+//      shouldn't cost a build.
+//   3. e2e against that build.
+//   4. Layout checks for the pages your change can affect
+//      (scripts/design-affected-routes.mjs against main), or none. `--full`
+//      checks every page, as CI does on every PR that is ready for review.
+//
+// Steps 3 and 4 hold one of PONGHUB_BROWSER_SLOTS (default 1) machine-wide
+// slots, so two agents verifying at once take turns with their browsers. Two
+// verifies running their browsers together peaked at ~7.5 GB and 150 browser
+// processes, leaving the owner's laptop with about 1 GB free.
 //
 // Output of the parallel steps is buffered and printed per step, so it doesn't
-// interleave. The build streams live (it's the long one). Visual regression
-// isn't here: its baselines are Linux-only, so it runs in CI.
+// interleave. Visual regression isn't here: its baselines are Linux-only, so it
+// runs in CI.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ensureBuild } from "./prod-build.mjs";
+import { routes, tournamentGroupsRoute, tournamentRoute } from "../tests/design/routes.mjs";
+import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
+import { keepAwake } from "./keep-awake.mjs";
+import { ensureBuild, withSlot } from "./prod-build.mjs";
+
+keepAwake();
+const full = process.argv.includes("--full");
 
 // Direct paths, as in .claude/hooks/lib.mjs: some packages don't export their bin.
-const modules = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules");
+const clientDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const modules = path.join(clientDir, "node_modules");
 const bin = {
   eslint: path.join(modules, "eslint/bin/eslint.js"),
   tsc: path.join(modules, "typescript/bin/tsc"),
   vitest: path.join(modules, "vitest/vitest.mjs"),
   playwright: path.join(modules, "@playwright/test/cli.js"),
 };
+
+// The tools get the caller's environment. Only the build sees .env.local, the
+// same environment the e2e and visual servers build with.
+const callerEnv = { ...process.env };
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const run = (name, script, args) =>
   new Promise((done) => {
@@ -32,38 +57,67 @@ const run = (name, script, args) =>
     child.on("close", (code) => done({ name, ok: code === 0, output, seconds: Math.round((Date.now() - started) / 1000) }));
   });
 
-const timed = async (name, fn) => {
-  const started = Date.now();
-  try {
-    await fn();
-    return { name, ok: true, output: "", seconds: Math.round((Date.now() - started) / 1000) };
-  } catch (error) {
-    return { name, ok: false, output: error.message, seconds: Math.round((Date.now() - started) / 1000) };
+const report = (results, next) => {
+  for (const r of results) {
+    console.log(`\n${r.ok ? "✓" : "✗"} ${r.name} (${r.seconds}s)`);
+    if (!r.ok) console.log(r.output.trimEnd());
+  }
+  if (results.some((r) => !r.ok)) {
+    console.error(`\nverify failed before ${next}. Fix the steps marked ✗.`);
+    process.exit(1);
   }
 };
 
-// The tools get the caller's environment. Only the build sees .env.local, the
-// same environment the e2e and visual servers build with.
-const callerEnv = { ...process.env };
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+console.log("▶ lint, typecheck, unit + integration");
+report(
+  await Promise.all([
+    // Content cache: re-linting unchanged files is skipped. CI lints without it.
+    run("lint", bin.eslint, ["--max-warnings", "0", "--cache", "--cache-strategy", "content", "--cache-location", "node_modules/.cache/eslint/"]),
+    run("typecheck", bin.tsc, ["--noEmit", "--project", "tsconfig.json"]),
+    run("unit + integration (coverage)", bin.vitest, ["--run", "--coverage"]),
+  ]),
+  "the build",
+);
 
-const results = await Promise.all([
-  // Content cache: re-linting unchanged files is skipped. CI lints without it.
-  run("lint", bin.eslint, ["--max-warnings", "0", "--cache", "--cache-strategy", "content", "--cache-location", "node_modules/.cache/eslint/"]),
-  run("typecheck", bin.tsc, ["--noEmit", "--project", "tsconfig.json"]),
-  run("unit + integration (coverage)", bin.vitest, ["--run", "--coverage"]),
-  timed("build", () => ensureBuild()),
-]);
-
-for (const r of results) {
-  console.log(`\n${r.ok ? "✓" : "✗"} ${r.name} (${r.seconds}s)`);
-  if (!r.ok) console.log(r.output.trimEnd());
-}
-if (results.some((r) => !r.ok)) {
-  console.error("\nverify failed before e2e. Fix the steps marked ✗.");
-  process.exit(1);
+console.log("\n▶ build");
+const started = Date.now();
+try {
+  await ensureBuild();
+} catch (error) {
+  report([{ name: "build", ok: false, output: error.message, seconds: Math.round((Date.now() - started) / 1000) }], "e2e");
 }
 
-console.log("\n▶ e2e");
-const e2e = spawn(process.execPath, [bin.playwright, "test"], { env: callerEnv, stdio: "inherit" });
-e2e.on("exit", (code) => process.exit(code ?? 1));
+const playwright = (args, env = {}) =>
+  new Promise((done) =>
+    spawn(process.execPath, [bin.playwright, ...args], { env: { ...callerEnv, ...env }, stdio: "inherit" }).on("exit", (code) => done(code ?? 1)),
+  );
+
+// The layout checks are the heaviest step (every page × 5 widths × 3 datasets,
+// one browser per worker). Locally, check what the change can reach; a change
+// to the checks themselves runs them all.
+let layoutRoutes = null; // null: every page
+if (!full) {
+  const changed = changedFiles("main", clientDir);
+  const affected = affectedRoutes({ changed, routes: [...routes, tournamentRoute, tournamentGroupsRoute], read: readClientFile(clientDir) });
+  if (!affected.all && !changed.some((f) => f.startsWith("tests/design/"))) layoutRoutes = affected.routes;
+}
+
+async function browserSteps() {
+  console.log("\n▶ e2e");
+  const e2e = await playwright(["test"]);
+  if (layoutRoutes?.length === 0) {
+    console.log("\n▶ layout checks: no page is affected by changes against main, skipped (--full runs them all)");
+    return [e2e, 0];
+  }
+  console.log(`\n▶ layout checks: ${layoutRoutes ? `${layoutRoutes.join(", ")} (affected by changes against main; --full for every page)` : "every page"}`);
+  return [e2e, await playwright(["test", "-c", "playwright.layout.config.ts"], layoutRoutes ? { DESIGN_ROUTES: layoutRoutes.join(",") } : {})];
+}
+
+const slots = Number(process.env.PONGHUB_BROWSER_SLOTS) || 1;
+const [e2e, layout] = await withSlot(path.join(tmpdir(), "ponghub-browser-slots"), slots, browserSteps, {
+  onWait: () => console.log(`\n▶ another verify on this machine is running its browser tests; waiting for it (PONGHUB_BROWSER_SLOTS=${slots})`),
+});
+
+const failed = [e2e && "e2e", layout && "layout checks"].filter(Boolean);
+if (failed.length) console.error(`\nverify failed: ${failed.join(" and ")}.`);
+process.exit(failed.length ? 1 : 0);

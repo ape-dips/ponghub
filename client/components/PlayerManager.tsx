@@ -7,6 +7,7 @@ import type { Player } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import PlayerAddForm from "@/components/player-manager/PlayerAddForm";
 import PlayerList from "@/components/player-manager/PlayerList";
+import { readErrorMessage } from "@/lib/responseError";
 
 type PlayerManagerProps = {
   initialPlayers: Player[];
@@ -58,8 +59,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not add player");
+        throw new Error(await readErrorMessage(response, "Could not add player"));
       }
 
       const player: Player = await response.json();
@@ -121,8 +121,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       }
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not update player");
+        throw new Error(await readErrorMessage(response, "Could not update player"));
       }
 
       const updatedPlayer: Player = await response.json();
@@ -165,8 +164,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
         return;
       }
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Could not delete player");
+        throw new Error(await readErrorMessage(response, "Could not delete player"));
       }
 
       setPlayers((prev) => prev.filter((item) => item.id !== playerId));
@@ -183,7 +181,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PlayerAddForm
         value={newPlayerName}
         onChange={setNewPlayerName}

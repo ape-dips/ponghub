@@ -1,4 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+// Static imports: vi.mock is hoisted above them, so they get the mocks, and the
+// route's cold module load happens at collection, not inside one test's 5s budget
+// (it timed out under `pnpm verify`'s parallel load).
+import { POST } from "@/app/backend/players/route";
+import { withWriteLock } from "@/lib/server/services/factory";
 
 vi.mock("@/lib/server/auth", () => ({
   requireAuthToken: vi.fn(),
@@ -27,7 +32,6 @@ describe("POST /backend/players name validation", () => {
   });
 
   it("returns 400 when name exceeds 100 characters", async () => {
-    const { POST } = await import("@/app/backend/players/route");
     const longName = "a".repeat(101);
     const response = await POST(makeRequest({ name: longName }));
     expect(response.status).toBe(400);
@@ -36,7 +40,6 @@ describe("POST /backend/players name validation", () => {
   });
 
   it("returns 400 when trimmed name exceeds 100 characters", async () => {
-    const { POST } = await import("@/app/backend/players/route");
     const longName = "  " + "a".repeat(101) + "  ";
     const response = await POST(makeRequest({ name: longName }));
     expect(response.status).toBe(400);
@@ -45,7 +48,6 @@ describe("POST /backend/players name validation", () => {
   });
 
   it("returns 400 when name is empty", async () => {
-    const { POST } = await import("@/app/backend/players/route");
     const response = await POST(makeRequest({ name: "" }));
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: string };
@@ -53,13 +55,11 @@ describe("POST /backend/players name validation", () => {
   });
 
   it("returns 400 when name is missing", async () => {
-    const { POST } = await import("@/app/backend/players/route");
     const response = await POST(makeRequest({}));
     expect(response.status).toBe(400);
   });
 
   it("accepts a name of exactly 100 characters", async () => {
-    const { withWriteLock } = await import("@/lib/server/services/factory");
     const services = {
       playerService: {
         createPlayer: vi.fn().mockResolvedValue({ id: 1, name: "a".repeat(100) }),
@@ -67,7 +67,6 @@ describe("POST /backend/players name validation", () => {
     };
     vi.mocked(withWriteLock).mockImplementation((write) => write(services as never));
 
-    const { POST } = await import("@/app/backend/players/route");
     const response = await POST(makeRequest({ name: "a".repeat(100) }));
     expect(response.status).toBe(201);
   });

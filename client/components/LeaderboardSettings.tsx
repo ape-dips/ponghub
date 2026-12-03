@@ -99,7 +99,7 @@ export default function LeaderboardSettings({
         <Button
           variant="ghost"
           size="icon"
-          className="h-9 w-9"
+          className="size-11 lg:size-10"
           aria-label="Leaderboard settings"
         >
           <Settings className="h-5 w-5" />
