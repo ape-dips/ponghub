@@ -17,6 +17,8 @@ const PLAYERS_KEY = `${KEY_PREFIX}players`;
 const MATCHES_KEY = `${KEY_PREFIX}matches`;
 const SEASONS_KEY = `${KEY_PREFIX}seasons`;
 const TOURNAMENTS_KEY = `${KEY_PREFIX}tournaments`;
+// The highest match id ever handed out (#139), as a one-item list: the client reads and writes lists.
+const LAST_MATCH_ID_KEY = `${KEY_PREFIX}matches:lastId`;
 // Every write loads whole lists, changes them and saves them back, often
 // across several keys (a match also rewrites players' stats). One lock per
 // namespace serializes those writes so they can't overwrite each other (#140).
@@ -147,6 +149,16 @@ export class KvStorage {
 
   async saveMatches(matches: Match[]): Promise<void> {
     await this.saveList(MATCHES_KEY, matches.map(matchToRecord));
+  }
+
+  /** The highest match id ever handed out, or 0 before the first. A deleted match's id stays used. */
+  async loadLastMatchId(): Promise<number> {
+    const [id] = await this.loadList<unknown>(LAST_MATCH_ID_KEY);
+    return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
+  }
+
+  async saveLastMatchId(id: number): Promise<void> {
+    await this.saveList(LAST_MATCH_ID_KEY, [id]);
   }
 
   async loadSeasons(): Promise<Season[]> {

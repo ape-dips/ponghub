@@ -161,7 +161,8 @@ describe("KvStorage loadList resilience", () => {
     expect(redis.redisRead.json.get).toHaveBeenCalledWith("matches");
   });
 
-  it("returns an empty list when malformed JSON cannot be recovered", async () => {
+  // An empty list would hide the data and let the next write replace it (#141, #142).
+  it("refuses to read malformed JSON that cannot be recovered", async () => {
     const redis = await getRedisMocks();
     redis.redisRead.get.mockResolvedValue("{bad-json");
     redis.redisRead.json.get.mockRejectedValue(new Error("no json"));
@@ -169,7 +170,7 @@ describe("KvStorage loadList resilience", () => {
     const { KvStorage } = await import("@/lib/server/storage");
     const storage = new KvStorage();
 
-    await expect(storage.loadMatches()).resolves.toEqual([]);
+    await expect(storage.loadMatches()).rejects.toThrow("matches could not be read: it isn't a JSON list");
   });
 });
 

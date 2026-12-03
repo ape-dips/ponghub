@@ -14,6 +14,8 @@ const makeMatch = (id: number): Match => ({
 const makeStorageStub = (matches: Match[] = []) => ({
   loadMatches: vi.fn().mockResolvedValue(matches),
   saveMatches: vi.fn().mockResolvedValue(undefined),
+  loadLastMatchId: vi.fn().mockResolvedValue(0),
+  saveLastMatchId: vi.fn().mockResolvedValue(undefined),
   loadPlayers: vi.fn().mockResolvedValue([]),
   savePlayers: vi.fn().mockResolvedValue(undefined),
 });

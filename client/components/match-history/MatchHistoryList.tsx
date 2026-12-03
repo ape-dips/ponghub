@@ -1,6 +1,8 @@
 ﻿"use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { MATCH_HISTORY_PAGE_SIZE } from "@/lib/config";
 import { formatDateTime } from "@/lib/dates";
 import type { Match, Player } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -45,7 +47,8 @@ function RowName({ name, isWinner, align }: { name: string; isWinner: boolean; a
 /**
  * The match feed: one row per match, "Ryan 11-4 Jim" with the winner in bold
  * and the scores lined up in one column, the date muted, and the row actions
- * in one overflow menu.
+ * in one overflow menu. Shows the newest page of matches first, then more on request;
+ * the parent keys it on the filters, so a new filter starts from the first page again.
  */
 export default function MatchHistoryList({
   matches,
@@ -63,61 +66,79 @@ export default function MatchHistoryList({
   onUpdateDraftScore,
   onSelectWinner,
 }: MatchHistoryListProps) {
+  const [shownCount, setShownCount] = useState(MATCH_HISTORY_PAGE_SIZE);
+  const shown = matches.slice(0, shownCount);
   return (
-    <ul
-      aria-label="Matches"
-      className="-mx-4 divide-y divide-border border-y border-border sm:mx-0 md:rounded-xl md:border md:bg-card"
-    >
-      {matches.map((match) => {
-        const playerOneName = playerIndex.get(match.playerIds[0])?.name ?? "Unknown";
-        const playerTwoName = playerIndex.get(match.playerIds[1])?.name ?? "Unknown";
-        const listKey = `${match.id}-${match.recordedAt}`;
+    <>
+      <ul
+        aria-label="Matches"
+        className="-mx-4 divide-y divide-border border-y border-border sm:mx-0 md:rounded-xl md:border md:bg-card"
+      >
+        {shown.map((match) => {
+          const playerOneName = playerIndex.get(match.playerIds[0])?.name ?? "Unknown";
+          const playerTwoName = playerIndex.get(match.playerIds[1])?.name ?? "Unknown";
+          const listKey = `${match.id}-${match.recordedAt}`;
 
-        if (editingMatchId === match.id && draft) {
+          if (editingMatchId === match.id && draft) {
+            return (
+              <li key={listKey} className="bg-muted/30 px-4">
+                <MatchEditForm
+                  match={match}
+                  draft={draft}
+                  playerIndex={playerIndex}
+                  sortedPlayers={sortedPlayers}
+                  isSaving={savingMatchId === match.id}
+                  onSave={onSave}
+                  onCancel={onCancelEditing}
+                  onUpdatePlayer={onUpdateDraftPlayer}
+                  onUpdateScore={onUpdateDraftScore}
+                  onSelectWinner={onSelectWinner}
+                />
+              </li>
+            );
+          }
+
           return (
-            <li key={listKey} className="bg-muted/30 px-4">
-              <MatchEditForm
+            <li key={listKey} className="flex min-h-14 items-center gap-1 py-2 pl-4 pr-2 sm:gap-4 lg:min-h-12 lg:py-1.5">
+              <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                <p className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 text-base sm:flex-1">
+                  <RowName name={playerOneName} isWinner={match.winnerId === match.playerIds[0]} align="right" />{" "}
+                  <span className="font-stats text-foreground">
+                    {match.scores[0]}-{match.scores[1]}
+                  </span>{" "}
+                  <RowName name={playerTwoName} isWinner={match.winnerId === match.playerIds[1]} align="left" />
+                </p>{" "}
+                <p className="mt-0.5 text-center text-sm text-muted-foreground tabular-nums sm:mt-0 sm:w-40 sm:shrink-0 sm:text-right">
+                  <time dateTime={match.recordedAt}>{formatDateTime(match.recordedAt)}</time>
+                </p>
+              </div>
+              <MatchRowMenu
                 match={match}
-                draft={draft}
-                playerIndex={playerIndex}
-                sortedPlayers={sortedPlayers}
-                isSaving={savingMatchId === match.id}
-                onSave={onSave}
-                onCancel={onCancelEditing}
-                onUpdatePlayer={onUpdateDraftPlayer}
-                onUpdateScore={onUpdateDraftScore}
-                onSelectWinner={onSelectWinner}
+                playerOneName={playerOneName}
+                playerTwoName={playerTwoName}
+                editDisabled={editingMatchId !== null}
+                isDeleting={deletingMatchId === match.id}
+                onEdit={() => onStartEditing(match)}
+                onDelete={() => onDelete(match)}
               />
             </li>
           );
-        }
-
-        return (
-          <li key={listKey} className="flex min-h-14 items-center gap-1 py-2 pl-4 pr-2 sm:gap-4 lg:min-h-12 lg:py-1.5">
-            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
-              <p className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 text-base sm:flex-1">
-                <RowName name={playerOneName} isWinner={match.winnerId === match.playerIds[0]} align="right" />{" "}
-                <span className="font-stats text-foreground">
-                  {match.scores[0]}-{match.scores[1]}
-                </span>{" "}
-                <RowName name={playerTwoName} isWinner={match.winnerId === match.playerIds[1]} align="left" />
-              </p>{" "}
-              <p className="mt-0.5 text-center text-sm text-muted-foreground tabular-nums sm:mt-0 sm:w-40 sm:shrink-0 sm:text-right">
-                <time dateTime={match.recordedAt}>{formatDateTime(match.recordedAt)}</time>
-              </p>
-            </div>
-            <MatchRowMenu
-              match={match}
-              playerOneName={playerOneName}
-              playerTwoName={playerTwoName}
-              editDisabled={editingMatchId !== null}
-              isDeleting={deletingMatchId === match.id}
-              onEdit={() => onStartEditing(match)}
-              onDelete={() => onDelete(match)}
-            />
-          </li>
-        );
-      })}
-    </ul>
+        })}
+      </ul>
+      {matches.length > shown.length ? (
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            Showing {shown.length} of {matches.length} matches
+          </p>
+          <Button
+            variant="outline"
+            className="h-12 lg:h-11"
+            onClick={() => setShownCount((count) => count + MATCH_HISTORY_PAGE_SIZE)}
+          >
+            Show more
+          </Button>
+        </div>
+      ) : null}
+    </>
   );
 }

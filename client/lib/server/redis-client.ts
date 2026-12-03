@@ -43,8 +43,9 @@ export class UpstashRedisClient implements RedisClient {
         } catch {
           // ignore RedisJSON fallback errors
         }
-        kvDebug("warn", `${key} could not be parsed; treating as empty list`);
-        return null;
+        // Never "empty": a read would show nothing, and the next write would
+        // save over whatever is there (#141, #142).
+        throw new ServerError(`${key} could not be read: it isn't a JSON list`);
       }
     }
 

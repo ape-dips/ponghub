@@ -72,9 +72,13 @@ describe("roster", () => {
     expect(await names()).toEqual(["Pam", "Jim"]);
   });
 
-  it.fails("KNOWN BUG: renames skip the 100-character limit that creation enforces", async () => {
+  it("renames keep the 100-character limit that creation enforces (#136)", async () => {
     const { Pam } = await addPlayers(api, "Pam");
-    expect((await api.put(`/backend/players/${Pam}`, { name: "x".repeat(101) })).status).toBe(400);
+    const tooLong = await api.put(`/backend/players/${Pam}`, { name: "x".repeat(101) });
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body).toEqual({ error: "Player name must be 100 characters or less" });
+    expect((await api.put(`/backend/players/${Pam}`, { name: "x".repeat(100) })).status).toBe(200);
+    expect(await names()).toEqual(["x".repeat(100)]);
   });
 
   it("deletes a player without matches", async () => {

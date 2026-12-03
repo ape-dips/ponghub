@@ -1,4 +1,5 @@
 import { getServices, withWriteLock } from "@/lib/server/services/factory";
+import { playerNameError } from "@/features/players/domain/playerName";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -16,11 +17,9 @@ export async function POST(request: Request) {
     requireAuthToken(request);
     const payload = (await request.json().catch(() => ({}))) as { name?: string };
     const name = payload.name;
-    if (typeof name !== "string" || !name.trim()) {
-      return jsonNoStore({ error: "Name must be provided" }, { status: 400 });
-    }
-    if (name.trim().length > 100) {
-      return jsonNoStore({ error: "Player name must be 100 characters or less" }, { status: 400 });
+    const nameError = playerNameError(name);
+    if (nameError || typeof name !== "string") {
+      return jsonNoStore({ error: nameError }, { status: 400 });
     }
 
     const created = await withWriteLock(({ playerService }) => playerService.createPlayer(name));

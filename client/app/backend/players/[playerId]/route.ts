@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { playerNameError } from "@/features/players/domain/playerName";
 import { withWriteLock } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
@@ -17,8 +18,9 @@ export async function PUT(
 
     const payload = (await request.json().catch(() => ({}))) as { name?: string };
     const name = payload.name;
-    if (typeof name !== "string" || !name.trim()) {
-      return jsonError("Name must be provided", 400);
+    const nameError = playerNameError(name);
+    if (nameError || typeof name !== "string") {
+      return jsonError(nameError ?? "Name must be provided", 400);
     }
 
     const updated = await withWriteLock(({ playerService }) => playerService.updatePlayer(playerId, name));
