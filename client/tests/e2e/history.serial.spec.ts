@@ -1,0 +1,180 @@
+import { test, expect } from "./support/fixtures";
+import { listStoredMatches, newestFirst } from "./support/matches";
+import { expectRows, filterBy, historyRows, nameIndex, rowAction, rowWinner } from "./support/history-page";
+
+// Every test filters to its own players first: the page lists all matches, and
+// the expected rows come from what the API stored for exactly those players.
+//
+// Serial, not parallel: these tests assert on matches they just recorded, and
+// concurrent writers can still drop a stored match (#140). Rename to a plain
+// *.spec.ts once #140 is fixed.
+
+test.describe("match history", () => {
+  test("a recorded match shows both players, the score and the winner", async ({ page, players, record, request }) => {
+    const [winner, loser] = players;
+    await record(winner, loser, [11, 7]);
+    await page.goto("/history");
+    await filterBy(page, "Player", winner);
+
+    const stored = newestFirst(await listStoredMatches(request), winner.id);
+    await expectRows(page, stored, nameIndex(...players));
+    await expect(historyRows(page).first()).toContainText(`${winner.name} 11-7 ${loser.name}`);
+    await expect(rowWinner(historyRows(page).first())).toHaveText(winner.name);
+  });
+
+  test("filtering by player, then opponent, narrows the list; Clear filters restores it", async ({
+    page,
+    players,
+    record,
+    request,
+  }) => {
+    const [a, b, c, d] = players;
+    await record(a, b, [11, 6]);
+    await record(c, d, [11, 8]);
+    await record(b, a, [13, 11]);
+    await page.goto("/history");
+    const names = nameIndex(...players);
+    const clear = page.getByRole("button", { name: "Clear filters" });
+    await expect(clear).toBeDisabled();
+
+    await filterBy(page, "Player", a);
+    await expect(clear).toBeEnabled();
+    await expectRows(page, newestFirst(await listStoredMatches(request), a.id), names);
+    await expect(historyRows(page).filter({ hasNotText: a.name })).toHaveCount(0);
+
+    await filterBy(page, "Opponent", b);
+    await expectRows(page, newestFirst(await listStoredMatches(request), a.id, b.id), names);
+    await expect(historyRows(page).first()).toContainText(`${b.name} 13-11 ${a.name}`);
+
+    await clear.click();
+    await expect(page.getByRole("combobox", { name: "Player", exact: true })).toHaveValue("");
+    await expect(page.getByRole("combobox", { name: "Opponent", exact: true })).toHaveValue("");
+    await expect(clear).toBeDisabled();
+    await expect(historyRows(page).filter({ hasText: `${c.name} 11-8 ${d.name}` }).first()).toBeVisible();
+    await expect(historyRows(page).filter({ hasNotText: a.name }).first()).toBeVisible();
+  });
+
+  test("the day filter keeps today's matches and drops them once they are older", async ({
+    page,
+    players,
+    record,
+    request,
+  }) => {
+    const [a, b] = players;
+    await record(a, b, [11, 5]);
+    const names = nameIndex(...players);
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+
+    await page.getByRole("combobox", { name: "Day", exact: true }).click();
+    await page.getByRole("option", { name: "Last 7 days" }).click();
+    const startOfWeek = new Date();
+    startOfWeek.setHours(0, 0, 0, 0);
+    startOfWeek.setDate(startOfWeek.getDate() - 6);
+    const recent = newestFirst(await listStoredMatches(request), a.id).filter(
+      (m) => Date.parse(m.recordedAt) >= startOfWeek.getTime(),
+    );
+    await expectRows(page, recent, names);
+    await expect(historyRows(page).first()).toContainText(`${a.name} 11-5 ${b.name}`);
+  });
+
+  test("a day filter with no matches shows the empty state", async ({ page, players, record }) => {
+    const [a, b] = players;
+    await record(a, b, [11, 5]);
+    // 40 days from now, the match recorded just now is outside "Last 30 days".
+    await page.clock.setFixedTime(new Date(Date.now() + 40 * 86_400_000));
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+    await page.getByRole("combobox", { name: "Day", exact: true }).click();
+    await page.getByRole("option", { name: "Last 30 days" }).click();
+
+    await expect(
+      page.getByText("No matches found for the selected players. Try updating the filters above."),
+    ).toBeVisible();
+    await expect(historyRows(page)).toHaveCount(0);
+  });
+
+  test("Rematch opens the match page with both players preselected", async ({ page, players, record }) => {
+    const [a, b] = players;
+    const match = await record(a, b, [11, 4]);
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+    await filterBy(page, "Opponent", b);
+    await rowAction(historyRows(page).first(), "Rematch", a, b);
+
+    await expect(page).toHaveURL(`/match?p1=${a.id}&p2=${b.id}`);
+    const form = page.locator('[data-name="match-form"]');
+    await expect(form.getByRole("combobox").first()).toHaveValue(a.name);
+    await expect(form.getByRole("combobox").nth(1)).toHaveValue(b.name);
+    expect(match.id).toBeGreaterThan(0);
+  });
+});
+
+test.describe("match history on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the filters are one compact bar that filters by player, opponent and day", async ({
+    page,
+    players,
+    record,
+    request,
+  }) => {
+    const [a, b, c] = players;
+    await record(a, b, [11, 3]);
+    await record(c, a, [11, 9]);
+    await page.goto("/history");
+    const names = nameIndex(...players);
+
+    const bar = page.getByRole("search", { name: "Filter matches" });
+    const box = (await bar.boundingBox())!;
+    // Two rows of 48px controls and a gap, not a tall card.
+    expect(box.height).toBeLessThanOrEqual(112);
+    expect(box.width).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await filterBy(page, "Player", a);
+    await expectRows(page, newestFirst(await listStoredMatches(request), a.id), names);
+    await filterBy(page, "Opponent", c);
+    await expectRows(page, newestFirst(await listStoredMatches(request), a.id, c.id), names);
+    await expect(rowWinner(historyRows(page).first())).toHaveText(c.name);
+
+    await bar.getByRole("combobox", { name: "Day", exact: true }).click();
+    await page.getByRole("option", { name: "Today" }).click();
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const today = newestFirst(await listStoredMatches(request), a.id, c.id).filter(
+      (m) => Date.parse(m.recordedAt) >= startOfToday.getTime(),
+    );
+    await expectRows(page, today, names);
+
+    await bar.getByRole("button", { name: "Clear filters" }).click();
+    await expect(bar.getByRole("combobox", { name: "Player", exact: true })).toHaveValue("");
+    await expect(bar.getByRole("combobox", { name: "Opponent", exact: true })).toHaveValue("");
+    await expect(bar.getByRole("button", { name: "Clear filters" })).toBeDisabled();
+  });
+
+  test("each row has one 44px actions button; its menu offers Edit, Rematch and Delete", async ({
+    page,
+    players,
+    record,
+  }) => {
+    const [a, b] = players;
+    await record(a, b, [11, 6]);
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+    await filterBy(page, "Opponent", b);
+    const row = historyRows(page).first();
+
+    await expect(row.getByRole("button")).toHaveCount(1);
+    await expect(row.getByRole("link")).toHaveCount(0);
+    const trigger = row.getByRole("button", { name: `Actions for ${a.name} vs ${b.name}` });
+    const box = (await trigger.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+
+    await trigger.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Edit", "Rematch", "Delete"]);
+    await page.getByRole("menuitem", { name: "Rematch" }).click();
+    await expect(page).toHaveURL(`/match?p1=${a.id}&p2=${b.id}`);
+  });
+});

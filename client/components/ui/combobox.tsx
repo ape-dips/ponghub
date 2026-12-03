@@ -235,11 +235,12 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-11 w-full rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:bg-muted",
-            className,
+            "h-11 w-full truncate rounded-lg border border-border px-4 text-sm text-foreground shadow-sm focus:border-ring focus:outline-none disabled:cursor-not-allowed disabled:bg-muted",
+            showClear && selectedItem != null && "pr-12 lg:pr-10", className, // room for the clear button (#232)
           )}
           aria-controls={listboxId}
           aria-expanded={isOpen}
+          aria-activedescendant={isOpen && filteredItems.length > 0 ? optionId(listboxId, highlightedIndex) : undefined}
           aria-autocomplete="list"
           role="combobox"
           {...props}
@@ -248,7 +249,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
           <button
             type="button"
             tabIndex={-1}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
+            className="absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 lg:right-1 lg:size-9 items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground"
             onClick={() => {
               // Clear the selection by selecting the first item (which should be the empty option if available)
               if (filteredItems.length > 0) {
@@ -278,14 +279,11 @@ export function ComboboxContent({ className, children, ...props }: ComboboxConte
     return null;
   }
 
-  // tabIndex -1: Chrome makes scroll containers with no focusable children
-  // tabbable, so Tab from the input would land here, blur the input, close
-  // the list and drop focus to <body>. Options are picked via the input.
   return (
     <div
-      tabIndex={-1}
+      // The list scrolls, not this box: axe accepts a scrolling listbox owned by a combobox.
       className={cn(
-        "absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg",
+        "absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-lg border border-border bg-card shadow-lg",
         className,
       )}
       {...props}
@@ -316,7 +314,9 @@ type ComboboxListProps<T> = {
 export function ComboboxList<T>({ children }: ComboboxListProps<T>) {
   const { filteredItems, listboxId } = useComboboxContext<T>();
   return (
-    <ul role="listbox" id={listboxId}>
+    // tabIndex -1: Chrome makes scroll containers with no focusable children tabbable, so Tab
+    // from the input would land here, close the list and drop focus. Options are picked via the input.
+    <ul role="listbox" id={listboxId} tabIndex={-1} className="max-h-60 overflow-y-auto">
       {filteredItems.map((item, index) => (
         <React.Fragment key={`${index}-${String(item)}`}>
           {children(item, index)}
@@ -326,43 +326,41 @@ export function ComboboxList<T>({ children }: ComboboxListProps<T>) {
   );
 }
 
-type ComboboxItemProps<T> = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "value"> & {
+type ComboboxItemProps<T> = Omit<React.LiHTMLAttributes<HTMLLIElement>, "value"> & {
   value: T;
 };
 
+/** Option ids, so the input can point at the highlighted one (aria-activedescendant). */
+const optionId = (listboxId: string, index: number) => `${listboxId}-option-${index}`;
+
+// The option itself is the interactive element (#182): no button nested in
+// role="option". It is picked with the mouse or via the input's keyboard handling.
 export function ComboboxItem<T>({ value, className, children, ...props }: ComboboxItemProps<T>) {
-  const {
-    filteredItems,
-    highlightedIndex,
-    setHighlightedIndex,
-    selectItem,
-    selectedItem,
-    getItemLabel,
-  } = useComboboxContext<T>();
+  const { filteredItems, highlightedIndex, setHighlightedIndex, selectItem, selectedItem, getItemLabel, listboxId } =
+    useComboboxContext<T>();
 
   const index = filteredItems.findIndex((item) => item === value);
   const isHighlighted = index === highlightedIndex;
   const isSelected = selectedItem === value;
 
   return (
-    <li role="option" aria-selected={isSelected}>
-      <button
-        type="button"
-        tabIndex={-1}
-        className={cn(
-          "flex w-full items-center justify-between px-4 py-2 text-left text-sm transition",
-          isHighlighted ? "bg-muted text-foreground" : "text-muted-foreground",
-          isSelected ? "font-semibold" : "",
-          className,
-        )}
-        onMouseEnter={() => setHighlightedIndex(index)}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => selectItem(value)}
-        {...props}
-      >
-        {children ?? getItemLabel(value)}
-        {isSelected ? <span className="text-xs text-muted-foreground">Selected</span> : null}
-      </button>
+    <li
+      role="option"
+      id={optionId(listboxId, index)}
+      aria-selected={isSelected}
+      className={cn(
+        "flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm transition",
+        isHighlighted ? "bg-muted text-foreground" : "text-muted-foreground",
+        isSelected ? "font-semibold" : "",
+        className,
+      )}
+      onMouseEnter={() => setHighlightedIndex(index)}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => selectItem(value)}
+      {...props}
+    >
+      {children ?? getItemLabel(value)}
+      {isSelected ? <span className="text-xs text-muted-foreground">Selected</span> : null}
     </li>
   );
 }

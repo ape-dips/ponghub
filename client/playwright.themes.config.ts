@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
+
+const localUrl = `http://127.0.0.1:${currentWorktreeEnv().port}`;
 
 /**
  * Renders every theme in lib/themes across the main pages and saves
@@ -11,12 +14,12 @@ export default defineConfig({
   timeout: 60_000,
   workers: 2,
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? localUrl,
     viewport: { width: 1280, height: 900 },
   },
   webServer: {
     command: "pnpm dev",
-    url: "http://127.0.0.1:3000",
+    url: localUrl,
     reuseExistingServer: true,
     timeout: 60_000,
   },

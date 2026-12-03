@@ -2,12 +2,15 @@
  * pa11y-ci — WCAG 2.1 AA checks against a running app (see `pnpm test:a11y`).
  *
  * Env:
- *   PA11Y_BASE_URL     app under test (default http://127.0.0.1:3000)
+ *   PA11Y_BASE_URL     app under test (default: this worktree's dev server,
+ *                      see scripts/worktree-env.mjs)
  *   PA11Y_CHROME_PATH  Chrome/Chromium executable. Puppeteer's bundled
  *                      download is disabled in pnpm-workspace.yaml, so this
  *                      must point at an installed browser.
  */
-const baseUrl = (process.env.PA11Y_BASE_URL ?? "http://127.0.0.1:3000").replace(/\/$/, "");
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- pa11y-ci only loads CommonJS configs
+const { currentWorktreeEnv } = require("./scripts/worktree-env.mjs");
+const baseUrl = (process.env.PA11Y_BASE_URL ?? `http://127.0.0.1:${currentWorktreeEnv().port}`).replace(/\/$/, "");
 
 const paths = [
   "/",

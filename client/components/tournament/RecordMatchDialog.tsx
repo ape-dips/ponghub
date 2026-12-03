@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Segmented } from "./Segmented";
 import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings } from "@/lib/elo";
@@ -148,7 +149,7 @@ export function RecordMatchDialog({
 
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? "Failed to record result");
+        throw new Error(data.error ?? "Could not record result");
       }
 
       const updated = (await response.json()) as Tournament;
@@ -171,7 +172,7 @@ export function RecordMatchDialog({
         if (changes.length > 0) setRatingChanges(changes);
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to record result");
+      toast.error(error instanceof Error ? error.message : "Could not record result");
     } finally {
       setIsSubmitting(false);
     }
@@ -189,130 +190,92 @@ export function RecordMatchDialog({
     return () => clearTimeout(timer);
   }, [savedTournament]);
 
+  const title = isEditing ? "Edit result" : "Record match";
+  const decided = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
+
   return (
     <Dialog open onOpenChange={(open) => !open && (savedTournament ? handleDone() : onClose())}>
-      <DialogContent className="max-w-md p-0">
-        <DialogTitle className="sr-only">{isEditing ? "Edit Match Result" : "Record Match Result"}</DialogTitle>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-0">
+        <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
+          <DialogTitle className="pr-8">{title}</DialogTitle>
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl border border-border bg-card p-8 shadow-sm"
-        >
-          <h2 className="text-base font-semibold text-muted-foreground">
-            {isEditing ? "Edit Match Result" : "Record Match Result"}
-          </h2>
-
-          {/* Format picker */}
           {!savedTournament && (
-            <div className="flex gap-2">
-              {(["bo1", "bo3", "bo5"] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => handleFormatChange(f)}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
-                    format === f
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-border"
-                  }`}
-                >
-                  {f === "bo1" ? "Best of 1" : f === "bo3" ? "Best of 3" : "Best of 5"}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Series length"
+              value={format}
+              onChange={(f) => handleFormatChange(f as "bo1" | "bo3" | "bo5")}
+              options={[
+                { value: "bo1", label: "Best of 1" },
+                { value: "bo3", label: "Best of 3" },
+                { value: "bo5", label: "Best of 5" },
+              ]}
+            />
           )}
 
-          {/* Column headers */}
-          <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-2">
-            <span className="text-sm font-semibold text-muted-foreground truncate text-center">{p1Name}</span>
-            <span />
-            <span className="text-sm font-semibold text-muted-foreground truncate text-center">{p2Name}</span>
-          </div>
-
-          {/* Game rows */}
-          <div className="space-y-3">
+          <div className="space-y-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-end gap-2">
+              <span className="truncate text-center text-sm font-semibold text-foreground" title={p1Name}>{p1Name}</span>
+              <span />
+              <span className="truncate text-center text-sm font-semibold text-foreground" title={p2Name}>{p2Name}</span>
+            </div>
             {games.map((game, i) => {
-              const gameOver = p1Wins >= winsNeeded || p2Wins >= winsNeeded;
-              const thisDone = game.p1 !== game.p2;
-              // Dim rows after series is decided
-              const dimmed = gameOver && !thisDone;
+              // Dim rows left over once the series is decided
+              const dimmed = decided && game.p1 === game.p2;
+              const input = (field: "p1" | "p2", who: string) => (
+                <Input
+                  ref={(el) => { (inputRefs.current[i] ??= [null, null])[field === "p1" ? 0 : 1] = el; }}
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={`${who}, ${bestOf > 1 ? `match ${i + 1}` : "points"}`}
+                  className="h-14 text-center font-stats text-2xl"
+                  value={game[field]}
+                  onChange={(e) => { const n = Number.parseInt(e.target.value, 10); updateGame(i, field, Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
+                  onKeyDown={makeKeyDownHandler(i, field)}
+                  readOnly={!!savedTournament}
+                  autoFocus={i === 0 && field === "p1"}
+                />
+              );
               return (
-                <div key={i} className={`grid grid-cols-[1fr_3rem_1fr] items-center gap-2 ${dimmed ? "opacity-30 pointer-events-none" : ""}`}>
-                  <Input
-                    ref={(el) => { (inputRefs.current[i] ??= [null, null])[0] = el; }}
-                    type="text"
-                    inputMode="numeric"
-                    className="h-12 text-center text-xl font-bold"
-                    value={game.p1}
-                    onChange={(e) => { const n = Number.parseInt(e.target.value, 10); updateGame(i, "p1", Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
-                    onKeyDown={makeKeyDownHandler(i, "p1")}
-                    readOnly={!!savedTournament}
-                    autoFocus={i === 0}
-                  />
-                  <span className="text-center text-xs text-muted-foreground">
-                    {bestOf > 1 ? `G${i + 1}` : "vs"}
-                  </span>
-                  <Input
-                    ref={(el) => { (inputRefs.current[i] ??= [null, null])[1] = el; }}
-                    type="text"
-                    inputMode="numeric"
-                    className="h-12 text-center text-xl font-bold"
-                    value={game.p2}
-                    onChange={(e) => { const n = Number.parseInt(e.target.value, 10); updateGame(i, "p2", Number.isNaN(n) ? 0 : Math.min(n, 99)); }}
-                    onKeyDown={makeKeyDownHandler(i, "p2")}
-                    readOnly={!!savedTournament}
-                  />
+                <div key={i} className={`grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-center gap-2 ${dimmed ? "pointer-events-none opacity-30" : ""}`}>
+                  {input("p1", p1Name)}
+                  <span className="text-center font-stats text-xs text-muted-foreground">{bestOf > 1 ? i + 1 : "–"}</span>
+                  {input("p2", p2Name)}
                 </div>
               );
             })}
           </div>
 
-          {/* Series score (Bo3/Bo5) */}
-          {bestOf > 1 && (p1Wins > 0 || p2Wins > 0) && (
-            <div className="text-center text-sm text-muted-foreground">
-              Series: <span className="font-semibold text-foreground">{p1Wins} – {p2Wins}</span>
-              {winnerName && !savedTournament && (
-                <> · Winner: <span className="font-semibold text-foreground">{winnerName}</span></>
-              )}
-            </div>
-          )}
+          <p className="min-h-5 text-center text-sm text-muted-foreground" aria-live="polite">
+            {bestOf > 1 && (p1Wins > 0 || p2Wins > 0) && (
+              <>Series <span className="font-stats text-foreground">{p1Wins} – {p2Wins}</span></>
+            )}
+            {winnerName && !savedTournament && (
+              <>{bestOf > 1 && " · "}Winner: <span className="font-semibold text-foreground">{winnerName}</span></>
+            )}
+            {bestOf === 1 && !isValid && !savedTournament && <span className="text-destructive">Scores cannot be equal</span>}
+          </p>
 
-          {/* Winner / error (Bo1) */}
-          {bestOf === 1 && (
-            <div className="min-h-[1.25rem] text-center text-sm">
-              {winnerName && !savedTournament && (
-                <span className="text-muted-foreground">
-                  Winner: <span className="font-semibold text-foreground">{winnerName}</span>
-                </span>
-              )}
-              {!isValid && !savedTournament && (
-                <span className="text-destructive">Scores cannot be equal</span>
-              )}
-            </div>
-          )}
-
-          {/* ELO changes */}
           {ratingChanges && (
-            <div className="rounded-lg border border-border bg-muted/30 divide-y divide-border">
+            <ul className="divide-y divide-border rounded-lg border border-border bg-muted/30">
               {ratingChanges.map(({ name, delta }) => (
-                <div key={name} className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-sm font-medium text-muted-foreground">{name}</span>
-                  <span className={`text-sm font-semibold tabular-nums ${delta >= 0 ? "text-win" : "text-loss"}`}>
+                <li key={name} className="flex min-h-11 items-center justify-between gap-3 px-4">
+                  <span className="min-w-0 truncate text-sm text-foreground" title={name}>{name}</span>
+                  <span className={`shrink-0 font-stats text-sm ${delta >= 0 ? "text-win" : "text-loss"}`}>
                     {delta >= 0 ? "+" : ""}{delta} ELO
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {savedTournament ? (
-              <Button type="button" onClick={handleDone}>Done</Button>
+              <Button type="button" className="h-11 sm:h-10" onClick={handleDone}>Done</Button>
             ) : (
               <>
-                <Button type="button" variant="ghost" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
-                <Button type="submit" disabled={!isValid || isSubmitting}>
-                  {isSubmitting ? "Saving..." : isEditing ? "Update Result" : "Save Result"}
+                <Button type="button" variant="ghost" className="h-11 sm:h-10" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
+                <Button type="submit" className="h-11 sm:h-10" disabled={!isValid || isSubmitting}>
+                  {isSubmitting ? "Saving…" : isEditing ? "Update result" : "Save result"}
                 </Button>
               </>
             )}

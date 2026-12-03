@@ -1,105 +1,106 @@
 import type { Metadata } from "next";
+import type { LucideIcon } from "lucide-react";
+import { Activity, Flame, Repeat, Swords, TrendingUp, Trophy, Zap } from "lucide-react";
 import { getServices } from "@/lib/server/services/factory";
 import { computeGlobalStats } from "@/lib/globalStats";
 import type { GlobalStats } from "@/lib/globalStats";
+import { tileStyle } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+import PageWrapper from "@/components/PageWrapper";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Hall of Fame — PongHub",
+  title: "Hall of Fame | PongHub",
 };
 
 type StatCardProps = {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   playerName: string | null;
   value: string | null;
+  /** Smaller text after the value, e.g. " vs Jim". */
+  detail?: string;
 };
 
-function StatCard({ label, icon, playerName, value }: StatCardProps) {
-  const isEmpty = playerName === null || value === null;
-
+function StatCard({ label, icon: Icon, playerName, value, detail }: StatCardProps) {
+  const id = `record-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+    <article aria-labelledby={id} className={cn(tileStyle, "flex min-w-0 flex-col gap-2")}>
       <div className="flex items-center gap-2">
-        <span className="text-xl" aria-hidden>
-          {icon}
-        </span>
-        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <Icon className="size-4 shrink-0 text-highlight" aria-hidden="true" />
+        <h2 id={id} className="text-sm text-muted-foreground">
           {label}
-        </span>
+        </h2>
       </div>
-      {isEmpty ? (
+      {playerName === null || value === null ? (
         <p className="text-sm text-muted-foreground">No data yet</p>
       ) : (
-        <div className="flex flex-col gap-1">
-          <p className="font-stats text-2xl font-medium text-highlight">{value}</p>
-          <p className="text-sm text-foreground">{playerName}</p>
-        </div>
+        <>
+          <p className="break-words">
+            <span className="font-stats text-3xl text-foreground">{value}</span>
+            {detail ? <span className="text-base text-muted-foreground">{detail}</span> : null}
+          </p>
+          <p className="break-words text-base font-semibold text-foreground">{playerName}</p>
+        </>
       )}
-    </div>
+    </article>
   );
 }
 
 function buildCards(stats: GlobalStats): StatCardProps[] {
   return [
     {
-      label: "Highest ELO Ever",
-      icon: "🏆",
+      label: "Highest ELO",
+      icon: Trophy,
       playerName: stats.highestEloEver?.playerName ?? null,
       value: stats.highestEloEver
         ? Math.round(stats.highestEloEver.elo).toString()
         : null,
     },
     {
-      label: "Biggest Single Gain",
-      icon: "📈",
+      label: "Biggest single gain",
+      icon: TrendingUp,
       playerName: stats.biggestSingleGain?.playerName ?? null,
-      value: stats.biggestSingleGain
-        ? `+${Math.round(stats.biggestSingleGain.gain)} vs ${stats.biggestSingleGain.opponentName}`
-        : null,
+      value: stats.biggestSingleGain ? `+${Math.round(stats.biggestSingleGain.gain)}` : null,
+      detail: stats.biggestSingleGain ? ` vs ${stats.biggestSingleGain.opponentName}` : undefined,
     },
     {
-      label: "Most Lopsided Win",
-      icon: "💥",
+      label: "Most lopsided win",
+      icon: Zap,
       playerName: stats.mostLopsidedWin?.winnerName ?? null,
-      value: stats.mostLopsidedWin
-        ? `${stats.mostLopsidedWin.score} vs ${stats.mostLopsidedWin.loserName}`
-        : null,
+      value: stats.mostLopsidedWin?.score ?? null,
+      detail: stats.mostLopsidedWin ? ` vs ${stats.mostLopsidedWin.loserName}` : undefined,
     },
     {
-      label: "Longest Win Streak",
-      icon: "🔥",
+      label: "Longest win streak",
+      icon: Flame,
       playerName: stats.longestWinStreak?.playerName ?? null,
-      value: stats.longestWinStreak
-        ? `${stats.longestWinStreak.count} in a row`
-        : null,
+      value: stats.longestWinStreak ? String(stats.longestWinStreak.count) : null,
+      detail: " in a row",
     },
     {
-      label: "Most Played Matchup",
-      icon: "🏓",
+      label: "Most played head-to-head",
+      icon: Repeat,
       playerName: stats.mostPlayedMatchup
         ? `${stats.mostPlayedMatchup.playerOneName} vs ${stats.mostPlayedMatchup.playerTwoName}`
         : null,
-      value: stats.mostPlayedMatchup
-        ? `${stats.mostPlayedMatchup.count} matches`
-        : null,
+      value: stats.mostPlayedMatchup ? String(stats.mostPlayedMatchup.count) : null,
+      detail: " matches",
     },
     {
-      label: "Most Active Player",
-      icon: "⚡",
+      label: "Most active player",
+      icon: Activity,
       playerName: stats.mostActivePlayer?.playerName ?? null,
-      value: stats.mostActivePlayer
-        ? `${stats.mostActivePlayer.matchCount} matches`
-        : null,
+      value: stats.mostActivePlayer ? String(stats.mostActivePlayer.matchCount) : null,
+      detail: " matches",
     },
     {
-      label: "Most Upsets",
-      icon: "😤",
+      label: "Most upsets",
+      icon: Swords,
       playerName: stats.mostUpsets?.playerName ?? null,
-      value: stats.mostUpsets
-        ? `${stats.mostUpsets.upsetCount} upset${stats.mostUpsets.upsetCount !== 1 ? "s" : ""}`
-        : null,
+      value: stats.mostUpsets ? String(stats.mostUpsets.upsetCount) : null,
+      detail: stats.mostUpsets?.upsetCount === 1 ? " upset" : " upsets",
     },
   ];
 }
@@ -113,26 +114,12 @@ export default async function StatsPage() {
   const cards = buildCards(stats);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-16">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-4xl uppercase tracking-wide text-foreground">
-            Hall of Fame
-          </h1>
-          <p className="text-sm text-muted-foreground">All-time records from match history.</p>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map((card) => (
-            <StatCard
-              key={card.label}
-              label={card.label}
-              icon={card.icon}
-              playerName={card.playerName}
-              value={card.value}
-            />
-          ))}
-        </div>
-      </main>
-    </div>
+    <PageWrapper title="Hall of Fame" className="max-w-6xl">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {cards.map((card) => (
+          <StatCard key={card.label} {...card} />
+        ))}
+      </div>
+    </PageWrapper>
   );
 }

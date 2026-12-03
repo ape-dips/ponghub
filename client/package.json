@@ -7,24 +7,30 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node ./scripts/dev.mjs",
     "redis:up": "node ./scripts/local-redis.mjs up",
     "redis:down": "node ./scripts/local-redis.mjs down",
     "redis:seed": "node ./scripts/seed-local-redis.mjs",
     "redis:seed:preview": "node --env-file=.env.production.local ./scripts/seed-preview-upstash.mjs",
     "build": "next build",
+    "build:prod": "node ./scripts/prod-build.mjs",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
+    "test:e2e": "node ./scripts/playwright-with-build.mjs test",
+    "test:e2e:ui": "node ./scripts/playwright-with-build.mjs test --ui",
+    "test:smoke": "playwright test -c playwright.smoke.config.ts",
     "test:a11y": "pa11y-ci --config .pa11yci.cjs",
     "theme:preview": "playwright test --config playwright.themes.config.ts",
+    "test:visual": "node ./scripts/playwright-with-build.mjs test --config playwright.visual.config.ts",
+    "test:visual:update": "node ./scripts/playwright-with-build.mjs test --config playwright.visual.config.ts --update-snapshots",
+    "test:layout": "playwright test -c playwright.layout.config.ts",
+    "design:shots": "node ./scripts/design-shots.mjs",
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test:coverage": "vitest --run --coverage",
     "test": "pnpm run test:unit && pnpm run test:e2e",
     "typecheck": "tsc --noEmit --project tsconfig.json",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "node ./scripts/verify.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.2.0",
@@ -38,7 +44,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.52.0",
-    "next": "16.4.0",
+    "next": "16.4.5",
     "radix-ui": "^1.7.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -49,6 +55,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",

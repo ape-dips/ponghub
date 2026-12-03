@@ -7,7 +7,7 @@ import { getServices } from "@/lib/server/services/factory";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Tournaments | Ponghub",
+  title: "Tournaments | PongHub",
 };
 
 export default async function TournamentPage() {
@@ -21,7 +21,7 @@ export default async function TournamentPage() {
   const currentSeasonId = String(season?.id ?? "1");
 
   return (
-    <PageWrapper title="Tournaments" className="max-w-5xl">
+    <PageWrapper title="Tournaments" className="max-w-6xl">
       <TournamentListClient
         initialTournaments={tournaments}
         players={players}

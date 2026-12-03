@@ -25,6 +25,11 @@ type MatchHistoryFiltersProps = {
   hasActiveFilters: boolean;
 };
 
+/**
+ * One compact bar: player and opponent side by side, then day and Clear.
+ * Two rows on a phone, one from `sm`. The controls carry their own labels
+ * (aria-label and the "Any …" placeholder), so the bar has no label row.
+ */
 export default function MatchHistoryFilters({
   players,
   filterPlayerOneId,
@@ -36,75 +41,51 @@ export default function MatchHistoryFilters({
   onClearFilters,
   hasActiveFilters,
 }: MatchHistoryFiltersProps) {
+  // Picking the player already chosen in the other slot moves it here.
+  const pick = (value: number | "", set: (v: number | "") => void, otherId: number | "", clearOther: (v: "") => void) => {
+    set(value);
+    if (typeof value === "number" && value === otherId) clearOther("");
+  };
+
   return (
-    <div className="sticky top-16 z-10 flex flex-col gap-4 rounded-2xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="grid gap-4 sm:flex sm:flex-wrap sm:gap-6">
-        <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">Filter player</span>
-          <PlayerSearchSelect
-            players={players}
-            value={filterPlayerOneId}
-            onChange={(nextValue) => {
-              onFilterPlayerOneChange(nextValue);
-              if (
-                typeof nextValue === "number" &&
-                typeof filterPlayerTwoId === "number" &&
-                filterPlayerTwoId === nextValue
-              ) {
-                onFilterPlayerTwoChange("");
-              }
-            }}
-            placeholder="Any player"
-            allowEmptyOption
-            emptyOptionLabel="Any player"
-            excludedIds={typeof filterPlayerTwoId === "number" ? [filterPlayerTwoId] : []}
-          />
-        </label>
-
-        <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">And opponent</span>
-          <PlayerSearchSelect
-            players={players}
-            value={filterPlayerTwoId}
-            onChange={(nextValue) => {
-              onFilterPlayerTwoChange(nextValue);
-              if (
-                typeof nextValue === "number" &&
-                typeof filterPlayerOneId === "number" &&
-                filterPlayerOneId === nextValue
-              ) {
-                onFilterPlayerOneChange("");
-              }
-            }}
-            placeholder="Any player"
-            allowEmptyOption
-            emptyOptionLabel="Any player"
-            excludedIds={typeof filterPlayerOneId === "number" ? [filterPlayerOneId] : []}
-          />
-        </label>
-
-        <label className="flex min-w-48 flex-col gap-2 text-sm">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">Day filter</span>
-          <Select value={dayFilter} onValueChange={onDayFilterChange}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DAY_FILTER_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-      </div>
-
-      <Button
-        variant="outline"
-        onClick={onClearFilters}
-        disabled={!hasActiveFilters}
-      >
+    <div
+      role="search"
+      aria-label="Filter matches"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto] sm:gap-3"
+    >
+      <PlayerSearchSelect
+        players={players}
+        value={filterPlayerOneId}
+        onChange={(value) => pick(value, onFilterPlayerOneChange, filterPlayerTwoId, onFilterPlayerTwoChange)}
+        ariaLabel="Player"
+        placeholder="Any player"
+        allowEmptyOption
+        emptyOptionLabel="Any player"
+        excludedIds={typeof filterPlayerTwoId === "number" ? [filterPlayerTwoId] : []}
+      />
+      <PlayerSearchSelect
+        players={players}
+        value={filterPlayerTwoId}
+        onChange={(value) => pick(value, onFilterPlayerTwoChange, filterPlayerOneId, onFilterPlayerOneChange)}
+        ariaLabel="Opponent"
+        placeholder="Any opponent"
+        allowEmptyOption
+        emptyOptionLabel="Any opponent"
+        excludedIds={typeof filterPlayerOneId === "number" ? [filterPlayerOneId] : []}
+      />
+      <Select value={dayFilter} onValueChange={onDayFilterChange}>
+        <SelectTrigger aria-label="Day" className="h-12 px-3 lg:h-11">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {DAY_FILTER_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Button variant="outline" className="h-12 lg:h-11" onClick={onClearFilters} disabled={!hasActiveFilters}>
         Clear filters
       </Button>
     </div>

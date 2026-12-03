@@ -1,13 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import CollapsiblePanel from "@/components/CollapsiblePanel";
 import type { Match } from "@/lib/types";
-import { useState } from "react";
 
 type ActivityFeedProps = {
   matches: Match[];
@@ -24,8 +19,8 @@ function formatRelativeTime(iso: string): string {
   const diffDays = Math.floor(diffHours / 24);
 
   if (diffMinutes < 1) return "just now";
-  if (diffMinutes < 60) return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+  if (diffMinutes < 60) return `${diffMinutes} min ago`;
+  if (diffHours < 24) return `${diffHours} h ago`;
   if (diffDays === 1) return "Yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
   if (diffDays < 14) return "1 week ago";
@@ -33,68 +28,43 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
   if (matches.length === 0) return null;
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <div className="rounded-2xl border border-border bg-card px-4 py-3">
-        <CollapsibleTrigger asChild>
-          <button
-            className="flex w-full items-center justify-between text-sm font-semibold text-foreground hover:text-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Toggle recent activity feed"
-          >
-            <span>Recent activity</span>
-            <span
-              className="text-muted-foreground transition-transform duration-200"
-              style={{ display: "inline-block", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }}
-              aria-hidden="true"
-            >
-              ▼
-            </span>
-          </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <ul className="mt-3 divide-y divide-border text-sm">
-            {matches.map((match) => {
-              const [p1id, p2id] = match.playerIds;
-              const winnerId = match.winnerId;
-              const loserId = p1id === winnerId ? p2id : p1id;
-              const winnerName = playerNames[winnerId] ?? `Player ${winnerId}`;
-              const loserName = playerNames[loserId] ?? `Player ${loserId}`;
-              const winnerIndex = match.playerIds.indexOf(winnerId);
-              const loserIndex = match.playerIds.indexOf(loserId);
-              const winScore = match.scores[winnerIndex] ?? 0;
-              const loseScore = match.scores[loserIndex] ?? 0;
+    <CollapsiblePanel title="Recent activity">
+      <ul className="divide-y divide-border border-t border-border">
+        {matches.map((match) => {
+          const [p1id, p2id] = match.playerIds;
+          const winnerId = match.winnerId;
+          const loserId = p1id === winnerId ? p2id : p1id;
+          const winnerName = playerNames[winnerId] ?? `Player ${winnerId}`;
+          const loserName = playerNames[loserId] ?? `Player ${loserId}`;
+          const winScore = match.scores[match.playerIds.indexOf(winnerId)] ?? 0;
+          const loseScore = match.scores[match.playerIds.indexOf(loserId)] ?? 0;
 
-              return (
-                <li key={match.id} className="flex items-center justify-between gap-4 py-2">
-                  <span className="text-foreground">
-                    <span className="font-semibold">{winnerName}</span>
-                    <span className="text-muted-foreground"> beat </span>
-                    <span className="font-semibold">{loserName}</span>
-                    <span className="ml-2 font-stats text-muted-foreground">
-                      {winScore}–{loseScore}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-stats text-xs text-muted-foreground">
-                    {formatRelativeTime(match.recordedAt)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-3 border-t border-border pt-3">
-            <Link
-              href="/history"
-              className="text-xs font-semibold text-highlight underline-offset-4 hover:underline"
-            >
-              View all in History →
-            </Link>
-          </div>
-        </CollapsibleContent>
-      </div>
-    </Collapsible>
+          return (
+            <li key={match.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <p className="break-words text-base text-foreground">
+                  <span className="font-semibold">{winnerName}</span>
+                  <span className="text-muted-foreground"> beat </span>
+                  <span className="font-semibold">{loserName}</span>
+                </p>
+                <p className="text-sm text-muted-foreground">{formatRelativeTime(match.recordedAt)}</p>
+              </div>
+              <span className="shrink-0 font-stats text-base text-foreground">
+                {winScore}–{loseScore}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <Link
+        href="/history"
+        className="mt-1 flex min-h-11 items-center border-t border-border text-sm font-semibold text-highlight underline-offset-4 hover:underline"
+      >
+        All matches in History
+      </Link>
+    </CollapsiblePanel>
   );
 }

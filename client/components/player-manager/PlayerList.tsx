@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { Player } from "@/lib/types";
 
 type PlayerListProps = {
@@ -16,6 +18,11 @@ type PlayerListProps = {
   onDelete: (playerId: number) => void;
 };
 
+/**
+ * The roster: one 56px row per player, the name linking to their Insights and
+ * one Edit button. Rename and Delete live in the edit state, so a row never
+ * shows more than one action.
+ */
 export default function PlayerList({
   players,
   editingPlayerId,
@@ -28,99 +35,73 @@ export default function PlayerList({
   onCancelEditing,
   onDelete,
 }: PlayerListProps) {
+  if (players.length === 0) {
+    return <p className="text-sm text-muted-foreground">No players yet.</p>;
+  }
+
   return (
-    <ul className="space-y-4">
+    <ul
+      aria-label="Roster"
+      className="-mx-4 divide-y divide-border border-y border-border sm:mx-0 md:rounded-xl md:border md:bg-card"
+    >
       {players.map((player) => {
-        const isEditing = editingPlayerId === player.id;
         const isSaving = savingPlayerId === player.id;
         const isDeleting = deletingPlayerId === player.id;
 
-        return (
-          <li
-            key={player.id}
-            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:border-border hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
-          >
-            {isEditing ? (
-              <form onSubmit={onSubmitEdit} className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+        if (editingPlayerId === player.id) {
+          return (
+            <li key={player.id} className="bg-muted/30 px-4 py-3">
+              <form onSubmit={onSubmitEdit} className="flex flex-col gap-2 sm:flex-row sm:items-center" aria-label={`Edit ${player.name}`}>
                 <input
                   type="text"
                   value={editingName}
                   onChange={(event) => onEditingNameChange(event.target.value)}
-                  className="h-11 flex-1 rounded-lg border border-border px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring lg:h-10"
+                  aria-label="Player name"
                   autoFocus
                 />
                 <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={isSaving}
-                  >
-                    {isSaving ? "Saving…" : "Save"}
-                  </button>
-                  <button
+                  <Button
                     type="button"
-                    onClick={onCancelEditing}
-                    className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition hover:border-ring hover:text-foreground"
+                    variant="outline"
+                    className="size-11 shrink-0 border-loss/40 p-0 text-loss hover:border-loss lg:size-10"
+                    onClick={() => onDelete(player.id)}
+                    disabled={isDeleting || isSaving}
+                    aria-label={`Delete ${player.name}`}
+                    title="Delete player"
                   >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button type="button" variant="outline" className="h-11 flex-1 sm:flex-none lg:h-10" onClick={onCancelEditing}>
                     Cancel
-                  </button>
+                  </Button>
+                  <Button type="submit" className="h-11 flex-1 sm:flex-none lg:h-10" disabled={isSaving}>
+                    {isSaving ? "Saving…" : "Save"}
+                  </Button>
                 </div>
               </form>
-            ) : (
-              <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <Link
-                    href={`/players/insights?player=${player.id}`}
-                    className="text-lg font-semibold text-foreground underline-offset-4 hover:underline"
-                  >
-                    {player.name}
-                  </Link>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onStartEditing(player)}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:border-ring hover:text-foreground"
-                    aria-label={`Edit ${player.name}`}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                      className="h-4 w-4"
-                    >
-                      <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Zm14.71-8.04c.39-.39.39-1.02 0-1.41l-2.5-2.5a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.99-1.67Z" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(player.id)}
-                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition disabled:cursor-not-allowed ${
-                      isDeleting
-                        ? "border-loss/40 bg-loss/10 text-loss"
-                        : "border-loss/40 text-loss hover:border-loss"
-                    }`}
-                    aria-label={`Delete ${player.name}`}
-                    disabled={isDeleting}
-                  >
-                    {isDeleting ? (
-                      <span className="text-xs font-semibold">…</span>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        aria-hidden="true"
-                        className="h-4 w-4"
-                      >
-                        <path d="M9 3a1 1 0 0 0-1 1v1H4.75a.75.75 0 0 0 0 1.5H5.5l.78 11.05A2.75 2.75 0 0 0 9.02 20h5.96a2.75 2.75 0 0 0 2.74-2.45L18.5 6.5h.75a.75.75 0 0 0 0-1.5H16v-1a1 1 0 0 0-1-1H9Zm1 2h4v1h-4V5Zm-.75 4.75a.75.75 0 0 1 1.5 0v6.5a.75.75 0 0 1-1.5 0v-6.5Zm4 0a.75.75 0 0 1 1.5 0v6.5a.75.75 0 0 1-1.5 0v-6.5Z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
+            </li>
+          );
+        }
+
+        return (
+          <li key={player.id} className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-2 lg:min-h-12">
+            <Link
+              href={`/players/insights?player=${player.id}`}
+              title={player.name}
+              className="min-w-0 flex-1 truncate py-2.5 text-base font-semibold text-foreground underline-offset-4 hover:underline"
+            >
+              {player.name}
+            </Link>
+            <button
+              type="button"
+              onClick={() => onStartEditing(player)}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+              aria-label={`Edit ${player.name}`}
+              title="Edit"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+            </button>
           </li>
         );
       })}

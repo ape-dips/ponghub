@@ -285,7 +285,7 @@ function AuthForm() {
     try {
       await login(code);
     } catch (error) {
-      toast.error("Login failed", {
+      toast.error("Could not sign in", {
         description: error instanceof Error ? error.message : "Unexpected error",
         className: "text-base",
       });
@@ -297,7 +297,7 @@ function AuthForm() {
     <>
       <DialogTitle className="text-lg font-semibold text-foreground">Enter access code</DialogTitle>
       <DialogDescription className="mt-1 text-sm text-muted-foreground">
-        Ask the maintainer for the shared code to unlock match editing.
+        Ask the maintainer for the shared code to record and edit matches.
       </DialogDescription>
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <label className="flex flex-col gap-2">
@@ -317,7 +317,7 @@ function AuthForm() {
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in..." : "Sign in"}
+            {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </div>
       </form>

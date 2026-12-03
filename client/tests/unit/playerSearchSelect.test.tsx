@@ -32,8 +32,8 @@ describe("PlayerSearchSelect", () => {
     await user.clear(input);
 
     const listbox = screen.getByRole("listbox");
-    const clearButton = within(listbox).getAllByRole("button")[0];
-    await user.click(clearButton);
+    const clearOption = within(listbox).getAllByRole("option")[0];
+    await user.click(clearOption);
 
     expect(handleChange).toHaveBeenCalledWith("");
   });
@@ -54,7 +54,34 @@ describe("PlayerSearchSelect", () => {
     await user.click(input);
     const listbox = screen.getByRole("listbox");
 
-    expect(within(listbox).queryByRole("button", { name: "Jim" })).toBeNull();
-    expect(within(listbox).getByRole("button", { name: "Pam" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "Jim" })).toBeNull();
+    expect(within(listbox).getByRole("option", { name: "Pam" })).toBeInTheDocument();
+  });
+});
+
+describe("PlayerSearchSelect recent players", () => {
+  it("lists the recent players first, in the given order, marked Recent, then the rest alphabetically", async () => {
+    const user = userEvent.setup();
+    const roster = makePlayers("Pam", "Jim", "Dwight", "Angela");
+
+    render(
+      <PlayerSearchSelect players={roster} value={""} onChange={() => undefined} recentIds={[3, 1]} />,
+    );
+
+    await user.click(screen.getByRole("combobox"));
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["DwightRecent", "PamRecent", "Angela", "Jim"]);
+  });
+
+  it("drops recent ids that are excluded or unknown", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <PlayerSearchSelect players={players} value={""} onChange={() => undefined} recentIds={[2, 99, 3]} excludedIds={[2]} />,
+    );
+
+    await user.click(screen.getByRole("combobox"));
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["DwightRecent", "Pam"]);
   });
 });

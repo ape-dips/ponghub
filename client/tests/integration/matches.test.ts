@@ -73,6 +73,11 @@ describe("recording a match", () => {
     expect((await recordWin(api, Pam, Jim, scores)).scores).toEqual(scores);
   });
 
+  it("keeps every match when two are recorded at the same time", async () => {
+    await Promise.all([recordWin(api, Pam, Jim), recordWin(api, Jim, Pam)]);
+    expect(await listMatches()).toHaveLength(2);
+  });
+
   it("accepts a backdated recordedAt", async () => {
     const match = await recordWin(api, Pam, Jim, [11, 5], "2025-12-24T18:00:00.000Z");
     expect(match.recordedAt).toBe("2025-12-24T18:00:00.000Z");
@@ -171,11 +176,6 @@ describe("known bugs", () => {
     await api.delete(`/backend/matches/${second.id}`);
     const third = await recordWin(api, Pam, Jim);
     expect(third.id).toBeGreaterThan(second.id);
-  });
-
-  it.fails("KNOWN BUG: concurrent recordings lose a match", async () => {
-    await Promise.all([recordWin(api, Pam, Jim), recordWin(api, Jim, Pam)]);
-    expect(await listMatches()).toHaveLength(2);
   });
 
   it.fails("KNOWN BUG: an unreadable matches value is served as an empty list", async () => {

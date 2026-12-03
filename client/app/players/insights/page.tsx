@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageWrapper from "@/components/PageWrapper";
 import PlayerInsights from "@/components/PlayerInsights";
 import { getServices } from "@/lib/server/services/factory";
 import type { MmrConfig } from "@/lib/types";
@@ -47,14 +48,14 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const resolvedSearchParams = (await searchParams) ?? {};
   const selectedPlayerId = parsePlayerId(resolvedSearchParams);
   if (selectedPlayerId === undefined) {
-    return { title: "Player Insights | Ponghub" };
+    return { title: "Player Insights | PongHub" };
   }
 
   const { playerService } = await getServices();
   const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
-    title: selectedPlayer ? `${selectedPlayer.name} | Ponghub` : "Player Insights | Ponghub",
+    title: selectedPlayer ? `${selectedPlayer.name} | PongHub` : "Player Insights | PongHub",
   };
 }
 
@@ -72,16 +73,14 @@ export default async function PlayerInsightsPage({ searchParams }: PageProps) {
   const mmrConfig: MmrConfig | undefined = season?.mmr;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-16">
-        <PlayerInsights
-          players={players}
-          matches={matches}
-          mmrConfig={mmrConfig}
-          initialPlayerId={initialPlayerId}
-          initialHeadToHeadSort={initialHeadToHeadSort}
-        />
-      </main>
-    </div>
+    <PageWrapper title="Player Insights" className="max-w-6xl">
+      <PlayerInsights
+        players={players}
+        matches={matches}
+        mmrConfig={mmrConfig}
+        initialPlayerId={initialPlayerId}
+        initialHeadToHeadSort={initialHeadToHeadSort}
+      />
+    </PageWrapper>
   );
 }

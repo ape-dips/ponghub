@@ -1,0 +1,128 @@
+name: E2E
+
+# The browser tier: production build, pa11y, the Playwright e2e suite and the
+# layout checks (tests/design/layout.spec.ts), about 7 minutes. Runs when it
+# can find something:
+#   - PRs that are ready for review (drafts get only ci.yml; marking a PR ready
+#     starts this), and main, to catch PRs that pass alone but break together
+#   - when the change can affect the running app: not for changes that only
+#     touch unit/integration/visual tests or docs
+# Dependabot PRs included: the throwaway secrets below need no repo secrets.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "client/**"
+      - "!client/tests/unit/**"
+      - "!client/tests/integration/**"
+      - "!client/tests/visual/**"
+      - "!client/**/*.md"
+      - "docker-compose.redis.yml"
+      - ".github/workflows/e2e.yml"
+      - ".github/actions/setup-client/**"
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - "!client/tests/unit/**"
+      - "!client/tests/integration/**"
+      - "!client/tests/visual/**"
+      - "!client/**/*.md"
+      - "docker-compose.redis.yml"
+      - ".github/workflows/e2e.yml"
+      - ".github/actions/setup-client/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only a newer push to the same PR cancels a run. Main runs per commit.
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: client
+
+jobs:
+  app:
+    name: Build, e2e & a11y
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      KV_USE_LOCAL_REDIS: "1"
+      REDIS_URL: redis://localhost:6379
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Throwaway values: the e2e suite logs in to record matches. Not real
+      # secrets, so this also works on Dependabot PRs, which get no secrets.
+      PONGHUB_SHARED_SECRET: ci-shared-secret
+      PONGHUB_AUTH_SECRET: ci-auth-secret
+      # The app is started below, so `pnpm test:e2e` neither builds nor serves.
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-client
+        with:
+          playwright: "true"
+
+      # Same compose file as local dev, so the Redis version Dependabot bumps
+      # there is the one CI tests against.
+      - name: Start Redis
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait
+
+      - name: Seed Redis
+        run: pnpm redis:seed
+
+      # build:prod writes the stamp the layout checks look for, so they reuse
+      # this build instead of making their own.
+      - name: Build
+        run: pnpm build:prod
+
+      - name: Start app
+        id: start
+        run: |
+          pnpm start --port 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/ > /dev/null && exit 0
+            sleep 2
+          done
+          cat /tmp/next.log
+          exit 1
+
+      # Before e2e, which records matches and would change the seeded data.
+      - name: pa11y (active theme, WCAG 2.1 AA)
+        env:
+          PA11Y_CHROME_PATH: /usr/bin/google-chrome
+        run: pnpm test:a11y
+
+      - name: e2e (Playwright)
+        # Runs even when pa11y fails, so one PR shows both results.
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:e2e
+
+      # Every route on 5 viewports × 3 datasets (incl. long names and no data):
+      # nothing past the screen edge, no clipped or overlapping text, tap
+      # targets ≥ 24px. Its own servers and Redis prefixes, so e2e's writes
+      # don't matter.
+      - name: Layout checks
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:layout
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 7
+
+      - name: Server log
+        if: failure()
+        run: cat /tmp/next.log

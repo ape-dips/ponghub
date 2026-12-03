@@ -1,324 +1,101 @@
 ﻿"use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API_BASE_URL } from "@/lib/config";
-import type {
-  CreateMatchRequest,
-  Match,
-  MatchPreview,
-  MmrConfig,
-  Player,
-} from "@/lib/types";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import PlayerSearchSelect from "@/components/PlayerSearchSelect";
-import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
-import { isFeatureEnabled } from "@/lib/featureToggles";
-import { getRatingTier } from "@/lib/ratingTiers";
-import { validateScores } from "@/features/matches/domain/matchRules";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { stepScore } from "@/lib/matchScores";
+import BackdateField from "@/components/match-form/BackdateField";
+import KeyboardHints from "@/components/match-form/KeyboardHints";
+import MatchPreviewPanel from "@/components/match-form/MatchPreviewPanel";
+import RecordedMatch, { type Recorded } from "@/components/match-form/RecordedMatch";
+import ScoreStepper from "@/components/match-form/ScoreStepper";
+import { useMatchData, type Ratings } from "@/components/match-form/useMatchData";
+import { useMatchPreview } from "@/components/match-form/useMatchPreview";
+import { useScoreKeys } from "@/components/match-form/useScoreKeys";
+import { validateScores } from "@/features/matches/domain/matchRules";
+import { API_BASE_URL } from "@/lib/config";
+import { INITIAL_RATING } from "@/lib/elo";
+import { readErrorMessage } from "@/lib/responseError";
+import type { CreateMatchRequest, Match, MmrConfig, Player } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface MatchResultFormProps {
   players: Player[];
   mmrConfig?: MmrConfig;
   initialPlayerOneId?: number;
   initialPlayerTwoId?: number;
+  /** Inside a dialog: no card of its own. */
+  bare?: boolean;
 }
 
-const DEFAULT_LOCALE = "en-US";
+const LABELS = ["Player one", "Player two"] as const;
 
-const percentageFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+function submissionError(hasPair: boolean, [one, two]: [number, number]): string | null {
+  if (!hasPair) return "Pick two different players to record the match.";
+  if (one === two) return "Scores must be different to determine a winner.";
+  return validateScores(Math.max(one, two), Math.min(one, two)) || null;
+}
 
-const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
-
+/**
+ * Record a match: two players, two scores, one button. Mobile first: big
+ * pickers and steppers in two columns, the preview below them, and a
+ * confirmation with both rating changes after recording.
+ */
 export default function MatchResultForm({
   players,
   mmrConfig,
   initialPlayerOneId,
   initialPlayerTwoId,
+  bare = false,
 }: MatchResultFormProps) {
-  const authPrompt = "Sign in to record matches";
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
+  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
+  const playerIndex = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
-  const playerIndex = useMemo(
-    () => new Map(players.map((player) => [player.id, player])),
-    [players],
-  );
-
-  const [playerOneId, setPlayerOneId] = useState<number | "">(
-    initialPlayerOneId ?? "",
-  );
-  const [playerTwoId, setPlayerTwoId] = useState<number | "">(
-    initialPlayerTwoId ?? "",
-  );
-  const [playerOneScore, setPlayerOneScore] = useState<number>(11);
-  const [playerTwoScore, setPlayerTwoScore] = useState<number>(9);
+  const [playerOneId, setPlayerOneId] = useState<number | "">(initialPlayerOneId ?? "");
+  const [playerTwoId, setPlayerTwoId] = useState<number | "">(initialPlayerTwoId ?? "");
+  const [scores, setScores] = useState<[number, number]>([11, 9]);
   const [playedAt, setPlayedAt] = useState<string | null>(null);
-  const [isBackdateOpen, setIsBackdateOpen] = useState(false);
-  // Now, as a datetime-local value. Computed once (lazy init), not on every render.
-  const [backdateDefault] = useState(() =>
-    new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16),
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [previewReloadKey, setPreviewReloadKey] = useState(0);
-  // The fetched preview is tagged with the pair (and reload) it belongs to, so
-  // a stale or in-flight result for another pair is simply not shown. That
-  // replaces resetting state from the effect and a request-id race guard.
-  const previewKey =
-    typeof playerOneId === "number" && typeof playerTwoId === "number" && playerOneId !== playerTwoId
-      ? `${playerOneId}-${playerTwoId}-${previewReloadKey}`
-      : null;
-  const [previewResult, setPreviewResult] = useState<{
-    key: string;
-    preview: MatchPreview | null;
-    error: string | null;
-  } | null>(null);
-  const currentPreview = previewResult && previewResult.key === previewKey ? previewResult : null;
-  const matchPreview = currentPreview?.preview ?? null;
-  const previewError = currentPreview?.error ?? null;
-  const isPreviewLoading = previewKey !== null && currentPreview === null;
-  const [ratings, setRatings] = useState<Record<number, number>>({});
-  const [ratingChanges, setRatingChanges] = useState<Record<number, number>>({});
-  const [matchHistory, setMatchHistory] = useState<Match[]>([]);
+  const [recorded, setRecorded] = useState<Recorded | null>(null);
 
-  const hasValidPlayers =
-    typeof playerOneId === "number" &&
-    typeof playerTwoId === "number" &&
-    playerOneId !== playerTwoId;
+  const ids = [playerOneId, playerTwoId] as const;
+  const hasPair = typeof playerOneId === "number" && typeof playerTwoId === "number" && playerOneId !== playerTwoId;
+  const isTied = scores[0] === scores[1];
 
-  const playerOneHeadToHeadWinRate = matchPreview?.headToHead.playerOneWinRate ?? 0;
-  const playerTwoHeadToHeadWinRate = matchPreview?.headToHead.playerTwoWinRate ?? 0;
+  const data = useMatchData(players, mmrConfig, playerOneId);
+  const preview = useMatchPreview(playerOneId, playerTwoId);
+  const { formRef, scoreRefs, scoreKeyDown } = useScoreKeys(scores, setScores, isSubmitting);
+  const searchRefs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)] as const;
 
-  const triggerPreviewRefresh = () => {
-    setPreviewReloadKey((key) => key + 1);
-  };
-
-  // Handle keyboard input for score fields
-  const handleScoreKeyDown = (field: "one" | "two", event: React.KeyboardEvent<HTMLInputElement>) => {
-    const currentScore = field === "one" ? playerOneScore : playerTwoScore;
-    const setScore = field === "one" ? setPlayerOneScore : setPlayerTwoScore;
-
-    if (event.key >= "0" && event.key <= "9") {
-      event.preventDefault();
-      const digit = Number.parseInt(event.key, 10);
-      let newScore = currentScore < 10 ? currentScore * 10 + digit : digit;
-      newScore = Math.min(newScore, 99);
-      setScore(newScore);
-      return;
-    }
-
-    if (event.key === "Backspace") {
-      event.preventDefault();
-      setScore(Math.floor(currentScore / 10));
-      return;
-    }
-
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setScore(Math.min(currentScore + 1, 99));
-      return;
-    }
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setScore(Math.max(currentScore - 1, 0));
-      return;
-    }
-
-    if (event.key === "Tab") {
-      event.preventDefault();
-      const nextField = field === "one" ? playerTwoScoreInputRef : playerOneScoreInputRef;
-      nextField.current?.focus();
-    }
-  };
-
-  const playerOneScoreInputRef = useRef<HTMLInputElement>(null);
-  const playerTwoScoreInputRef = useRef<HTMLInputElement>(null);
-  const playerOneSearchRef = useRef<HTMLInputElement>(null);
-  const playerTwoSearchRef = useRef<HTMLInputElement>(null);
-
-  // Global keyboard shortcuts: Enter to submit, ←/→ to navigate score axis, Space to flip winner
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Fires in capture phase — aria-expanded reflects live state before React re-renders
-      if (event.target instanceof HTMLElement && event.target.getAttribute("aria-expanded") === "true") return;
-      // Let buttons handle Space/Enter natively (submit button click, etc.)
-      if (event.target instanceof HTMLButtonElement) return;
-
-      if (event.key === "Enter" && !event.isComposing) {
-        const form = document.querySelector('form[data-name="match-form"]') as HTMLFormElement;
-        if (form && !isSubmitting) {
-          event.preventDefault();
-          form.requestSubmit();
-        }
-        return;
-      }
-
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== " ") return;
-      event.preventDefault();
-
-      const [p1, p2] = stepScore(event.key, playerOneScore, playerTwoScore);
-      setPlayerOneScore(p1);
-      setPlayerTwoScore(p2);
+  const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
+  const describe = (match: Match, before: Ratings, after: Ratings): Recorded => {
+    const player = (id: number) => {
+      const rating = Math.round(after[id] ?? fallbackRating);
+      return {
+        id,
+        name: playerIndex.get(id)?.name ?? "Unknown player",
+        rating,
+        delta: rating - Math.round(before[id] ?? fallbackRating),
+      };
     };
-
-    document.addEventListener("keydown", handleKeyDown, true);
-    return () => document.removeEventListener("keydown", handleKeyDown, true);
-  }, [playerOneScore, playerTwoScore, isSubmitting]);
-
-  const loadRatings = useCallback(async (): Promise<{
-    ratings: Record<number, number>;
-    matches: Match[];
-  }> => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/matches`, {
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        return { ratings: {}, matches: [] };
-      }
-
-      const matchHistory: Match[] = await response.json();
-      const ratingMap = calculateEloRatings(players, matchHistory, mmrConfig);
-      return { ratings: Object.fromEntries(ratingMap), matches: matchHistory };
-    } catch {
-      return { ratings: {}, matches: [] };
-    }
-  }, [players, mmrConfig]);
-
-  const determineNemesis = useCallback(
-    (playerId: number, opponentId: number): boolean => {
-      if (matchHistory.length === 0) {
-        return false;
-      }
-
-      const headToHeadMatches = matchHistory
-        .filter((match) => match.playerIds.includes(playerId) && match.playerIds.includes(opponentId))
-        .sort(
-          (a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime(),
-        );
-
-      let consecutiveLosses = 0;
-      for (const match of headToHeadMatches) {
-        if (match.winnerId === playerId) {
-          break;
-        }
-        consecutiveLosses += 1;
-        if (consecutiveLosses >= 3) {
-          return true;
-        }
-      }
-
-      return false;
-    },
-    [matchHistory],
-  );
-
-  useEffect(() => {
-    let isActive = true;
-
-    loadRatings().then(({ ratings: computedRatings, matches }) => {
-      if (isActive) {
-        setRatings(computedRatings);
-        setMatchHistory(matches);
-      }
-    });
-
-    return () => {
-      isActive = false;
-    };
-  }, [loadRatings]);
-
-  useEffect(() => {
-    if (previewKey === null) {
-      return;
-    }
-    const controller = new AbortController();
-
-    fetch(
-      `${API_BASE_URL}/matchup?player_one=${playerOneId}&player_two=${playerTwoId}`,
-      { signal: controller.signal },
-    )
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Failed to load matchup insights.");
-        }
-        return response.json() as Promise<MatchPreview>;
-      })
-      .then((preview) => {
-        setPreviewResult({ key: previewKey, preview, error: null });
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-        setPreviewResult({
-          key: previewKey,
-          preview: null,
-          error: error instanceof Error ? error.message : "Failed to load matchup insights.",
-        });
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [previewKey, playerOneId, playerTwoId]);
-
-  const validateSubmission = (): boolean => {
-    if (!hasValidPlayers) {
-      setSubmitError("Pick two different players to record the match.");
-      return false;
-    }
-
-    if (playerOneScore === playerTwoScore) {
-      setSubmitError("Scores must be different to determine a winner.");
-      return false;
-    }
-
-    const validateScoresResult = validateScores(
-      Math.max(playerOneScore, playerTwoScore),
-      Math.min(playerOneScore, playerTwoScore),
-    );
-    if (validateScoresResult) {
-      setSubmitError(validateScoresResult);
-      return false;
-    }
-
-    return true;
+    return { scores: match.scores, players: [player(match.playerIds[0]), player(match.playerIds[1])] };
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError(null);
-    setRatingChanges({});
-
-    if (!validateSubmission()) {
+    const error = submissionError(hasPair, scores);
+    if (error) {
+      setSubmitError(error);
       return;
     }
-
-    if (!ensureAuthenticated()) {
-      return;
-    }
+    if (!ensureAuthenticated()) return;
 
     setIsSubmitting(true);
-
-    const winnerId = playerOneScore > playerTwoScore ? playerOneId : playerTwoId;
-    const winnerScore = Math.max(playerOneScore, playerTwoScore);
-    const loserScore = Math.min(playerOneScore, playerTwoScore);
-
-    const scores: [number, number] =
-      (winnerId as number) === (playerOneId as number)
-        ? [winnerScore, loserScore]
-        : [loserScore, winnerScore];
-
+    setRecorded(null);
+    const winnerId = scores[0] > scores[1] ? playerOneId : playerTwoId;
     const payload: CreateMatchRequest & { playedAt?: string } = {
       playerOneId: playerOneId as number,
       playerTwoId: playerTwoId as number,
@@ -330,391 +107,117 @@ export default function MatchResultForm({
     try {
       const response = await fetch(`${API_BASE_URL}/matches`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeaders,
-        },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify(payload),
       });
-
       if (response.status === 401) {
         handleUnauthorized();
         return;
       }
-
-      if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Failed to record match");
-      }
+      if (!response.ok) throw new Error(await readErrorMessage(response, "Could not record match"));
 
       const match: Match = await response.json();
-      triggerPreviewRefresh();
-      const playerA = playerIndex.get(match.playerIds[0])?.name ?? "Player A";
-      const playerB = playerIndex.get(match.playerIds[1])?.name ?? "Player B";
-      toast.success(`${playerA} vs ${playerB}`, {
-        description: `Final score ${match.scores[0]}–${match.scores[1]}`,
-        duration: 2500,
-        className: "text-base",
-      });
-
-      playerOneSearchRef.current?.focus();
-
-      const previousRatings = ratings;
-      const { ratings: updatedRatings, matches: updatedMatchHistory } = await loadRatings();
-
-      setMatchHistory(updatedMatchHistory);
-
-      if (Object.keys(updatedRatings).length === 0) {
-        return;
-      }
-
-      setRatings(updatedRatings);
-
-      const deltas: Record<number, number> = {};
-      for (const playerId of match.playerIds) {
-        const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
-        const before = previousRatings[playerId] ?? fallbackRating;
-        const after = updatedRatings[playerId] ?? fallbackRating;
-        const change = Math.round(after - before);
-        if (change !== 0) {
-          deltas[playerId] = change;
-        }
-      }
-
-      if (Object.keys(deltas).length > 0) {
-        setRatingChanges(deltas);
-      }
+      preview.reload();
+      searchRefs[0].current?.focus();
+      const { before, after } = await data.reload();
+      setRecorded(describe(match, before, after));
     } catch (error) {
-      console.error("Failed to record match", error);
-      setSubmitError(
-        error instanceof Error ? error.message : "Failed to record match",
-      );
-      toast.error("Could not record match", {
-        description:
-          error instanceof Error ? error.message : "An unexpected error occurred.",
-        duration: 2500,
-        className: "text-base",
-      });
+      const message = error instanceof Error ? error.message : "Could not record match";
+      console.error("Could not record match", error);
+      setSubmitError(message);
+      toast.error("Could not record match", { description: message, duration: 2500, className: "text-base" });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const pick = (index: 0 | 1) => (id: number | "") => {
+    if (index === 0) {
+      setPlayerOneId(id);
+      if (id !== "") searchRefs[1].current?.focus();
+    } else {
+      setPlayerTwoId(id);
+    }
+  };
+
   return (
-    <div
-      className="flex flex-col gap-6 lg:relative lg:flex-row lg:justify-center"
-      data-name="match-form-shell"
+    <form
+      ref={formRef}
+      className={cn(
+        "mx-auto flex w-full max-w-xl flex-col gap-4",
+        !bare && "md:rounded-2xl md:border md:border-border md:bg-card md:p-6 md:shadow-sm",
+      )}
+      onSubmit={handleSubmit}
+      data-name="match-form"
     >
-      <form
-        className="w-full max-w-3xl space-y-8 rounded-2xl border border-border bg-card p-8 shadow-sm"
-        onSubmit={handleSubmit}
-        data-name="match-form"
-      >
-        <div className="grid gap-4 md:grid-cols-2" data-name="participants-and-scores">
-          {/* Player One Section */}
-          <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-muted-foreground">Player One</span>
-              <PlayerSearchSelect
-                ref={playerOneSearchRef}
-                players={players}
-                value={playerOneId}
-                onChange={(id) => {
-                  setPlayerOneId(id);
-                  if (id !== "") playerTwoSearchRef.current?.focus();
-                }}
-                placeholder="Search player…"
-                allowEmptyOption
-                emptyOptionLabel="Clear selection"
-                excludedIds={typeof playerTwoId === "number" ? [playerTwoId] : []}
-                autoFocus
-              />
-            </label>
-            <label className="flex flex-col gap-3">
-              <div className="flex items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setPlayerOneScore(Math.max(playerOneScore - 1, 0))}
-                  tabIndex={-1}
-                >
-                  −
-                </Button>
-                <Input
-                  ref={playerOneScoreInputRef}
-                  type="text"
-                  inputMode="numeric"
-                  tabIndex={-1}
-                  className="h-14 w-24 text-center text-2xl font-bold"
-                  value={playerOneScore}
-                  onChange={(event) => {
-                    const next = Number.parseInt(event.target.value, 10);
-                    setPlayerOneScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
-                  }}
-                  onKeyDown={(event) => handleScoreKeyDown("one", event)}
-                  aria-label="Player One score"
+      <div className="grid grid-cols-2 gap-3 sm:gap-6" data-name="participants-and-scores">
+        {LABELS.map((label, i) => {
+          const index = i as 0 | 1;
+          const other = ids[index === 0 ? 1 : 0];
+          return (
+            <div key={label} className="flex min-w-0 flex-col gap-3">
+              <label className="flex min-w-0 flex-col gap-1.5">
+                <span className="text-sm font-medium text-muted-foreground">{label}</span>
+                <PlayerSearchSelect
+                  ref={searchRefs[index]}
+                  players={players}
+                  value={ids[index]}
+                  onChange={pick(index)}
+                  placeholder="Search player…"
+                  allowEmptyOption
+                  emptyOptionLabel="Clear selection"
+                  excludedIds={typeof other === "number" ? [other] : []}
+                  recentIds={index === 0 ? data.recentForPlayerOne : data.recentForPlayerTwo}
+                  autoFocus={index === 0}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setPlayerOneScore(Math.min(playerOneScore + 1, 99))}
-                  tabIndex={-1}
-                >
-                  +
-                </Button>
-              </div>
-            </label>
-          </div>
-
-          {/* Player Two Section */}
-          <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-muted-foreground">Player Two</span>
-              <PlayerSearchSelect
-                ref={playerTwoSearchRef}
-                players={players}
-                value={playerTwoId}
-                onChange={setPlayerTwoId}
-                placeholder="Search player…"
-                allowEmptyOption
-                emptyOptionLabel="Clear selection"
-                excludedIds={typeof playerOneId === "number" ? [playerOneId] : []}
-              />
-            </label>
-            <label className="flex flex-col gap-3">
-              <div className="flex items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setPlayerTwoScore(Math.max(playerTwoScore - 1, 0))}
-                  tabIndex={-1}
-                >
-                  −
-                </Button>
-                <Input
-                  ref={playerTwoScoreInputRef}
-                  type="text"
-                  inputMode="numeric"
-                  tabIndex={-1}
-                  className="h-14 w-24 text-center text-2xl font-bold"
-                  value={playerTwoScore}
-                  onChange={(event) => {
-                    const next = Number.parseInt(event.target.value, 10);
-                    setPlayerTwoScore(Number.isNaN(next) ? 0 : Math.min(next, 99));
-                  }}
-                  onKeyDown={(event) => handleScoreKeyDown("two", event)}
-                  aria-label="Player Two score"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="flex-shrink-0 px-4 py-2 text-xl font-bold"
-                  onClick={() => setPlayerTwoScore(Math.min(playerTwoScore + 1, 99))}
-                  tabIndex={-1}
-                >
-                  +
-                </Button>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div className="space-y-2" data-name="backdate-section">
-          <button
-            type="button"
-            onClick={() => setIsBackdateOpen((open) => !open)}
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-            aria-expanded={isBackdateOpen}
-            aria-controls="backdate-panel"
-          >
-            <span>Backdate this match?</span>
-            <span aria-hidden="true" className={`transition-transform ${isBackdateOpen ? "rotate-180" : ""}`}>▾</span>
-          </button>
-          {isBackdateOpen && (
-            <div id="backdate-panel" className="rounded-lg border border-border bg-muted/30 p-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-muted-foreground">Match date &amp; time</span>
-                <input
-                  type="datetime-local"
-                  className="rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  defaultValue={backdateDefault}
-                  onChange={(e) => setPlayedAt(e.target.value ? new Date(e.target.value).toISOString() : null)}
-                />
-                <span className="text-xs text-muted-foreground">Leave blank to use today&apos;s date.</span>
               </label>
+              <ScoreStepper
+                label={label}
+                value={scores[index]}
+                leading={scores[index] > scores[index === 0 ? 1 : 0]}
+                onChange={(value) => setScores(index === 0 ? [value, scores[1]] : [scores[0], value])}
+                onKeyDown={scoreKeyDown(index)}
+                inputRef={scoreRefs[index]}
+              />
             </div>
+          );
+        })}
+      </div>
+
+      <MatchPreviewPanel
+        hasPair={hasPair}
+        preview={preview.preview}
+        isLoading={preview.isLoading}
+        error={preview.error}
+        onRetry={preview.reload}
+        ratings={data.ratings}
+        mmrConfig={mmrConfig}
+        isNemesisOf={data.isNemesisOf}
+      />
+
+      <RecordedMatch recorded={recorded} />
+
+      <BackdateField onChange={setPlayedAt} />
+
+      {submitError && <p className="text-sm text-warning">{submitError}</p>}
+
+      <div className="flex flex-col gap-2">
+        <Button type="submit" className="h-12 w-full text-base" disabled={isSubmitting || !hasPair || isTied}>
+          {isSubmitting ? (
+            <span className="flex items-center justify-center gap-2">
+              <span
+                className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
+                aria-hidden="true"
+              />
+              Recording…
+            </span>
+          ) : (
+            "Record result"
           )}
-        </div>
-
-        <div className="space-y-3" data-name="preview-section">
-          <span className="text-sm font-semibold text-muted-foreground">
-            Match preview
-          </span>
-          <div
-            className="space-y-3 rounded-xl border border-border bg-muted/30 p-4"
-            data-name="preview-card"
-          >
-            {!hasValidPlayers && (
-              <p className="text-sm text-muted-foreground">
-                Select two different players to see their overall stats side-by-side.
-              </p>
-            )}
-
-            {hasValidPlayers && isPreviewLoading && (
-              <p className="text-sm text-muted-foreground">Loading matchup stats…</p>
-            )}
-
-            {hasValidPlayers && previewError && (
-              <div className="space-y-2">
-                <p className="text-sm text-warning">{previewError}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPreviewReloadKey((key) => key + 1)}
-                >
-                  Try again
-                </Button>
-              </div>
-            )}
-
-            {hasValidPlayers && !isPreviewLoading && !previewError && matchPreview && (
-              <div className="space-y-4" data-name="preview-details">
-                <div className="grid gap-4 md:grid-cols-2">
-                  {[matchPreview.playerOne, matchPreview.playerTwo].map((player, index) => {
-                    const opponentId = index === 0 ? matchPreview.playerTwo.id : matchPreview.playerOne.id;
-                    const isNemesis = determineNemesis(opponentId, player.id);
-                    const fallbackRating = mmrConfig?.initialRating ?? INITIAL_RATING;
-                    const currentRating = Math.round(ratings[player.id] ?? fallbackRating);
-                    const ratingDelta = ratingChanges[player.id];
-                    const ratingTier = getRatingTier(currentRating, mmrConfig);
-                    const totalMatches = player.currentSeason.wins + player.currentSeason.losses;
-                    const winRate = totalMatches > 0 ? player.currentSeason.wins / totalMatches : 0;
-                    return (
-                      <div
-                        key={player.id}
-                        className="rounded-lg bg-card px-4 py-3 shadow-sm text-center"
-                        data-name="preview-player-card"
-                      >
-                        <div className="flex items-center justify-center gap-3 mb-2">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                            {player.name}
-                          </p>
-                          {isNemesis && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-loss/15 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-loss">
-                              Nemesis
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-lg font-semibold text-foreground">
-                          {MATCH_TOTALS_VISIBLE
-                            ? `${player.currentSeason.wins}-${player.currentSeason.losses}`
-                            : percentageFormatter.format(winRate)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {MATCH_TOTALS_VISIBLE ? "Overall record" : "Overall win rate"}
-                        </p>
-                        <div className="mt-3">
-                          <p className="flex items-center justify-center gap-2 text-sm font-semibold text-foreground">
-                            <span
-                              className={`inline-flex h-3 w-3 rounded-full ${ratingTier.dotClassName}`}
-                              aria-hidden="true"
-                            />
-                            <span>{currentRating}</span>
-                            {typeof ratingDelta === "number" && ratingDelta !== 0 && (
-                              <span
-                                className={`text-xs font-semibold ${
-                                  ratingDelta > 0 ? "text-win" : "text-loss"
-                                }`}
-                              >
-                                {ratingDelta > 0 ? `+${ratingDelta}` : String(ratingDelta)}
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground">Current rating</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="rounded-lg bg-card px-4 py-3 shadow-sm text-center"
-                  data-name="preview-head-to-head"
-                >
-                  <p className="text-xs uppercase text-muted-foreground">Head to head</p>
-                  <p className="text-lg font-semibold text-foreground">
-                    {MATCH_TOTALS_VISIBLE
-                      ? `${matchPreview.playerOne.name} ${matchPreview.headToHead.playerOneWins ?? 0}-${matchPreview.headToHead.playerTwoWins ?? 0} ${matchPreview.playerTwo.name}`
-                      : `${matchPreview.playerOne.name} ${percentageFormatter.format(playerOneHeadToHeadWinRate)} - ${percentageFormatter.format(playerTwoHeadToHeadWinRate)} ${matchPreview.playerTwo.name}`}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {MATCH_TOTALS_VISIBLE ? `Matches logged: ${matchPreview.headToHead.totalMatches ?? 0}` : "Head-to-head win rate"}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <Link
-                    href={`/matchup?a=${typeof playerOneId === "number" ? playerOneId : ""}&b=${typeof playerTwoId === "number" ? playerTwoId : ""}`}
-                    className="text-xs text-highlight hover:underline underline-offset-4"
-                  >
-                    View full H2H →
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {submitError && (
-          <p className="text-sm text-warning">{submitError}</p>
-        )}
-
-        <div className="space-y-2">
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full"
-            disabled={
-              isSubmitting ||
-              !hasValidPlayers ||
-              playerOneScore === playerTwoScore
-            }
-          >
-            {isSubmitting ? (
-              <span className="flex items-center justify-center gap-2">
-                <span
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"
-                  aria-hidden="true"
-                />
-                Recording…
-              </span>
-            ) : (
-              "Record result"
-            )}
-          </Button>
-          {playerOneScore === playerTwoScore && (
-            <p className="text-xs text-center text-muted-foreground">
-              Adjust one score to set the winner.
-            </p>
-          )}
-          <p className="text-xs text-center text-muted-foreground">
-            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">←</kbd>{" "}
-            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">→</kbd>{" "}
-            gap &middot;{" "}
-            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">Space</kbd>{" "}
-            swap winner &middot;{" "}
-            <kbd className="px-1.5 py-0.5 bg-muted rounded text-muted-foreground font-semibold">Enter</kbd>{" "}
-            submit
-          </p>
-        </div>
-      </form>
-    </div>
+        </Button>
+        {isTied && <p className="text-center text-xs text-muted-foreground">Adjust one score to set the winner.</p>}
+        <KeyboardHints />
+      </div>
+    </form>
   );
 }

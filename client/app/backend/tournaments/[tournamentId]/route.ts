@@ -1,4 +1,4 @@
-import { getServices } from "@/lib/server/services/factory";
+import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
 
@@ -22,8 +22,7 @@ export async function DELETE(
   try {
     requireAuthToken(request);
     const { tournamentId } = await params;
-    const { tournamentService } = await getServices();
-    await tournamentService.deleteTournament(tournamentId);
+    await withWriteLock(({ tournamentService }) => tournamentService.deleteTournament(tournamentId));
     return jsonNoStore({ success: true });
   } catch (error) {
     return handleApiError(error);

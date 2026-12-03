@@ -2,7 +2,7 @@ import type { Theme } from "./types";
 
 /** Season 3, the original look: electric lime on midnight blue. */
 export const neon: Theme = {
-  label: "Neon",
+  label: "Dark",
   colorScheme: "dark",
   tokens: {
     background: "oklch(0.12 0.01 264)",

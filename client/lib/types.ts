@@ -119,6 +119,10 @@ export type TournamentMatch = {
   format?: TournamentFormat;
   isBye: boolean;
   matchRecordIds?: number[];
+  /** Missing means "knockout" (tournaments from before the group stage). */
+  stage?: TournamentStage;
+  /** Set on group-stage matches: the TournamentGroup id. */
+  groupId?: string;
 };
 
 export type Tournament = {
@@ -129,11 +133,45 @@ export type Tournament = {
   participantIds: number[];
   matches: TournamentMatch[];
   winnerId?: number;
+  /** Missing means "knockout". */
+  kind?: TournamentKind;
+  groups?: TournamentGroup[];
+  advancePerGroup?: 1 | 2;
+  /** Groups tournaments: group matches are played whenever the players can, so there is no Up next queue in the group stage. Missing means in rounds. */
+  anyOrder?: true;
+  /** "group" until every group match is decided, then "knockout". Missing means "knockout". */
+  stage?: TournamentStage;
 };
 
 export type CreateTournamentRequest = {
   name: string;
   participantIds: number[];
+  kind?: TournamentKind;
+  /** Groups tournaments only. Default ceil(participants / 4). */
+  groupCount?: number;
+  /** Groups tournaments only. Default 2. */
+  advancePerGroup?: 1 | 2;
+  /** Groups tournaments only: play group matches in any order. Default false. */
+  anyOrder?: boolean;
+};
+
+export type TournamentKind = "knockout" | "groups";
+export type TournamentStage = "group" | "knockout";
+
+/** id "A", name "Group A"; playerIds in seed order. */
+export type TournamentGroup = { id: string; name: string; playerIds: number[] };
+
+/** One row of a group table, from groupStandings() in lib/tournamentGroups.ts. */
+export type GroupStanding = {
+  playerId: number;
+  rank: number;
+  played: number;
+  won: number;
+  lost: number;
+  gamesWon: number;
+  gamesLost: number;
+  pointsWon: number;
+  pointsLost: number;
 };
 
 export type RecordTournamentMatchRequest = {

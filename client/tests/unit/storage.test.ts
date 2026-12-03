@@ -47,6 +47,7 @@ describe("KvStorage key prefixing", () => {
     } else {
       process.env.VERCEL_ENV = originalVercelEnv;
     }
+    delete process.env.PONGHUB_KEY_PREFIX;
   });
 
   it("uses preview: prefix when VERCEL_ENV is preview", async () => {
@@ -81,6 +82,29 @@ describe("KvStorage key prefixing", () => {
     const { KvStorage } = await import("@/lib/server/storage");
     const storage = new KvStorage();
     await storage.loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
+  });
+  it("uses PONGHUB_KEY_PREFIX locally so parallel worktrees get their own data", async () => {
+    delete process.env.VERCEL_ENV;
+    process.env.PONGHUB_KEY_PREFIX = "wt-a:";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    await new KvStorage().loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("wt-a:matches");
+  });
+
+  it("ignores PONGHUB_KEY_PREFIX on Vercel so a stray env var can't hide production data", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.PONGHUB_KEY_PREFIX = "wt-a:";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    await new KvStorage().loadMatches();
 
     expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
   });
@@ -160,7 +184,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
       scores: [11, 9] as [number, number],
     };
 
-    await storage.saveMatches([match]);
+    await storage.withWriteLock(() => storage.saveMatches([match]));
     const loaded = await storage.loadMatches();
 
     expect(loaded).toEqual([match]);
@@ -185,7 +209,7 @@ describe("KvStorage with InMemoryRedisClient", () => {
       scores: [11, 5] as [number, number],
     };
 
-    await storageA.saveMatches([match]);
+    await storageA.withWriteLock(() => storageA.saveMatches([match]));
 
     expect(await storageA.loadMatches()).toEqual([match]);
     expect(await storageB.loadMatches()).toEqual([]);

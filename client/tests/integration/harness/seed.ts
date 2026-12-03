@@ -1,4 +1,4 @@
-// Seeds state that has no API (seasons). Everything else should be created
+// Seeds state that has no API (seasons, old-format tournaments). Everything else should be created
 // through the API in tests, so they keep working when the storage format
 // changes. This and fakeRedis.ts are the only files that know key names.
 import { makeMmrConfig } from "../../fixtures/builders";
@@ -26,4 +26,12 @@ export function seedSeasons(seasons: SeasonSeed[]) {
       mmr: makeMmrConfig(s.mmr),
     })),
   );
+}
+
+/**
+ * Writes tournaments exactly as given, to test data the API can no longer
+ * create (old storage formats). New tournaments go through the API.
+ */
+export function seedTournaments(tournaments: unknown[]) {
+  fakeRedisStore.setRaw("tournaments", tournaments);
 }

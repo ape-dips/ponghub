@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, login } from "./harness/api";
 import { addPlayers, recordWin, seasonStats } from "./harness/scenario";
-import { seedSeasons } from "./harness/seed";
+import { seedSeasons, seedTournaments } from "./harness/seed";
 import type { Match, Tournament, TournamentMatch } from "@/lib/types";
 
 let api: Awaited<ReturnType<typeof login>>;
@@ -155,8 +155,9 @@ describe("playing a tournament", () => {
   });
 });
 
-describe("known bugs", () => {
-  it.fails("KNOWN BUG: the series winner isn't checked against the game scores", async () => {
+describe("checking a series result", () => {
+  // #137
+  it("rejects a winner the game scores contradict", async () => {
     const t = await create([ids.Michael, ids.Dwight]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
@@ -165,9 +166,11 @@ describe("known bugs", () => {
       format: "bo1",
     });
     expect(res.status).toBe(400);
+    expect(await listMatches()).toEqual([]);
   });
 
-  it.fails("KNOWN BUG: an invalid game mid-series leaves earlier games recorded", async () => {
+  // #138
+  it("records nothing when a game mid-series is invalid", async () => {
     const t = await create([ids.Michael, ids.Dwight]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
@@ -177,5 +180,78 @@ describe("known bugs", () => {
     });
     expect(res.status).toBe(400);
     expect(await listMatches()).toEqual([]);
+  });
+
+  it("rejects a series nobody has won yet", async () => {
+    const t = await create([ids.Michael, ids.Dwight]);
+    const m = round(t, 0)[0];
+    const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
+      winnerId: m.playerOneId,
+      scores: [[11, 5], [5, 11]],
+      format: "bo3",
+    });
+    expect(res.status).toBe(400);
+    expect(await listMatches()).toEqual([]);
+  });
+
+  it("stores only the games that decided the series", async () => {
+    const t = await create([ids.Michael, ids.Dwight]);
+    const m = round(t, 0)[0];
+    const res = await api.put<Tournament>(`/backend/tournaments/${t.id}/matches/${m.id}`, {
+      winnerId: m.playerOneId,
+      scores: [[11, 5], [11, 6], [11, 7]],
+      format: "bo3",
+    });
+    expect(res.body.matches[0].scores).toEqual([[11, 5], [11, 6]]);
+  });
+});
+
+describe("correcting a knockout result", () => {
+  it("keeps later rounds when only the score changes", async () => {
+    let t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
+    const [semiA, semiB] = round(t, 0);
+    t = (await play(t, semiA, semiA.playerOneId!)).body;
+    t = (await play(t, semiB, semiB.playerOneId!)).body;
+    t = (await play(t, round(t, 1)[0], semiA.playerOneId!)).body;
+
+    const res = await api.put<Tournament>(`/backend/tournaments/${t.id}/matches/${semiA.id}`, {
+      winnerId: semiA.playerOneId,
+      scores: [[13, 11]],
+      format: "bo1",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: "completed", winnerId: semiA.playerOneId });
+    expect(round(res.body, 0)[0].scores).toEqual([[13, 11]]);
+    expect(round(res.body, 1)[0]).toMatchObject({ winnerId: semiA.playerOneId, scores: [[11, 5]] });
+    expect(await listMatches()).toHaveLength(3);
+  });
+});
+
+describe("tournaments stored in the old bracket format (#208)", () => {
+  const oldFormat = {
+    id: "old-1",
+    name: "March Cup",
+    createdAt: "2026-03-01T10:00:00.000Z",
+    status: "active",
+    stageId: 0,
+    bracket: { rounds: [] },
+    seasonMatchLinks: {},
+  };
+
+  it("lists and fetches them without matches instead of failing", async () => {
+    seedTournaments([oldFormat, "not a tournament", { name: "no id" }]);
+    const list = await anonymous.get<Tournament[]>("/backend/tournaments");
+    expect(list.status).toBe(200);
+    expect(list.body).toEqual([expect.objectContaining({ id: "old-1", name: "March Cup", participantIds: [], matches: [] })]);
+    const one = await anonymous.get<Tournament>("/backend/tournaments/old-1");
+    expect(one.status).toBe(200);
+    expect(one.body.matches).toEqual([]);
+  });
+
+  it("keeps them, and new tournaments, through the next write", async () => {
+    seedTournaments([oldFormat]);
+    await create([ids.Michael, ids.Dwight], "New Cup");
+    const names = (await anonymous.get<Tournament[]>("/backend/tournaments")).body.map((t) => t.name);
+    expect(names.sort()).toEqual(["March Cup", "New Cup"]);
   });
 });
