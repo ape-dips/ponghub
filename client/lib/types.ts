@@ -137,6 +137,8 @@ export type Tournament = {
   kind?: TournamentKind;
   groups?: TournamentGroup[];
   advancePerGroup?: 1 | 2;
+  /** Groups tournaments: group matches are played whenever the players can, so there is no Up next queue in the group stage. Missing means in rounds. */
+  anyOrder?: true;
   /** "group" until every group match is decided, then "knockout". Missing means "knockout". */
   stage?: TournamentStage;
 };
@@ -149,6 +151,8 @@ export type CreateTournamentRequest = {
   groupCount?: number;
   /** Groups tournaments only. Default 2. */
   advancePerGroup?: 1 | 2;
+  /** Groups tournaments only: play group matches in any order. Default false. */
+  anyOrder?: boolean;
 };
 
 export type TournamentKind = "knockout" | "groups";

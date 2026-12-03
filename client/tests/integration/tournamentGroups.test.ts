@@ -102,6 +102,37 @@ describe("creating a groups tournament", () => {
   });
 });
 
+describe("group match order (#238)", () => {
+  it("stores any order on a groups tournament, and plays the last round before the first", async () => {
+    const p = await league(4);
+    const t = await createTournament(api, { participantIds: p, kind: "groups", anyOrder: true });
+    expect(t.anyOrder).toBe(true);
+    expect((await anonymous.get<Tournament>(`/backend/tournaments/${t.id}`)).body.anyOrder).toBe(true);
+
+    const last = groupMatches(t).at(-1)!;
+    expect(last.round).toBe(2);
+    const res = await playMatch(api, t, last, last.playerTwoId!);
+    expect(res.status).toBe(200);
+    expect(groupMatches(res.body).find((m) => m.id === last.id)?.winnerId).toBe(last.playerTwoId);
+  });
+
+  it("plays in rounds unless asked", async () => {
+    const p = await league(4);
+    expect((await createTournament(api, { participantIds: p, kind: "groups" })).anyOrder).toBeUndefined();
+    expect((await createTournament(api, { participantIds: p, kind: "groups", anyOrder: false })).anyOrder).toBeUndefined();
+  });
+
+  it.each([
+    ["on a knockout tournament", { anyOrder: true }],
+    ["when it isn't true or false", { kind: "groups", anyOrder: "yes" }],
+  ])("rejects any order %s", async (_label, options) => {
+    const p = await league(4);
+    const res = await api.post("/backend/tournaments", { name: "Cup", participantIds: p, ...options });
+    expect(res.status).toBe(400);
+    expect((await anonymous.get<Tournament[]>("/backend/tournaments")).body).toEqual([]);
+  });
+});
+
 describe("the group stage", () => {
   it("records group matches as rated season matches", async () => {
     const p = await league(6);

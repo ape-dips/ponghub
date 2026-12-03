@@ -3,6 +3,7 @@ import {
   championPath,
   currentRound,
   groupProblem,
+  groupListOrder,
   groupSizes,
   knockoutRounds,
   roundName,
@@ -97,6 +98,24 @@ describe("upNext", () => {
   it("stops at the limit", () => {
     const t = makeTournament({ matches: [1, 2, 3].map((i) => ko(`r0m${i}`, 0, i, i * 10, i * 10 + 1)) });
     expect(upNext(t, 2)).toHaveLength(2);
+  });
+
+  it("queues no group match when they're played in any order, only the knockout", () => {
+    const matches = [group("gAm0", "A", 1, 4), group("gAm1", "A", 1, 5, { winnerId: 1 }), ko("r0m0", 0, 0, 1, 2)];
+    expect(upNext(makeTournament({ anyOrder: true, matches })).map((m) => m.id)).toEqual(["r0m0"]);
+    expect(upNext(makeTournament({ anyOrder: true, matches: matches.slice(0, 2) }))).toEqual([]);
+  });
+});
+
+describe("groupListOrder", () => {
+  const matches = [group("m0", "A", 1, 2, { winnerId: 1 }), group("m1", "A", 3, 4), group("m2", "A", 1, 3, { winnerId: 3 }), group("m3", "A", 2, 4)];
+
+  it("keeps the round order when the group plays in rounds", () => {
+    expect(groupListOrder(matches, false).map((m) => m.id)).toEqual(["m0", "m1", "m2", "m3"]);
+  });
+
+  it("lists the matches still to play first when the order is free", () => {
+    expect(groupListOrder(matches, true).map((m) => m.id)).toEqual(["m1", "m3", "m0", "m2"]);
   });
 });
 

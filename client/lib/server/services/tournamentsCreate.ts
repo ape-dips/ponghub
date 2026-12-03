@@ -13,6 +13,7 @@ export type TournamentOptions = {
   kind?: unknown;
   groupCount?: unknown;
   advancePerGroup?: unknown;
+  anyOrder?: unknown;
 };
 
 /** Checks the name and participant list; returns the trimmed name. */
@@ -69,7 +70,11 @@ export function buildTournament(name: string, seededIds: number[], options: Tour
     status: "active" as const,
     participantIds: seededIds,
   };
+  if (options.anyOrder !== undefined && typeof options.anyOrder !== "boolean") {
+    throw new BadRequestError("anyOrder must be true or false");
+  }
   if (parseKind(options.kind) === "knockout") {
+    if (options.anyOrder) throw new BadRequestError("anyOrder is for groups tournaments: a knockout's order follows from the bracket");
     return { ...base, kind: "knockout", matches: buildKnockout(seededIds) };
   }
   const { groupCount, advancePerGroup } = parseGroupOptions(seededIds.length, options);
@@ -81,6 +86,7 @@ export function buildTournament(name: string, seededIds: number[], options: Tour
     stage: "group",
     groups,
     advancePerGroup,
+    ...(options.anyOrder ? { anyOrder: true as const } : {}),
     matches: [
       ...groups.flatMap(roundRobinMatches),
       ...buildKnockout(Array<null>(qualifiers).fill(null), groupKnockoutOrder(groupCount, advancePerGroup)),

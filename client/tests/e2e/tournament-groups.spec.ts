@@ -102,3 +102,49 @@ test("groups tournament on a phone: create, record a group match, standings, kno
     await expect(rowOf(s1.id).locator("td:visible")).toHaveText(["1", s1.name, "2", "+2"]);
   });
 });
+
+test("group matches in any order (#238): no queue, any match playable, open matches listed first", async ({
+  page,
+  players,
+  request,
+  loggedIn,
+}, testInfo) => {
+  const four = players.slice(0, 4);
+  const name = `E2E Any order w${testInfo.parallelIndex} ${Date.now()}`;
+
+  await loggedIn();
+  await page.goto("/tournament", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "New tournament" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill(name);
+  await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
+  await expect(dialog.getByRole("radio", { name: "In rounds" })).toBeChecked();
+  await dialog.getByRole("radio", { name: "Any order" }).click();
+  for (const player of four) {
+    await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
+  }
+  await dialog.getByRole("button", { name: "Create tournament" }).click();
+  await expect(page).toHaveURL(/\/tournament\/[\w-]+$/);
+  const id = /\/tournament\/([\w-]+)$/.exec(page.url())![1];
+  createdIds.push(id);
+
+  const tournament = (await getTournament(request, id))!;
+  expect(tournament.anyOrder).toBe(true);
+  const groupA = page.locator('section[data-group="A"]');
+  const listed = groupA.getByRole("list", { name: "Group A matches" }).locator("[data-match-id]");
+
+  await expect(groupA.getByText("0/6 played")).toBeVisible();
+  await expect(page.getByText("Top 2 in each group advance. Group matches can be played in any order.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Up next" })).toHaveCount(0);
+  await expect(listed.first()).toHaveAttribute("data-match-id", "gAm0");
+
+  // The last round's match first: nothing has to be played before it.
+  const last = tournament.matches.find((m) => m.id === "gAm5")!;
+  const [one, two] = [last.playerOneId, last.playerTwoId].map((pid) => four.find((p) => p.id === pid)!);
+  await recordSeries(page, card(page, one, two, groupA), [one, two]);
+  await finishRecording(page);
+  await expect(groupA.getByText("1/6 played")).toBeVisible();
+  await expect(listed.last()).toHaveAttribute("data-match-id", "gAm5");
+  await expect(listed.first()).toHaveAttribute("data-match-id", "gAm0");
+  await expect(groupA.locator("tbody tr").first()).toHaveAttribute("data-player-id", String(one.id));
+});
