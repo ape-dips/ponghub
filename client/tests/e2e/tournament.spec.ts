@@ -10,7 +10,7 @@ import {
   spreadRatings,
   storedMatches,
 } from "./support/tournament";
-import { card, cardScores, expectNotPlayable, expectPlayable, finishRecording, recordSeries } from "./support/tournament-ui";
+import { card, cardScores, expectNotPlayable, expectPlayable, finishRecording, openCreateDialog, recordSeries } from "./support/tournament-ui";
 
 // Tournament writes go through the write lock (#193, guarded by
 // tests/integration/concurrentWrites.test.ts), so this spec runs in parallel.
@@ -44,8 +44,7 @@ test.describe("tournament bracket", () => {
     await page.goto("/tournament", { waitUntil: "domcontentloaded" });
 
     await test.step("create it from the dialog, with the seed preview in rating order", async () => {
-      await page.getByRole("button", { name: "New tournament" }).click();
-      const dialog = page.getByRole("dialog");
+      const dialog = await openCreateDialog(page);
       await dialog.getByLabel("Name", { exact: true }).fill(name);
       // Pick in reverse of seed order: seeding must come from ratings, not clicks.
       for (const player of [s6, s5, s4, s3, s2, s1]) {

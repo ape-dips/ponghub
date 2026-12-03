@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
-import { test } from "./support/fixtures";
+import { test, expect } from "./support/fixtures";
 import { expectNoA11yViolations } from "./support/axe";
+import { waitForHydration } from "./support/hydration";
 
 const VIEWPORTS = [
   { name: "desktop", size: { width: 1280, height: 800 } },
@@ -34,6 +35,7 @@ for (const { name, size } of VIEWPORTS) {
 
     test("login dialog", async ({ page }) => {
       await open(page, "/");
+      await waitForHydration(page);
       // Recording while signed out opens the login dialog (also reachable on mobile).
       await page.getByRole("button", { name: "Record a match" }).click();
       await page.getByRole("dialog").waitFor();
@@ -42,9 +44,19 @@ for (const { name, size } of VIEWPORTS) {
 
     test("info toast", async ({ page }) => {
       await open(page, "/");
+      await waitForHydration(page);
+      // The toast closes itself after a few seconds, which a busy machine can
+      // spend before axe runs (#235). Sonner holds a toast's timer while the
+      // page is hidden, so report the tab as hidden first: the toast then stays
+      // until the scan is done.
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
       // The auth gate's "Sign in to record matches" toast (#185).
       await page.getByRole("button", { name: "Record a match" }).click();
-      await page.locator("[data-sonner-toast]").first().waitFor();
+      await expect(page.locator("[data-sonner-toast]")).toBeVisible();
       await expectNoA11yViolations(page, "[data-sonner-toaster]");
     });
 

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ApiPlayer } from "./api";
+import { waitForHydration } from "./hydration";
 import { ratingsOf } from "./tournament";
 
 // Browser helpers for the tournament pages.
@@ -82,4 +83,13 @@ export const finishRecording = async (page: Page) => {
   await done.click({ timeout: 5_000 }).catch(() => undefined);
   // After the final, the winner card replaces the record dialog, so wait for Done only.
   await expect(done).toHaveCount(0);
+};
+
+/** Opens the "New tournament" dialog once the page responds to clicks, and returns it. */
+export const openCreateDialog = async (page: Page) => {
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "New tournament" }).click();
+  const dialog = page.getByRole("dialog", { name: "New tournament" });
+  await expect(dialog).toBeVisible();
+  return dialog;
 };

@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { authHeaders } from "./support/api";
 import { createTournament, deleteTournament } from "./support/tournament";
+import { expectPlayable, openCreateDialog } from "./support/tournament-ui";
 
 // Layout bugs the owner reported on the tournament pages (#222). Serial for
 // the same reason as tournament.serial.spec.ts (#193).
@@ -10,10 +11,17 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Every pair of boxes that overlap, by label. */
+/**
+ * Every pair of boxes that overlap, by label. Measured in one pass in the page:
+ * measuring card by card raced the page swapping cards for buttons, and a card
+ * that had just been replaced had no box (#235).
+ */
 const overlapping = async (items: Locator) => {
-  const boxes = await Promise.all(
-    (await items.all()).map(async (item) => ({ id: await item.getAttribute("data-match-id"), box: (await item.boundingBox())! })),
+  const boxes = await items.evaluateAll((els) =>
+    els.map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { id: el.getAttribute("data-match-id"), box: { x, y, width, height } };
+    }),
   );
   return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => overlaps(a.box, b.box)).map((b) => `${a.id} × ${b.id}`));
 };
@@ -53,6 +61,8 @@ test.describe("tournament layout", () => {
     await page.goto(`/tournament/${tournament.id}`, { waitUntil: "domcontentloaded" });
     const bracket = page.getByTestId("bracket");
     const cards = bracket.locator("[data-match-id]");
+    // Signed in, playable cards become buttons once the page has mounted; measure after that.
+    await expectPlayable(bracket.locator("button[data-match-id]").first());
     await expect(cards).toHaveCount(tournament.matches.length);
     await expect(bracket.getByText("12").first()).toBeVisible();
     expect(await overlapping(cards), "at the default text size").toEqual([]);
@@ -66,8 +76,7 @@ test.describe("tournament layout", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await loggedIn();
     await page.goto("/tournament", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /new tournament/i }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await openCreateDialog(page);
     const list = dialog.getByRole("group", { name: "Players" });
     const rows = list.getByRole("checkbox");
     await expect(rows.nth(15)).toBeAttached();
