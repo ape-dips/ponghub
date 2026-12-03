@@ -20,7 +20,7 @@ const expectStatsFor = async (page: Page, playerId: number) => {
   ]);
   const { wins, played } = recordOf(matches, playerId);
   await page.goto(`/players/insights?player=${playerId}`);
-  await expect(stat(page, "Current ELO")).toHaveText(displayedRating(all, matches, mmr, playerId).toLocaleString("en-US"));
+  await expect(stat(page, "Current ELO")).toHaveText(String(displayedRating(all, matches, mmr, playerId)));
   await expect(stat(page, "Win rate")).toHaveText(formatPercent(wins / played));
 };
 

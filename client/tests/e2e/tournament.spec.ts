@@ -36,7 +36,7 @@ test.describe("tournament bracket", () => {
     request,
     loggedIn,
   }, testInfo) => {
-    await spreadRatings(record, players);
+    await spreadRatings(record, request, players);
     const [s1, s2, s3, s4, s5, s6] = await expectedSeeding(request, players);
     const name = `E2E Cup w${testInfo.parallelIndex} ${Date.now()}`;
 
@@ -176,7 +176,7 @@ test.describe("tournament bracket", () => {
     loggedIn,
   }, testInfo) => {
     const four = players.slice(0, 4);
-    await spreadRatings(record, players);
+    await spreadRatings(record, request, players);
     const [s1, s2, s3, s4] = await expectedSeeding(request, four);
     const tournament = await createTournament(request, token, `E2E Edit w${testInfo.parallelIndex} ${Date.now()}`, four);
     createdIds.push(tournament.id);
@@ -256,7 +256,7 @@ test.describe("tournament bracket", () => {
     token,
   }, testInfo) => {
     const four = players.slice(0, 4);
-    await spreadRatings(record, players);
+    await spreadRatings(record, request, players);
     const [s1, , , s4] = await expectedSeeding(request, four);
     const tournament = await createTournament(request, token, `E2E Public w${testInfo.parallelIndex} ${Date.now()}`, four);
     createdIds.push(tournament.id);

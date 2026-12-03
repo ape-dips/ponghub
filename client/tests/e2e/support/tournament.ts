@@ -67,16 +67,39 @@ export const storedMatches = async (request: APIRequestContext) => {
   return (await response.json()) as StoredMatch[];
 };
 
+/** Two players with the same rating, or null when every rating differs. */
+const firstTie = (players: ApiPlayer[], ratings: Map<number, number | null>): [ApiPlayer, ApiPlayer] | null => {
+  const seen = new Map<number | null, ApiPlayer>();
+  for (const player of players) {
+    const rating = ratings.get(player.id) ?? null;
+    const other = seen.get(rating);
+    if (other) return [other, player];
+    seen.set(rating, player);
+  }
+  return null;
+};
+
 /**
- * Gives the players distinct ratings from any starting point: each beats the
- * next two, 11-0. A single chain of wins leaves middle players tied on a fresh
- * database, which would make the seeding ambiguous.
+ * Gives the players distinct ratings, so any subset of them seeds unambiguously.
+ * Each beats the next two, 11-0. That alone isn't enough: the players keep
+ * their matches across tests and runs, ratings are whole numbers, and two of a
+ * worker's players can land on the same one (#235). So the ratings are read
+ * back, and any two still tied play once more, until no two are equal.
  */
 export const spreadRatings = async (
   record: (winner: ApiPlayer, loser: ApiPlayer, scores?: [number, number]) => Promise<unknown>,
+  request: APIRequestContext,
   players: ApiPlayer[],
 ) => {
   for (const [i, winner] of players.entries()) {
     for (const loser of players.slice(i + 1, i + 3)) await record(winner, loser, [11, 0]);
   }
+  // A win moves both players' ratings, so it can make a new tie; each round
+  // breaks one. Twenty is far more than six players ever need.
+  for (let round = 0; round < 20; round++) {
+    const tie = firstTie(players, await ratingsOf(request, players));
+    if (!tie) return;
+    await record(tie[0], tie[1], [11, 0]);
+  }
+  throw new Error(`spreadRatings: ${players.map((p) => p.name).join(", ")} still share a rating after 20 tie-breaks`);
 };
