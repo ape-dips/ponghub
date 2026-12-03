@@ -152,7 +152,7 @@ Add to this file when you have a compound style that multiple components would o
 ### Text contrast rule
 
 - **Text on surfaces** (`background`, `card`, `muted`): use `text-foreground` or `text-muted-foreground`
-- **Text on a primary fill** (e.g. inside the "New" button): use `text-primary-foreground`
+- **Text on a primary fill** (e.g. inside the header's "Record match" button): use `text-primary-foreground`
 - **Primary-colored text** (links, highlighted stats): use `text-highlight`, never `text-primary`. `primary` is a fill color and may be unreadable as text in light themes
 - Never use `text-black` or `text-white` directly
 

@@ -36,14 +36,13 @@ for (const { name, size } of VIEWPORTS) {
     test("login dialog", async ({ page }) => {
       await open(page, "/");
       await waitForHydration(page);
-      // Recording while signed out opens the login dialog (also reachable on mobile).
-      await page.getByRole("button", { name: "Record a match" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "Sign in" }).click();
       await page.getByRole("dialog").waitFor();
       await expectNoA11yViolations(page);
     });
 
-    test("info toast", async ({ page }) => {
-      await open(page, "/");
+    test("info toast", async ({ page, players }) => {
+      await open(page, `/match?p1=${players[0].id}&p2=${players[1].id}`);
       await waitForHydration(page);
       // The toast closes itself after a few seconds, which a busy machine can
       // spend before axe runs (#235). Sonner holds a toast's timer while the
@@ -54,8 +53,8 @@ for (const { name, size } of VIEWPORTS) {
         Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
         document.dispatchEvent(new Event("visibilitychange"));
       });
-      // The auth gate's "Sign in to record matches" toast (#185).
-      await page.getByRole("button", { name: "Record a match" }).click();
+      // The auth gate's "Sign in to record matches" toast (#185), from the signed-out form.
+      await page.getByRole("button", { name: "Record result" }).click();
       await expect(page.locator("[data-sonner-toast]")).toBeVisible();
       await expectNoA11yViolations(page, "[data-sonner-toaster]");
     });

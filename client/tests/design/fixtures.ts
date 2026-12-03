@@ -47,7 +47,7 @@ export const STATES = [
     path: "/",
     narrowOnly: false,
     open: async (page: Page) => {
-      await page.getByRole("button", { name: "Record a match" }).click();
+      await page.getByRole("banner").getByRole("button", { name: "Sign in" }).click();
       await page.getByRole("dialog").waitFor();
     },
   },

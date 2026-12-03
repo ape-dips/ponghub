@@ -1,18 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
-import type { MmrConfig, Player } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { useAuthGate } from "@/components/auth/useAuthGate";
+import type { ReactNode } from "react";
+import type { MmrConfig } from "@/lib/types";
 import LeaderboardSettings from "../LeaderboardSettings";
-import MatchRecordModal from "../MatchRecordModal";
 import PageWrapper from "../PageWrapper";
 import LeaderboardTable from "./LeaderboardTable";
 import type { LeaderboardRowData } from "./types";
 
 type LeaderboardClientProps = {
-  players: Player[];
   tableRows: LeaderboardRowData[];
   seasonCountdown: string | null;
   leaderboardTotalsVisible: boolean;
@@ -26,7 +21,6 @@ type LeaderboardClientProps = {
 };
 
 export default function LeaderboardClient({
-  players,
   tableRows,
   seasonCountdown,
   leaderboardTotalsVisible,
@@ -37,14 +31,6 @@ export default function LeaderboardClient({
   seasonWinsByPlayerId,
   bottomContent,
 }: LeaderboardClientProps) {
-  const [isMatchRecordOpen, setIsMatchRecordOpen] = useState(false);
-  const { ensureAuthenticated } = useAuthGate();
-
-  const handleNewClick = () => {
-    if (!ensureAuthenticated("Sign in to record matches")) return;
-    setIsMatchRecordOpen(true);
-  };
-
   return (
     <PageWrapper title="Leaderboard" className="max-w-6xl">
       <section
@@ -60,20 +46,10 @@ export default function LeaderboardClient({
               {seasonCountdown}
             </span>
           ) : null}
+          {/* No record button here: the Record tab (phone) and the header's Record match
+              (desktop) are the one way to record, on every page. */}
           <div className="ml-auto flex items-center gap-1">
             <LeaderboardSettings placementRulesActive={placementRulesActive} />
-            {/* Outline, not filled: the Record tab (phone) and the header's Record match
-                (desktop) are the screen's one primary action (design principles, mobile first 7). */}
-            <Button
-              variant="outline"
-              className="h-11 gap-1.5 rounded-xl px-4 text-base lg:h-10"
-              onClick={handleNewClick}
-              aria-label="New: Record a match"
-              title="Record a match"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              New
-            </Button>
           </div>
         </div>
         <LeaderboardTable
@@ -87,12 +63,6 @@ export default function LeaderboardClient({
       </section>
 
       {bottomContent}
-      <MatchRecordModal
-        isOpen={isMatchRecordOpen}
-        onOpenChange={setIsMatchRecordOpen}
-        players={players}
-        mmrConfig={mmrConfig}
-      />
     </PageWrapper>
   );
 }
