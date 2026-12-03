@@ -1,7 +1,9 @@
-import type { Page } from "@playwright/test";
-import { test } from "./support/fixtures";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { test, expect } from "./support/fixtures";
+import type { ApiPlayer } from "./support/api";
 import { expectNoA11yViolations } from "./support/axe";
 import { createTournament, deleteTournament } from "./support/tournament";
+import { expectPlayable, openCreateDialog } from "./support/tournament-ui";
 
 // axe on the tournament widgets (#222): the create dialog with group options,
 // a groups tournament signed in, and the record dialog, on desktop and phone.
@@ -20,6 +22,22 @@ test.afterEach(async ({ request, token }) => {
 // Each test waits for the element it checks, so the page only needs to have loaded.
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "domcontentloaded" });
 
+type GroupsArgs = { page: Page; players: ApiPlayer[]; request: APIRequestContext; token: string; loggedIn: () => Promise<void> };
+
+/** A signed-in groups tournament, once its match rows have become buttons. Returns the first. */
+const openGroupsTournament = async ({ page, players, request, token, loggedIn }: GroupsArgs, worker: number) => {
+  const tournament = await createTournament(request, token, `E2E A11y w${worker} ${Date.now()}`, players, {
+    kind: "groups",
+    groupCount: 2,
+  });
+  createdIds.push(tournament.id);
+  await loggedIn();
+  await open(page, `/tournament/${tournament.id}`);
+  const firstMatch = page.locator('section[data-group="A"] button[data-match-id]').first();
+  await expectPlayable(firstMatch);
+  return firstMatch;
+};
+
 for (const { name, size } of VIEWPORTS) {
   test.describe(`tournament a11y (${name})`, () => {
     test.use({ viewport: size });
@@ -27,8 +45,7 @@ for (const { name, size } of VIEWPORTS) {
     test("create dialog: groups, players picked", async ({ page, players, loggedIn }) => {
       await loggedIn();
       await open(page, "/tournament");
-      await page.getByRole("button", { name: "New tournament" }).click();
-      const dialog = page.getByRole("dialog");
+      const dialog = await openCreateDialog(page);
       await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
       for (const player of players) {
         await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
@@ -37,19 +54,17 @@ for (const { name, size } of VIEWPORTS) {
       await expectNoA11yViolations(page, "[role=dialog]");
     });
 
-    test("groups tournament, signed in, and its record dialog", async ({ page, players, request, token, loggedIn }, testInfo) => {
-      const tournament = await createTournament(request, token, `E2E A11y w${testInfo.parallelIndex} ${Date.now()}`, players, {
-        kind: "groups",
-        groupCount: 2,
-      });
-      createdIds.push(tournament.id);
-      await loggedIn();
-      await open(page, `/tournament/${tournament.id}`);
-      await page.locator('section[data-group="A"]').waitFor();
+    // Two tests, not one: on a busy machine the page scan and the dialog scan
+    // together ran past the 30s test timeout (#235).
+    test("groups tournament, signed in", async ({ page, players, request, token, loggedIn }, testInfo) => {
+      await openGroupsTournament({ page, players, request, token, loggedIn }, testInfo.parallelIndex);
       await expectNoA11yViolations(page);
+    });
 
-      await page.locator('section[data-group="A"] button[data-match-id]').first().click();
-      await page.getByRole("dialog", { name: "Record match" }).waitFor();
+    test("groups tournament: record dialog", async ({ page, players, request, token, loggedIn }, testInfo) => {
+      const firstMatch = await openGroupsTournament({ page, players, request, token, loggedIn }, testInfo.parallelIndex);
+      await firstMatch.click();
+      await expect(page.getByRole("dialog", { name: "Record match" })).toBeVisible();
       await expectNoA11yViolations(page, "[role=dialog]");
     });
   });

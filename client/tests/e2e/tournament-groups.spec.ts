@@ -1,7 +1,7 @@
 import { test, expect } from "./support/fixtures";
 import { authHeaders } from "./support/api";
 import { deleteTournament, expectedSeeding, getTournament, spreadRatings } from "./support/tournament";
-import { card, finishRecording, recordSeries } from "./support/tournament-ui";
+import { card, finishRecording, openCreateDialog, recordSeries } from "./support/tournament-ui";
 
 // Groups + knockout on a phone (#222, backend #221): create it through the
 // dialog, record a group match, watch the table, then finish the groups and
@@ -30,8 +30,7 @@ test("groups tournament on a phone: create, record a group match, standings, kno
   await page.goto("/tournament", { waitUntil: "domcontentloaded" });
 
   await test.step("create it: six players make two groups of three, snake seeded", async () => {
-    await page.getByRole("button", { name: "New tournament" }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await openCreateDialog(page);
     await dialog.getByLabel("Name", { exact: true }).fill(name);
     await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
     for (const player of players) {
@@ -114,8 +113,7 @@ test("group matches in any order (#238): no queue, any match playable, open matc
 
   await loggedIn();
   await page.goto("/tournament", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "New tournament" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = await openCreateDialog(page);
   await dialog.getByLabel("Name", { exact: true }).fill(name);
   await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
   await expect(dialog.getByRole("radio", { name: "In rounds" })).toBeChecked();
