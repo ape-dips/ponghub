@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { stepScore } from "@/lib/matchScores";
+import { stepScore, typeDigit } from "@/lib/matchScores";
+import { scoreSelected } from "./scoreInput";
 
 type Scores = [number, number];
 
 /**
  * Keyboard scoring for the record-match form.
  * - Anywhere on the page: Enter submits, ←/→ widen or close the gap, Space swaps the winner.
- * - In a score field: digits type, Backspace deletes, ↑/↓ step, Tab jumps to the other score.
+ * - In a score field: digits type, Backspace deletes, ↑/↓ step. Tab goes from the first score to the
+ *   second and Shift+Tab back; past either end, focus moves on as usual (the scores aren't otherwise
+ *   in the tab order).
  */
 export function useScoreKeys(scores: Scores, setScores: (scores: Scores) => void, isSubmitting: boolean) {
   const scoreRefs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)] as const;
@@ -47,8 +50,7 @@ export function useScoreKeys(scores: Scores, setScores: (scores: Scores) => void
 
     if (event.key >= "0" && event.key <= "9") {
       event.preventDefault();
-      const digit = Number.parseInt(event.key, 10);
-      set(Math.min(current < 10 ? current * 10 + digit : digit, 99));
+      set(typeDigit(current, Number.parseInt(event.key, 10), scoreSelected(event.currentTarget)));
     } else if (event.key === "Backspace") {
       event.preventDefault();
       set(Math.floor(current / 10));
@@ -58,7 +60,7 @@ export function useScoreKeys(scores: Scores, setScores: (scores: Scores) => void
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
       set(Math.max(current - 1, 0));
-    } else if (event.key === "Tab") {
+    } else if (event.key === "Tab" && (index === 0) !== event.shiftKey) {
       event.preventDefault();
       scoreRefs[index === 0 ? 1 : 0].current?.focus();
     }

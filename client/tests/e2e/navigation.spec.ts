@@ -3,13 +3,13 @@ import { test, expect } from "./support/fixtures";
 test.describe("navigation", () => {
   test("leaderboard loads", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
   });
 
   test("root path is leaderboard and /match/report goes to the match page", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
 
     await page.goto("/match/report", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/match$/);
@@ -19,7 +19,7 @@ test.describe("navigation", () => {
   test("legacy /standings redirects to the leaderboard", async ({ page }) => {
     await page.goto("/standings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("button", { name: "Record a match" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
   });
 
   test("navigation menu routes to match, history, and players", async ({ page }) => {

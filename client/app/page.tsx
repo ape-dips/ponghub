@@ -241,7 +241,6 @@ export default async function LeaderboardPage({
 
   return (
     <LeaderboardClient
-      players={players}
       tableRows={tableRows}
       seasonCountdown={seasonCountdown}
       leaderboardTotalsVisible={leaderboardTotalsVisible}

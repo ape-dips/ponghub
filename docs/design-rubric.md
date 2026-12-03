@@ -87,9 +87,9 @@ design shots measure them.
 4. **Casing.** Page names (nav items, the `<h1>`, `<title>`) are Title Case because they are names:
    "Match History", "Record Match". Everything else is sentence case: section headings, card and dialog titles, buttons, labels.
    Examples: "Match history", "Win rate", "Display settings", "Hide inactive players".
-   Not lint-enforced. Existing exceptions are tracked in #188.
+   Not lint-enforced.
 5. **One action, one label.** Call the same action the same thing everywhere.
-   Recording a match is "Record match"; the compact "New" button keeps the accessible name "Record a match" (#188).
+   Recording a match is "Record match", and it has one entry point: the header's Record match (desktop) and the Record tab (phone), both to the `/match` page. The Leaderboard's separate "New" button and its pop-up were removed as a second way to do the same thing.
 
 ## 5. Tone of voice
 

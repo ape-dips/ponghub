@@ -31,3 +31,13 @@ export function stepScore(
   }
   return computeScoresFromLoser(state.winner === 1 ? 2 : 1, state.loserScore);
 }
+
+/**
+ * A digit typed into a score box. A selected score (as it is when the box gets
+ * focus) is replaced; otherwise a one-digit score takes the digit after it and
+ * a two-digit score starts over. Never above 99.
+ */
+export function typeDigit(current: number, digit: number, replace: boolean): number {
+  if (replace || current >= 10) return digit;
+  return Math.min(current * 10 + digit, 99);
+}

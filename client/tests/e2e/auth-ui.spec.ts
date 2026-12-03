@@ -110,20 +110,12 @@ test.describe("writes while logged out", () => {
     expect(writes).toEqual([]);
   });
 
-  test("the leaderboard's Record a match button asks for sign-in instead of opening the form", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Record a match" }).click();
-
-    await expectToast(page, "Sign in to record matches");
-    await expect(dialog(page)).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Record Match Result" })).toHaveCount(0);
-  });
-
   test("submitting the match form asks for sign-in and sends nothing", async ({ page, players }) => {
     const writes = writeRequests(page);
     await page.goto("/match?p1=" + players[0].id + "&p2=" + players[1].id, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Record result" }).click();
 
+    await expectToast(page, "Sign in to record matches");
     await expect(dialog(page)).toBeVisible();
     expect(writes).toEqual([]);
   });
