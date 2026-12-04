@@ -16,6 +16,8 @@ type PlayerServiceDep = {
 
 export class MatchService {
   matches: Match[];
+  /** The highest id ever handed out, so deleting the newest match doesn't free its id (#139). */
+  private lastMatchId = 0;
 
   private constructor(private storage: KvStorage, private playerService: PlayerServiceDep) {
     this.matches = [];
@@ -26,7 +28,7 @@ export class MatchService {
     playerService: PlayerServiceDep,
   ): Promise<MatchService> {
     const service = new MatchService(storage, playerService);
-    service.matches = await storage.loadMatches();
+    [service.matches, service.lastMatchId] = await Promise.all([storage.loadMatches(), storage.loadLastMatchId()]);
     return service;
   }
 
@@ -60,8 +62,11 @@ export class MatchService {
     }
   }
 
+  // Tournaments keep their games' ids, so a reused id could point a
+  // tournament at someone else's match. Data from before the counter
+  // existed has none: the highest stored id covers it.
   private nextMatchId(): number {
-    return this.matches.length ? Math.max(...this.matches.map((match) => match.id)) + 1 : 1;
+    return Math.max(this.lastMatchId, ...this.matches.map((match) => match.id)) + 1;
   }
 
 
@@ -86,6 +91,11 @@ export class MatchService {
       winnerId: winnerLookup,
       scores,
     };
+
+    // Claim the id before saving the match: if the save fails, the id is
+    // only skipped, never handed out twice.
+    await this.storage.saveLastMatchId(match.id);
+    this.lastMatchId = match.id;
 
     const snapshot = [...this.matches];
     this.matches.push(match);

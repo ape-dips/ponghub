@@ -386,6 +386,7 @@ export default function MatchHistoryManager({
         </p>
       ) : (
         <MatchHistoryList
+          key={`${filterPlayerOneId}-${filterPlayerTwoId}-${dayFilter}`}
           matches={filteredMatches}
           playerIndex={playerIndex}
           sortedPlayers={sortedPlayers}

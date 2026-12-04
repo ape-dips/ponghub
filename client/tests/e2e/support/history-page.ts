@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { MATCH_HISTORY_PAGE_SIZE } from "@/lib/config";
 import type { Match } from "@/lib/types";
 import type { ApiPlayer } from "./api";
 import { rowText } from "./matches";
@@ -34,12 +35,23 @@ export const rowWinner = (row: Locator): Locator => row.locator("strong");
 
 export const nameIndex = (...players: ApiPlayer[]) => new Map(players.map((p) => [p.id, p.name]));
 
-/** The visible rows must be exactly these matches, in this order. */
-export const expectRows = async (page: Page, matches: Match[], names: Map<number, string>) => {
-  if (matches.length === 0) {
+/**
+ * The visible rows must be exactly these matches, in this order. Players keep
+ * their matches across runs, so past one page only the first page shows, under
+ * "Showing 50 of N matches".
+ */
+export const expectRows = async (page: Page, allMatches: Match[], names: Map<number, string>) => {
+  if (allMatches.length === 0) {
     await expect(page.getByText("No matches found for the selected players.")).toBeVisible();
     await expect(historyRows(page)).toHaveCount(0);
     return;
+  }
+  const matches = allMatches.slice(0, MATCH_HISTORY_PAGE_SIZE);
+  const showMore = page.getByRole("button", { name: "Show more" });
+  if (allMatches.length > matches.length) {
+    await expect(page.getByText(`Showing ${matches.length} of ${allMatches.length} matches`)).toBeVisible();
+  } else {
+    await expect(showMore).toHaveCount(0);
   }
   const rows = historyRows(page);
   await expect(rows).toHaveCount(matches.length);

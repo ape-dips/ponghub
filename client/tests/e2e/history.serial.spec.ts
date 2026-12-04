@@ -78,6 +78,32 @@ test.describe("match history", () => {
     await expect(historyRows(page).first()).toContainText(`${a.name} 11-5 ${b.name}`);
   });
 
+  test("the full list shows 50 matches at a time; a new filter starts from the first page (#243)", async ({
+    page,
+    players,
+    record,
+    request,
+  }) => {
+    const [a, b] = players;
+    await record(a, b, [11, 4]);
+    const total = (await listStoredMatches(request)).length;
+    // The seed alone has more than two pages; e2e runs only add to it.
+    expect(total).toBeGreaterThan(100);
+    await page.goto("/history");
+    const showMore = page.getByRole("button", { name: "Show more" });
+
+    await expect(historyRows(page)).toHaveCount(50);
+    await expect(page.getByText(`Showing 50 of ${total} matches`)).toBeVisible();
+    await showMore.click();
+    await expect(historyRows(page)).toHaveCount(100);
+    await expect(page.getByText(`Showing 100 of ${total} matches`)).toBeVisible();
+
+    await filterBy(page, "Player", a);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(historyRows(page)).toHaveCount(50);
+    await expect(showMore).toBeVisible();
+  });
+
   test("a day filter with no matches shows the empty state", async ({ page, players, record }) => {
     const [a, b] = players;
     await record(a, b, [11, 5]);

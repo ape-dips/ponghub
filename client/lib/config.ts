@@ -69,3 +69,6 @@ export const DEFAULT_MMR_CONFIG: MmrConfig = {
   minMargin: 2,
   maxMargin: 11,
 };
+
+/** History rows shown at first and added by each "Show more": the feed never renders the whole history at once (#243). */
+export const MATCH_HISTORY_PAGE_SIZE = 50;

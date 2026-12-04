@@ -13,8 +13,9 @@ How to end season N and start season N+1 in production. Takes ~10 minutes.
   - Flip *before* clearing and someone records a match → only season N+1 is polluted, and the next
     match after clearing recalculates it cleanly. So: **flip first, clear immediately after.**
 - **Never edit `players`.** Season N stats live on each player under `seasons["N"]`; that's the history.
-- Match IDs restart at 1 once `matches` is empty. Tournaments reference match IDs, so finish any open
-  tournament first.
+- Match IDs keep counting after `matches` is cleared: `matches:lastId` holds the highest ID ever
+  handed out (#139). Leave that key alone. Still finish any open tournament first: its games belong
+  to the old season.
 
 ## Steps
 

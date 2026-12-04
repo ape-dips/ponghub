@@ -167,25 +167,24 @@ describe("editing and deleting", () => {
   });
 });
 
-// Known defects, kept executable. `it.fails` passes while the bug exists and
-// turns red once it is fixed: then drop `.fails` so it guards the fix.
-describe("known bugs", () => {
-  it.fails("KNOWN BUG: match ids are reused after deleting the newest match", async () => {
+describe("match ids and unreadable data", () => {
+  it("never reuses an id, even after the newest match is deleted (#139)", async () => {
     await recordWin(api, Pam, Jim);
     const second = await recordWin(api, Pam, Jim);
     await api.delete(`/backend/matches/${second.id}`);
     const third = await recordWin(api, Pam, Jim);
-    expect(third.id).toBeGreaterThan(second.id);
+    expect(third.id).toBe(second.id + 1);
   });
 
-  it.fails("KNOWN BUG: an unreadable matches value is served as an empty list", async () => {
+  it("answers 500 for an unreadable matches value instead of an empty list (#141)", async () => {
     fakeRedisStore.setRaw("matches", "{not json");
     expect((await anonymous.get("/backend/matches")).status).toBe(500);
   });
 
-  it.fails("KNOWN BUG: recording over an unreadable matches value overwrites it", async () => {
+  it("refuses to record over an unreadable matches value, and leaves it as it was (#142)", async () => {
     fakeRedisStore.setRaw("matches", "{not json");
-    await api.post("/backend/matches", { playerOneId: Pam, playerTwoId: Jim, winnerId: Pam, scores: [11, 5] });
+    const response = await api.post("/backend/matches", { playerOneId: Pam, playerTwoId: Jim, winnerId: Pam, scores: [11, 5] });
+    expect(response.status).toBe(500);
     expect(fakeRedisStore.getRaw("matches")).toBe("{not json");
   });
 });
