@@ -3,9 +3,10 @@ import { extractEnvValue } from "@/lib/env";
 
 describe("extractEnvValue", () => {
   it("reads quoted secrets with special characters", () => {
-    const content = "PONGHUB_SHARED_SECRET='d^sE^#M4hqmu9$P89^Kp504GeVB0SNeYvn$Ktcp4*eHG1PWYe8fvxB5dzRhJqzAh'";
+    // A made-up value with every awkward character: ^ # $ * and mixed case.
+    const content = "PONGHUB_SHARED_SECRET='x^Ab^#C1defg2$H34^Ij567KlMn8OpQr$St9u0*vWx1YzA2bC3dE4f'";
     const value = extractEnvValue(content, "PONGHUB_SHARED_SECRET");
-    expect(value).toBe("d^sE^#M4hqmu9$P89^Kp504GeVB0SNeYvn$Ktcp4*eHG1PWYe8fvxB5dzRhJqzAh");
+    expect(value).toBe("x^Ab^#C1defg2$H34^Ij567KlMn8OpQr$St9u0*vWx1YzA2bC3dE4f");
   });
 
   it("preserves # symbols inside quotes", () => {

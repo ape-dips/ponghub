@@ -42,7 +42,7 @@ Worktrees are created with `isolation: 'worktree'` by the workflow framework. `.
 Each worktree agent prompt now includes an explicit pre-flight step at the top of "Required steps":
 
 > Before starting the dev server, your worktree has no `.env.local`.  
-> Run: `Copy-Item C:\Users\Aksel\ponghub\client\.env.local -Destination .\client\.env.local -Force`
+> Run: `Copy-Item <main checkout>\client\.env.local -Destination .\client\.env.local -Force`
 
 ---
 
