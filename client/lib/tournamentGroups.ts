@@ -17,22 +17,41 @@ export function defaultGroupCount(players: number): number {
   return Math.max(1, Math.min(Math.ceil(players / 4), maxGroupCount(players)));
 }
 
+/** "Group A" for index 0. */
+export const groupName = (index: number) => `Group ${GROUP_LETTERS[index]}`;
+
 /**
- * Splits players (best seed first) into groups snake-style: seeds 1..G go to
- * groups A..G, seeds G+1..2G to groups G..A, and so on.
+ * Group sizes that differ by at most one. The bigger groups come last, with
+ * the lower top seeds: 10 in 3 → [3, 3, 4].
  */
-export function assignGroups(seededIds: number[], groupCount: number): TournamentGroup[] {
-  const groups: TournamentGroup[] = Array.from({ length: groupCount }, (_, i) => ({
+export function groupSizes(players: number, groups: number): number[] {
+  if (groups < 1) return [];
+  const base = Math.floor(players / groups);
+  const bigger = players % groups;
+  return Array.from({ length: groups }, (_, i) => base + (i >= groups - bigger ? 1 : 0));
+}
+
+/**
+ * The group draw (docs/how-it-works.md). Players come best seed first: the
+ * top seeds, one per group, head the groups (seed 1 in A, seed 2 in B, ...),
+ * so they can't knock each other out in the group stage. Everyone else is
+ * shuffled and dealt into the remaining places at random. Each group lists its
+ * players in seed order, which decides who is player one in a match.
+ * `random` returns a number in [0, 1); the server passes a cryptographic one.
+ */
+export function drawGroups(seededIds: number[], groupCount: number, random: () => number): TournamentGroup[] {
+  const rest = seededIds.slice(groupCount);
+  // Fisher-Yates: every order of the rest is equally likely.
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  const seedOf = new Map(seededIds.map((id, i) => [id, i]));
+  return groupSizes(seededIds.length, groupCount).map((size, i) => ({
     id: GROUP_LETTERS[i],
-    name: `Group ${GROUP_LETTERS[i]}`,
-    playerIds: [],
+    name: groupName(i),
+    playerIds: [seededIds[i], ...rest.splice(0, size - 1)].sort((a, b) => seedOf.get(a)! - seedOf.get(b)!),
   }));
-  seededIds.forEach((id, i) => {
-    const offset = i % groupCount;
-    const forwards = Math.floor(i / groupCount) % 2 === 0;
-    groups[forwards ? offset : groupCount - 1 - offset].playerIds.push(id);
-  });
-  return groups;
 }
 
 /**

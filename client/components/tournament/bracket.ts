@@ -90,13 +90,6 @@ export function championPath(tournament: Tournament): Set<string> {
 
 // ─── Create dialog: the group stage preview ─────────────────────────────────
 
-/** Sizes that differ by at most one, the bigger groups first: 10 in 3 → [4, 3, 3]. */
-export function groupSizes(players: number, groups: number): number[] {
-  if (groups < 1) return [];
-  const base = Math.floor(players / groups);
-  return Array.from({ length: groups }, (_, i) => base + (i < players % groups ? 1 : 0));
-}
-
 /** Why the group options can't make a tournament, or null when they can. */
 export function groupProblem(players: number, groups: number, advance: 1 | 2): string | null {
   if (players < MIN_GROUP_SIZE) return `Groups need at least ${MIN_GROUP_SIZE} players.`;

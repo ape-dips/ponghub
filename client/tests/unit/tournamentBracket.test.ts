@@ -4,7 +4,6 @@ import {
   currentRound,
   groupProblem,
   groupListOrder,
-  groupSizes,
   knockoutRounds,
   roundName,
   roundShortName,
@@ -139,13 +138,6 @@ describe("championPath", () => {
 });
 
 describe("group options", () => {
-  it("splits players into sizes that differ by at most one, bigger groups first", () => {
-    expect(groupSizes(10, 3)).toEqual([4, 3, 3]);
-    expect(groupSizes(16, 4)).toEqual([4, 4, 4, 4]);
-    expect(groupSizes(7, 2)).toEqual([4, 3]);
-    expect(groupSizes(5, 0)).toEqual([]);
-  });
-
   it("explains options that can't make a tournament", () => {
     expect(groupProblem(2, 1, 2)).toBe("Groups need at least 3 players.");
     expect(groupProblem(8, 3, 2)).toBe("8 players make at most 2 groups of 3.");

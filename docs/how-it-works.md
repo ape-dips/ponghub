@@ -1,0 +1,145 @@
+# How PongHub works: ratings and tournaments
+
+PongHub's rules are all in this repository's code, and nobody gets a special
+case. This page describes them in plain language, with a link to the code for
+each one, so anyone can check them. A season's settings (starting rating, K)
+can change from one season to the next. The rules below don't.
+
+## ELO ratings
+
+Code: [`client/lib/elo.ts`](../client/lib/elo.ts), defaults in
+[`client/lib/config.ts`](../client/lib/config.ts).
+
+**Ratings are calculated from the matches, never stored or set by hand.**
+After every recorded, edited or deleted match, PongHub replays every match of
+the season in the order they were played and calculates every rating from
+scratch. No endpoint, setting or admin page changes a rating directly. The
+only way to change someone's rating is a match.
+
+For each match, oldest first:
+
+1. Everyone starts the season on the same rating (the season's starting
+   rating, 400 by default).
+2. **Expected result.** Before the match, each player's chance of winning is
+   worked out from the rating gap:
+   `expected = 1 / (1 + 10^((opponent's rating - your rating) / 400))`.
+   Two equal players are each expected to win 50% of the time. A player 200
+   points higher is expected to win about 76% of the time.
+3. **How much the match is worth (K).** The season's base K (64 by default) is
+   multiplied by between 1.0 and 1.5 depending on the score margin:
+   - a margin of 2 or less (11-9, 12-10) gives 1.0×
+   - a margin of 11 or more (11-0) gives 1.5×
+   - anything in between scales linearly (11-5, a margin of 6, gives about 1.22×).
+4. **New ratings.** `new rating = old rating + K × (result - expected)`,
+   where the result is 1 for the winner and 0 for the loser. The winner gains
+   exactly what the loser loses.
+
+What follows from this:
+- Beating someone rated higher earns more than beating someone rated lower,
+  and losing to a lower-rated player costs more.
+- A dominant win moves ratings up to 50% more than a close one.
+- Who records a match, or which side they're on in the form, makes no
+  difference. Only who won and the score count.
+- Ratings show as whole numbers (cut off, not rounded), but the calculation
+  keeps the full value.
+
+**Tournament matches are ordinary rated matches.** Every game played in a
+tournament is recorded like any other match and counts for ELO the same way.
+In a best of 3 or best of 5, each game counts as its own match.
+
+**Seasons.** A new season starts everyone again on the starting rating. The
+previous season's final ratings are kept as history.
+
+## Tournament seeding
+
+Seeds always come from **current season ratings at the moment the tournament
+is created**, highest first. If two players have exactly the same rating, the
+one listed first in the request goes first. Code:
+[`client/lib/server/services/tournaments.ts`](../client/lib/server/services/tournaments.ts)
+(`createTournament`).
+
+### Knockout tournaments
+
+Code: [`client/lib/tournamentKnockout.ts`](../client/lib/tournamentKnockout.ts).
+
+- A standard bracket: seed 1 plays the lowest seed, seed 2 the second
+  lowest, and so on. Seeds 1 and 2 are in opposite halves, so they can only
+  meet in the final.
+- When the player count isn't a power of two (8, 16, ...), the best seeds get
+  the byes and go straight to round 2.
+
+### Groups + knockout tournaments: the draw
+
+Code: `drawGroups` in [`client/lib/tournamentGroups.ts`](../client/lib/tournamentGroups.ts),
+called from [`client/lib/server/services/tournamentsCreate.ts`](../client/lib/server/services/tournamentsCreate.ts).
+
+With G groups:
+
+1. **Top seeds, one per group.** The G highest-rated players head one group
+   each: seed 1 in group A, seed 2 in group B, and so on. The best players
+   can't knock each other out in the group stage.
+2. **Everyone else is drawn at random.** The remaining players are shuffled
+   (a Fisher–Yates shuffle, so every order is equally likely) and dealt into
+   the remaining places. Your rating has no effect on which group you land
+   in.
+3. **Group sizes differ by at most one.** When the players don't divide
+   evenly, the extra places go to the last groups, the ones headed by the
+   lower top seeds. 14 players in 4 groups are 3, 3, 4 and 4.
+
+The draw happens once, on the server, when the tournament is created, using
+the operating system's cryptographic random number generator
+(`crypto.randomInt`). It can't be predicted, and there is no redraw: the
+dialog shows only the top seeds before you press Create. The result is saved
+with the tournament and never changes.
+
+### Group matches and tables
+
+Code: `roundRobinMatches` and `groupStandings` in
+[`client/lib/tournamentGroups.ts`](../client/lib/tournamentGroups.ts).
+
+- Everyone in a group plays everyone else once, scheduled in rounds so nobody
+  plays twice in a round. With "Any order", group matches can be played in
+  any order.
+- The table is ordered by **wins**. Players level on wins are separated by:
+  1. the match between them, but only when exactly two players are level
+     (with three or more, head-to-head can go round in a circle, so it's
+     skipped)
+  2. game difference (games won minus games lost)
+  3. point difference
+  4. their seed (rating at creation)
+
+### From the groups to the knockout
+
+Code: `groupQualifiers` in [`client/lib/tournamentGroups.ts`](../client/lib/tournamentGroups.ts)
+and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/tournamentKnockout.ts).
+
+- The top 1 or 2 of each group go through, as chosen when the tournament was
+  created.
+- Knockout seeds: the group winners in group order (A1, B1, C1, ...), then the
+  runners-up in group order (A2, B2, ...). Then the standard bracket above.
+- A runner-up never plays their own group's winner in round 1. If the
+  standard bracket would pair them, the runner-up swaps places with the
+  nearest runner-up who causes no clash.
+- If a group result is corrected before the knockout has started, the
+  knockout is filled again from the corrected tables. Once a knockout result
+  is in, group results can't be changed.
+
+## Who can change what
+
+- Anyone can view everything without signing in.
+- Recording, editing and deleting matches, and creating or running
+  tournaments, needs the shared office sign-in code. Everyone who has the
+  code has the same rights. There are no admin-only actions in the app.
+- PongHub doesn't record who made a change. The daily backup
+  ([`.github/workflows/kv-backup.yml`](../.github/workflows/kv-backup.yml))
+  commits the season's players, matches and seasons to `data_archive/` every
+  day. If a past result is edited, the git history of those files shows it.
+
+## Checking the rules yourself
+
+The tests pin down every rule above:
+[`client/tests/unit/tournamentGroups.test.ts`](../client/tests/unit/tournamentGroups.test.ts),
+[`client/tests/integration/tournamentGroups.test.ts`](../client/tests/integration/tournamentGroups.test.ts),
+and [`client/tests/unit/ratingOracle.test.ts`](../client/tests/unit/ratingOracle.test.ts).
+The last one replays every finished season from `data_archive/` and fails if
+the ratings it calculates differ from the ones that were stored.

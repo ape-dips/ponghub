@@ -30,20 +30,29 @@ async function league(n: number): Promise<number[]> {
 
 const groupsOf = (t: Tournament) => Object.fromEntries((t.groups ?? []).map((g) => [g.id, g.playerIds]));
 const groupOf = (t: Tournament, id: number | null) => t.groups?.find((g) => g.playerIds.includes(id!))?.id;
+/**
+ * Who finishes `place` (1-based) in a group when the better seed wins every
+ * match: the group's players are listed in seed order, so it's the nth of them.
+ */
+const at = (t: Tournament, group: string, place: number) => groupsOf(t)[group][place - 1];
+/** The drawn groups keep the rules: top seeds one per group, everyone else placed once, seed order within a group. */
+const expectDrawn = (t: Tournament, seeds: number[], sizes: number[]) => {
+  const groups = t.groups!;
+  expect(groups.map((g) => g.playerIds[0])).toEqual(seeds.slice(0, groups.length));
+  expect(groups.map((g) => g.playerIds.length)).toEqual(sizes);
+  expect(groups.flatMap((g) => g.playerIds).sort((a, b) => a - b)).toEqual([...seeds].sort((a, b) => a - b));
+  for (const g of groups) expect(g.playerIds).toEqual([...g.playerIds].sort((a, b) => seeds.indexOf(a) - seeds.indexOf(b)));
+};
 const listMatches = async () => (await anonymous.get<Match[]>("/backend/matches")).body;
 
 describe("creating a groups tournament", () => {
-  it("snake-seeds the groups, schedules a round robin in each, and builds an empty knockout", async () => {
+  it("draws the groups, schedules a round robin in each, and builds an empty knockout", async () => {
     const p = await league(12);
     const t = await createTournament(api, { participantIds: p, kind: "groups", groupCount: 3 });
 
     expect(t).toMatchObject({ kind: "groups", stage: "group", advancePerGroup: 2, status: "active" });
     expect(t.groups!.map((g) => g.name)).toEqual(["Group A", "Group B", "Group C"]);
-    expect(groupsOf(t)).toEqual({
-      A: [p[0], p[5], p[6], p[11]],
-      B: [p[1], p[4], p[7], p[10]],
-      C: [p[2], p[3], p[8], p[9]],
-    });
+    expectDrawn(t, p, [4, 4, 4]);
     for (const group of t.groups!) {
       const matches = groupMatches(t, group.id);
       expect(matches.map((m) => m.id)).toEqual([0, 1, 2, 3, 4, 5].map((n) => `g${group.id}m${n}`));
@@ -62,7 +71,23 @@ describe("creating a groups tournament", () => {
     const p = await league(8);
     const t = await createTournament(api, { participantIds: p, kind: "groups" });
     expect(t.advancePerGroup).toBe(2);
-    expect(groupsOf(t)).toEqual({ A: [p[0], p[3], p[4], p[7]], B: [p[1], p[2], p[5], p[6]] });
+    expectDrawn(t, p, [4, 4]);
+  });
+
+  it("puts the extra players in the groups of the lower top seeds", async () => {
+    const p = await league(14);
+    const t = await createTournament(api, { participantIds: p, kind: "groups", groupCount: 4 });
+    expectDrawn(t, p, [3, 3, 4, 4]);
+  });
+
+  it("draws the players below the top seeds at random", async () => {
+    // Twenty draws of 9 players in 3 groups: by rating, seed 4 would always land in the same group.
+    const p = await league(9);
+    const groupsOfSeed4 = new Set<string | undefined>();
+    for (let i = 0; i < 20; i++) {
+      groupsOfSeed4.add(groupOf(await createTournament(api, { participantIds: p, kind: "groups", groupCount: 3 }), p[3]));
+    }
+    expect(groupsOfSeed4.size).toBeGreaterThan(1);
   });
 
   it("seeds the groups by current rating", async () => {
@@ -164,24 +189,25 @@ describe("the group stage", () => {
     expect(pairings(t)).toEqual([[null, null], [null, null]]);
 
     t = (await playMatch(api, t, last, last.playerOneId!)).body;
-    // A = 1 4 5 8 and B = 2 3 6 7; the better seed won every match.
-    // Seeds: A1 = p1, B1 = p2, A2 = p4, B2 = p3.
+    // The better seed won every match, so each group's top two are its first two players.
     expect(t.stage).toBe("knockout");
+    expect(at(t, "A", 1)).toBe(p[0]);
+    expect(at(t, "B", 1)).toBe(p[1]);
     expect(pairings(t)).toEqual([
-      [p[0], p[2]],
-      [p[1], p[3]],
+      [at(t, "A", 1), at(t, "B", 2)],
+      [at(t, "B", 1), at(t, "A", 2)],
     ]);
   });
 
   it("never pairs a runner-up with their own group winner in round 1", async () => {
     const p = await league(16);
     const t = await playGroupStage(api, await createTournament(api, { participantIds: p, kind: "groups", groupCount: 4 }));
-    // A1 B1 C1 D1 are seeds 1-4 (p1 p2 p3 p4), runners-up A2 B2 C2 D2 are p8 p7 p6 p5.
+    // Group winners are seeds 1-4, then the runners-up A2-D2.
     expect(pairings(t)).toEqual([
-      [p[0], p[4]],
-      [p[3], p[7]],
-      [p[1], p[5]],
-      [p[2], p[6]],
+      [at(t, "A", 1), at(t, "D", 2)],
+      [at(t, "D", 1), at(t, "A", 2)],
+      [at(t, "B", 1), at(t, "C", 2)],
+      [at(t, "C", 1), at(t, "B", 2)],
     ]);
     for (const [one, two] of pairings(t)) expect(groupOf(t, one)).not.toBe(groupOf(t, two));
   });
@@ -189,13 +215,12 @@ describe("the group stage", () => {
   it("moves a runner-up when the standard seeding would pair them with their group winner", async () => {
     const p = await league(12);
     const t = await playGroupStage(api, await createTournament(api, { participantIds: p, kind: "groups", groupCount: 3 }));
-    // Groups A = 1 6 7 12, B = 2 5 8 11, C = 3 4 9 10. Seeds: A1 B1 C1 = p1 p2 p3,
-    // A2 B2 C2 = p6 p5 p4. Plain seeding pairs C1 with C2; B2 and C2 swap.
+    // Seeds A1 B1 C1, then A2 B2 C2. Plain seeding pairs C1 with C2; B2 and C2 swap.
     expect(pairings(t)).toEqual([
-      [p[0], null],
-      [p[5], p[3]],
-      [p[1], null],
-      [p[2], p[4]],
+      [at(t, "A", 1), null],
+      [at(t, "A", 2), at(t, "C", 2)],
+      [at(t, "B", 1), null],
+      [at(t, "C", 1), at(t, "B", 2)],
     ]);
     for (const [one, two] of pairings(t)) if (two !== null) expect(groupOf(t, one)).not.toBe(groupOf(t, two));
   });
@@ -238,9 +263,10 @@ describe("the group stage", () => {
     let t = await playGroupStage(api, await createTournament(api, { participantIds: p, kind: "groups", groupCount: 2 }));
     for (const m of knockoutRound(t, 0)) t = (await playMatch(api, t, m, m.playerTwoId!)).body;
     const final = knockoutRound(t, 1)[0];
-    expect([final.playerOneId, final.playerTwoId]).toEqual([p[2], p[3]]);
-    t = (await playMatch(api, t, final, p[3])).body;
-    expect(t).toMatchObject({ status: "completed", winnerId: p[3] });
+    // Both runners-up won their semi-finals.
+    expect([final.playerOneId, final.playerTwoId]).toEqual([at(t, "B", 2), at(t, "A", 2)]);
+    t = (await playMatch(api, t, final, at(t, "A", 2))).body;
+    expect(t).toMatchObject({ status: "completed", winnerId: at(t, "A", 2) });
     expect(await listMatches()).toHaveLength(12 + 3);
   });
 });
@@ -249,17 +275,18 @@ describe("correcting a group result", () => {
   it("re-seeds the knockout while it hasn't started", async () => {
     const p = await league(6);
     let t = await playGroupStage(api, await createTournament(api, { participantIds: p, kind: "groups", groupCount: 2 }));
-    // A = 1 4 5, B = 2 3 6. A1 p1, B1 p2, A2 p4, B2 p3.
-    expect(pairings(t)).toEqual([[p[0], p[2]], [p[1], p[3]]]);
+    const [a1, a2] = [at(t, "A", 1), at(t, "A", 2)];
+    const [b1, b2] = [at(t, "B", 1), at(t, "B", 2)];
+    expect(pairings(t)).toEqual([[a1, b2], [b1, a2]]);
     expect(await listMatches()).toHaveLength(6);
 
-    // p4 actually beat p1, so group A is now p4 (two wins), p1, p5.
-    const wrong = groupMatches(t, "A").find((m) => m.playerOneId === p[0] && m.playerTwoId === p[3])!;
-    const res = await playMatch(api, t, wrong, p[3]);
+    // A's second seed actually beat its first, so A2 now tops group A with two wins.
+    const wrong = groupMatches(t, "A").find((m) => m.playerOneId === a1 && m.playerTwoId === a2)!;
+    const res = await playMatch(api, t, wrong, a2);
     expect(res.status).toBe(200);
     t = res.body;
     expect(t.stage).toBe("knockout");
-    expect(pairings(t)).toEqual([[p[3], p[2]], [p[1], p[0]]]);
+    expect(pairings(t)).toEqual([[a2, b2], [b1, a1]]);
     // The old game was replaced, not added to.
     expect(await listMatches()).toHaveLength(6);
   });
