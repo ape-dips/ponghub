@@ -40,7 +40,7 @@ export type ApiResponse<T = unknown> = { status: number; headers: Headers; body:
 export async function request<T = unknown>(
   method: HttpMethod,
   path: string,
-  options: { body?: unknown; token?: string | null } = {},
+  options: { body?: unknown; token?: string | null; headers?: Record<string, string> } = {},
 ): Promise<ApiResponse<T>> {
   const url = new URL(path, "http://localhost");
   const { route, params } = resolve(url.pathname);
@@ -49,7 +49,7 @@ export async function request<T = unknown>(
     // Next answers 405 for a method the route doesn't export.
     return { status: 405, headers: new Headers(), body: undefined as T };
   }
-  const headers = new Headers();
+  const headers = new Headers(options.headers);
   if (options.token) headers.set("X-Ponghub-Token", options.token);
   let body: string | undefined;
   if (options.body !== undefined && method !== "GET") {

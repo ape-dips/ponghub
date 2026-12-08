@@ -122,7 +122,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 
 ### Authentication
 
-Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/auth/login` → server signs token → client stores in `localStorage`, sends as `X-Ponghub-Token`. All write endpoints call `requireAuthToken()`. Reads are unauthenticated. Auth is disabled when `PONGHUB_SHARED_SECRET` is unset.
+Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/auth/login` → server signs token → client stores in `localStorage`, sends as `X-Ponghub-Token`. Login allows 10 wrong codes per IP in 15 minutes (counted from the first), then answers 429 with `Retry-After` until the window ends; a correct code clears the count (`lib/server/services/loginAttempts.ts`, a Redis counter). All write endpoints call `requireAuthToken()`. Reads are unauthenticated. Auth is disabled when `PONGHUB_SHARED_SECRET` is unset.
 
 ### Rating System
 
