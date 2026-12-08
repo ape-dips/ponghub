@@ -8,6 +8,10 @@ export interface RedisClient {
   set<T>(key: string, value: T[]): Promise<void>;
   acquireLock(key: string, token: string, ttlMs: number): Promise<boolean>;
   releaseLock(key: string, token: string): Promise<void>;
+  /** Adds one to a counter that expires `ttlMs` after its first hit; returns the new count. */
+  countHit(key: string, ttlMs: number): Promise<number>;
+  readCounter(key: string): Promise<{ count: number; msLeft: number }>;
+  deleteKey(key: string): Promise<void>;
 }
 
 export class UpstashRedisClient implements RedisClient {
@@ -103,6 +107,18 @@ export class UpstashRedisClient implements RedisClient {
   releaseLock(key: string, token: string): Promise<void> {
     return redisWrite.releaseLock(key, token);
   }
+
+  countHit(key: string, ttlMs: number): Promise<number> {
+    return redisWrite.countHit(key, ttlMs);
+  }
+
+  readCounter(key: string): Promise<{ count: number; msLeft: number }> {
+    return redisRead.readCounter(key);
+  }
+
+  deleteKey(key: string): Promise<void> {
+    return redisWrite.del(key);
+  }
 }
 
 export class InMemoryRedisClient implements RedisClient {
@@ -128,5 +144,24 @@ export class InMemoryRedisClient implements RedisClient {
 
   async releaseLock(key: string, token: string): Promise<void> {
     if (this.locks.get(key)?.token === token) this.locks.delete(key);
+  }
+
+  private counters = new Map<string, { count: number; expiresAt: number }>();
+
+  async countHit(key: string, ttlMs: number): Promise<number> {
+    const live = await this.readCounter(key);
+    const count = live.count + 1;
+    this.counters.set(key, { count, expiresAt: live.count ? Date.now() + live.msLeft : Date.now() + ttlMs });
+    return count;
+  }
+
+  async readCounter(key: string): Promise<{ count: number; msLeft: number }> {
+    const counter = this.counters.get(key);
+    if (!counter || counter.expiresAt <= Date.now()) return { count: 0, msLeft: 0 };
+    return { count: counter.count, msLeft: counter.expiresAt - Date.now() };
+  }
+
+  async deleteKey(key: string): Promise<void> {
+    this.counters.delete(key);
   }
 }

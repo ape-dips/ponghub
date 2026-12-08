@@ -51,7 +51,14 @@ type RedisLike = {
 	acquireLock: (key: string, token: string, ttlMs: number) => Promise<boolean>;
 	/** Deletes the lock only if `token` still holds it, so an expired holder can't free someone else's lock. */
 	releaseLock: (key: string, token: string) => Promise<void>;
+	/** INCR key; the first hit sets it to expire after ttlMs. Returns the new count. */
+	countHit: (key: string, ttlMs: number) => Promise<number>;
+	/** The count and the milliseconds until it expires (0 when there is none). */
+	readCounter: (key: string) => Promise<{ count: number; msLeft: number }>;
+	del: (key: string) => Promise<void>;
 };
+
+const counterFrom = (raw: unknown, pttl: number) => ({ count: Number(raw ?? 0) || 0, msLeft: Math.max(pttl, 0) });
 
 // Compare-and-delete must be one atomic step, so it runs as a Lua script.
 // Both node-redis (EVAL) and the Upstash REST API support it.
@@ -69,6 +76,18 @@ function upstashRedis(redis: Redis): RedisLike {
 			(await redis.set(key, token, { nx: true, px: ttlMs })) === "OK",
 		releaseLock: async (key: string, token: string) => {
 			await redis.eval(RELEASE_LOCK_SCRIPT, [key], [token]);
+		},
+		countHit: async (key: string, ttlMs: number) => {
+			const count = await redis.incr(key);
+			if (count === 1) await redis.pexpire(key, ttlMs);
+			return count;
+		},
+		readCounter: async (key: string) => {
+			const [raw, pttl] = await Promise.all([redis.get<number>(key), redis.pttl(key)]);
+			return counterFrom(raw, pttl);
+		},
+		del: async (key: string) => {
+			await redis.del(key);
 		},
 	};
 }
@@ -133,6 +152,21 @@ if (useLocalRedis) {
 		releaseLock: async (key: string, token: string) => {
 			const client = await getLocalClient();
 			await client.eval(RELEASE_LOCK_SCRIPT, { keys: [key], arguments: [token] });
+		},
+		countHit: async (key: string, ttlMs: number) => {
+			const client = await getLocalClient();
+			const count = await client.incr(key);
+			if (count === 1) await client.pExpire(key, ttlMs);
+			return count;
+		},
+		readCounter: async (key: string) => {
+			const client = await getLocalClient();
+			const [raw, pttl] = await Promise.all([client.get(key), client.pTTL(key)]);
+			return counterFrom(raw, pttl);
+		},
+		del: async (key: string) => {
+			const client = await getLocalClient();
+			await client.del(key);
 		},
 	};
 

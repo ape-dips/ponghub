@@ -130,6 +130,10 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
 - Recording, editing and deleting matches, and creating or running
   tournaments, needs the shared office sign-in code. Everyone who has the
   code has the same rights. There are no admin-only actions in the app.
+- Guessing the code is limited: after 10 wrong codes from one network
+  address, that address can't sign in for 15 minutes, counted from its first
+  wrong code. A correct sign-in clears the count. Code:
+  [`client/lib/server/services/loginAttempts.ts`](../client/lib/server/services/loginAttempts.ts).
 - PongHub doesn't record who made a change. The daily backup
   ([`.github/workflows/kv-backup.yml`](../.github/workflows/kv-backup.yml))
   commits the season's players, matches and seasons to `data_archive/` every

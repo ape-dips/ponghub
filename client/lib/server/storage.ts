@@ -19,6 +19,8 @@ const SEASONS_KEY = `${KEY_PREFIX}seasons`;
 const TOURNAMENTS_KEY = `${KEY_PREFIX}tournaments`;
 // The highest match id ever handed out (#139), as a one-item list: the client reads and writes lists.
 const LAST_MATCH_ID_KEY = `${KEY_PREFIX}matches:lastId`;
+// Wrong sign-in codes per IP, counted for the login attempt limit.
+const loginFailuresKey = (ip: string) => `${KEY_PREFIX}login-failures:${ip}`;
 // Every write loads whole lists, changes them and saves them back, often
 // across several keys (a match also rewrites players' stats). One lock per
 // namespace serializes those writes so they can't overwrite each other (#140).
@@ -159,6 +161,20 @@ export class KvStorage {
 
   async saveLastMatchId(id: number): Promise<void> {
     await this.saveList(LAST_MATCH_ID_KEY, [id]);
+  }
+
+  /** Wrong sign-in codes from `ip` in its current window, and the ms until the window ends. */
+  loginFailures(ip: string): Promise<{ count: number; msLeft: number }> {
+    return this.client.readCounter(loginFailuresKey(ip));
+  }
+
+  /** Counts a wrong code; the first one starts a window of `windowMs`. Not a list write, so no lock. */
+  recordLoginFailure(ip: string, windowMs: number): Promise<number> {
+    return this.client.countHit(loginFailuresKey(ip), windowMs);
+  }
+
+  clearLoginFailures(ip: string): Promise<void> {
+    return this.client.deleteKey(loginFailuresKey(ip));
   }
 
   async loadSeasons(): Promise<Season[]> {

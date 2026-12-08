@@ -55,6 +55,22 @@ const client = {
       expiresAt.delete(key);
     }
   },
+  async countHit(key: string, ttlMs: number): Promise<number> {
+    expire(key);
+    const count = Number(store.has(key) ? JSON.parse(store.get(key)!) : 0) + 1;
+    store.set(key, JSON.stringify(count));
+    if (count === 1) expiresAt.set(key, Date.now() + ttlMs);
+    return count;
+  },
+  async readCounter(key: string): Promise<{ count: number; msLeft: number }> {
+    expire(key);
+    const at = expiresAt.get(key);
+    return { count: store.has(key) ? Number(JSON.parse(store.get(key)!)) : 0, msLeft: at === undefined ? 0 : at - Date.now() };
+  },
+  async del(key: string): Promise<void> {
+    store.delete(key);
+    expiresAt.delete(key);
+  },
 };
 
 export const redisRead = client;
