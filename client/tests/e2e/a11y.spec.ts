@@ -61,6 +61,7 @@ for (const { name, size } of VIEWPORTS) {
 
     test("record-match form: comboboxes open", async ({ page }) => {
       await open(page, "/match");
+      await waitForHydration(page);
       const form = page.locator('[data-name="match-form"]');
       await form.getByRole("combobox").first().click();
       await form.locator("[role='option']").first().waitFor();
@@ -69,6 +70,8 @@ for (const { name, size } of VIEWPORTS) {
 
     test("record-match form: validation error", async ({ page }) => {
       await open(page, "/match");
+      // Submitted before React has hydrated, the form does a plain GET to /match? instead.
+      await waitForHydration(page);
       const form = page.locator('[data-name="match-form"]');
       // The submit button is disabled until valid, so Enter-submit reaches validation.
       await form.evaluate((f) => (f as HTMLFormElement).requestSubmit());
