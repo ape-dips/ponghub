@@ -11,32 +11,32 @@ Parses agent transcript JSONL files and flags inefficiencies: redundant reads, s
 
 Session transcripts live at:
 ```
-C:\Users\Aksel\.claude\projects\C--Users-Aksel-ponghub\<session-id>\
+$HOME\.claude\projects\<project-folder>\<session-id>\
 ```
 
 For a workflow run, subagent transcripts are under:
 ```
-C:\Users\Aksel\.claude\projects\C--Users-Aksel-ponghub\<session-id>\subagents\workflows\<wf-id>\
+$HOME\.claude\projects\<project-folder>\<session-id>\subagents\workflows\<wf-id>\
 ```
 
 Each agent has a file named `agent-<agentId>.jsonl`. The `journal.jsonl` maps agent IDs to labels.
 
 Discover the latest session:
 ```powershell
-Get-ChildItem "C:\Users\Aksel\.claude\projects\C--Users-Aksel-ponghub\" -Directory |
+Get-ChildItem "$HOME\.claude\projects\<project-folder>\" -Directory |
   Sort-Object LastWriteTime -Descending | Select-Object -First 3 -ExpandProperty FullName
 ```
 
 ## Step 2 — Run the analysis script
 
 ```powershell
-python3 "C:\Users\Aksel\.claude\skills\workflow-retro\scripts\analyze.py" `
+python3 "$HOME\.claude\skills\workflow-retro\scripts\analyze.py" `
   --dir "C:\path\to\subagents\workflows\wf_XXXX"
 ```
 
 Or analyze a single agent:
 ```powershell
-python3 "C:\Users\Aksel\.claude\skills\workflow-retro\scripts\analyze.py" `
+python3 "$HOME\.claude\skills\workflow-retro\scripts\analyze.py" `
   --file "C:\path\to\agent-XXXX.jsonl" --label "my-agent"
 ```
 

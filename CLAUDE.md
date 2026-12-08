@@ -64,7 +64,7 @@ Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
-Copy-Item C:\Users\Aksel\ponghub\client\.env.local -Destination path\to\worktree\client\.env.local -Force
+Copy-Item <main checkout>\client\.env.local -Destination path\to\worktree\client\.env.local -Force
 ```
 
 Run a single test file:
@@ -201,7 +201,7 @@ Defined in `client/eslint.config.mjs`. Each message says what to do instead.
 
 ## Agent Hooks (`.claude/settings.json`)
 
-These run automatically in every Claude Code session on this repo, including the GitHub Actions agents:
+These run automatically in every Claude Code session on this repo:
 
 | When | What | On failure |
 |------|------|------------|
@@ -325,8 +325,6 @@ The Vercel plugin injects ecosystem knowledge automatically. Invoke explicitly w
 
 ### Vercel Project
 
-- **Project name:** `ponghub` (`prj_h5G9osrBsu5icyN618xA35a9riwM`)
-- **Team:** `aksel-pettersens-projects` (`team_cPPXsXQgZqpsKaRCiXIjm6uG`)
+- **Project name:** `ponghub`. The project and team IDs are in `client/.vercel/project.json` (gitignored, written by `vercel link`); read them from there for the Vercel MCP.
 - **Production domain:** `ponghub.no`
-- **Upstash instance:** `mutual-dove-40327.upstash.io`
 - **`client/.vercel/project.json`** must point to `ponghub` — re-run `vercel link --project ponghub` from `client/` if it gets reset.
