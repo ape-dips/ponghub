@@ -2,6 +2,8 @@
 
 Simple table tennis tracker built with Next.js (app router) and a Vercel KV (Upstash Redis) backend-for-frontend.
 
+**How ratings and tournament seeding work:** [docs/how-it-works.md](docs/how-it-works.md). It covers the ELO formula, the group draw, the tie-breaks and who can change what, with links to the code.
+
 ## Stack
 
 - Next.js 16 app router UI + API routes in `client/`

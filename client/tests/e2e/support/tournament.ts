@@ -11,6 +11,7 @@ export type ApiTournament = {
   winnerId?: number;
   participantIds: number[];
   anyOrder?: true;
+  groups?: { id: string; name: string; playerIds: number[] }[];
   matches: { id: string; round: number; position: number; playerOneId: number | null; playerTwoId: number | null; winnerId?: number; isBye: boolean; matchRecordIds?: number[] }[];
 };
 

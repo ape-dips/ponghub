@@ -23,13 +23,13 @@ test("groups tournament on a phone: create, record a group match, standings, kno
   loggedIn,
 }, testInfo) => {
   await spreadRatings(record, request, players);
-  const [s1, s2, s3, s4, s5, s6] = await expectedSeeding(request, players);
+  const [s1, s2] = await expectedSeeding(request, players);
   const name = `E2E Groups w${testInfo.parallelIndex} ${Date.now()}`;
 
   await loggedIn();
   await page.goto("/tournament", { waitUntil: "domcontentloaded" });
 
-  await test.step("create it: six players make two groups of three, snake seeded", async () => {
+  await test.step("create it: six players make two groups of three, the top two seeds heading them", async () => {
     const dialog = await openCreateDialog(page);
     await dialog.getByLabel("Name", { exact: true }).fill(name);
     await dialog.getByRole("radio", { name: "Groups + knockout" }).click();
@@ -37,20 +37,25 @@ test("groups tournament on a phone: create, record a group match, standings, kno
       await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
     }
     await expect(dialog.getByText("2 groups of 3 · 4 advance")).toBeVisible();
-    const groups = dialog.getByRole("list", { name: "Groups" }).getByRole("listitem").filter({ hasText: /^Group/ });
-    // Seeds 1, 4, 5 in A; 2, 3, 6 in B.
-    await expect(groups.nth(0)).toHaveText(`Group A${s1.name}${s4.name}${s5.name}`);
-    await expect(groups.nth(1)).toHaveText(`Group B${s2.name}${s3.name}${s6.name}`);
+    await expect(dialog.getByText("The top 2 seeds head one group each. The rest are drawn at random when you create the tournament.")).toBeVisible();
+    const groups = dialog.getByRole("list", { name: "Groups" }).getByRole("listitem");
+    // Only the top seeds are known before the draw.
+    await expect(groups).toHaveText([`Group A${s1.name}+2 drawn`, `Group B${s2.name}+2 drawn`]);
     await dialog.getByRole("button", { name: "Create tournament" }).click();
     await expect(page).toHaveURL(/\/tournament\/[\w-]+$/);
   });
   const id = /\/tournament\/([\w-]+)$/.exec(page.url())![1];
   createdIds.push(id);
+  // The draw: who else is in each group, in seed order.
+  const drawn = (await getTournament(request, id))!.groups!;
+  const byId = (playerId: number) => players.find((p) => p.id === playerId)!;
+  const [a2, b2] = [byId(drawn[0].playerIds[1]), byId(drawn[1].playerIds[1])];
 
   const groupA = page.locator('section[data-group="A"]');
   const rowOf = (playerId: number) => groupA.locator(`tr[data-player-id="${playerId}"]`);
 
   await test.step("the group stage opens first, with every table at zero", async () => {
+    expect(drawn.map((g) => g.playerIds[0])).toEqual([s1.id, s2.id]);
     await expect(page.getByRole("heading", { name })).toBeVisible();
     await expect(page.getByRole("radio", { name: "Groups" })).toBeChecked();
     await expect(groupA.getByRole("heading", { name: "Group A" })).toBeVisible();
@@ -94,9 +99,10 @@ test("groups tournament on a phone: create, record a group match, standings, kno
     await expect(page.getByRole("radio", { name: "Knockout" })).toBeChecked();
     const rounds = page.getByTestId("rounds");
     await expect(rounds.locator("[data-match-id]")).toHaveCount(2);
-    // A1 v B2 and B1 v A2, with seeds 1 and 2 in opposite halves.
-    await expect(card(page, s1, s3, rounds)).toBeVisible();
-    await expect(card(page, s2, s4, rounds)).toBeVisible();
+    // A1 v B2 and B1 v A2, with seeds 1 and 2 in opposite halves. The better
+    // seed won every match, so each group's runner-up is its second seed.
+    await expect(card(page, s1, b2, rounds)).toBeVisible();
+    await expect(card(page, s2, a2, rounds)).toBeVisible();
     await page.getByRole("radio", { name: "Groups" }).click();
     await expect(rowOf(s1.id).locator("td:visible")).toHaveText(["1", s1.name, "2", "+2"]);
   });

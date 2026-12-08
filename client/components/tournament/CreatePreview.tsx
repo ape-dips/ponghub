@@ -1,9 +1,9 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { assignGroups, maxGroupCount } from "@/lib/tournamentGroups";
+import { groupName, groupSizes, maxGroupCount } from "@/lib/tournamentGroups";
 import type { Player } from "@/lib/types";
-import { groupProblem, groupSizes } from "./bracket";
+import { groupProblem } from "./bracket";
 import { Segmented } from "./Segmented";
 
 type GroupOptionsProps = {
@@ -56,7 +56,10 @@ type PreviewProps = {
   advance: 1 | 2;
 };
 
-/** Who's seeded where: the seed list for a knockout, the groups (snake seeding) otherwise. */
+/**
+ * Who's seeded where: the seed list for a knockout. For groups, the top seed
+ * heading each group; the rest are drawn when the tournament is created.
+ */
 export function CreatePreview({ seeded, rating, kind, groups, advance }: PreviewProps) {
   if (seeded.length === 0) {
     return <p className="text-sm text-muted-foreground">No players selected.</p>;
@@ -75,23 +78,21 @@ export function CreatePreview({ seeded, rating, kind, groups, advance }: Preview
     );
   }
 
-  const byId = new Map(seeded.map((p) => [p.id, p]));
-  const assigned = assignGroups(seeded.map((p) => p.id), Math.max(groups, 1));
-  const sizes = groupSizes(seeded.length, groups);
+  const sizes = groupSizes(seeded.length, Math.max(groups, 1));
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {`${groups} ${groups === 1 ? "group" : "groups"} of ${[...new Set(sizes)].join(" and ")} · ${groups * advance} advance`}
       </p>
+      <p className="text-sm text-muted-foreground">
+        The top {groups === 1 ? "seed heads the group" : `${groups} seeds head one group each`}. The rest are drawn at random when you create the tournament.
+      </p>
       <ul aria-label="Groups" className="grid grid-cols-2 gap-2">
-        {assigned.map((group) => (
-          <li key={group.id} className="min-w-0 rounded-lg border border-border px-3 py-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.name}</p>
-            <ol className="mt-1 space-y-0.5">
-              {group.playerIds.map((id) => (
-                <li key={id} className="truncate text-sm text-foreground" title={byId.get(id)?.name}>{byId.get(id)?.name}</li>
-              ))}
-            </ol>
+        {sizes.map((size, i) => (
+          <li key={i} className="min-w-0 rounded-lg border border-border px-3 py-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{groupName(i)}</p>
+            <p className="mt-1 truncate text-sm text-foreground" title={seeded[i]?.name}>{seeded[i]?.name}</p>
+            <p className="text-sm text-muted-foreground">+{size - 1} drawn</p>
           </li>
         ))}
       </ul>

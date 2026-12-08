@@ -1,12 +1,15 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { BadRequestError } from "@/lib/server/errors";
-import { assignGroups, defaultGroupCount, maxGroupCount, roundRobinMatches } from "@/lib/tournamentGroups";
+import { drawGroups, defaultGroupCount, maxGroupCount, roundRobinMatches } from "@/lib/tournamentGroups";
 import { buildKnockout, groupKnockoutOrder } from "@/lib/tournamentKnockout";
 import type { Tournament, TournamentKind } from "@/lib/types";
 
 export const MAX_PARTICIPANTS = 64;
+
+/** A cryptographic number in [0, 1) for the group draw: nobody can predict or replay it. */
+const secureRandom = () => randomInt(2 ** 47) / 2 ** 47;
 
 /** The create request's optional fields, as the route parsed them (unvalidated). */
 export type TournamentOptions = {
@@ -78,7 +81,7 @@ export function buildTournament(name: string, seededIds: number[], options: Tour
     return { ...base, kind: "knockout", matches: buildKnockout(seededIds) };
   }
   const { groupCount, advancePerGroup } = parseGroupOptions(seededIds.length, options);
-  const groups = assignGroups(seededIds, groupCount);
+  const groups = drawGroups(seededIds, groupCount, secureRandom);
   const qualifiers = groupCount * advancePerGroup;
   return {
     ...base,

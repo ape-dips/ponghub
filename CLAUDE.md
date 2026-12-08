@@ -128,6 +128,8 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 
 ELO variant in `lib/elo.ts`: initial rating 400 (configurable per season), base K-factor 64 scaled 1.0×–1.5× by score margin. **Ratings are recalculated on demand from full match history — not stored per player.**
 
+**`docs/how-it-works.md`** explains the rating and tournament rules (ELO, the group draw, tie-breaks, who can change what) in plain language for players, so the owner can show nobody gets special treatment. A change to those rules updates it in the same PR.
+
 ## Testing
 
 Tests are the contract agents work against. Pick the layer by what the behaviour is:

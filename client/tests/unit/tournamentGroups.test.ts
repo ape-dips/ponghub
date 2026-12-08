@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  assignGroups,
   defaultGroupCount,
+  drawGroups,
+  groupSizes,
   groupQualifiers,
   groupStandings,
   isGroupStageComplete,
@@ -36,34 +37,60 @@ describe("group count", () => {
   });
 });
 
-describe("assignGroups", () => {
-  it("fills groups snake-style from the seeding", () => {
-    const groups = assignGroups(range(12), 3);
-    expect(groups).toEqual([
-      { id: "A", name: "Group A", playerIds: [1, 6, 7, 12] },
-      { id: "B", name: "Group B", playerIds: [2, 5, 8, 11] },
-      { id: "C", name: "Group C", playerIds: [3, 4, 9, 10] },
-    ]);
+describe("groupSizes", () => {
+  it("splits players into sizes that differ by at most one, bigger groups last", () => {
+    expect(groupSizes(10, 3)).toEqual([3, 3, 4]);
+    expect(groupSizes(16, 4)).toEqual([4, 4, 4, 4]);
+    expect(groupSizes(14, 4)).toEqual([3, 3, 4, 4]);
+    expect(groupSizes(5, 0)).toEqual([]);
+  });
+});
+
+describe("drawGroups", () => {
+  /** A repeatable random source: a small LCG from a seed, values in [0, 1). */
+  const seededRandom = (seed: number) => () => {
+    seed = (seed * 1103515245 + 12345) % 2 ** 31;
+    return seed / 2 ** 31;
+  };
+  const draw = (n: number, groups: number, seed = 1) => drawGroups(range(n), groups, seededRandom(seed));
+
+  it("puts the top seeds one per group, seed 1 heading A", () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(draw(16, 4, seed).map((g) => g.playerIds[0])).toEqual([1, 2, 3, 4]);
+    }
   });
 
-  it.each([
-    [5, 1],
-    [8, 2],
-    [10, 3],
-    [12, 4],
-    [16, 4],
-    [23, 6],
-  ])("keeps %i players in %i groups within one of each other", (n, count) => {
-    const sizes = assignGroups(range(n), count).map((g) => g.playerIds.length);
-    expect(sizes.reduce((a, b) => a + b, 0)).toBe(n);
-    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(Math.floor(n / count));
+  it("places every player exactly once, in groups of the drawn sizes", () => {
+    const groups = draw(14, 4);
+    expect(groups.map((g) => g.id)).toEqual(["A", "B", "C", "D"]);
+    expect(groups.map((g) => g.name)).toEqual(["Group A", "Group B", "Group C", "Group D"]);
+    expect(groups.map((g) => g.playerIds.length)).toEqual([3, 3, 4, 4]);
+    expect(groups.flatMap((g) => g.playerIds).sort((a, b) => a - b)).toEqual(range(14));
   });
 
-  it("puts every group's players in seed order", () => {
-    for (const g of assignGroups(range(11), 3)) {
+  it("lists every group's players in seed order", () => {
+    for (const g of draw(11, 3)) {
       expect(g.playerIds).toEqual([...g.playerIds].sort((a, b) => a - b));
     }
+  });
+
+  it("deals the rest at random, not by rating", () => {
+    // With the rest dealt by rating, seed 5 would always land in the same group.
+    const groupOfSeed5 = new Set(
+      Array.from({ length: 40 }, (_, seed) => draw(16, 4, seed + 1).findIndex((g) => g.playerIds.includes(5))),
+    );
+    expect(groupOfSeed5).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it("gives every non-top player an even chance of each group", () => {
+    // 4000 draws of 8 players in 2 groups: seed 3 should join group A about half the time.
+    let inA = 0;
+    const random = seededRandom(7);
+    for (let i = 0; i < 4000; i++) {
+      if (drawGroups(range(8), 2, random)[0].playerIds.includes(3)) inA++;
+    }
+    expect(inA / 4000).toBeGreaterThan(0.45);
+    expect(inA / 4000).toBeLessThan(0.55);
   });
 });
 
@@ -242,7 +269,7 @@ describe("group stage progress", () => {
 });
 
 describe("knockoutSlotLabels", () => {
-  const groups = (n: number) => assignGroups(range(n * 3), n);
+  const groups = (n: number) => drawGroups(range(n * 3), n, Math.random);
 
   it("names the group place in each round-1 slot, with byes empty", () => {
     const t = makeTournament({ kind: "groups", groups: groups(3), advancePerGroup: 2 });
