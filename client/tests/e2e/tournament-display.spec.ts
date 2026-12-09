@@ -31,7 +31,11 @@ test("the TV icon opens the display, which shows a new result without a reload",
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("contentinfo")).toHaveCount(0);
-  await expect(page.getByText("4 spillere · Sluttspill", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Følg med på mobilen" }).getByRole("listitem")).toHaveText([
+    "Åpne ponghub.no",
+    "Trykk på Tournaments",
+    `Trykk på ${tournament.name}`,
+  ]);
   await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale"]);
 
   const upNext = page.getByRole("region", { name: "Neste" }).getByRole("listitem");
@@ -59,4 +63,46 @@ test("the TV icon opens the display, which shows a new result without a reload",
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(new RegExp(`/tournament/${tournament.id}$`));
   await expect(page.getByRole("banner")).toBeVisible();
+});
+
+test("when the group stage ends, the display switches to the bracket and keeps the final group tables", async ({ page, players, request, token }, testInfo) => {
+  const tournament = await createTournament(request, token, `E2E Display groups w${testInfo.parallelIndex} ${Date.now()}`, players, {
+    kind: "groups",
+    groupCount: 2,
+    advancePerGroup: 2,
+  });
+  createdIds.push(tournament.id);
+  const name = (id: number) => players.find((p) => p.id === id)!.name;
+  const record = async (matchId: string, winnerId: number) => {
+    const response = await request.put(`/backend/tournaments/${tournament.id}/matches/${matchId}`, {
+      headers: authHeaders(token),
+      data: { winnerId, scores: [[11, 5]], format: "bo1" },
+    });
+    await expect(response).toBeOK();
+  };
+  const groupMatches = tournament.matches.filter((m) => m.groupId);
+  const last = groupMatches.at(-1)!;
+  for (const m of groupMatches.slice(0, -1)) await record(m.id, m.playerOneId!);
+
+  await page.clock.install();
+  await page.goto(`/tournament/${tournament.id}/display`);
+  await expect(page.getByRole("heading", { level: 2, name: "Gruppe A" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Gruppespill" })).toHaveCount(0);
+
+  await record(last.id, last.playerOneId!);
+  await page.clock.runFor(POLL_MS);
+
+  const stored = (await (await request.get(`/backend/tournaments/${tournament.id}`)).json()) as typeof tournament;
+  const semis = stored.matches.filter((m) => !m.groupId && m.round === 0);
+  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale"]);
+  const results = page.getByRole("region", { name: "Gruppespill" });
+  for (const group of stored.groups!) {
+    const table = results.getByRole("table", { name: `Tabell, gruppe ${group.id.toLowerCase()}` });
+    await expect(table.locator("tbody tr")).toHaveCount(group.playerIds.length);
+    // The two marked as through are the group's players in the semifinals.
+    const through = semis.flatMap((m) => [m.playerOneId!, m.playerTwoId!]).filter((id) => group.playerIds.includes(id));
+    const marked = await table.locator('tbody tr[data-advancing="true"] td:nth-child(2)').allTextContents();
+    expect(marked.sort()).toEqual(through.map(name).sort());
+  }
+  await expectNoA11yViolations(page);
 });

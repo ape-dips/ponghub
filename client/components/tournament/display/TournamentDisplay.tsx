@@ -11,12 +11,13 @@ import { GroupTable } from "../GroupStage";
 import { KnockoutBracket } from "../KnockoutBracket";
 import { ChampionBanner } from "../TournamentSummary";
 import { FitToScreen } from "./FitToScreen";
+import { GroupResults } from "./GroupResults";
 import { useLiveTournament, useWakeLock } from "./useLiveTournament";
 
 type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] };
 
 const noop = () => {};
-/** The bracket's cards are sized for a laptop; this brings their names up to the left column's. */
+/** The bracket's cards and tables are sized for a laptop; this brings their names up to the left column's. */
 const BRACKET_ZOOM = 1.25;
 const ROW = "grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] items-center gap-3 px-5 text-xl [&>*:last-child]:whitespace-nowrap";
 
@@ -52,9 +53,29 @@ function Name({ name, className = "" }: { name: string; className?: string }) {
   return <span title={name} className={`min-w-0 truncate ${className}`}>{name}</span>;
 }
 
+/** How the people watching follow along and record results from their phones. Owner's wording. */
+function FollowAlong({ name }: { name: string }) {
+  return (
+    <section aria-labelledby="display-follow" className="space-y-4">
+      <h2 id="display-follow" className="font-display text-4xl tracking-wide text-foreground">Følg med på mobilen</h2>
+      <div className="space-y-4 rounded-xl border border-border bg-card px-5 py-4 text-xl leading-relaxed">
+        <ol className="list-inside list-decimal space-y-1">
+          <li>Åpne <span className="font-semibold">ponghub.no</span></li>
+          <li>Trykk på <span className="font-semibold">Tournaments</span></li>
+          <li>Trykk på <span className="font-semibold break-words">{name}</span></li>
+        </ol>
+        <div className="space-y-1 text-muted-foreground">
+          <p>Skal du også føre matcher, må du logge på (Sign in).</p>
+          <p>Passordet står på whiteboardet ved bordtennisbordet.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
- * The tournament for a TV across the room, in Norwegian (../copy.tsx): Up next and the latest results on
- * the left, the bracket or the group tables on the right, the whole board
+ * The tournament for a TV across the room, in Norwegian (../copy.tsx): Up next, how to follow along on
+ * a phone and the latest results on the left, the bracket or the group tables on the right, the whole board
  * scaled to fill the screen. It follows new results by itself (useLiveTournament).
  */
 export function TournamentDisplay({ initialTournament, players }: DisplayProps) {
@@ -80,13 +101,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
 
   const groups = tournament.kind === "groups" ? (tournament.groups ?? []) : [];
   const groupStage = groups.length > 0 && tournament.stage === "group";
-  const advance = tournament.advancePerGroup ?? 2;
   const championName = tournament.winnerId !== undefined ? (names.get(tournament.winnerId) ?? "Unknown") : null;
-  const facts = [
-    `${tournament.participantIds.length} spillere`,
-    groups.length > 0 ? "Gruppespill + sluttspill" : "Sluttspill",
-    ...(groupStage ? [advance === 1 ? "Gruppevinnerne går videre" : "To per gruppe går videre"] : []),
-  ].join(" · ");
   const name = (id: number | null) => (id === null ? "TBD" : (names.get(id) ?? "Unknown"));
 
   return (
@@ -94,10 +109,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
       <TournamentCopyProvider value={NB}>
       <FitToScreen>
         <div className="flex flex-col gap-10 p-12">
-          <header className="max-w-[64rem]">
-            <h1 id="display-title" className="break-words font-display text-7xl leading-[1.1] tracking-wide">{tournament.name}</h1>
-            <p className="mt-2 text-2xl text-muted-foreground">{facts}</p>
-          </header>
+          <h1 id="display-title" className="max-w-[64rem] break-words font-display text-7xl leading-[1.1] tracking-wide">{tournament.name}</h1>
 
           <div className="flex items-start gap-14">
             <div className="flex w-[28rem] shrink-0 flex-col gap-10">
@@ -115,6 +127,12 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                   ))}
                 </Panel>
               )}
+
+              {!championName && next.length === 0 && latest.length === 0 && (
+                <p className="text-2xl text-muted-foreground">Gruppekampene spilles i valgfri rekkefølge.</p>
+              )}
+
+              {tournament.status === "active" && <FollowAlong name={tournament.name} />}
 
               {latest.length > 0 && (
                 <Panel id="display-latest" title="Siste">
@@ -135,10 +153,6 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                     );
                   })}
                 </Panel>
-              )}
-
-              {!championName && next.length === 0 && latest.length === 0 && (
-                <p className="text-2xl text-muted-foreground">Gruppekampene spilles i valgfri rekkefølge.</p>
               )}
             </div>
 
@@ -161,10 +175,13 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                 })}
               </div>
             ) : (
-              // zoom, not scale: it changes the layout size, so FitToScreen measures the bracket as drawn.
-              <section aria-label="Sluttspill" style={{ zoom: BRACKET_ZOOM }}>
-                <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
-              </section>
+              <>
+                {/* zoom, not scale: it changes the layout size, so FitToScreen measures the bracket as drawn. */}
+                <section aria-label="Sluttspill" style={{ zoom: BRACKET_ZOOM }}>
+                  <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
+                </section>
+                {groups.length > 0 && <GroupResults tournament={tournament} names={names} zoom={BRACKET_ZOOM} />}
+              </>
             )}
           </div>
         </div>

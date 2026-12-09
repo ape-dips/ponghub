@@ -16,14 +16,15 @@ type GroupStageProps = {
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const num = "px-2 text-right font-stats tabular-nums";
 
-/** A group's table: rank, player, played, won, lost, difference. */
-export function GroupTable({ tournament, group, names }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string> }) {
+/** A group's table: rank, player, played, won, lost, difference. `compact` keeps rank, player, won and difference. */
+export function GroupTable({ tournament, group, names, compact = false }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string>; compact?: boolean }) {
   const copy = useTournamentCopy();
   const t = copy.table;
   const rows = groupStandings(tournament, group.id);
   const advance = tournament.advancePerGroup ?? 2;
   // Until the group has a result, the order is only the draw: nobody is through yet.
   const started = rows.some((row) => row.played > 0);
+  const full = compact ? "hidden" : "hidden sm:table-cell";
   return (
     <table className="w-full table-fixed text-sm">
       <caption className="sr-only">{t.caption(copy.groupName(group))}</caption>
@@ -33,9 +34,9 @@ export function GroupTable({ tournament, group, names }: { tournament: Tournamen
             <abbr title={t.rank} className="no-underline">#</abbr>
           </th>
           <th scope="col" className="py-2 pl-1 text-left font-medium">{t.player}</th>
-          <th scope="col" className={`${num} hidden w-10 font-medium sm:table-cell`}><abbr title={t.played[1]} className="no-underline">{t.played[0]}</abbr></th>
+          <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.played[1]} className="no-underline">{t.played[0]}</abbr></th>
           <th scope="col" className={`${num} w-10 font-medium`}><abbr title={t.won[1]} className="no-underline">{t.won[0]}</abbr></th>
-          <th scope="col" className={`${num} hidden w-10 font-medium sm:table-cell`}><abbr title={t.lost[1]} className="no-underline">{t.lost[0]}</abbr></th>
+          <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.lost[1]} className="no-underline">{t.lost[0]}</abbr></th>
           <th scope="col" className={`${num} w-14 pr-3 font-medium`}><abbr title={t.difference} className="no-underline">±</abbr></th>
         </tr>
       </thead>
@@ -50,9 +51,9 @@ export function GroupTable({ tournament, group, names }: { tournament: Tournamen
                 {row.rank}
               </td>
               <td className="truncate pl-1 text-base text-foreground lg:text-sm" title={name}>{name}</td>
-              <td className={`${num} hidden text-muted-foreground sm:table-cell`}>{row.played}</td>
+              <td className={`${num} ${full} text-muted-foreground`}>{row.played}</td>
               <td className={`${num} text-foreground`}>{row.won}</td>
-              <td className={`${num} hidden text-muted-foreground sm:table-cell`}>{row.lost}</td>
+              <td className={`${num} ${full} text-muted-foreground`}>{row.lost}</td>
               <td className={`${num} pr-3 text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
             </tr>
           );
