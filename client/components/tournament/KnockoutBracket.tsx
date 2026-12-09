@@ -13,7 +13,8 @@ type KnockoutProps = {
   slots: Record<string, [string | null, string | null]>;
 };
 
-const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-border");
+// Unplayed links in muted-foreground, not border: border is a hairline token, too close to the page to read as a line.
+const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-muted-foreground/50");
 
 /**
  * The bracket from md up, in its own horizontal scroll container. Rows are

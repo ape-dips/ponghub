@@ -93,7 +93,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
           href={`/tournament/${tournament.id}/display`}
           aria-label="Show on a TV"
           title="Show on a TV"
-          className="ml-auto inline-flex size-11 items-center justify-center rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+          className="-ml-2 inline-flex size-11 items-center justify-center rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
         >
           <Tv className="size-4" aria-hidden="true" />
         </Link>
