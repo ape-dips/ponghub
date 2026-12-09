@@ -3,6 +3,7 @@
 import { normalizeScores } from "@/lib/tournamentUtils";
 import type { TournamentMatch } from "@/lib/types";
 import { hasPlayers, isDecided } from "./bracket";
+import { useTournamentCopy } from "./copy";
 
 type MatchCardProps = {
   match: TournamentMatch;
@@ -70,6 +71,7 @@ function SideRow({ side, list }: { side: Side; list: boolean }) {
 
 /** One match: both players, the result, and (signed in) the way to record it. */
 export function MatchCard({ match, names, canRecord, onOpen, highlight = false, variant = "bracket", className = "", slots }: MatchCardProps) {
+  const { bye } = useTournamentCopy();
   const list = variant === "list";
   const width = list ? "w-full" : "w-full md:w-56";
   const [one, two] = sides(match, names, slots);
@@ -84,7 +86,7 @@ export function MatchCard({ match, names, canRecord, onOpen, highlight = false, 
         <span title={player.id === null ? undefined : player.name} className={`min-w-0 truncate text-sm ${player.id === null ? "italic text-muted-foreground" : "text-foreground"}`}>
           {player.name}
         </span>
-        <span className="shrink-0 text-xs uppercase tracking-wide text-muted-foreground">Bye</span>
+        <span className="shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{bye}</span>
       </div>
     );
   }

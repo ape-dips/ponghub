@@ -107,6 +107,11 @@ const eslintConfig = defineConfig([
     plugins: { ponghub: ponghubRules },
     rules: { "ponghub/ui-copy": "error" },
   },
+  {
+    // The TV display hangs on the office wall and is in Norwegian, by the owner's choice (rubric §4.1).
+    files: ["components/tournament/display/**/*.tsx", "components/tournament/copy.tsx"],
+    rules: { "ponghub/ui-copy": ["error", { norwegian: true }] },
+  },
   ...Object.entries(OVERSIZED).map(([file, max]) => ({ files: [file], rules: { "max-lines": maxLines(max) } })),
   // Override default ignores of eslint-config-next.
   globalIgnores([

@@ -1,7 +1,8 @@
 "use client";
 
 import type { TournamentMatch } from "@/lib/types";
-import { isDecided, roundName } from "./bracket";
+import { isDecided } from "./bracket";
+import { useTournamentCopy } from "./copy";
 import { MatchCard } from "./MatchCard";
 
 type KnockoutProps = {
@@ -13,7 +14,8 @@ type KnockoutProps = {
   slots: Record<string, [string | null, string | null]>;
 };
 
-const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-border");
+// Unplayed links in muted-foreground, not border: border is a hairline token, too close to the page to read as a line.
+const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-muted-foreground/50");
 
 /**
  * The bracket from md up, in its own horizontal scroll container. Rows are
@@ -24,6 +26,7 @@ const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-border");
  * cell, where the connector lines meet.
  */
 export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, slots }: KnockoutProps) {
+  const { roundName } = useTournamentCopy();
   const total = rounds.length;
   const firstRound = rounds[0]?.length ?? 1;
 

@@ -64,7 +64,7 @@ design shots measure them.
 
 ## 4. Language and terminology
 
-1. **The UI is English.** **[lint]** No Norwegian in the app (`<html lang="en">`). Chat with the owner can be Norwegian; the product can't.
+1. **The UI is English.** **[lint]** No Norwegian in the app (`<html lang="en">`). Chat with the owner can be Norwegian; the product can't. The one exception is the tournament on a TV (`/tournament/<id>/display`): it hangs on the office wall, so it is Norwegian (`lang="nb"`, the owner's wording in `components/tournament/copy.tsx`, decided 2026-12-09). The lint allows Norwegian there only.
 2. **One word per concept.** CONTEXT.md is the glossary. The lint catches the common slips:
 
    | Write | Not | Lint |

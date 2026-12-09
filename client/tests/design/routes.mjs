@@ -25,6 +25,13 @@ export const tournamentRoute = { name: "tournament", page: "app/tournament/[id]/
 /** The same page for a groups + knockout tournament: group tables instead of the bracket. */
 export const tournamentGroupsRoute = { name: "tournament-groups", page: "app/tournament/[id]/page.tsx" };
 
+/** Both tournaments on a TV (/tournament/<id>/display): full screen, scaled to fit. */
+export const tournamentDisplayRoute = { name: "tournament-display", page: "app/tournament/[id]/display/page.tsx" };
+export const tournamentGroupsDisplayRoute = { name: "tournament-groups-display", page: "app/tournament/[id]/display/page.tsx" };
+
+/** Every tournament page, whose path needs a tournament id (tournamentPath). */
+export const tournamentRoutes = [tournamentRoute, tournamentGroupsRoute, tournamentDisplayRoute, tournamentGroupsDisplayRoute];
+
 /**
  * Path of the first tournament of a kind ("knockout" also matches old ones
  * without a kind), or null when there is none (the empty dataset).

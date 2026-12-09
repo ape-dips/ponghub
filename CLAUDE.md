@@ -100,6 +100,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/ratingTiers.ts` | Maps ELO ratings to named tiers (e.g. Bronze, Silver) |
 | `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
 | `lib/tournament*.ts` | Tournament rules: groups and standings, knockout bracket, series (pure, client-importable) |
+| `components/tournament/display/` | The tournament on a TV (`/tournament/<id>/display`): no site header, nav or screensaver (`FULL_SCREEN` in `AppShell.tsx`), the board scaled to fill the screen, new results fetched every 10s |
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `lib/changelog.ts`, `lib/changelogEdits.ts` | The What's New page's entries, built from the git history (see Changelog) |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |

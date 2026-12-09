@@ -15,7 +15,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { routes, tournamentGroupsRoute, tournamentRoute } from "../tests/design/routes.mjs";
+import { routes, tournamentRoutes } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
 import { keepAwake } from "./keep-awake.mjs";
 
@@ -29,7 +29,7 @@ const option = (name, fallback) => {
 };
 const label = option("label", "current");
 const base = option("base", "main");
-const allRoutes = [...routes, tournamentRoute, tournamentGroupsRoute];
+const allRoutes = [...routes, ...tournamentRoutes];
 
 let routeList = option("routes", "all");
 if (routeList === "affected") {

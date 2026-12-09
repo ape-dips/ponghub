@@ -24,7 +24,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { routes, tournamentGroupsRoute, tournamentRoute } from "../tests/design/routes.mjs";
+import { routes, tournamentRoutes } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
 import { keepAwake } from "./keep-awake.mjs";
 import { ensureBuild, withSlot } from "./prod-build.mjs";
@@ -98,7 +98,7 @@ const playwright = (args, env = {}) =>
 let layoutRoutes = null; // null: every page
 if (!full) {
   const changed = changedFiles("main", clientDir);
-  const affected = affectedRoutes({ changed, routes: [...routes, tournamentRoute, tournamentGroupsRoute], read: readClientFile(clientDir) });
+  const affected = affectedRoutes({ changed, routes: [...routes, ...tournamentRoutes], read: readClientFile(clientDir) });
   if (!affected.all && !changed.some((f) => f.startsWith("tests/design/"))) layoutRoutes = affected.routes;
 }
 
