@@ -19,11 +19,11 @@ function GitHubMark() {
 /**
  * Two small icons after the page: What's New and the code on GitHub. Out of
  * the way on purpose; the nav is for the pages people use every day.
- * Gutters match the header and PageWrapper.
+ * Centred, so they sit under the content whether a page is wide or narrow.
  */
 export default function SiteFooter() {
   return (
-    <footer className="mx-auto mt-auto flex w-full max-w-6xl justify-end gap-1 px-2 py-3 sm:px-4 lg:px-6">
+    <footer className="mx-auto mt-auto flex w-full max-w-6xl justify-center gap-2 px-4 py-3">
       <Link href="/whats-new" aria-label="What's New" title="What's New" className={ICON_LINK}>
         <ScrollText className="size-4" aria-hidden="true" />
       </Link>
