@@ -16,8 +16,9 @@ const config = [
   },
 ];
 
-function copyErrors(source: string): string[] {
-  return linter.verify(source, config, "Example.jsx").map((m) => {
+function copyErrors(source: string, options?: { norwegian: boolean }): string[] {
+  const configured = options ? [{ ...config[0], rules: { "ponghub/ui-copy": ["error", options] as ["error", { norwegian: boolean }] } }] : config;
+  return linter.verify(source, configured, "Example.jsx").map((m) => {
     if (m.fatal) throw new Error(m.message);
     return m.message.replace(/ \(docs\/design-rubric\.md\).*$/, "");
   });
@@ -92,6 +93,11 @@ describe("ponghub/ui-copy", () => {
       EXCLAMATION,
       'Drop "successfully": "Match removed", not "Match successfully removed".',
     ]);
+  });
+
+  it("allows Norwegian with { norwegian: true } (the TV display), and still checks the rest", () => {
+    expect(copyErrors(component("<p>Gruppekampene spilles i valgfri rekkefølge</p>"), { norwegian: true })).toEqual([]);
+    expect(copyErrors(component("<p>Står over!</p>"), { norwegian: true })).toEqual([EXCLAMATION]);
   });
 
   it("checks error messages, since they reach toasts via error.message", () => {

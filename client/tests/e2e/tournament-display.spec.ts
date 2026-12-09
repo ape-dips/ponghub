@@ -4,7 +4,7 @@ import { expectNoA11yViolations } from "./support/axe";
 import { createTournament, deleteTournament } from "./support/tournament";
 import { POLL_MS } from "@/components/tournament/display/useLiveTournament";
 
-// The tournament on a TV (/tournament/<id>/display): no site header or nav,
+// The tournament on a TV (/tournament/<id>/display), in Norwegian: no site header or nav,
 // and it follows results recorded elsewhere without a reload. The browser
 // clock is installed, so the reload interval runs on demand.
 
@@ -31,13 +31,15 @@ test("the TV icon opens the display, which shows a new result without a reload",
   await expect(page.getByRole("banner")).toHaveCount(0);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("contentinfo")).toHaveCount(0);
+  await expect(page.getByText("4 spillere · Sluttspill", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale"]);
 
-  const upNext = page.getByRole("region", { name: "Up next" }).getByRole("listitem");
+  const upNext = page.getByRole("region", { name: "Neste" }).getByRole("listitem");
   await expect(upNext).toHaveText([
-    `${name(semi.playerOneId)}v${name(semi.playerTwoId)}SF`,
-    `${name(other.playerOneId)}v${name(other.playerTwoId)}SF`,
+    `${name(semi.playerOneId)}–${name(semi.playerTwoId)}SF`,
+    `${name(other.playerOneId)}–${name(other.playerTwoId)}SF`,
   ]);
-  await expect(page.getByRole("region", { name: "Latest results" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Siste" })).toHaveCount(0);
   await expectNoA11yViolations(page);
 
   // Recorded somewhere else, as from a phone at the table: player two wins 11-7.
@@ -48,10 +50,10 @@ test("the TV icon opens the display, which shows a new result without a reload",
   await expect(response).toBeOK();
   await page.clock.runFor(POLL_MS);
 
-  const latest = page.getByRole("region", { name: "Latest results" }).getByRole("listitem");
+  const latest = page.getByRole("region", { name: "Siste" }).getByRole("listitem");
   await expect(latest).toHaveText([`${name(semi.playerTwoId)}11–7${name(semi.playerOneId)}SF`]);
   await expect(latest.first()).toHaveAttribute("data-fresh", "true");
-  await expect(upNext).toHaveText([`${name(other.playerOneId)}v${name(other.playerTwoId)}SF`]);
+  await expect(upNext).toHaveText([`${name(other.playerOneId)}–${name(other.playerTwoId)}SF`]);
   await expect(page.locator(`[data-match-id="${semi.id}"]`)).toContainText(`${name(semi.playerTwoId)}11`);
 
   await page.keyboard.press("Escape");

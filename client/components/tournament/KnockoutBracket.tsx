@@ -1,7 +1,8 @@
 "use client";
 
 import type { TournamentMatch } from "@/lib/types";
-import { isDecided, roundName } from "./bracket";
+import { isDecided } from "./bracket";
+import { useTournamentCopy } from "./copy";
 import { MatchCard } from "./MatchCard";
 
 type KnockoutProps = {
@@ -25,6 +26,7 @@ const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-muted-foreground/50")
  * cell, where the connector lines meet.
  */
 export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, slots }: KnockoutProps) {
+  const { roundName } = useTournamentCopy();
   const total = rounds.length;
   const firstRound = rounds[0]?.length ?? 1;
 

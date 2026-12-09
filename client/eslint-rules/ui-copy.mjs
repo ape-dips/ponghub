@@ -22,11 +22,13 @@ const TOAST_METHODS = new Set(["success", "error", "info", "warning", "message",
 const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const EMOJI_MESSAGE = "No emoji in UI copy. Use a lucide-react icon if a visual is needed.";
 
+const NORWEGIAN = "UI copy is English. Norwegian belongs in chat, not in the app.";
+
 // [pattern, message]. Messages say what to write instead; see the rubric for why.
 export const RULES = [
   [/[A-Za-z0-9)]!(?=\s|$|["'])/, "No exclamation marks in UI copy. State the fact calmly."],
   [/\.\.\./, 'Use the ellipsis character "…", not three dots.'],
-  [/[æøåÆØÅ]/, "UI copy is English. Norwegian belongs in chat, not in the app."],
+  [/[æøåÆØÅ]/, NORWEGIAN],
   [/\b(oops|whoops|uh[- ]oh|yay|woo-?hoo|hooray)\b/i, 'No cutesy interjections ("Oops"). Say what happened.'],
   [/\bsomething went wrong\b/i, 'Say what failed: "Could not record match", not "Something went wrong".'],
   [/^\s*failed to\b/i, 'Errors start with "Could not": "Could not delete match", not "Failed to delete match".'],
@@ -62,7 +64,10 @@ function checkEmoji(context, node, text) {
 
 function check(context, node, text) {
   if (typeof text !== "string" || !/[\p{L}!]/u.test(text)) return;
+  // { norwegian: true }: the TV display, the one Norwegian screen (rubric §4.1).
+  const norwegian = context.options[0]?.norwegian === true;
   for (const [pattern, message] of RULES) {
+    if (norwegian && message === NORWEGIAN) continue;
     if (pattern.test(text)) report(context, node, message, text);
   }
 }
@@ -91,7 +96,7 @@ const uiCopy = {
   meta: {
     type: "suggestion",
     docs: { description: "User-visible copy follows docs/design-rubric.md" },
-    schema: [],
+    schema: [{ type: "object", properties: { norwegian: { type: "boolean" } }, additionalProperties: false }],
   },
   create(context) {
     return {

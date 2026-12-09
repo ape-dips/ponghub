@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import { normalizeScores } from "@/lib/tournamentUtils";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
-import { championPath, isGroupMatch, knockoutRounds, latestResults, roundShortName, upNext } from "../bracket";
+import { championPath, isGroupMatch, knockoutRounds, latestResults, upNext } from "../bracket";
+import { NB, TournamentCopyProvider } from "../copy";
 import { GroupTable } from "../GroupStage";
 import { KnockoutBracket } from "../KnockoutBracket";
 import { ChampionBanner } from "../TournamentSummary";
@@ -17,13 +18,13 @@ type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] }
 const noop = () => {};
 /** The bracket's cards are sized for a laptop; this brings their names up to the left column's. */
 const BRACKET_ZOOM = 1.25;
-const ROW = "grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_4rem] items-center gap-3 px-5 text-xl";
+const ROW = "grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] items-center gap-3 px-5 text-xl [&>*:last-child]:whitespace-nowrap";
 
 /** Group tables side by side, in rows that keep the board close to 16:9. */
 const groupColumns = (count: number) => (count <= 2 ? count : count <= 4 ? 2 : count <= 6 ? 3 : 4);
 
 function where(match: TournamentMatch, totalRounds: number) {
-  return match.groupId ? `Group ${match.groupId}` : roundShortName(match.round, totalRounds);
+  return match.groupId ? `Gruppe ${match.groupId}` : NB.roundShortName(match.round, totalRounds);
 }
 
 /** Winner, the score from the winner's side (points for one game, games won for a series), loser. */
@@ -52,7 +53,7 @@ function Name({ name, className = "" }: { name: string; className?: string }) {
 }
 
 /**
- * The tournament for a TV across the room: Up next and the latest results on
+ * The tournament for a TV across the room, in Norwegian (../copy.tsx): Up next and the latest results on
  * the left, the bracket or the group tables on the right, the whole board
  * scaled to fill the screen. It follows new results by itself (useLiveTournament).
  */
@@ -82,14 +83,15 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
   const advance = tournament.advancePerGroup ?? 2;
   const championName = tournament.winnerId !== undefined ? (names.get(tournament.winnerId) ?? "Unknown") : null;
   const facts = [
-    `${tournament.participantIds.length} players`,
-    groups.length > 0 ? "Groups + knockout" : "Knockout",
-    ...(groupStage ? [advance === 1 ? "Group winners advance" : `Top ${advance} in each group advance`] : []),
+    `${tournament.participantIds.length} spillere`,
+    groups.length > 0 ? "Gruppespill + sluttspill" : "Sluttspill",
+    ...(groupStage ? [advance === 1 ? "Gruppevinnerne går videre" : "To per gruppe går videre"] : []),
   ].join(" · ");
   const name = (id: number | null) => (id === null ? "TBD" : (names.get(id) ?? "Unknown"));
 
   return (
-    <main aria-labelledby="display-title" className="bg-background text-foreground">
+    <main lang="nb" aria-labelledby="display-title" className="bg-background text-foreground">
+      <TournamentCopyProvider value={NB}>
       <FitToScreen>
         <div className="flex flex-col gap-10 p-12">
           <header className="max-w-[64rem]">
@@ -98,15 +100,15 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
           </header>
 
           <div className="flex items-start gap-14">
-            <div className="flex w-[26rem] shrink-0 flex-col gap-10">
+            <div className="flex w-[28rem] shrink-0 flex-col gap-10">
               {championName && <ChampionBanner name={championName} />}
 
               {next.length > 0 && (
-                <Panel id="display-up-next" title="Up next">
+                <Panel id="display-up-next" title="Neste">
                   {next.map((match) => (
                     <li key={match.id} className={ROW}>
                       <Name name={name(match.playerOneId)} className="text-right" />
-                      <span className="text-base text-muted-foreground">v</span>
+                      <span className="text-base text-muted-foreground">–</span>
                       <Name name={name(match.playerTwoId)} />
                       <span className="text-right text-base text-muted-foreground">{where(match, rounds.length)}</span>
                     </li>
@@ -115,7 +117,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
               )}
 
               {latest.length > 0 && (
-                <Panel id="display-latest" title="Latest results">
+                <Panel id="display-latest" title="Siste">
                   {latest.map((match) => {
                     const { winner, loser, score } = result(match, names);
                     const isFresh = fresh.has(match.id);
@@ -136,7 +138,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
               )}
 
               {!championName && next.length === 0 && latest.length === 0 && (
-                <p className="text-2xl text-muted-foreground">Group matches can be played in any order.</p>
+                <p className="text-2xl text-muted-foreground">Gruppekampene spilles i valgfri rekkefølge.</p>
               )}
             </div>
 
@@ -148,8 +150,8 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                   return (
                     <section key={group.id} aria-labelledby={`display-group-${group.id}`} className="space-y-3">
                       <div className="flex items-baseline justify-between gap-2">
-                        <h2 id={`display-group-${group.id}`} className="font-display text-4xl tracking-wide">{group.name}</h2>
-                        <span className="font-stats text-base text-muted-foreground">{`${played}/${matches.length} played`}</span>
+                        <h2 id={`display-group-${group.id}`} className="font-display text-4xl tracking-wide">{NB.groupName(group)}</h2>
+                        <span className="font-stats text-base text-muted-foreground">{`${played}/${matches.length} spilt`}</span>
                       </div>
                       <div className="overflow-hidden rounded-xl border border-border bg-card">
                         <GroupTable tournament={tournament} group={group} names={names} />
@@ -160,13 +162,14 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
               </div>
             ) : (
               // zoom, not scale: it changes the layout size, so FitToScreen measures the bracket as drawn.
-              <section aria-label="Bracket" style={{ zoom: BRACKET_ZOOM }}>
+              <section aria-label="Sluttspill" style={{ zoom: BRACKET_ZOOM }}>
                 <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
               </section>
             )}
           </div>
         </div>
       </FitToScreen>
+      </TournamentCopyProvider>
     </main>
   );
 }

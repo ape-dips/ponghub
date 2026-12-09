@@ -12,6 +12,7 @@ import {
 } from "@/components/tournament/bracket";
 import type { TournamentMatch } from "@/lib/types";
 import { makeTournament } from "../fixtures/builders";
+import { EN, NB } from "@/components/tournament/copy";
 
 const ko = (id: string, round: number, position: number, p1: number | null, p2: number | null, extra: Partial<TournamentMatch> = {}): TournamentMatch => ({
   id,
@@ -135,6 +136,18 @@ describe("championPath", () => {
 
   it("is empty while there's no champion", () => {
     expect(championPath(makeTournament({ matches: [ko("r0m0", 0, 0, 1, 2, { winnerId: 1 })] })).size).toBe(0);
+  });
+});
+
+describe("tournament copy", () => {
+  it("names the rounds in Norwegian for the TV display, counted from the final", () => {
+    expect([0, 1, 2, 3, 4].map((r) => NB.roundName(r, 5))).toEqual(["Runde 1", "Runde 2", "Kvartfinale", "Semifinale", "Finale"]);
+    expect([0, 1, 2, 3].map((r) => NB.roundShortName(r, 4))).toEqual(["R1", "KF", "SF", "Finale"]);
+    expect(NB.groupName({ id: "B", name: "Group B", playerIds: [] })).toBe("Gruppe B");
+  });
+
+  it("keeps the site's English names", () => {
+    expect([0, 1, 2, 3].map((r) => EN.roundName(r, 4))).toEqual(["Round 1", "Quarterfinal", "Semifinal", "Final"]);
   });
 });
 

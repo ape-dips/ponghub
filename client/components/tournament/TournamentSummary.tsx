@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { Tournament, TournamentMatch } from "@/lib/types";
 import { roundShortName } from "./bracket";
+import { useTournamentCopy } from "./copy";
 
 export function StatusBadge({ status }: { status: Tournament["status"] }) {
   const active = status === "active";
@@ -22,13 +23,14 @@ export function StatusBadge({ status }: { status: Tournament["status"] }) {
 
 /** The answer once it's over: who won. */
 export function ChampionBanner({ name }: { name: string }) {
+  const { champion } = useTournamentCopy();
   return (
-    <section aria-label="Champion" className="flex items-center gap-4 rounded-xl border border-primary bg-card px-4 py-4 sm:px-6">
+    <section aria-label={champion} className="flex items-center gap-4 rounded-xl border border-primary bg-card px-4 py-4 sm:px-6">
       <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:size-14">
         <Trophy className="size-6 sm:size-7" aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Champion</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{champion}</p>
         <p className="break-words font-display text-3xl leading-tight tracking-wide text-highlight sm:text-4xl">{name}</p>
       </div>
     </section>
