@@ -16,6 +16,7 @@ export const routes = [
   { name: "history", path: "/history", page: "app/history/page.tsx" },
   { name: "stats", path: "/stats", page: "app/stats/page.tsx" },
   { name: "tournaments", path: "/tournament", page: "app/tournament/page.tsx" },
+  { name: "whats-new", path: "/whats-new", page: "app/whats-new/page.tsx" },
 ];
 
 /** The tournament detail page. Its id is random, so tournamentPath() looks it up. */

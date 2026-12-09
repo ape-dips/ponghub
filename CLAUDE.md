@@ -101,6 +101,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
 | `lib/tournament*.ts` | Tournament rules: groups and standings, knockout bracket, series (pure, client-importable) |
 | `lib/env.ts` | Typed env var parsing with defaults |
+| `lib/changelog.ts`, `lib/changelogEdits.ts` | The What's New page's entries, built from the git history (see Changelog) |
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
 | `eslint-rules/` | Local ESLint rules (`ui-copy.mjs`, see docs/design-rubric.md) |
@@ -163,6 +164,7 @@ Cheap checks run constantly. Expensive ones run when they can find something.
 | Stop hook | End of every agent turn that changed `client/` | Typecheck, lint of changed files, full Vitest | ~15–20s |
 | Targeted e2e | While working on a flow | `pnpm test:e2e tests/e2e/<spec>` (reuses the build if only tests changed) | seconds + the spec |
 | `pnpm verify` | Before every push | Lint, typecheck, unit (stops here on failure), then build, the full e2e suite, and the layout checks for the pages the change can affect (`--full`: every page). The browser steps wait while another worktree's verify runs its own | 3–5 min |
+| PR title (`pr-title.yml`) | Every PR, on open and title edits | The title is a conventional commit | seconds |
 | CI (`ci.yml`) | Every PR push, drafts included, and `main` | Lint, typecheck, unit + integration with coverage | ~1 min |
 | E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e, layout checks | ~7 min |
 | Visual (`visual.yml`) | PRs ready for review, when the change can affect pixels | Screenshots of every route × viewport × theme | ~3 min |
@@ -205,7 +207,7 @@ These run automatically in every Claude Code session on this repo:
 
 | When | What | On failure |
 |------|------|------------|
-| Before every Bash/PowerShell command | `guard-main.mjs` blocks merging PRs (`gh pr merge`, merge API calls) and pushing to `main` | The command is denied with what to do instead: push the branch, open a PR, leave merging to the owner |
+| Before every Bash/PowerShell command | `guard-main.mjs` blocks merging PRs (`gh pr merge`, merge API calls), pushing to `main`, and `gh pr create/edit` with a title that isn't a conventional commit | The command is denied with what to do instead: push the branch, open a PR, leave merging to the owner |
 | After each Edit/Write in `client/`, in the background (debounced 3s) | ESLint on the files edited since the last run | Claude is woken with the problems; a clean run is silent |
 | Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~15–20s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
 | After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
@@ -246,6 +248,10 @@ PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per wo
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
 PONGHUB_BROWSER_SLOTS=1   # Local only: how many verify runs may run their browser tests at once across worktrees
 PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
+PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instead of the git history (e2e and visual servers)
+
+# Vercel (build)
+VERCEL_DEEP_CLONE=true    # Full git history in the build, so What's New isn't cut to the last 10 commits
 ```
 
 ## Redis Environments
@@ -278,6 +284,14 @@ Never commit `.env.production.local` — it contains production secrets.
 - **No caching, on purpose.** `getServices()` builds fresh services from Redis on every call, and API responses are `Cache-Control: no-store`. Traffic is low, so correctness beats saving Redis reads. Don't add module-level, in-memory or CDN caching back.
 - **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.
 
+## Changelog (What's New)
+
+`/whats-new`, linked by a small icon in the footer, lists the `feat` and `fix` commits on `main` since `CHANGELOG_SINCE`, grouped by month. `next.config.ts` reads `git log --first-parent` at build time and inlines the entries (`lib/changelog.ts`), so nothing generated is committed. On Vercel this needs `VERCEL_DEEP_CLONE=true`; without it the build sees 10 commits and warns.
+
+- The PR title is the commit on `main` (squash merge), so write it for players: `feat(tournament): group matches can be played in any order`. The scope becomes the area label. `chore`, `docs`, `test`, `ci`, `refactor` and dependency bumps (`deps`, `deps-dev` scopes) never show.
+- A `Changelog: <text>` line in the PR description replaces the title's text on the page; `Changelog: skip` hides a feat/fix.
+- Fix an entry after merge in `lib/changelogEdits.ts`, keyed by the commit's short sha (`null` hides it).
+
 ## Data Archive
 
 `data_archive/` contains historical season exports committed by a daily GitHub Actions workflow (`.github/workflows/kv-backup.yml`). Backup only — not source-of-truth.
@@ -295,6 +309,7 @@ All work is tracked on the board at https://github.com/users/ape-dips/projects/1
 - Every issue is a sub-issue of its parent and goes on the board with **Work type** (Epic, Feature, Task, Bug or Chore), Priority, Size, Area and Agent set. A task is one PR, so split anything bigger.
 - Before starting an issue, set Status `In progress` (`client/scripts/gh-status.sh <issue> "In progress"`). After opening the PR, set it to `In review`.
 - Branch `<type>/<issue>-<slug>`. PR body starts with `Closes #N`. Use one PR per task or bug.
+- PR titles are conventional commits, `type(scope): text` (types in `client/lib/conventionalCommits.ts`). The squash commit takes the title, and feat/fix titles appear on What's New (see Changelog).
 - Work discovered along the way becomes a new issue under the right parent, not scope creep.
 
 Triage happens locally in Claude Code sessions, not in GitHub Actions.

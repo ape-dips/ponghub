@@ -1,7 +1,7 @@
 import { test, expect } from "./support/fixtures";
-import { listStoredMatches } from "./support/matches";
+import { listStoredMatches, newestFirst } from "./support/matches";
 import { expectToast, watchToasts } from "./support/toasts";
-import { filterBy, historyRows, rowAction, rowWinner } from "./support/history-page";
+import { expectRows, filterBy, historyRows, nameIndex, rowAction, rowWinner } from "./support/history-page";
 import type { Page } from "@playwright/test";
 import type { ApiPlayer } from "./support/api";
 
@@ -111,9 +111,9 @@ test.describe("editing and deleting matches", () => {
     await rowAction(rows.first(), "Delete", a, b);
 
     await expectToast(page, "Match removed");
-    await expect(rows).toHaveCount(before - 1);
-    await expect(rows.filter({ hasText: `${a.name} 14-12 ${b.name}` })).toHaveCount(0);
     expect(await storedMatch(page, match.id)).toBeUndefined();
+    // Not `before - 1`: past 50 matches the pair's 51st moves up into the page.
+    await expectRows(page, newestFirst(await listStoredMatches(page.request), a.id, b.id), nameIndex(a, b));
   });
 });
 

@@ -21,6 +21,7 @@ const paths = [
   "/match/report",
   "/history",
   "/stats",
+  "/whats-new",
   "/tournament",
 ];
 

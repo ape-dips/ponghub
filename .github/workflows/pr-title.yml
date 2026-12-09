@@ -1,0 +1,44 @@
+name: PR title
+
+# PRs are squash-merged with the PR title as the commit on main, and feat/fix
+# titles become lines on the What's New page. So the title must be a
+# conventional commit: `type(scope): text`. Agents are checked before they open
+# a PR (.claude/hooks/guard-main.mjs); this catches everyone else. The types
+# match client/lib/conventionalCommits.ts. A few seconds, no checkout.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            ci
+            build
+            chore
+            revert
+            style
+          requireScope: false
+          # "feat(tournament): Groups ..." and "feat: groups ..." are both fine.
+          subjectPattern: ^\S.*$

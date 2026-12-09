@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import IdleScreensaver from "./IdleScreensaver";
 import SiteHeader from "./SiteHeader";
 import MobileTabBar from "./shell/MobileTabBar";
+import SiteFooter from "./shell/SiteFooter";
 import { AuthProvider } from "./auth/AuthContext";
 
 /** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
@@ -39,6 +40,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         {/* Pages render their own <main>. The bottom padding keeps the tab bar off the last row. */}
         <div id="content" className="flex flex-1 flex-col pb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom))] lg:pb-0">
           {children}
+          <SiteFooter />
         </div>
         <MobileTabBar />
       </div>

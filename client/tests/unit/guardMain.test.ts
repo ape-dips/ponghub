@@ -59,7 +59,7 @@ describe("guard-main hook", () => {
       "git pull origin main",
       "git merge origin/main",
       "git log origin/main..HEAD",
-      "gh pr create --base main --title x --body y",
+      "gh pr create --base main --title \"feat: x\" --body y",
       "gh pr view 194 --json mergeable",
       "gh pr checks 194",
       "gh api repos/ape-dips/ponghub/pulls/12",
@@ -71,6 +71,29 @@ describe("guard-main hook", () => {
 
     it("allows pushing a feature branch by name while on main", () => {
       expect(onMain("git push origin task/12-thing")).toBeNull();
+    });
+  });
+
+  describe("PR titles", () => {
+    it.each([
+      `gh pr create --title "Favicon: a paddle" --body x`,
+      `gh pr create -t "feature: x"`,
+      `gh pr create --title="Fix stuff"`,
+      `gh pr edit 251 --title "PongHub paddle favicon (#250)"`,
+      `git push -u origin HEAD && gh pr create --title "Add a page" --body "$(cat <<'EOF'\nfeat: in the body\nEOF\n)"`,
+    ])("blocks a title that isn't a conventional commit: %s", (command) => {
+      expect(onFeature(command)).toMatch(/isn't a conventional commit\. PR titles are conventional commits, `type\(scope\): text`/);
+    });
+
+    it.each([
+      `gh pr create --title "feat(tournament): any order" --body x`,
+      `gh pr create -t "fix: keep the score" --label update-visual-baselines`,
+      `gh pr edit 12 --title="chore(deps): bump next"`,
+      `gh pr edit 12 --body "Fix stuff"`,
+      `gh pr create --fill`,
+      `gh pr view 12 --json title`,
+    ])("allows %s", (command) => {
+      expect(onFeature(command)).toBeNull();
     });
   });
 });
