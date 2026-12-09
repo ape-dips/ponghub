@@ -22,3 +22,10 @@ test("tournament", async ({ page, request }) => {
   await openStable(page, path);
   await expect(page).toHaveScreenshot("tournament.png", { fullPage: true });
 });
+
+test("tournament-display", async ({ page, request }) => {
+  const path = await tournamentPath(request);
+  if (!path) throw new Error("visual: global-setup.ts should have created a tournament");
+  await openStable(page, `${path}/display`);
+  await expect(page).toHaveScreenshot("tournament-display.png");
+});

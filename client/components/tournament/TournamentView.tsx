@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Tv } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
@@ -89,6 +89,14 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
         <span>
           {`${tournament.participantIds.length} players · ${isGroups ? "Groups + knockout" : "Knockout"} · ${createdLabel}`}
         </span>
+        <Link
+          href={`/tournament/${tournament.id}/display`}
+          aria-label="Show on a TV"
+          title="Show on a TV"
+          className="ml-auto inline-flex size-11 items-center justify-center rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+        >
+          <Tv className="size-4" aria-hidden="true" />
+        </Link>
       </div>
 
       {championName && <ChampionBanner name={championName} />}

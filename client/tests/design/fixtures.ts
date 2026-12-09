@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { THEME_COOKIE, type ThemeName } from "@/lib/themes";
 import { VISUAL_NOW } from "../visual/constants.mjs";
-import { tournamentGroupsRoute, tournamentPath, routes, tournamentRoute } from "./routes.mjs";
+import { tournamentDisplayRoute, tournamentGroupsDisplayRoute, tournamentGroupsRoute, tournamentPath, routes, tournamentRoute } from "./routes.mjs";
 import { urlVar, type Dataset } from "./apps";
 
 export type DesignOptions = { theme: ThemeName };
@@ -31,6 +31,16 @@ export const pages = [
     name: tournamentGroupsRoute.name,
     path: (dataset: Dataset, page: Page) => tournamentPath(page.request, appUrl(dataset), "groups"),
   },
+  ...[
+    { route: tournamentDisplayRoute, kind: "knockout" as const },
+    { route: tournamentGroupsDisplayRoute, kind: "groups" as const },
+  ].map(({ route, kind }) => ({
+    name: route.name,
+    path: async (dataset: Dataset, page: Page) => {
+      const detail = await tournamentPath(page.request, appUrl(dataset), kind);
+      return detail && `${detail}/display`;
+    },
+  })),
 ] as { name: string; path: (dataset: Dataset, page: Page) => Promise<string | null> }[];
 
 /** Loads a page and waits until nothing about it is still moving. */

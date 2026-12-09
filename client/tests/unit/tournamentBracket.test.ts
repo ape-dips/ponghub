@@ -5,6 +5,7 @@ import {
   groupProblem,
   groupListOrder,
   knockoutRounds,
+  latestResults,
   roundName,
   roundShortName,
   upNext,
@@ -134,6 +135,22 @@ describe("championPath", () => {
 
   it("is empty while there's no champion", () => {
     expect(championPath(makeTournament({ matches: [ko("r0m0", 0, 0, 1, 2, { winnerId: 1 })] })).size).toBe(0);
+  });
+});
+
+describe("latestResults", () => {
+  it("lists decided matches newest record first, leaving out byes and open matches", () => {
+    const t = makeTournament({
+      matches: [
+        group("gAm0", "A", 1, 2, { winnerId: 1, matchRecordIds: [10] }),
+        ko("r0m0", 0, 0, 1, null, { isBye: true, winnerId: 1 }),
+        ko("r0m1", 0, 1, 3, 4, { winnerId: 3, matchRecordIds: [12, 14, 13] }),
+        ko("r0m2", 0, 2, 5, 6, { winnerId: 6, matchRecordIds: [11] }),
+        ko("r1m0", 1, 0, 1, 3),
+      ],
+    });
+    expect(latestResults(t).map((m) => m.id)).toEqual(["r0m1", "r0m2", "gAm0"]);
+    expect(latestResults(t, 1).map((m) => m.id)).toEqual(["r0m1"]);
   });
 });
 

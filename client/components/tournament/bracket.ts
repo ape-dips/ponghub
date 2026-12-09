@@ -80,6 +80,19 @@ export function upNext(tournament: Tournament, limit = 4): TournamentMatch[] {
   return next;
 }
 
+/**
+ * The latest results, newest first: decided matches by their newest match
+ * record id (ids only go up, #139, and an edited result gets new ones). Byes
+ * have no record and are left out.
+ */
+export function latestResults(tournament: Tournament, limit = 3): TournamentMatch[] {
+  const newest = (m: TournamentMatch) => Math.max(...(m.matchRecordIds ?? []));
+  return tournament.matches
+    .filter((m) => !m.isBye && isDecided(m) && (m.matchRecordIds?.length ?? 0) > 0)
+    .sort((a, b) => newest(b) - newest(a))
+    .slice(0, limit);
+}
+
 /** Ids of the matches the champion won: their path to the title. */
 export function championPath(tournament: Tournament): Set<string> {
   if (tournament.winnerId === undefined) return new Set();

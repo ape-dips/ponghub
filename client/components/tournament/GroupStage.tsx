@@ -15,7 +15,8 @@ type GroupStageProps = {
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const num = "px-2 text-right font-stats tabular-nums";
 
-function GroupTable({ tournament, group, names }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string> }) {
+/** A group's table: rank, player, played, won, lost, difference. */
+export function GroupTable({ tournament, group, names }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string> }) {
   const rows = groupStandings(tournament, group.id);
   const advance = tournament.advancePerGroup ?? 2;
   // Until the group has a result, the order is only the draw: nobody is through yet.

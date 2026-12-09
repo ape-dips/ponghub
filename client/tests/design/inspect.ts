@@ -46,6 +46,8 @@ export function inspectPage({ touch }: { touch: boolean }): Inspection {
   const painted = (el: Element) => {
     const s = style(el);
     if (s.visibility === "hidden" || s.display === "none" || Number(s.opacity) === 0) return false;
+    // sr-only: its 1px box grows past 1px on a scaled page (the tournament display), the clip doesn't.
+    if (s.clipPath === "inset(50%)") return false;
     const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
   };

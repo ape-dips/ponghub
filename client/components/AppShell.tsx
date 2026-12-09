@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import IdleScreensaver from "./IdleScreensaver";
 import SiteHeader from "./SiteHeader";
 import MobileTabBar from "./shell/MobileTabBar";
@@ -9,6 +10,9 @@ import { AuthProvider } from "./auth/AuthContext";
 
 /** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
 const MODAL_OPEN = "data-scroll-locked";
+
+/** Full-screen pages for a TV (/tournament/<id>/display): no header, nav, footer or screensaver. */
+const FULL_SCREEN = /^\/tournament\/[^/]+\/display\/?$/;
 
 /**
  * Makes the shell inert while a Radix modal is open. Radix hides everything
@@ -32,6 +36,8 @@ function useInertWhileModalOpen() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const shell = useInertWhileModalOpen();
+  const pathname = usePathname();
+  if (FULL_SCREEN.test(pathname)) return <AuthProvider>{children}</AuthProvider>;
   return (
     <AuthProvider>
       <IdleScreensaver />
