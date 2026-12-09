@@ -18,6 +18,8 @@ const env = {
   ...process.env,
   PONGHUB_KEY_PREFIX: keyPrefix,
   PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
+  // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
+  PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 

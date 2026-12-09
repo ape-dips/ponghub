@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, ChartLine, CodeXml, Crown, GitCompareArrows, History, Plus, Swords, Trophy, Users } from "lucide-react";
+import { ChartLine, Crown, GitCompareArrows, History, Plus, Swords, Trophy, Users } from "lucide-react";
 
 export type NavItem = {
   /** Visible label. Short enough for a 64px tab. */
@@ -18,18 +18,12 @@ export const history: NavItem = { label: "History", href: "/history", icon: Hist
 export const record: NavItem = { label: "Record", name: "Record match", href: "/match", icon: Plus };
 export const tournaments: NavItem = { label: "Tournaments", href: "/tournament", icon: Swords };
 
-/** The public repository: the rules and code anyone can check. */
-export const SOURCE_URL = "https://github.com/ape-dips/ponghub";
-
 /** Behind More: the sheet on phones, the menu on desktop. */
 export const moreItems: NavItem[] = [
   { label: "Players", href: "/players", icon: Users },
   { label: "Insights", href: "/players/insights", icon: ChartLine, also: ["/matchup"] },
   { label: "Compare", href: "/players/compare", icon: GitCompareArrows },
   { label: "Hall of Fame", href: "/stats", icon: Crown },
-  // Outside the app: the rules in plain language, and the code they're taken from.
-  { label: "How it works", href: `${SOURCE_URL}/blob/main/docs/how-it-works.md`, icon: BookOpen },
-  { label: "Source code", href: SOURCE_URL, icon: CodeXml },
 ];
 
 /** Whether `pathname` is on `item`'s page or below it. "/" only matches itself. */

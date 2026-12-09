@@ -15,6 +15,8 @@ const env = {
   ...process.env,
   TZ: "UTC",
   PONGHUB_KEY_PREFIX: VISUAL_KEY_PREFIX,
+  // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
+  PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const run = (args, extraEnv = {}) => {

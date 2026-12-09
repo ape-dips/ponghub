@@ -1,0 +1,5 @@
+[
+  { "sha": "f1a0000000000000000000000000000000000003", "date": "2026-12-08", "kind": "new", "area": "Tournaments", "text": "The top seeds head one group each and everyone else is drawn at random" },
+  { "sha": "f1a0000000000000000000000000000000000002", "date": "2026-12-04", "kind": "fix", "area": null, "text": "Two matches recorded at the same moment no longer share an id" },
+  { "sha": "f1a0000000000000000000000000000000000001", "date": "2026-11-20", "kind": "new", "area": "History", "text": "History shows 50 matches at a time, with Show more for older ones" }
+]

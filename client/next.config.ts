@@ -1,7 +1,38 @@
+import { execFileSync } from "node:child_process";
 import type { NextConfig } from "next";
+import { GIT_LOG_FORMAT, parseGitLog, type ChangelogEntry } from "./lib/changelog";
+import { CHANGELOG_EDITS, CHANGELOG_SINCE } from "./lib/changelogEdits";
+
+const git = (...args: string[]) =>
+  execFileSync("git", args, { cwd: __dirname, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+
+/**
+ * The What's New page's entries, from the git history at build time
+ * (lib/changelog.ts). Vercel clones only the last 10 commits unless the
+ * project sets VERCEL_DEEP_CLONE=true, so a short history gets a warning.
+ */
+function readChangelog(): ChangelogEntry[] {
+  try {
+    const oldest = git("log", "--first-parent", "--format=%cs").trim().split("\n").at(-1) ?? "";
+    if (oldest > CHANGELOG_SINCE) {
+      console.warn(
+        `What's New: the git history starts at ${oldest}, after ${CHANGELOG_SINCE}, so older changes are missing. ` +
+          "On Vercel, set VERCEL_DEEP_CLONE=true.",
+      );
+    }
+    return parseGitLog(git("log", "--first-parent", `--format=${GIT_LOG_FORMAT}`), CHANGELOG_SINCE, CHANGELOG_EDITS);
+  } catch {
+    console.warn("What's New: no git history here, so the page is empty.");
+    return [];
+  }
+}
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  env: {
+    // Read by lib/server/changelog.ts; replaced with the value at build time.
+    PONGHUB_CHANGELOG: JSON.stringify(readChangelog()),
+  },
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
     // When a coding agent runs `next dev`/`next build` and an advisory exists,

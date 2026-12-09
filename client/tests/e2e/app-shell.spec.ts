@@ -25,8 +25,6 @@ const MORE = [
   { link: "Insights", path: /\/players\/insights/, title: undefined },
   { link: "Compare", path: /\/players\/compare$/, title: undefined },
   { link: "Hall of Fame", path: /\/stats$/, title: undefined },
-  { link: "How it works", path: undefined, title: undefined },
-  { link: "Source code", path: undefined, title: undefined },
 ];
 
 test.describe("app shell on a phone", () => {
@@ -152,17 +150,16 @@ test.describe("app shell on a laptop", () => {
     await expect(page).toHaveURL(/\/stats$/);
   });
 
-  test("the More menu links to the rules and the source code on GitHub", async ({ page }) => {
+  test("More lists only the app's pages; the footer links to What's New and the code on GitHub", async ({ page }) => {
     await page.goto("/");
     await banner(page).getByRole("button", { name: "More" }).click();
-    const menu = page.getByRole("menu");
-    await expect(menu.getByRole("menuitem", { name: "How it works" })).toHaveAttribute(
-      "href",
-      "https://github.com/ape-dips/ponghub/blob/main/docs/how-it-works.md",
-    );
-    await expect(menu.getByRole("menuitem", { name: "Source code" })).toHaveAttribute(
-      "href",
-      "https://github.com/ape-dips/ponghub",
-    );
+    await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText(MORE.map((item) => item.link));
+    await page.keyboard.press("Escape");
+
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link")).toHaveCount(2);
+    await expect(footer.getByRole("link", { name: "PongHub on GitHub" })).toHaveAttribute("href", "https://github.com/ape-dips/ponghub");
+    await footer.getByRole("link", { name: "What's New" }).click();
+    await expect(page).toHaveURL(/\/whats-new$/);
   });
 });

@@ -18,6 +18,7 @@ const ROUTES = [
   "/history",
   "/stats",
   "/tournament",
+  "/whats-new",
 ];
 
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });

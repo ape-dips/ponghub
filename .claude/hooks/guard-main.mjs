@@ -1,8 +1,10 @@
 // PreToolUse (Bash|PowerShell): agents never merge pull requests or push to
-// main, because main deploys to ponghub.no. GitHub can't enforce this for a
-// private repo on the Free plan, so this hook is the guard. It is client-side
-// only: it stops Claude Code sessions, not people or other tools.
+// main, because main deploys to ponghub.no. GitHub's "Protect main" ruleset
+// lets the owner's login bypass it, and agents use that login, so this hook is
+// the guard for agents. It also holds PR titles to conventional commits, which
+// .github/workflows/pr-title.yml checks again on GitHub.
 import { execFileSync } from "node:child_process";
+import { parseCommitTitle, TITLE_HELP } from "../../client/lib/conventionalCommits.ts";
 import { readHookInput } from "./lib.mjs";
 
 const PROTECTED = new Set(["main", "master"]);
@@ -65,11 +67,24 @@ function pushesToMain(args, currentBranch) {
   });
 }
 
+/** The value of `--title`/`-t` in `gh pr create|edit` arguments, or null without one. */
+function titleOf(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--title" || args[i] === "-t") return args[i + 1] ?? "";
+    if (args[i].startsWith("--title=")) return args[i].slice("--title=".length);
+  }
+  return null;
+}
+
 /** Why the command must not run, or null when it is fine. */
 export function blockReason(command, currentBranch) {
   for (const words of segments(command ?? "")) {
     const pr = after(words, "gh", "pr");
     if (pr?.[0] === "merge") return MERGE;
+    if (pr?.[0] === "create" || pr?.[0] === "edit") {
+      const title = titleOf(pr.slice(1));
+      if (title !== null && !parseCommitTitle(title)) return `Blocked: "${title}" isn't a conventional commit. ${TITLE_HELP}`;
+    }
     const api = after(words, "gh", "api");
     if (api?.some((a) => /\/pulls\/\d+\/merge\b|mergePullRequest|enablePullRequestAutoMerge/.test(a))) return MERGE;
     const push = after(words, "git", "push");
