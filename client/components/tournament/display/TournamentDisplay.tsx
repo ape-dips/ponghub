@@ -128,10 +128,6 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                 </Panel>
               )}
 
-              {!championName && next.length === 0 && latest.length === 0 && (
-                <p className="text-2xl text-muted-foreground">Gruppekampene spilles i valgfri rekkefølge.</p>
-              )}
-
               {tournament.status === "active" && <FollowAlong name={tournament.name} />}
 
               {latest.length > 0 && (
