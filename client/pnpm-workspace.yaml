@@ -8,3 +8,8 @@ onlyBuiltDependencies:
   - unrs-resolver
 ignoredBuiltDependencies:
   - puppeteer
+# Security fixes for transitive dev dependencies (Dependabot alerts 171-176).
+# Drop an entry once its parents depend on a fixed version themselves.
+overrides:
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
