@@ -212,7 +212,7 @@ These run automatically in every Claude Code session on this repo:
 
 The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a server); `pnpm verify` and CI run it.
 
-**`main` has no GitHub branch protection:** a private repo on the Free plan can't have it. The guard hook (plus `permissions.deny` in `settings.json`) is what stops agents merging or pushing to `main`. It only applies to Claude Code sessions, so CI being green before a merge is enforced by agents following the rules and the owner checking, not by GitHub.
+**`main` is protected by the "Protect main" ruleset** (Settings → Rules): no deleting or force-pushing, and changes land through a PR. The owner (repo admin) and deploy keys can bypass it; the daily backup (`kv-backup.yml`) pushes `data_archive/` with the `BACKUP_DEPLOY_KEY` deploy key, because a personal repo can't exempt GitHub Actions. Agents work under the owner's GitHub login, which can bypass, so the guard hook (plus `permissions.deny` in `settings.json`) is still what stops agents merging or pushing to `main`. CI isn't a required check: it's path-filtered, so a docs-only PR would wait for it forever. CI being green before a merge is enforced by agents following the rules and the owner checking.
 
 ## Review Checklist
 
