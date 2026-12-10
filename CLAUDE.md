@@ -266,6 +266,8 @@ deployments from sharing production data:
 | Vercel preview | `preview` | `preview:` | `preview:tournaments` |
 | Vercel production | `production` | _(none)_ | `tournaments` |
 
+**Groups (#257).** Each group is its own league, and its keys get a second prefix after the environment's: `g:<id>:` (`lib/server/groups.ts`, `groupRef(id)`), e.g. `preview:g:k7f2:tournaments`. The legacy group (`LEGACY_GROUP`, today's league) has an empty group prefix, so its keys are exactly the ones above and backups, `data_archive/` and the rating oracle are unaffected. `getServices(group)` and `withWriteLock(write, group)` take a `GroupRef` and default to the legacy group until routes pass theirs. The login attempt counters (`login-failures:<ip>`) stay global.
+
 **Seeding preview data** (run whenever you need fresh preview data):
 ```bash
 vercel env pull --environment production --yes .env.production.local
@@ -280,7 +282,7 @@ Never commit `.env.production.local` — it contains production secrets.
 - **Server-only code** lives in `lib/server/`. Never import from client components.
 - **Stats are derived, not stored.** Match records are source of truth; player stats are computed on read.
 - **Legacy normalization** happens in `PlayerService.loadPlayers()`: old formats are upgraded in memory on load and saved by the next write.
-- **Writes go through `withWriteLock()`** (`lib/server/services/factory.ts`), not `getServices()`. Each write loads whole lists, changes them and saves them back, so concurrent writes would overwrite each other (#140). `withWriteLock` holds one Redis lock per namespace (`SET NX PX`, Lua compare-and-delete to release) for the whole load-change-save. `KvStorage` refuses to save outside it, and a write that waits more than 8s answers 503. Parse and validate the request before calling it so the lock stays short.
+- **Writes go through `withWriteLock()`** (`lib/server/services/factory.ts`), not `getServices()`. Each write loads whole lists, changes them and saves them back, so concurrent writes would overwrite each other (#140). `withWriteLock` holds one Redis lock per group (`<prefix>lock:writes`, `SET NX PX`, Lua compare-and-delete to release) for the whole load-change-save. `KvStorage` refuses to save outside it, and a write that waits more than 8s answers 503. Parse and validate the request before calling it so the lock stays short.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
 - **No caching, on purpose.** `getServices()` builds fresh services from Redis on every call, and API responses are `Cache-Control: no-store`. Traffic is low, so correctness beats saving Redis reads. Don't add module-level, in-memory or CDN caching back.
 - **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.

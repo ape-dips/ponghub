@@ -13,24 +13,32 @@ import type { PlayerRecord } from "@/lib/server/types";
 const KEY_PREFIX = process.env.VERCEL_ENV
   ? process.env.VERCEL_ENV === "preview" ? "preview:" : ""
   : process.env.PONGHUB_KEY_PREFIX ?? "";
-const PLAYERS_KEY = `${KEY_PREFIX}players`;
-const MATCHES_KEY = `${KEY_PREFIX}matches`;
-const SEASONS_KEY = `${KEY_PREFIX}seasons`;
-const TOURNAMENTS_KEY = `${KEY_PREFIX}tournaments`;
+// Keys a group owns. Each is stored at KEY_PREFIX + the group's namespace + name;
+// the legacy group's namespace is "", so its keys are the same as before groups.
+const PLAYERS = "players";
+const MATCHES = "matches";
+const SEASONS = "seasons";
+const TOURNAMENTS = "tournaments";
 // The highest match id ever handed out (#139), as a one-item list: the client reads and writes lists.
-const LAST_MATCH_ID_KEY = `${KEY_PREFIX}matches:lastId`;
-// Wrong sign-in codes per IP, counted for the login attempt limit.
-const loginFailuresKey = (ip: string) => `${KEY_PREFIX}login-failures:${ip}`;
+const LAST_MATCH_ID = "matches:lastId";
 // Every write loads whole lists, changes them and saves them back, often
 // across several keys (a match also rewrites players' stats). One lock per
-// namespace serializes those writes so they can't overwrite each other (#140).
-const WRITE_LOCK_KEY = `${KEY_PREFIX}lock:writes`;
+// group serializes those writes so they can't overwrite each other (#140),
+// while writes to different groups don't wait for each other.
+const WRITE_LOCK = "lock:writes";
+// Wrong sign-in codes per IP, counted for the login attempt limit. Global, not per group.
+const loginFailuresKey = (ip: string) => `${KEY_PREFIX}login-failures:${ip}`;
 
 export type WriteLockOptions = {
   /** Lock expiry, so a crashed request can't block writes for ever. A write must finish well inside it. */
   ttlMs?: number;
   /** How long to wait for another write before answering 503. */
   waitMs?: number;
+};
+
+export type KvStorageOptions = WriteLockOptions & {
+  /** The group's key namespace (`GroupRef.keyPrefix` in lib/server/groups.ts). Default "": the legacy group. */
+  namespace?: string;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,22 +99,29 @@ export class KvStorage {
   private client: RedisClient;
   private lockToken: string | null = null;
   private lockOptions: Required<WriteLockOptions>;
+  private namespace: string;
 
-  constructor(client?: RedisClient, lockOptions: WriteLockOptions = {}) {
+  constructor(client?: RedisClient, { namespace = "", ...lockOptions }: KvStorageOptions = {}) {
     this.client = client ?? new UpstashRedisClient();
     this.lockOptions = { ttlMs: 10_000, waitMs: 8_000, ...lockOptions };
+    this.namespace = namespace;
+  }
+
+  private key(name: string): string {
+    return `${KEY_PREFIX}${this.namespace}${name}`;
   }
 
   holdsWriteLock(): boolean {
     return this.lockToken !== null;
   }
 
-  /** Runs `write` while holding the namespace's write lock. Saves are refused outside it. */
+  /** Runs `write` while holding the group's write lock. Saves are refused outside it. */
   async withWriteLock<T>(write: () => Promise<T>): Promise<T> {
     if (this.lockToken) return write();
     const token = crypto.randomUUID();
     const deadline = Date.now() + this.lockOptions.waitMs;
-    while (!(await this.client.acquireLock(WRITE_LOCK_KEY, token, this.lockOptions.ttlMs))) {
+    const lockKey = this.key(WRITE_LOCK);
+    while (!(await this.client.acquireLock(lockKey, token, this.lockOptions.ttlMs))) {
       if (Date.now() >= deadline) {
         throw new ServiceUnavailableError("Another change is being saved. Try again in a moment.");
       }
@@ -118,7 +133,7 @@ export class KvStorage {
     } finally {
       this.lockToken = null;
       // If this fails the lock still expires after ttlMs; don't mask write's own error.
-      await this.client.releaseLock(WRITE_LOCK_KEY, token).catch((error: unknown) => {
+      await this.client.releaseLock(lockKey, token).catch((error: unknown) => {
         kvDebug("error", "Failed to release the write lock:", error);
       });
     }
@@ -137,30 +152,30 @@ export class KvStorage {
   }
 
   async loadPlayers(): Promise<PlayerRecord[]> {
-    return this.loadList<PlayerRecord>(PLAYERS_KEY);
+    return this.loadList<PlayerRecord>(this.key(PLAYERS));
   }
 
   async savePlayers(players: PlayerRecord[]): Promise<void> {
-    await this.saveList(PLAYERS_KEY, players);
+    await this.saveList(this.key(PLAYERS), players);
   }
 
   async loadMatches(): Promise<Match[]> {
-    const matches = await this.loadList<MatchRecord>(MATCHES_KEY);
+    const matches = await this.loadList<MatchRecord>(this.key(MATCHES));
     return matches.map(normalizeMatch).filter((m): m is Match => m !== null);
   }
 
   async saveMatches(matches: Match[]): Promise<void> {
-    await this.saveList(MATCHES_KEY, matches.map(matchToRecord));
+    await this.saveList(this.key(MATCHES), matches.map(matchToRecord));
   }
 
   /** The highest match id ever handed out, or 0 before the first. A deleted match's id stays used. */
   async loadLastMatchId(): Promise<number> {
-    const [id] = await this.loadList<unknown>(LAST_MATCH_ID_KEY);
+    const [id] = await this.loadList<unknown>(this.key(LAST_MATCH_ID));
     return typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
   }
 
   async saveLastMatchId(id: number): Promise<void> {
-    await this.saveList(LAST_MATCH_ID_KEY, [id]);
+    await this.saveList(this.key(LAST_MATCH_ID), [id]);
   }
 
   /** Wrong sign-in codes from `ip` in its current window, and the ms until the window ends. */
@@ -178,18 +193,18 @@ export class KvStorage {
   }
 
   async loadSeasons(): Promise<Season[]> {
-    return this.loadList<Season>(SEASONS_KEY);
+    return this.loadList<Season>(this.key(SEASONS));
   }
 
   async saveSeasons(seasons: Season[]): Promise<void> {
-    await this.saveList(SEASONS_KEY, seasons);
+    await this.saveList(this.key(SEASONS), seasons);
   }
 
   async loadTournaments(): Promise<Tournament[]> {
-    return this.loadList<Tournament>(TOURNAMENTS_KEY);
+    return this.loadList<Tournament>(this.key(TOURNAMENTS));
   }
 
   async saveTournaments(tournaments: Tournament[]): Promise<void> {
-    await this.saveList(TOURNAMENTS_KEY, tournaments);
+    await this.saveList(this.key(TOURNAMENTS), tournaments);
   }
 }

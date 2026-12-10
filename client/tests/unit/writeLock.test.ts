@@ -75,6 +75,41 @@ describe("KvStorage write lock", () => {
   });
 });
 
+describe("KvStorage write lock per group", () => {
+  it("doesn't make one group wait for another group's write", async () => {
+    const client = new InMemoryRedisClient();
+    await client.acquireLock(LOCK_KEY, "legacy-writer", 10_000);
+    const groupB = new KvStorage(client, { namespace: "g:b:", waitMs: 0 });
+
+    const result = await groupB.withWriteLock(async () => {
+      await groupB.savePlayers([]);
+      return "written";
+    });
+
+    expect(result).toBe("written");
+  });
+
+  it("holds the group's own lock key while writing", async () => {
+    const client = new InMemoryRedisClient();
+    const groupB = new KvStorage(client, { namespace: "g:b:" });
+
+    const heldDuringWrite = await groupB.withWriteLock(async () => !(await client.acquireLock("g:b:lock:writes", "other", 1_000)));
+
+    expect(heldDuringWrite).toBe(true);
+    expect(await client.acquireLock(LOCK_KEY, "legacy", 1_000)).toBe(true);
+  });
+
+  it("refuses a save in one group while only another group's lock is held", async () => {
+    const client = new InMemoryRedisClient();
+    const groupA = new KvStorage(client, { namespace: "g:a:" });
+    const groupB = new KvStorage(client, { namespace: "g:b:" });
+
+    await expect(groupA.withWriteLock(() => groupB.savePlayers([]))).rejects.toThrow(
+      "Refusing to save g:b:players outside withWriteLock()",
+    );
+  });
+});
+
 describe("InMemoryRedisClient locks", () => {
   it("only lets the current holder release the lock", async () => {
     const client = new InMemoryRedisClient();
