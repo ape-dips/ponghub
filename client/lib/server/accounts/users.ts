@@ -75,7 +75,8 @@ export class UserService {
   async signIn(email: string, password: string): Promise<UserRecord | null> {
     const user = await this.storage.findUserByEmail(email);
     const check = await verifyPassword(password, user?.passwordHash ?? (await decoy()));
-    if (!user || !check.ok) return null;
+    // An account made with GitHub has no password; the decoy check above still ran, so it takes as long.
+    if (!user?.passwordHash || !check.ok) return null;
     if (!check.needsRehash) return user;
     const passwordHash = await hashPassword(password);
     return this.storage.withWriteLock(async () => {

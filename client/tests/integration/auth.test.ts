@@ -80,7 +80,7 @@ describe("login", () => {
   });
 
   it("reports whether auth is enabled", async () => {
-    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true });
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true, methods: ["password"] });
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
     expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false });
   });

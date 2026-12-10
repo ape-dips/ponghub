@@ -138,10 +138,15 @@ test.describe("editing and deleting matches on a phone", () => {
     await expect(rows.first()).toContainText(`${a.name} 11-8 ${b.name}`);
     expect(await storedMatch(page, match.id)).toMatchObject({ scores: [11, 8], winnerId: a.id });
 
+    // These players keep their matches across tests, and other specs record 11-8
+    // games between them too (a tournament series in tournament-formats.spec.ts),
+    // so check that this match's row went, not that no 11-8 row is left.
+    const sameScore = rows.filter({ hasText: `${a.name} 11-8 ${b.name}` });
+    const before = await sameScore.count();
     page.once("dialog", (dialog) => void dialog.accept());
     await rowAction(rows.first(), "Delete", a, b);
     await expectToast(page, "Match removed");
-    await expect(rows.filter({ hasText: `${a.name} 11-8 ${b.name}` })).toHaveCount(0);
+    await expect(sameScore).toHaveCount(before - 1);
     expect(await storedMatch(page, match.id)).toBeUndefined();
   });
 });

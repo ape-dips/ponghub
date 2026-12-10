@@ -8,16 +8,21 @@ import { ServerError } from "@/lib/server/errors";
 // Keys (after the environment prefix):
 //   auth:user:<id>      the user record
 //   auth:email:<email>  the id of the user with that (normalized) email
+//   auth:github:<id>    the id of the user with that numeric GitHub id (#268)
 //   auth:lock:writes    every account write holds it, so a uniqueness check and
 //                       the save after it can't interleave with another sign-up
 
 export type UserRecord = {
   id: string;
   name: string;
-  /** Trimmed and lowercased. */
-  email: string;
-  /** A PHC string from lib/server/accounts/passwords.ts. */
-  passwordHash: string;
+  /** Trimmed and lowercased. Accounts made with GitHub have none (#268). */
+  email?: string;
+  /** A PHC string from lib/server/accounts/passwords.ts. Accounts made with GitHub have none. */
+  passwordHash?: string;
+  /** GitHub's numeric user id, which never changes (#268). */
+  githubId?: number;
+  /** The GitHub login at the last sign-in. Only for display: logins can be renamed. */
+  githubLogin?: string;
   /** Sessions carry it; raising it signs the user out everywhere. */
   tokenVersion: number;
   createdAt: string;
@@ -30,6 +35,7 @@ export type Membership = { groupId: string; role: GroupRole };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
+const githubKey = (githubId: number) => envKey(`auth:github:${githubId}`);
 const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
 
 export class AccountStorage {
@@ -62,7 +68,13 @@ export class AccountStorage {
       throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
     }
     await this.client.setValue(userKey(user.id), user);
-    await this.client.setValue(emailKey(user.email), user.id);
+    if (user.email) await this.client.setValue(emailKey(user.email), user.id);
+    if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
+  }
+
+  async findUserByGitHubId(githubId: number): Promise<UserRecord | null> {
+    const id = await this.client.getValue<string>(githubKey(githubId));
+    return id ? this.findUser(id) : null;
   }
 
   /** Wrong passwords for `email` in its current window, and the ms until it ends. */

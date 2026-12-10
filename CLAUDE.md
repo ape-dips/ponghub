@@ -93,7 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
-| `lib/server/accounts/` | User accounts (#257): `passwords.ts` (Argon2id from `node:crypto`, scrypt fallback, PHC strings, `needsRehash`), `tokens.ts` (v2 session tokens carrying the user id and token version, HMAC-SHA256 under HKDF keys per purpose; never RSA/ECDSA), `storage.ts`, `users.ts`, `session.ts` (cookie, same-origin check, current user) and `attempts.ts` (sign-in limits). See Authentication |
+| `lib/server/accounts/` | User accounts (#257): `passwords.ts` (Argon2id from `node:crypto`, scrypt fallback, PHC strings, `needsRehash`), `tokens.ts` (v2 session tokens carrying the user id and token version, HMAC-SHA256 under HKDF keys per purpose; never RSA/ECDSA), `storage.ts`, `users.ts`, `session.ts` (cookies, same-origin check, current user), `attempts.ts` (sign-in limits), `github.ts` and `githubAccounts.ts` (sign in with GitHub). See Authentication |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
@@ -135,7 +135,8 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 - **Session:** a v2 token (`lib/server/accounts/tokens.ts`) in an HttpOnly, `SameSite=Lax` cookie: `__Host-ponghub_session` with `Secure` over HTTPS, `ponghub_session` on plain-HTTP localhost. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
 - **Cross-site requests:** the three POSTs refuse them with 403 unless `Origin` matches or `Sec-Fetch-Site` is `same-origin`.
 - **Attempt limits:** sign-in counts wrong passwords against the IP (the same counter as wrong codes) and against the email, 10 each per 15 minutes. An unknown email is checked against a decoy hash, so it takes as long as a wrong password. Wrong invite codes count against the IP (`invite-failures:ip:<ip>`, at join and sign-up) and the account (`invite-failures:user:<id>`), 10 each per 15 minutes; a right code clears neither. Each IP gets 10 sign-ups an hour (`signups:<ip>`), since each costs an Argon2 hash (`lib/server/accounts/limits.ts`). All answer 429 with `Retry-After`.
-- **Storage:** accounts are global, not per group: `auth:user:<id>` and `auth:email:<email>`, saved under `auth:lock:writes` (`lib/server/accounts/storage.ts`).
+- **Sign in with GitHub (#268),** hand-written (`lib/server/accounts/github.ts`, `githubAccounts.ts`), on only when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set and never on preview deploys (their URLs change, so GitHub can't call them back); otherwise both routes answer 404. `GET /backend/auth/github/start?returnTo=/path` puts a random state, a PKCE verifier (S256) and `returnTo` in a signed 10-minute `ponghub_oauth` cookie (its own HKDF purpose, `oauth-state`, so it's never accepted as a session or the reverse) and redirects to GitHub. `returnTo` must be a path with one leading `/`; anything else becomes `/`. `GET /backend/auth/github/callback` checks `state` against the cookie in constant time (400 otherwise), clears the cookie whatever happens, exchanges the code with the secret and verifier, reads `GET https://api.github.com/user`, signs in to the account with that **numeric GitHub id** (created on first sign-in, no password or email) and redirects to `returnTo`. GitHub failures answer 502 and a cancel 400, with no session. The callback is a top-level navigation from github.com, so it can't check `Origin`; state and PKCE protect it. An email account with the same address is never signed in to or linked automatically. `start?link=1` (needs a session) attaches GitHub to the signed-in account instead; 409 if that GitHub account belongs to someone else. `GET /backend/auth/status` adds `methods: ["password", "github"?]` while accounts are on. Setting up the OAuth apps: `docs/github-sign-in.md`.
+- **Storage:** accounts are global, not per group: `auth:user:<id>`, `auth:email:<email>` and `auth:github:<github id>`, saved under `auth:lock:writes` (`lib/server/accounts/storage.ts`). Accounts made with GitHub have no `email` or `passwordHash`; email sign-in refuses them as a wrong password.
 - **Accounts don't unlock writes yet;** write routes still take only the shared-code token until roles land (#263).
 
 ### Rating System
@@ -254,6 +255,8 @@ KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
 PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PONGHUB_SHARED_SECRET)
+GITHUB_CLIENT_ID=         # Sign in with GitHub (#268): the OAuth app's client id. Production only, not previews (docs/github-sign-in.md)
+GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800

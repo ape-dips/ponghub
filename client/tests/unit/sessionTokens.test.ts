@@ -139,3 +139,38 @@ describe("v2 session tokens", () => {
     expect(() => issueSessionToken(claims, NOW)).toThrow("Invalid session claims");
   });
 });
+
+describe("GitHub sign-in state tokens", () => {
+  const STATE = { state: "s".repeat(43), verifier: "v".repeat(43), returnTo: "/players" };
+
+  beforeEach(() => {
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "shared");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "auth-secret");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("round-trips state, verifier, returnTo and the user to link, for 10 minutes", async () => {
+    const { issueOAuthState, readOAuthState } = await load();
+    const token = issueOAuthState({ ...STATE, linkUserId: "u1" }, NOW);
+
+    expect(readOAuthState(token, NOW)).toEqual({ ...STATE, linkUserId: "u1" });
+    expect(readOAuthState(issueOAuthState(STATE, NOW), NOW)).toEqual({ ...STATE, linkUserId: null });
+    expect(readOAuthState(token, NOW + 599_000)).not.toBeNull();
+    expect(readOAuthState(token, NOW + 600_000)).toBeNull();
+  });
+
+  it("rejects a changed state", async () => {
+    const { issueOAuthState, readOAuthState } = await load();
+    const token = issueOAuthState(STATE, NOW);
+    expect(readOAuthState(tamper(token, (p) => (p.state = "x".repeat(43))), NOW)).toBeNull();
+  });
+
+  it("is never accepted as a session, and a session never as state", async () => {
+    const { issueOAuthState, readOAuthState, issueSessionToken, readSessionToken } = await load();
+    expect(readSessionToken(issueOAuthState(STATE, NOW), NOW)).toBeNull();
+    expect(readOAuthState(issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW), NOW)).toBeNull();
+  });
+});

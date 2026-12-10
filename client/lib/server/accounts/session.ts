@@ -17,11 +17,29 @@ const isHttps = (request: Request) => new URL(request.url).protocol === "https:"
 // __Host- makes the browser insist on Secure, Path=/ and no Domain: no subdomain
 // can set or read it. Plain-HTTP localhost can't have Secure cookies, so it gets
 // the bare name.
-const cookieName = (request: Request) => (isHttps(request) ? "__Host-ponghub_session" : "ponghub_session");
+// "session" is the session cookie; "oauth" holds GitHub sign-in state (#268).
+type CookieKind = "session" | "oauth";
+const cookieName = (request: Request, kind: CookieKind) => `${isHttps(request) ? "__Host-" : ""}ponghub_${kind}`;
 
-function cookie(request: Request, value: string, maxAge: number): string {
+/** Appends an HttpOnly, SameSite=Lax cookie; a maxAge of 0 clears it. */
+export function setCookie(request: Request, response: NextResponse, kind: CookieKind, value: string, maxAge: number): NextResponse {
   const secure = isHttps(request) ? "; Secure" : "";
-  return `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+  response.headers.append("Set-Cookie", `${cookieName(request, kind)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`);
+  return response;
+}
+
+export function readCookie(request: Request, kind: CookieKind): string | null {
+  const name = cookieName(request, kind);
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=") || null;
+  }
+  return null;
+}
+
+/** Accounts are on and can sign sessions, without throwing: for the status route. */
+export function accountsAvailable(): boolean {
+  return isFeatureEnabled("accounts") && Boolean(tokenSecret());
 }
 
 /**
@@ -51,27 +69,16 @@ export function requireSameOrigin(request: Request): void {
 
 export function setSessionCookie(request: Request, response: NextResponse, user: UserRecord): NextResponse {
   const token = issueSessionToken({ userId: user.id, tokenVersion: user.tokenVersion });
-  response.headers.append("Set-Cookie", cookie(request, token, SESSION_TTL_SECONDS));
-  return response;
+  return setCookie(request, response, "session", token, SESSION_TTL_SECONDS);
 }
 
 export function clearSessionCookie(request: Request, response: NextResponse): NextResponse {
-  response.headers.append("Set-Cookie", cookie(request, "", 0));
-  return response;
-}
-
-function sessionToken(request: Request): string | null {
-  const name = cookieName(request);
-  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return value.join("=") || null;
-  }
-  return null;
+  return setCookie(request, response, "session", "", 0);
 }
 
 /** The signed-in user, or null: no cookie, a bad or expired token, or one from before "sign out everywhere". */
 export async function currentUser(request: Request, users = new UserService()): Promise<UserRecord | null> {
-  const token = sessionToken(request);
+  const token = readCookie(request, "session");
   const claims = token ? readSessionToken(token) : null;
   if (!claims) return null;
   const user = await users.findUser(claims.userId);
