@@ -50,3 +50,9 @@ export const currentWorktreeEnv = (env = process.env) => {
 // behaves like production and e2e can log in without setup. Local-only: Vercel
 // never runs scripts/dev.mjs, and production sets its own secret.
 export const LOCAL_SHARED_SECRET = "ponghub-local";
+
+// The account session signing key for local dev and e2e when .env.local doesn't
+// set PONGHUB_AUTH_SECRET. Account sessions are never signed with the shared code
+// (#280), so without this the account routes would answer 503 locally.
+// Local-only, like LOCAL_SHARED_SECRET; production sets its own.
+export const LOCAL_AUTH_SECRET = "ponghub-local-sessions";

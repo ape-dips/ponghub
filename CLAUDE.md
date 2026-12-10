@@ -129,8 +129,8 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 
 **User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`:
 - **Routes:** `POST /backend/auth/signup` (`{email, password, name}`), `POST /backend/auth/signin`, `POST /backend/auth/signout` (`?everywhere=1` raises the user's token version, ending every session) and `GET /backend/auth/session` (`{user}` or `{user: null}`). With the toggle off they answer 404.
-- **Session:** a v2 token (`lib/server/accounts/tokens.ts`) in an HttpOnly, `SameSite=Lax` cookie: `__Host-ponghub_session` with `Secure` over HTTPS, `ponghub_session` on plain-HTTP localhost. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
-- **Cross-site requests:** the three POSTs refuse them with 403 unless `Origin` matches or `Sec-Fetch-Site` is `same-origin`.
+- **Session:** a v2 token (`lib/server/accounts/tokens.ts`), signed only with `PONGHUB_AUTH_SECRET` (never the shared code, which every player knows, #280; without it the account routes answer 503), in an HttpOnly, `SameSite=Lax` cookie: `__Host-ponghub_session` with `Secure` over HTTPS, `ponghub_session` on plain-HTTP localhost. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
+- **Cross-site requests:** the three POSTs refuse them with 403 unless `Origin` matches the request URL, its `Host` or `X-Forwarded-Host` (so `127.0.0.1` and proxies work, #280), or `Sec-Fetch-Site` is `same-origin`.
 - **Attempt limits:** sign-in counts wrong passwords against the IP (the same counter as wrong codes) and against the email, 10 each per 15 minutes. An unknown email is checked against a decoy hash, so it takes as long as a wrong password.
 - **Storage:** accounts are global, not per group: `auth:user:<id>` and `auth:email:<email>`, saved under `auth:lock:writes` (`lib/server/accounts/storage.ts`).
 - **Accounts don't unlock writes yet;** write routes still take only the shared-code token until roles land (#263).
@@ -250,7 +250,7 @@ REDIS_URL=redis://localhost:6379
 KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
-PONGHUB_AUTH_SECRET=      # Optional token signing key (default: derived from PONGHUB_SHARED_SECRET)
+PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800

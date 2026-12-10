@@ -22,6 +22,8 @@ vi.mock("@/lib/server/accounts/passwords", async (importOriginal) => {
 beforeEach(() => {
   fakeRedisStore.clear();
   vi.stubEnv("PONGHUB_SHARED_SECRET", SHARED_SECRET);
+  // Account sessions are signed only with this (#280), never with the shared code.
+  vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
   // Accounts are off in production (lib/featureToggles.ts); the suite tests them on,
   // and accounts.test.ts checks that turning them off hides every account route.
   vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "true");
