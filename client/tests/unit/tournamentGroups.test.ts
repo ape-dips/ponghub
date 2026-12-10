@@ -5,6 +5,7 @@ import {
   groupSizes,
   groupQualifiers,
   groupStandings,
+  isGroupComplete,
   isGroupStageComplete,
   knockoutSlotLabels,
   maxGroupCount,
@@ -266,6 +267,23 @@ describe("group stage progress", () => {
     expect(groupQualifiers(t)).toEqual([5, 6, 4, 3]);
     expect(groupQualifiers({ ...t, advancePerGroup: 1 })).toEqual([5, 6]);
   });
+
+  it("leaves the places of a group still playing empty", () => {
+    const groups: TournamentGroup[] = [
+      { id: "A", name: "Group A", playerIds: [1, 4, 5] },
+      { id: "B", name: "Group B", playerIds: [2, 3, 6] },
+    ];
+    const matches = groups.flatMap(roundRobinMatches);
+    for (const m of matches.filter((x) => x.groupId === "A")) {
+      m.winnerId = m.playerOneId!;
+      m.scores = [[11, 5]];
+    }
+    matches.find((x) => x.groupId === "B")!.winnerId = 2;
+    const t = makeTournament({ kind: "groups", groups, advancePerGroup: 2, matches, participantIds: range(6) });
+    expect(isGroupComplete(t, "A")).toBe(true);
+    expect(isGroupComplete(t, "B")).toBe(false);
+    expect(groupQualifiers(t)).toEqual([1, null, 4, null]);
+  });
 });
 
 describe("knockoutSlotLabels", () => {
@@ -275,9 +293,9 @@ describe("knockoutSlotLabels", () => {
     const t = makeTournament({ kind: "groups", groups: groups(3), advancePerGroup: 2 });
     expect(knockoutSlotLabels(t)).toEqual({
       r0m0: ["A1", null],
-      r0m1: ["A2", "C2"],
+      r0m1: ["B2", "C2"],
       r0m2: ["B1", null],
-      r0m3: ["C1", "B2"],
+      r0m3: ["C1", "A2"],
     });
   });
 

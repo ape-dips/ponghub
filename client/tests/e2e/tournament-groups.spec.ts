@@ -85,9 +85,9 @@ test("groups tournament on a phone: create, record a group match, standings, kno
     await expect(rounds.locator("[data-match-id]").first()).toContainText("B2");
   });
 
-  await test.step("once every group match is decided, the knockout fills and opens", async () => {
+  const playGroup = async (prefix: string) => {
     const tournament = (await getTournament(request, id))!;
-    for (const match of tournament.matches.filter((m) => m.id.startsWith("g") && m.winnerId === undefined)) {
+    for (const match of tournament.matches.filter((m) => m.id.startsWith(prefix) && m.winnerId === undefined)) {
       // The better seed (player one) wins every group match.
       const response = await request.put(`/backend/tournaments/${id}/matches/${match.id}`, {
         headers: authHeaders(token),
@@ -96,6 +96,22 @@ test("groups tournament on a phone: create, record a group match, standings, kno
       await expect(response).toBeOK();
     }
     await page.reload({ waitUntil: "domcontentloaded" });
+  };
+
+  await test.step("a finished group puts its two in the knockout, the other group's places still labelled", async () => {
+    await playGroup("gA");
+    await page.getByRole("radio", { name: "Knockout" }).click();
+    const matches = page.getByTestId("rounds").locator("[data-match-id]");
+    await expect(matches.nth(0)).toContainText(s1.name);
+    await expect(matches.nth(0)).toContainText("B2");
+    await expect(matches.nth(1)).toContainText("B1");
+    await expect(matches.nth(1)).toContainText(a2.name);
+    // The knockout opens only once every group is done.
+    await expect(page.getByTestId("rounds")).not.toContainText("Record match");
+  });
+
+  await test.step("once every group match is decided, the knockout fills and opens", async () => {
+    await playGroup("g");
     await expect(page.getByRole("radio", { name: "Knockout" })).toBeChecked();
     const rounds = page.getByTestId("rounds");
     await expect(rounds.locator("[data-match-id]")).toHaveCount(2);

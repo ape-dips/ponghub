@@ -161,11 +161,18 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
   created.
 - Knockout seeds: the group winners in group order (A1, B1, C1, ...), then the
   runners-up in group order (A2, B2, ...). Then the standard bracket above.
-- A runner-up never plays their own group's winner in round 1. If the
-  standard bracket would pair them, the runner-up swaps places with the
-  nearest runner-up who causes no clash.
-- If a group result is corrected before the knockout has started, the
-  knockout is filled again from the corrected tables. Once a knockout result
+- A group's winner and runner-up start in opposite halves of the bracket,
+  so they can only meet in the final, just like seeds 1 and 2. The group
+  winners keep their places in the standard bracket (and the byes). The
+  runner-up places in each half go to the runners-up whose group winner is
+  in the other half, the best seed first.
+- As soon as a group has played all its matches, its qualifiers take their
+  places in the knockout. The places of groups still playing show which
+  group place fills them ("B2"). Knockout matches can be played once every
+  group is done.
+- Until the first knockout result is in, the knockout is always the one the
+  group tables give. If a group result is corrected before then, or these
+  rules change, it is filled again. Once a knockout result
   is in, group results can't be changed.
 
 ### Series length

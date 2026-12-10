@@ -24,33 +24,29 @@ export function seedOrder(size: number): number[] {
 
 /**
  * seedOrder for a knockout fed by groups, where seeds 1..G are the group
- * winners A..G and G+1..2G the runners-up A..G. Where a runner-up would meet
- * their own group winner in round 1, they swap places with the nearest-seeded
- * runner-up that clashes with nobody. Byes stay with the best seeds.
+ * winners A..G and G+1..2G the runners-up A..G. Group winners and byes keep
+ * their standard places. Each runner-up starts in the other half from their
+ * own group winner, so the two can only meet in the final, as seeds 1 and 2:
+ * a half's runner-up places go, best seed first, to the runners-up whose
+ * winners are in the other half.
  */
 export function groupKnockoutOrder(groupCount: number, advancePerGroup: 1 | 2): number[] {
   const qualifiers = groupCount * advancePerGroup;
   const order = seedOrder(nextPowerOfTwo(qualifiers));
-  const groupOf = (seed: number) => (seed > qualifiers ? null : (seed - 1) % groupCount);
+  const half = order.length / 2;
+  const inTopHalf = (seed: number) => order.indexOf(seed) < half;
   const isRunnerUp = (seed: number) => seed > groupCount && seed <= qualifiers;
-  const partner = (slot: number) => slot ^ 1;
-  const clashes = (slot: number) => {
-    const group = groupOf(order[slot]);
-    return group !== null && group === groupOf(order[partner(slot)]);
-  };
-  const isByeSlot = (slot: number) => groupOf(order[partner(slot)]) === null;
 
-  for (let slot = 0; slot < order.length; slot++) {
-    if (!isRunnerUp(order[slot]) || !clashes(slot)) continue;
-    const candidates = order
-      .map((seed, other) => ({ seed, other }))
-      .filter(({ seed, other }) => isRunnerUp(seed) && partner(other) !== slot && other !== slot && !isByeSlot(other))
-      .sort((a, b) => Math.abs(a.seed - order[slot]) - Math.abs(b.seed - order[slot]) || a.seed - b.seed);
-    for (const { other } of candidates) {
-      [order[slot], order[other]] = [order[other], order[slot]];
-      if (!clashes(slot) && !clashes(other)) break;
-      [order[slot], order[other]] = [order[other], order[slot]];
-    }
+  for (const top of [true, false]) {
+    const places = order
+      .map((seed, slot) => ({ seed, slot }))
+      .filter(({ seed, slot }) => isRunnerUp(seed) && slot < half === top)
+      .sort((a, b) => a.seed - b.seed);
+    // Runner-up of group g is seed G + g + 1; their winner is seed g + 1.
+    const runnersUp = Array.from({ length: groupCount }, (_, g) => g)
+      .filter((g) => isRunnerUp(groupCount + g + 1) && inTopHalf(g + 1) !== top)
+      .map((g) => groupCount + g + 1);
+    places.forEach(({ slot }, i) => (order[slot] = runnersUp[i]));
   }
   return order;
 }
