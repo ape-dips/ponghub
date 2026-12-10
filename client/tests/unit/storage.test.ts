@@ -108,6 +108,17 @@ describe("KvStorage key prefixing", () => {
 
     expect(redis.redisRead.get).toHaveBeenCalledWith("matches");
   });
+
+  it("puts a group's namespace after the environment prefix", async () => {
+    process.env.VERCEL_ENV = "preview";
+    const redis = await getRedisMocks();
+    redis.redisRead.get.mockResolvedValue([]);
+
+    const { KvStorage } = await import("@/lib/server/storage");
+    await new KvStorage(undefined, { namespace: "g:k7f2:" }).loadMatches();
+
+    expect(redis.redisRead.get).toHaveBeenCalledWith("preview:g:k7f2:matches");
+  });
 });
 
 describe("KvStorage loadList resilience", () => {
@@ -214,5 +225,61 @@ describe("KvStorage with InMemoryRedisClient", () => {
 
     expect(await storageA.loadMatches()).toEqual([match]);
     expect(await storageB.loadMatches()).toEqual([]);
+  });
+});
+
+describe("KvStorage group namespaces", () => {
+  const match = {
+    id: 7,
+    recordedAt: "2026-12-01T00:00:00.000Z",
+    playerIds: [1, 2] as [number, number],
+    winnerId: 2,
+    scores: [8, 11] as [number, number],
+  };
+
+  async function saveEverything(storage: KvStorage) {
+    await storage.withWriteLock(async () => {
+      await storage.savePlayers([]);
+      await storage.saveMatches([match]);
+      await storage.saveLastMatchId(7);
+      await storage.saveSeasons([]);
+      await storage.saveTournaments([]);
+    });
+  }
+
+  it("keeps today's key names when there is no namespace (the legacy group)", async () => {
+    const client = new InMemoryRedisClient();
+    await saveEverything(new KvStorage(client));
+
+    for (const key of ["players", "matches", "matches:lastId", "seasons", "tournaments"]) {
+      expect(await client.get(key), key).not.toBeNull();
+    }
+  });
+
+  it("stores a namespaced group's lists under its prefix", async () => {
+    const client = new InMemoryRedisClient();
+    await saveEverything(new KvStorage(client, { namespace: "g:b:" }));
+
+    for (const key of ["players", "matches", "matches:lastId", "seasons", "tournaments"]) {
+      expect(await client.get(`g:b:${key}`), key).not.toBeNull();
+      expect(await client.get(key), key).toBeNull();
+    }
+  });
+
+  it("never shows one group's data to another", async () => {
+    const client = new InMemoryRedisClient();
+    const groupA = new KvStorage(client, { namespace: "g:a:" });
+    const groupB = new KvStorage(client, { namespace: "g:b:" });
+    const legacy = new KvStorage(client);
+
+    await groupA.withWriteLock(async () => {
+      await groupA.saveMatches([match]);
+      await groupA.saveLastMatchId(7);
+    });
+
+    expect(await groupA.loadMatches()).toEqual([match]);
+    expect(await groupB.loadMatches()).toEqual([]);
+    expect(await groupB.loadLastMatchId()).toBe(0);
+    expect(await legacy.loadMatches()).toEqual([]);
   });
 });

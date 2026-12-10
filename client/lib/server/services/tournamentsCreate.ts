@@ -4,7 +4,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import { BadRequestError } from "@/lib/server/errors";
 import { drawGroups, defaultGroupCount, maxGroupCount, roundRobinMatches } from "@/lib/tournamentGroups";
 import { buildKnockout, groupKnockoutOrder } from "@/lib/tournamentKnockout";
-import type { Tournament, TournamentKind } from "@/lib/types";
+import { isTournamentFormat } from "@/lib/tournamentSeries";
+import type { Tournament, TournamentFormats, TournamentKind } from "@/lib/types";
 
 export const MAX_PARTICIPANTS = 64;
 
@@ -17,6 +18,7 @@ export type TournamentOptions = {
   groupCount?: unknown;
   advancePerGroup?: unknown;
   anyOrder?: unknown;
+  formats?: unknown;
 };
 
 /** Checks the name and participant list; returns the trimmed name. */
@@ -34,6 +36,23 @@ export function validateEntry(name: string, participantIds: number[], playerExis
     if (!playerExists(id)) throw new BadRequestError(`Player ${id} not found`);
   }
   return trimmed;
+}
+
+/** Validates series lengths for a `kind` tournament; undefined or null means none. */
+export function parseFormats(value: unknown, kind: TournamentKind): TournamentFormats | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new BadRequestError("formats must be an object with group, knockout and final");
+  }
+  const { group, knockout, final } = value as Record<string, unknown>;
+  if (kind === "knockout" && group !== undefined) {
+    throw new BadRequestError("A knockout tournament has no group matches: leave out formats.group");
+  }
+  const fields: [string, unknown][] = [...(kind === "groups" ? [["group", group] as [string, unknown]] : []), ["knockout", knockout], ["final", final]];
+  for (const [key, format] of fields) {
+    if (!isTournamentFormat(format)) throw new BadRequestError(`formats.${key} must be bo1, bo3, bo5 or bo7`);
+  }
+  return kind === "groups" ? { group, knockout, final } as TournamentFormats : { knockout, final } as TournamentFormats;
 }
 
 function parseKind(kind: unknown): TournamentKind {
@@ -76,9 +95,11 @@ export function buildTournament(name: string, seededIds: number[], options: Tour
   if (options.anyOrder !== undefined && typeof options.anyOrder !== "boolean") {
     throw new BadRequestError("anyOrder must be true or false");
   }
-  if (parseKind(options.kind) === "knockout") {
+  const kind = parseKind(options.kind);
+  const formats = parseFormats(options.formats, kind);
+  if (kind === "knockout") {
     if (options.anyOrder) throw new BadRequestError("anyOrder is for groups tournaments: a knockout's order follows from the bracket");
-    return { ...base, kind: "knockout", matches: buildKnockout(seededIds) };
+    return { ...base, kind: "knockout", ...(formats ? { formats } : {}), matches: buildKnockout(seededIds) };
   }
   const { groupCount, advancePerGroup } = parseGroupOptions(seededIds.length, options);
   const groups = drawGroups(seededIds, groupCount, secureRandom);
@@ -90,6 +111,7 @@ export function buildTournament(name: string, seededIds: number[], options: Tour
     groups,
     advancePerGroup,
     ...(options.anyOrder ? { anyOrder: true as const } : {}),
+    ...(formats ? { formats } : {}),
     matches: [
       ...groups.flatMap(roundRobinMatches),
       ...buildKnockout(Array<null>(qualifiers).fill(null), groupKnockoutOrder(groupCount, advancePerGroup)),

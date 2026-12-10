@@ -11,8 +11,9 @@ export type ApiTournament = {
   winnerId?: number;
   participantIds: number[];
   anyOrder?: true;
+  formats?: { group?: string; knockout: string; final: string };
   groups?: { id: string; name: string; playerIds: number[] }[];
-  matches: { id: string; groupId?: string; round: number; position: number; playerOneId: number | null; playerTwoId: number | null; winnerId?: number; isBye: boolean; matchRecordIds?: number[] }[];
+  matches: { id: string; groupId?: string; round: number; position: number; playerOneId: number | null; playerTwoId: number | null; winnerId?: number; isBye: boolean; matchRecordIds?: number[]; format?: string; scores?: [number, number][] }[];
 };
 
 export const createTournament = async (

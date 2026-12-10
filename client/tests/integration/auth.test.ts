@@ -12,7 +12,14 @@ const endpoints = routes.flatMap((route) =>
 
 // Writes that are reachable without a token. Keep this list short and
 // justified; anything not here must reject anonymous callers.
-const PUBLIC_WRITES = new Set(["POST /backend/auth/login"]);
+// The account routes are how you get a session in the first place; they refuse
+// cross-site requests instead (accounts.test.ts).
+const PUBLIC_WRITES = new Set([
+  "POST /backend/auth/login",
+  "POST /backend/auth/signup",
+  "POST /backend/auth/signin",
+  "POST /backend/auth/signout",
+]);
 // Reads that need a token.
 const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
 

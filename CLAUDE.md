@@ -93,6 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
+| `lib/server/accounts/` | User accounts (#257): `passwords.ts` (Argon2id from `node:crypto`, scrypt fallback, PHC strings, `needsRehash`), `tokens.ts` (v2 session tokens carrying the user id and token version, HMAC-SHA256 under HKDF keys per purpose; never RSA/ECDSA), `storage.ts`, `users.ts`, `session.ts` (cookie, same-origin check, current user) and `attempts.ts` (sign-in limits). See Authentication |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
@@ -125,6 +126,14 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 ### Authentication
 
 Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/auth/login` → server signs token → client stores in `localStorage`, sends as `X-Ponghub-Token`. Login allows 10 wrong codes per IP in 15 minutes (counted from the first), then answers 429 with `Retry-After` until the window ends; a correct code clears the count (`lib/server/services/loginAttempts.ts`, a Redis counter). All write endpoints call `requireAuthToken()`. Reads are unauthenticated. Auth is disabled when `PONGHUB_SHARED_SECRET` is unset.
+
+**User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`:
+- **Routes:** `POST /backend/auth/signup` (`{email, password, name}`), `POST /backend/auth/signin`, `POST /backend/auth/signout` (`?everywhere=1` raises the user's token version, ending every session) and `GET /backend/auth/session` (`{user}` or `{user: null}`). With the toggle off they answer 404.
+- **Session:** a v2 token (`lib/server/accounts/tokens.ts`) in an HttpOnly, `SameSite=Lax` cookie: `__Host-ponghub_session` with `Secure` over HTTPS, `ponghub_session` on plain-HTTP localhost. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
+- **Cross-site requests:** the three POSTs refuse them with 403 unless `Origin` matches or `Sec-Fetch-Site` is `same-origin`.
+- **Attempt limits:** sign-in counts wrong passwords against the IP (the same counter as wrong codes) and against the email, 10 each per 15 minutes. An unknown email is checked against a decoy hash, so it takes as long as a wrong password.
+- **Storage:** accounts are global, not per group: `auth:user:<id>` and `auth:email:<email>`, saved under `auth:lock:writes` (`lib/server/accounts/storage.ts`).
+- **Accounts don't unlock writes yet;** write routes still take only the shared-code token until roles land (#263).
 
 ### Rating System
 
@@ -250,6 +259,7 @@ PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across 
 PONGHUB_BROWSER_SLOTS=1   # Local only: how many verify runs may run their browser tests at once across worktrees
 PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
 PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instead of the git history (e2e and visual servers)
+NEXT_PUBLIC_TOGGLE_ACCOUNTS=  # true: user accounts (#257). Leave unset in production until the epic ships
 
 # Vercel (build)
 VERCEL_DEEP_CLONE=true    # Full git history in the build, so What's New isn't cut to the last 10 commits
@@ -266,6 +276,8 @@ deployments from sharing production data:
 | Vercel preview | `preview` | `preview:` | `preview:tournaments` |
 | Vercel production | `production` | _(none)_ | `tournaments` |
 
+**Groups (#257).** Each group is its own league, and its keys get a second prefix after the environment's: `g:<id>:` (`lib/server/groups.ts`, `groupRef(id)`), e.g. `preview:g:k7f2:tournaments`. The legacy group (`LEGACY_GROUP`, today's league) has an empty group prefix, so its keys are exactly the ones above and backups, `data_archive/` and the rating oracle are unaffected. `getServices(group)` and `withWriteLock(write, group)` take a `GroupRef` and default to the legacy group until routes pass theirs. The login attempt counters (`login-failures:<ip>`) stay global.
+
 **Seeding preview data** (run whenever you need fresh preview data):
 ```bash
 vercel env pull --environment production --yes .env.production.local
@@ -280,7 +292,7 @@ Never commit `.env.production.local` — it contains production secrets.
 - **Server-only code** lives in `lib/server/`. Never import from client components.
 - **Stats are derived, not stored.** Match records are source of truth; player stats are computed on read.
 - **Legacy normalization** happens in `PlayerService.loadPlayers()`: old formats are upgraded in memory on load and saved by the next write.
-- **Writes go through `withWriteLock()`** (`lib/server/services/factory.ts`), not `getServices()`. Each write loads whole lists, changes them and saves them back, so concurrent writes would overwrite each other (#140). `withWriteLock` holds one Redis lock per namespace (`SET NX PX`, Lua compare-and-delete to release) for the whole load-change-save. `KvStorage` refuses to save outside it, and a write that waits more than 8s answers 503. Parse and validate the request before calling it so the lock stays short.
+- **Writes go through `withWriteLock()`** (`lib/server/services/factory.ts`), not `getServices()`. Each write loads whole lists, changes them and saves them back, so concurrent writes would overwrite each other (#140). `withWriteLock` holds one Redis lock per group (`<prefix>lock:writes`, `SET NX PX`, Lua compare-and-delete to release) for the whole load-change-save. `KvStorage` refuses to save outside it, and a write that waits more than 8s answers 503. Parse and validate the request before calling it so the lock stays short.
 - **Error hierarchy**: `ServerError`, `UnauthorizedError`, `NotFoundError` in `lib/server/errors.ts`.
 - **No caching, on purpose.** `getServices()` builds fresh services from Redis on every call, and API responses are `Cache-Control: no-store`. Traffic is low, so correctness beats saving Redis reads. Don't add module-level, in-memory or CDN caching back.
 - **`server-only` mock**: `tests/unit/mocks/server-only.ts` stubs the `server-only` package so unit tests can import server modules without Next.js runtime guards throwing.

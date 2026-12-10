@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { API_BASE_URL } from "@/lib/config";
 import { defaultGroupCount, maxGroupCount } from "@/lib/tournamentGroups";
-import type { CreateTournamentRequest, Player, Tournament, TournamentKind } from "@/lib/types";
+import type { CreateTournamentRequest, Player, Tournament, TournamentFormats, TournamentKind } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import { groupProblem } from "./bracket";
 import { CreatePreview, GroupOptions } from "./CreatePreview";
 import { ParticipantPicker } from "./ParticipantPicker";
 import { Segmented } from "./Segmented";
+import { STANDARD_FORMATS, SeriesLengthsFields } from "./SeriesLengths";
 
 type CreateTournamentDialogProps = {
   players: Player[];
@@ -45,6 +46,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
   const [pickedGroups, setPickedGroups] = useState<number | null>(null);
   const [advance, setAdvance] = useState<1 | 2>(2);
   const [anyOrder, setAnyOrder] = useState(false);
+  const [formats, setFormats] = useState<TournamentFormats | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const rating = (player: Player) => getPlayerRating(player, currentSeasonId);
@@ -68,6 +70,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
     setPickedGroups(null);
     setAdvance(2);
     setAnyOrder(false);
+    setFormats(null);
     setOpen(false);
   };
 
@@ -93,6 +96,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
         name: name.trim(),
         participantIds: seeded.map((p) => p.id),
         ...(kind === "groups" ? { kind, groupCount: groups, advancePerGroup: advance, ...(anyOrder ? { anyOrder } : {}) } : {}),
+        ...(formats ? { formats } : {}),
       };
       const response = await fetch(`${API_BASE_URL}/tournaments`, {
         method: "POST",
@@ -143,7 +147,11 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
               <Segmented
                 label="Format"
                 value={kind}
-                onChange={(v) => setKind(v as TournamentKind)}
+                onChange={(v) => {
+                  setKind(v as TournamentKind);
+                  // The stages differ by kind (a knockout has no group matches).
+                  if (formats) setFormats(STANDARD_FORMATS(v as TournamentKind));
+                }}
                 options={[
                   { value: "knockout", label: "Knockout" },
                   { value: "groups", label: "Groups + knockout" },
@@ -170,6 +178,10 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
                 </div>
               </>
             )}
+            <div className="space-y-2">
+              <span className={`block ${sectionLabel}`}>Series length</span>
+              <SeriesLengthsFields kind={kind} value={formats} onChange={setFormats} />
+            </div>
             <ParticipantPicker players={players} selectedIds={selectedIds} rating={rating} onToggle={togglePlayer} />
           </div>
 

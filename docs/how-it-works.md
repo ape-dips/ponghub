@@ -45,7 +45,7 @@ What follows from this:
 
 **Tournament matches are ordinary rated matches.** Every game played in a
 tournament is recorded like any other match and counts for ELO the same way.
-In a best of 3 or best of 5, each game counts as its own match.
+In a best of 3, 5 or 7, each game counts as its own match.
 
 **Seasons.** A new season starts everyone again on the starting rating. The
 previous season's final ratings are kept as history.
@@ -106,7 +106,51 @@ Code: `roundRobinMatches` and `groupStandings` in
      skipped)
   2. game difference (games won minus games lost)
   3. point difference
-  4. their seed (rating at creation)
+  4. their seed (rating at creation), only if nothing above separates them
+- When a step splits the level players into smaller groups, each group that
+  is still level starts again from step 1. So when one player is separated
+  from three, the two left are decided by the match between them, not by
+  seed.
+- Game and point difference count every group match a player played, not
+  just the matches between the level players. Point difference plays the
+  role of goal difference in football.
+- The group table shows both: G± is game difference and P± is point
+  difference (S± and P± on the Norwegian TV display).
+
+#### A three-way tie, worked through
+
+Group C of a test tournament: Michael, Andy, Jim and Kevin, seeded in that
+order. Every match was one game.
+
+| Match | Result |
+|-------|--------|
+| Michael – Kevin | 11–5 |
+| Jim – Andy | 11–9 |
+| Jim – Michael | 11–5 |
+| Kevin – Andy | 11–6 |
+| Michael – Andy | 11–9 |
+| Kevin – Jim | 11–8 |
+
+| Player | Wins | Games | Points | Point difference |
+|--------|------|-------|--------|------------------|
+| Jim | 2 | 2–1 | 30–25 | +5 |
+| Michael | 2 | 2–1 | 27–25 | +2 |
+| Kevin | 2 | 2–1 | 27–25 | +2 |
+| Andy | 0 | 0–3 | 24–33 | −9 |
+
+1. Wins: Michael, Jim and Kevin have two each, so Andy is fourth.
+2. Head-to-head is skipped, because three players are level. It would not
+   have helped anyway: Michael beat Kevin, Kevin beat Jim and Jim beat
+   Michael.
+3. Game difference: +1 each, so nobody is separated.
+4. Point difference: Jim +5, Michael +2, Kevin +2. Jim is first.
+5. Michael and Kevin are still level, and now only two players are level,
+   so they start again from step 1: the match between them. Michael beat
+   Kevin 11–5, so Michael is second, and Jim and Michael go through. Seed
+   never comes into it.
+
+The test `client/tests/unit/tournamentTieBreak.test.ts` replays this group
+and checks every number above.
 
 ### From the groups to the knockout
 
@@ -128,6 +172,21 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
   knockout is filled again from the corrected tables. Once a knockout result
   is in, group results can't be changed.
 
+### Series length
+
+Code: `requiredFormat` in [`client/lib/tournamentSeries.ts`](../client/lib/tournamentSeries.ts).
+
+- A tournament either lets each match's length (best of 1, 3, 5 or 7) be
+  picked when its result is recorded, or sets one length per stage: group
+  matches, knockout matches and the final.
+- With set lengths, a result recorded at any other length is refused. The
+  record form shows the length and offers no choice.
+- The lengths can be changed while the tournament runs. They apply to the
+  matches still to play. Results already in keep the length they were
+  played at.
+- A series ends as soon as a player has won the games they need (2 of 3,
+  3 of 5, 4 of 7). Games after that don't count.
+
 ## Who can change what
 
 - Anyone can view everything without signing in.
@@ -148,6 +207,7 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
 The tests pin down every rule above:
 [`client/tests/unit/tournamentGroups.test.ts`](../client/tests/unit/tournamentGroups.test.ts),
 [`client/tests/integration/tournamentGroups.test.ts`](../client/tests/integration/tournamentGroups.test.ts),
+[`client/tests/integration/tournamentFormats.test.ts`](../client/tests/integration/tournamentFormats.test.ts),
 and [`client/tests/unit/ratingOracle.test.ts`](../client/tests/unit/ratingOracle.test.ts).
 The last one replays every finished season from `data_archive/` and fails if
 the ratings it calculates differ from the ones that were stored.

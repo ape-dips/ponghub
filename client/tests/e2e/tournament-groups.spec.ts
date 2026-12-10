@@ -73,9 +73,9 @@ test("groups tournament on a phone: create, record a group match, standings, kno
     await finishRecording(page);
     await expect(groupA.getByText("1/3 played")).toBeVisible();
     await expect(groupA.locator("tbody tr").first()).toHaveAttribute("data-player-id", String(one.id));
-    // Phone columns: rank, player, W, ±.
-    await expect(rowOf(one.id).locator("td:visible")).toHaveText(["1", one.name, "1", "+1"]);
-    await expect(rowOf(two.id).locator("td:visible")).toHaveText(["3", two.name, "0", "-1"]);
+    // Phone columns: rank, player, W, game difference, point difference.
+    await expect(rowOf(one.id).locator("td:visible")).toHaveText(["1", one.name, "1", "+1", "+2"]);
+    await expect(rowOf(two.id).locator("td:visible")).toHaveText(["3", two.name, "0", "-1", "-2"]);
   });
 
   await test.step("the knockout waits for the group places", async () => {
@@ -120,7 +120,8 @@ test("groups tournament on a phone: create, record a group match, standings, kno
     await expect(card(page, s1, b2, rounds)).toBeVisible();
     await expect(card(page, s2, a2, rounds)).toBeVisible();
     await page.getByRole("radio", { name: "Groups" }).click();
-    await expect(rowOf(s1.id).locator("td:visible")).toHaveText(["1", s1.name, "2", "+2"]);
+    // Seed 1 sat out the first match (gAm0 is seeds 2 and 3) and won both of theirs 11-5.
+    await expect(rowOf(s1.id).locator("td:visible")).toHaveText(["1", s1.name, "2", "+2", "+12"]);
   });
 });
 
