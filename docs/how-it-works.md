@@ -106,13 +106,14 @@ Code: `roundRobinMatches` and `groupStandings` in
      skipped)
   2. game difference (games won minus games lost)
   3. point difference
-  4. their seed (rating at creation)
+  4. their seed (rating at creation), only if nothing above separates them
+- When a step splits the level players into smaller groups, each group that
+  is still level starts again from step 1. So when one player is separated
+  from three, the two left are decided by the match between them, not by
+  seed.
 - Game and point difference count every group match a player played, not
   just the matches between the level players. Point difference plays the
   role of goal difference in football.
-- The steps run in order on the whole tied group, and the first one that
-  tells players apart decides. Head-to-head is not tried again on the players
-  still level after a later step.
 
 #### A three-way tie, worked through
 
@@ -141,8 +142,10 @@ order. Every match was one game.
    Michael.
 3. Game difference: +1 each, so nobody is separated.
 4. Point difference: Jim +5, Michael +2, Kevin +2. Jim is first.
-5. Seed: Michael and Kevin are level on everything above, and Michael is the
-   better seed. Michael is second, so Jim and Michael go through.
+5. Michael and Kevin are still level, and now only two players are level,
+   so they start again from step 1: the match between them. Michael beat
+   Kevin 11–5, so Michael is second, and Jim and Michael go through. Seed
+   never comes into it.
 
 The test `client/tests/unit/tournamentTieBreak.test.ts` replays this group
 and checks every number above.

@@ -122,21 +122,41 @@ function tally(rows: Map<number, Row>, match: TournamentMatch) {
   }
 }
 
-/** Game difference, then point difference, then the original seed. */
-function byDifference(a: Row, b: Row): number {
-  return (
-    b.gamesWon - b.gamesLost - (a.gamesWon - a.gamesLost) ||
-    b.pointsWon - b.pointsLost - (a.pointsWon - a.pointsLost) ||
-    a.seed - b.seed
-  );
+/** Splits `rows` into groups level on `score`, best score first. */
+function splitBy(rows: Row[], score: (row: Row) => number): Row[][] {
+  const groups = new Map<number, Row[]>();
+  for (const row of rows) groups.set(score(row), [...(groups.get(score(row)) ?? []), row]);
+  return [...groups.keys()].sort((a, b) => b - a).map((key) => groups.get(key)!);
 }
 
+/** The tie-breaks after wins, in order (docs/how-it-works.md). */
+const TIE_BREAKS: ((row: Row) => number)[] = [
+  (row) => row.gamesWon - row.gamesLost,
+  (row) => row.pointsWon - row.pointsLost,
+];
+
 /**
- * The group table, best first. Ordered by wins; then, between exactly two
- * players level on wins, the match they played; then game difference, point
- * difference and the original seed. Head-to-head is skipped for three or more
- * level players, where it can go round in a circle.
+ * Orders players level on wins. Two level players: the match between them, if
+ * played. Three or more skip it (head-to-head can go round in a circle). Then
+ * game difference and point difference: the first that splits the players
+ * decides, and every smaller group still level starts over from the top, so
+ * two left level after a tie-break are split by their match. Seed is last.
  */
+function breakTie(level: Row[], decided: TournamentMatch[]): Row[] {
+  if (level.length < 2) return level;
+  if (level.length === 2) {
+    const [a, b] = level;
+    const meeting = decided.find((m) => [m.playerOneId, m.playerTwoId].every((id) => id === a.playerId || id === b.playerId));
+    if (meeting) return meeting.winnerId === a.playerId ? [a, b] : [b, a];
+  }
+  for (const score of TIE_BREAKS) {
+    const groups = splitBy(level, score);
+    if (groups.length > 1) return groups.flatMap((g) => breakTie(g, decided));
+  }
+  return [...level].sort((a, b) => a.seed - b.seed);
+}
+
+/** The group table, best first: ordered by wins, ties broken by `breakTie`. */
 export function groupStandings(tournament: Tournament, groupId: string): GroupStanding[] {
   const group = tournament.groups?.find((g) => g.id === groupId);
   if (!group) return [];
@@ -144,18 +164,7 @@ export function groupStandings(tournament: Tournament, groupId: string): GroupSt
   const decided = groupMatches(tournament, groupId).filter((m) => m.winnerId !== undefined);
   for (const match of decided) tally(rows, match);
 
-  const byWins = new Map<number, Row[]>();
-  for (const row of rows.values()) byWins.set(row.won, [...(byWins.get(row.won) ?? []), row]);
-
-  const ordered = [...byWins.keys()]
-    .sort((a, b) => b - a)
-    .flatMap((wins) => {
-      const level = byWins.get(wins)!.sort(byDifference);
-      if (level.length !== 2) return level;
-      const [a, b] = level;
-      const meeting = decided.find((m) => [m.playerOneId, m.playerTwoId].every((id) => id === a.playerId || id === b.playerId));
-      return meeting?.winnerId === b.playerId ? [b, a] : level;
-    });
+  const ordered = splitBy([...rows.values()], (row) => row.won).flatMap((level) => breakTie(level, decided));
 
   return ordered.map((row, i) => ({
     playerId: row.playerId,
