@@ -114,6 +114,8 @@ Code: `roundRobinMatches` and `groupStandings` in
 - Game and point difference count every group match a player played, not
   just the matches between the level players. Point difference plays the
   role of goal difference in football.
+- The group table shows both: G± is game difference and P± is point
+  difference (S± and P± on the Norwegian TV display).
 
 #### A three-way tie, worked through
 
