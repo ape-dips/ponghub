@@ -238,12 +238,17 @@ test.describe("tournament bracket", () => {
     const [one, two] = players;
     const tournament = await createTournament(request, token, `E2E Badge w${testInfo.parallelIndex} ${Date.now()}`, [one, two]);
     createdIds.push(tournament.id);
+    // The dialog prefills an 11-9 win for player one, the top seed. Seeding goes by
+    // rating, and these players keep their matches from earlier tests, so either can be
+    // the top seed: take it from the bracket the server built, not the fixture order.
+    const final = tournament.matches.find((m) => !m.isBye)!;
+    const topSeed = [one, two].find((p) => p.id === final.playerOneId)!;
     await loggedIn();
     await page.goto(`/tournament/${tournament.id}`, { waitUntil: "domcontentloaded" });
     await recordSeries(page, card(page, one, two), [one, two]);
     await finishRecording(page);
     await page.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Champion" })).toContainText(one.name);
+    await expect(page.getByRole("region", { name: "Champion" })).toContainText(topSeed.name);
     await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 3_000 });
   });
 
