@@ -16,7 +16,7 @@ export type TournamentCopy = {
   groupName: (group: TournamentGroup) => string;
   bye: string;
   champion: string;
-  table: { caption: (group: string) => string; rank: string; player: string; played: [string, string]; won: [string, string]; lost: [string, string]; difference: string };
+  table: { caption: (group: string) => string; rank: string; player: string; played: [string, string]; won: [string, string]; lost: [string, string]; games: [string, string]; points: [string, string] };
 };
 
 export const EN: TournamentCopy = {
@@ -33,7 +33,8 @@ export const EN: TournamentCopy = {
     played: ["P", "Played"],
     won: ["W", "Won"],
     lost: ["L", "Lost"],
-    difference: "Difference",
+    games: ["G±", "Game difference"],
+    points: ["P±", "Point difference"],
   },
 };
 
@@ -54,7 +55,8 @@ export const NB: TournamentCopy = {
     played: ["K", "Kamper"],
     won: ["V", "Vunnet"],
     lost: ["T", "Tapt"],
-    difference: "Differanse",
+    games: ["S±", "Settforskjell"],
+    points: ["P±", "Poengforskjell"],
   },
 };
 
