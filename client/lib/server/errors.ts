@@ -43,6 +43,17 @@ export class ServerError extends HttpError {
   }
 }
 
+/** 429 with Retry-After: the caller hit an attempt limit. `waitMs` is how long until it may try again. */
+export class TooManyRequestsError extends HttpError {
+  retryAfterSeconds: number;
+
+  constructor(what: string, waitMs: number) {
+    const minutes = Math.ceil(waitMs / 60_000);
+    super(429, `Too many ${what}. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`);
+    this.retryAfterSeconds = Math.ceil(waitMs / 1000);
+  }
+}
+
 export class ServiceUnavailableError extends HttpError {
   constructor(message: string) {
     super(503, message);

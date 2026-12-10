@@ -1,7 +1,7 @@
 import "server-only";
 
 import { NextResponse } from "next/server";
-import { HttpError, ServerError } from "@/lib/server/errors";
+import { HttpError, ServerError, TooManyRequestsError } from "@/lib/server/errors";
 
 export function applyNoStore(response: NextResponse): NextResponse {
   response.headers.set("Cache-Control", "no-store");
@@ -18,6 +18,11 @@ export function jsonError(message: string, status: number) {
 }
 
 export function handleApiError(error: unknown) {
+  if (error instanceof TooManyRequestsError) {
+    const response = jsonError(error.message, error.status);
+    response.headers.set("Retry-After", String(error.retryAfterSeconds));
+    return response;
+  }
   if (error instanceof HttpError) {
     return jsonError(error.message, error.status);
   }

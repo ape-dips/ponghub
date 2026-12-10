@@ -39,7 +39,9 @@ describe("sign-up", () => {
     const res = await pam.signUp({ email: "  Pam@Dunder.TEST " });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ user: { id: expect.any(String), name: "Pam", email: "pam@dunder.test" } });
+    expect(res.body).toEqual({
+      user: { id: expect.any(String), name: "Pam", email: "pam@dunder.test", siteAdmin: false, memberships: [] },
+    });
     expect((await pam.session()).body).toEqual(res.body);
   });
 

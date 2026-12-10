@@ -21,7 +21,12 @@ export type UserRecord = {
   /** Sessions carry it; raising it signs the user out everywhere. */
   tokenVersion: number;
   createdAt: string;
+  /** The groups the user belongs to (#262). Records from before groups load with none. */
+  memberships: Membership[];
 };
+
+export type GroupRole = "admin" | "member";
+export type Membership = { groupId: string; role: GroupRole };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
@@ -41,8 +46,9 @@ export class AccountStorage {
     return this.lock.withWriteLock(write);
   }
 
-  findUser(id: string): Promise<UserRecord | null> {
-    return this.client.getValue<UserRecord>(userKey(id));
+  async findUser(id: string): Promise<UserRecord | null> {
+    const user = await this.client.getValue<UserRecord>(userKey(id));
+    return user && { ...user, memberships: Array.isArray(user.memberships) ? user.memberships : [] };
   }
 
   async findUserByEmail(email: string): Promise<UserRecord | null> {
