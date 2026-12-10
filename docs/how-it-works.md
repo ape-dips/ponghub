@@ -45,7 +45,7 @@ What follows from this:
 
 **Tournament matches are ordinary rated matches.** Every game played in a
 tournament is recorded like any other match and counts for ELO the same way.
-In a best of 3 or best of 5, each game counts as its own match.
+In a best of 3, 5 or 7, each game counts as its own match.
 
 **Seasons.** A new season starts everyone again on the starting rating. The
 previous season's final ratings are kept as history.
@@ -124,6 +124,21 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
   knockout is filled again from the corrected tables. Once a knockout result
   is in, group results can't be changed.
 
+### Series length
+
+Code: `requiredFormat` in [`client/lib/tournamentSeries.ts`](../client/lib/tournamentSeries.ts).
+
+- A tournament either lets each match's length (best of 1, 3, 5 or 7) be
+  picked when its result is recorded, or sets one length per stage: group
+  matches, knockout matches and the final.
+- With set lengths, a result recorded at any other length is refused. The
+  record form shows the length and offers no choice.
+- The lengths can be changed while the tournament runs. They apply to the
+  matches still to play. Results already in keep the length they were
+  played at.
+- A series ends as soon as a player has won the games they need (2 of 3,
+  3 of 5, 4 of 7). Games after that don't count.
+
 ## Who can change what
 
 - Anyone can view everything without signing in.
@@ -144,6 +159,7 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
 The tests pin down every rule above:
 [`client/tests/unit/tournamentGroups.test.ts`](../client/tests/unit/tournamentGroups.test.ts),
 [`client/tests/integration/tournamentGroups.test.ts`](../client/tests/integration/tournamentGroups.test.ts),
+[`client/tests/integration/tournamentFormats.test.ts`](../client/tests/integration/tournamentFormats.test.ts),
 and [`client/tests/unit/ratingOracle.test.ts`](../client/tests/unit/ratingOracle.test.ts).
 The last one replays every finished season from `data_archive/` and fails if
 the ratings it calculates differ from the ones that were stored.
