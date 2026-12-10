@@ -293,9 +293,9 @@ describe("knockoutSlotLabels", () => {
     const t = makeTournament({ kind: "groups", groups: groups(3), advancePerGroup: 2 });
     expect(knockoutSlotLabels(t)).toEqual({
       r0m0: ["A1", null],
-      r0m1: ["A2", "C2"],
+      r0m1: ["B2", "C2"],
       r0m2: ["B1", null],
-      r0m3: ["C1", "B2"],
+      r0m3: ["C1", "A2"],
     });
   });
 

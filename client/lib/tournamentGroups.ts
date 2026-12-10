@@ -1,7 +1,7 @@
 // The group stage of a "groups" tournament: who goes in which group, who plays
 // whom, and the group tables. Pure and client-importable, so the server uses it
 // to fill the knockout and the UI uses it to show the tables.
-import { groupKnockoutOrder } from "@/lib/tournamentKnockout";
+import { buildKnockout, groupKnockoutOrder, knockoutStarted } from "@/lib/tournamentKnockout";
 import type { GroupStanding, Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
 
 export const MIN_GROUP_SIZE = 3;
@@ -205,6 +205,20 @@ export function groupQualifiers(tournament: Tournament): (number | null)[] {
     for (const table of tables) seeds.push(table[place]?.playerId ?? null);
   }
   return seeds;
+}
+
+/**
+ * (Re)builds the knockout from the group tables, in place: every finished
+ * group's qualifiers take their places, a group still playing leaves its slots
+ * empty, and the stage moves to "knockout" once every group is done. Does
+ * nothing to a knockout that has a result in, or to a knockout tournament.
+ */
+export function placeQualifiers(tournament: Tournament): void {
+  const groups = tournament.groups ?? [];
+  if (groups.length === 0 || knockoutStarted(tournament)) return;
+  tournament.stage = isGroupStageComplete(tournament) ? "knockout" : "group";
+  const order = groupKnockoutOrder(groups.length, tournament.advancePerGroup ?? 2);
+  tournament.matches = [...tournament.matches.filter(isGroupMatch), ...buildKnockout(groupQualifiers(tournament), order)];
 }
 
 /**
