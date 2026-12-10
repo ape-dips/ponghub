@@ -1,6 +1,7 @@
 import "server-only";
 
 import { KvStorage } from "@/lib/server/storage";
+import { LEGACY_GROUP, type GroupRef } from "@/lib/server/groups";
 import { SeasonsService } from "@/lib/server/services/seasons";
 import { PlayerService } from "@/lib/server/services/players";
 import { MatchService } from "@/lib/server/services/matches";
@@ -16,17 +17,22 @@ export type Services = {
 
 // Deliberately uncached: every call reads the current state from Redis.
 // Read-only: saving through these services throws. Writes use withWriteLock().
-export async function getServices(): Promise<Services> {
-  return buildServices(new KvStorage());
+// Services only ever see one group's data: the legacy group until routes pass theirs (#257).
+export async function getServices(group: GroupRef = LEGACY_GROUP): Promise<Services> {
+  return buildServices(new KvStorage(undefined, { namespace: group.keyPrefix }));
 }
 
 /**
  * Runs a write with services loaded while holding the write lock, so the
  * whole load-change-save can't interleave with another write and lose it.
  * Do request parsing and auth before calling this, to keep the lock short.
+ * The lock is the group's own, so writes to different groups don't wait for each other.
  */
-export async function withWriteLock<T>(write: (services: Services) => Promise<T>): Promise<T> {
-  const storage = new KvStorage();
+export async function withWriteLock<T>(
+  write: (services: Services) => Promise<T>,
+  group: GroupRef = LEGACY_GROUP,
+): Promise<T> {
+  const storage = new KvStorage(undefined, { namespace: group.keyPrefix });
   return storage.withWriteLock(async () => write(await buildServices(storage)));
 }
 
