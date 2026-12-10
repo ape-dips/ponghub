@@ -176,17 +176,24 @@ export function isGroupStageComplete(tournament: Tournament): boolean {
   return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
 }
 
+/** True once every match in the group has a result. */
+export function isGroupComplete(tournament: Tournament, groupId: string): boolean {
+  const matches = groupMatches(tournament, groupId);
+  return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
+}
+
 /**
  * The knockout seeds, best first: the group winners in group order, then the
- * runners-up in group order (A1, B1, ..., A2, B2, ...).
+ * runners-up in group order (A1, B1, ..., A2, B2, ...). A group still playing
+ * leaves its places null.
  */
-export function groupQualifiers(tournament: Tournament): number[] {
+export function groupQualifiers(tournament: Tournament): (number | null)[] {
   const groups = tournament.groups ?? [];
-  const tables = groups.map((g) => groupStandings(tournament, g.id));
+  const tables = groups.map((g) => (isGroupComplete(tournament, g.id) ? groupStandings(tournament, g.id) : []));
   const places = tournament.advancePerGroup ?? 2;
-  const seeds: number[] = [];
+  const seeds: (number | null)[] = [];
   for (let place = 0; place < places; place++) {
-    for (const table of tables) if (table[place]) seeds.push(table[place].playerId);
+    for (const table of tables) seeds.push(table[place]?.playerId ?? null);
   }
   return seeds;
 }

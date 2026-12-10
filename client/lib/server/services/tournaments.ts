@@ -92,6 +92,9 @@ export class TournamentService {
     if ((series.winner === "one" ? playerOneId : playerTwoId) !== winnerId) {
       throw new BadRequestError("The winner must be the player who won the series");
     }
+    if (isKnockoutMatch(match) && tournament.stage === "group") {
+      throw new BadRequestError("The knockout starts once every group match is played");
+    }
     if (isGroupMatch(match) && knockoutStarted(tournament)) {
       throw new BadRequestError("The knockout has started, so group results can't be changed");
     }
@@ -123,13 +126,12 @@ export class TournamentService {
     return tournament;
   }
 
-  /** Once every group match is decided, (re)places the qualifiers in the knockout. */
+  /**
+   * (Re)places the qualifiers of every finished group in the knockout; a group
+   * still playing leaves its slots empty. The knockout opens once all are done.
+   */
   private updateGroupStage(tournament: Tournament): void {
-    if (!isGroupStageComplete(tournament)) {
-      tournament.stage = "group";
-      return;
-    }
-    tournament.stage = "knockout";
+    tournament.stage = isGroupStageComplete(tournament) ? "knockout" : "group";
     const groupCount = tournament.groups?.length ?? 0;
     const advance = tournament.advancePerGroup ?? 2;
     const knockout = buildKnockout(groupQualifiers(tournament), groupKnockoutOrder(groupCount, advance));

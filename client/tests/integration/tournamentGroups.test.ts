@@ -180,13 +180,41 @@ describe("the group stage", () => {
     expect(res.status).toBe(400);
   });
 
+  it("places a finished group's qualifiers in the knockout while other groups play on", async () => {
+    const p = await league(12);
+    let t = await createTournament(api, { participantIds: p, kind: "groups", groupCount: 3 });
+    for (const m of groupMatches(t, "B")) t = (await playMatch(api, t, m, m.playerOneId!)).body;
+    expect(t.stage).toBe("group");
+    // Byes go to A1 and B1: B1 moves straight on, B2 waits for C1.
+    expect(pairings(t)).toEqual([
+      [null, null],
+      [null, null],
+      [at(t, "B", 1), null],
+      [null, at(t, "B", 2)],
+    ]);
+    expect(knockoutRound(t, 1).map((m) => [m.playerOneId, m.playerTwoId])).toEqual([[null, null], [at(t, "B", 1), null]]);
+  });
+
+  it("won't record a knockout match between placed players before every group is done", async () => {
+    const p = await league(12);
+    let t = await createTournament(api, { participantIds: p, kind: "groups", groupCount: 4, advancePerGroup: 1 });
+    for (const m of [...groupMatches(t, "B"), ...groupMatches(t, "C")]) t = (await playMatch(api, t, m, m.playerOneId!)).body;
+    const semi = knockoutRound(t, 0)[1];
+    expect([semi.playerOneId, semi.playerTwoId]).toEqual([at(t, "B", 1), at(t, "C", 1)]);
+
+    const res = await playMatch(api, t, semi, semi.playerOneId!);
+    expect(res.status).toBe(400);
+    expect(await listMatches()).toHaveLength(6);
+  });
+
   it("fills the knockout when the last group match is decided, seeds 1 and 2 in opposite halves", async () => {
     const p = await league(8);
     let t = await createTournament(api, { participantIds: p, kind: "groups", groupCount: 2 });
     const [last, ...rest] = groupMatches(t).reverse();
     for (const m of rest) t = (await playMatch(api, t, m, m.playerOneId!)).body;
+    // Group A is done, so its two are placed; group B's slots wait for its last match.
     expect(t.stage).toBe("group");
-    expect(pairings(t)).toEqual([[null, null], [null, null]]);
+    expect(pairings(t)).toEqual([[at(t, "A", 1), null], [null, at(t, "A", 2)]]);
 
     t = (await playMatch(api, t, last, last.playerOneId!)).body;
     // The better seed won every match, so each group's top two are its first two players.

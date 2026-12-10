@@ -120,6 +120,10 @@ and `groupKnockoutOrder` in [`client/lib/tournamentKnockout.ts`](../client/lib/t
 - A runner-up never plays their own group's winner in round 1. If the
   standard bracket would pair them, the runner-up swaps places with the
   nearest runner-up who causes no clash.
+- As soon as a group has played all its matches, its qualifiers take their
+  places in the knockout. The places of groups still playing show which
+  group place fills them ("B2"). Knockout matches can be played once every
+  group is done.
 - If a group result is corrected before the knockout has started, the
   knockout is filled again from the corrected tables. Once a knockout result
   is in, group results can't be changed.
