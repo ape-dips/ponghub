@@ -1,0 +1,216 @@
+import { describe, expect, it, vi } from "vitest";
+import { request } from "./harness/api";
+import { PAM, browser } from "./harness/accounts";
+import { resetFeatureToggleCache } from "@/lib/featureToggles";
+
+// Email accounts (#261): sign-up, sign-in, the session cookie and sign-out.
+// Accounts don't unlock writes yet; that comes with roles (#263).
+
+const WEEK = 604800;
+
+describe("while the accounts toggle is off (production)", () => {
+  it.each([
+    ["POST", "/backend/auth/signup"],
+    ["POST", "/backend/auth/signin"],
+    ["POST", "/backend/auth/signout"],
+    ["GET", "/backend/auth/session"],
+  ] as const)("%s %s doesn't exist", async (method, path) => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
+    resetFeatureToggleCache();
+
+    const res = await browser().send(method, path, PAM);
+
+    expect(res.status).toBe(404);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("leaves the shared-code sign-in working", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
+    resetFeatureToggleCache();
+    const res = await request("POST", "/backend/auth/login", { body: { code: "integration-secret" } });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("sign-up", () => {
+  it("creates the account, signs the browser in and shows who is signed in", async () => {
+    const pam = browser();
+    const res = await pam.signUp({ email: "  Pam@Dunder.TEST " });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ user: { id: expect.any(String), name: "Pam", email: "pam@dunder.test" } });
+    expect((await pam.session()).body).toEqual(res.body);
+  });
+
+  it("sets an HttpOnly, SameSite=Lax session cookie for a week, never readable by scripts", async () => {
+    const res = await browser().signUp();
+    const cookie = res.headers.get("set-cookie")!;
+
+    expect(cookie).toMatch(/^ponghub_session=[\w-]+\.[\w-]+;/);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).toContain("Path=/");
+    expect(cookie).toContain(`Max-Age=${WEEK}`);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("uses a Secure __Host- cookie over HTTPS", async () => {
+    const res = await browser({ origin: "https://ponghub.test" }).signUp();
+    const cookie = res.headers.get("set-cookie")!;
+
+    expect(cookie).toMatch(/^__Host-ponghub_session=/);
+    expect(cookie).toContain("Secure");
+  });
+
+  it("never sends the password or its hash back", async () => {
+    const res = await browser().signUp();
+    expect(JSON.stringify(res.body)).not.toMatch(/correct horse|argon2|scrypt|password/i);
+  });
+
+  it("refuses a second account for the same email, whatever its case, and keeps the first", async () => {
+    await browser().signUp();
+    const again = await browser().signUp({ email: "PAM@dunder.test", password: "another password" });
+
+    expect(again.status).toBe(409);
+    expect(again.body).toEqual({ error: "An account with that email already exists" });
+    expect((await browser().signIn(PAM.email, PAM.password)).status).toBe(200);
+    expect((await browser().signIn(PAM.email, "another password")).status).toBe(401);
+  });
+
+  it.each([
+    [{ email: "pam" }, "Enter a valid email address"],
+    [{ email: "" }, "Enter a valid email address"],
+    [{ email: `${"p".repeat(250)}@d.test` }, "Enter a valid email address"],
+    [{ password: "seven77" }, "Passwords need at least 8 characters"],
+    [{ password: "x".repeat(1025) }, "Passwords can be at most 1024 characters"],
+    [{ name: "   " }, "Enter your name"],
+    [{ name: "n".repeat(61) }, "Names can be at most 60 characters"],
+  ])("rejects %j with 400", async (account, error) => {
+    const res = await browser().signUp(account);
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error });
+  });
+
+  it("rejects a body that isn't JSON", async () => {
+    const res = await browser().send("POST", "/backend/auth/signup", "not json");
+    expect(res.status).toBe(400);
+  });
+
+  it("doesn't let an account change anything yet", async () => {
+    const pam = browser();
+    await pam.signUp();
+    expect((await pam.post("/backend/players", { name: "Pam" })).status).toBe(401);
+  });
+});
+
+describe("cross-site requests", () => {
+  it.each(["/backend/auth/signup", "/backend/auth/signin", "/backend/auth/signout"])(
+    "%s refuses a page on another site, and changes nothing",
+    async (path) => {
+      const evil = browser({ origin: "https://evil.test" });
+      const res = await request("POST", `http://localhost${path}`, { body: PAM, headers: { Origin: "https://evil.test" } });
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({ error: "Cross-site request refused" });
+      expect(evil.cookie).toBeNull();
+    },
+  );
+
+  it("refuses a request with neither Origin nor Sec-Fetch-Site", async () => {
+    const res = await browser({ origin: "" }).signUp();
+    expect(res.status).toBe(403);
+    expect((await browser().signUp()).status).toBe(201);
+  });
+
+  it("accepts Sec-Fetch-Site: same-origin when the browser leaves Origin out", async () => {
+    const res = await browser({ origin: "" }).send("POST", "/backend/auth/signup", PAM, { "Sec-Fetch-Site": "same-origin" });
+    expect(res.status).toBe(201);
+  });
+});
+
+describe("sign-in", () => {
+  it("signs in with the right password, whatever the email's case", async () => {
+    const { body } = await browser().signUp();
+    const pam = browser();
+    const res = await pam.signIn("PAM@Dunder.test", PAM.password);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(body);
+    expect((await pam.session()).body).toEqual(body);
+  });
+
+  it("answers a wrong password and an unknown email the same way", async () => {
+    await browser().signUp();
+    const wrongPassword = await browser().signIn(PAM.email, "wrong password");
+    const unknownEmail = await browser().signIn("jim@dunder.test", PAM.password);
+
+    for (const res of [wrongPassword, unknownEmail]) {
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ error: "Wrong email or password" });
+      expect(res.headers.get("set-cookie")).toBeNull();
+    }
+  });
+
+  it("rejects a missing email or password with 400", async () => {
+    expect((await browser().send("POST", "/backend/auth/signin", { email: PAM.email })).status).toBe(400);
+    expect((await browser().send("POST", "/backend/auth/signin", { password: PAM.password })).status).toBe(400);
+  });
+});
+
+describe("session", () => {
+  it("is empty without a cookie, with a forged one, or once it has expired", async () => {
+    expect((await browser().session()).body).toEqual({ user: null });
+
+    const forged = await request("GET", "/backend/auth/session", { headers: { Cookie: "ponghub_session=eyJ2IjoyfQ.forged" } });
+    expect(forged.status).toBe(200);
+    expect(forged.body).toEqual({ user: null });
+
+    vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z"), toFake: ["Date"] });
+    const pam = browser();
+    await pam.signUp();
+    vi.setSystemTime(new Date("2026-12-08T12:00:00Z"));
+    expect((await pam.session()).body).toEqual({ user: null });
+  });
+
+  it("ignores an old shared-code token sent as the cookie", async () => {
+    const login = await request<{ token: string }>("POST", "/backend/auth/login", { body: { code: "integration-secret" } });
+    const res = await request("GET", "/backend/auth/session", { headers: { Cookie: `ponghub_session=${login.body.token}` } });
+    expect(res.body).toEqual({ user: null });
+  });
+});
+
+describe("sign-out", () => {
+  it("signs this browser out and clears the cookie", async () => {
+    const pam = browser();
+    await pam.signUp();
+    const res = await pam.post("/backend/auth/signout");
+
+    expect(res.status).toBe(204);
+    expect(res.headers.get("set-cookie")).toMatch(/^ponghub_session=;.*Max-Age=0/);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect((await pam.session()).body).toEqual({ user: null });
+  });
+
+  it("is fine when already signed out", async () => {
+    expect((await browser().post("/backend/auth/signout")).status).toBe(204);
+  });
+
+  it("can sign out every browser at once", async () => {
+    const laptop = browser();
+    const phone = browser();
+    await laptop.signUp();
+    await phone.signIn();
+
+    expect((await laptop.post("/backend/auth/signout?everywhere=1")).status).toBe(204);
+
+    expect((await laptop.session()).body).toEqual({ user: null });
+    expect((await phone.session()).body).toEqual({ user: null });
+    expect((await phone.signIn()).status).toBe(200);
+    expect((await phone.session()).body).toMatchObject({ user: { email: PAM.email } });
+  });
+
+  it("needs a session to sign out everywhere", async () => {
+    const res = await browser().post("/backend/auth/signout?everywhere=1");
+    expect(res.status).toBe(401);
+  });
+});

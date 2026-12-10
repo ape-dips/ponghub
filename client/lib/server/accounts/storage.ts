@@ -1,0 +1,74 @@
+import "server-only";
+
+import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
+import { KvStorage, envKey } from "@/lib/server/storage";
+import { ServerError } from "@/lib/server/errors";
+
+// Accounts live outside any group (#257): one user can belong to several groups.
+// Keys (after the environment prefix):
+//   auth:user:<id>      the user record
+//   auth:email:<email>  the id of the user with that (normalized) email
+//   auth:lock:writes    every account write holds it, so a uniqueness check and
+//                       the save after it can't interleave with another sign-up
+
+export type UserRecord = {
+  id: string;
+  name: string;
+  /** Trimmed and lowercased. */
+  email: string;
+  /** A PHC string from lib/server/accounts/passwords.ts. */
+  passwordHash: string;
+  /** Sessions carry it; raising it signs the user out everywhere. */
+  tokenVersion: number;
+  createdAt: string;
+};
+
+const userKey = (id: string) => envKey(`auth:user:${id}`);
+const emailKey = (email: string) => envKey(`auth:email:${email}`);
+const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
+
+export class AccountStorage {
+  private readonly client: RedisClient;
+  // KvStorage's lock under the "auth:" namespace: its key is auth:lock:writes.
+  private readonly lock: KvStorage;
+
+  constructor(client: RedisClient = new UpstashRedisClient()) {
+    this.client = client;
+    this.lock = new KvStorage(client, { namespace: "auth:" });
+  }
+
+  withWriteLock<T>(write: () => Promise<T>): Promise<T> {
+    return this.lock.withWriteLock(write);
+  }
+
+  findUser(id: string): Promise<UserRecord | null> {
+    return this.client.getValue<UserRecord>(userKey(id));
+  }
+
+  async findUserByEmail(email: string): Promise<UserRecord | null> {
+    const id = await this.client.getValue<string>(emailKey(email));
+    return id ? this.findUser(id) : null;
+  }
+
+  /** Saves the user and its email index. Only inside withWriteLock(). */
+  async saveUser(user: UserRecord): Promise<void> {
+    if (!this.lock.holdsWriteLock()) {
+      throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
+    }
+    await this.client.setValue(userKey(user.id), user);
+    await this.client.setValue(emailKey(user.email), user.id);
+  }
+
+  /** Wrong passwords for `email` in its current window, and the ms until it ends. */
+  signInFailures(email: string): Promise<{ count: number; msLeft: number }> {
+    return this.client.readCounter(failuresKey(email));
+  }
+
+  recordSignInFailure(email: string, windowMs: number): Promise<number> {
+    return this.client.countHit(failuresKey(email), windowMs);
+  }
+
+  clearSignInFailures(email: string): Promise<void> {
+    return this.client.deleteKey(failuresKey(email));
+  }
+}
