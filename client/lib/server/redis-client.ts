@@ -6,6 +6,9 @@ import { ServerError } from "@/lib/server/errors";
 export interface RedisClient {
   get<T>(key: string): Promise<T[] | null>;
   set<T>(key: string, value: T[]): Promise<void>;
+  /** A single JSON value (an account, an index entry), or null when missing. */
+  getValue<T>(key: string): Promise<T | null>;
+  setValue<T>(key: string, value: T): Promise<void>;
   acquireLock(key: string, token: string, ttlMs: number): Promise<boolean>;
   releaseLock(key: string, token: string): Promise<void>;
   /** Adds one to a counter that expires `ttlMs` after its first hit; returns the new count. */
@@ -100,6 +103,14 @@ export class UpstashRedisClient implements RedisClient {
     }
   }
 
+  async getValue<T>(key: string): Promise<T | null> {
+    return (await redisRead.get<T>(key)) ?? null;
+  }
+
+  async setValue<T>(key: string, value: T): Promise<void> {
+    await redisWrite.set(key, value);
+  }
+
   acquireLock(key: string, token: string, ttlMs: number): Promise<boolean> {
     return redisWrite.acquireLock(key, token, ttlMs);
   }
@@ -131,6 +142,17 @@ export class InMemoryRedisClient implements RedisClient {
 
   async set<T>(key: string, value: T[]): Promise<void> {
     this.store.set(key, [...value]);
+  }
+
+  private values = new Map<string, string>();
+
+  async getValue<T>(key: string): Promise<T | null> {
+    const raw = this.values.get(key);
+    return raw === undefined ? null : (JSON.parse(raw) as T);
+  }
+
+  async setValue<T>(key: string, value: T): Promise<void> {
+    this.values.set(key, JSON.stringify(value));
   }
 
   private locks = new Map<string, { token: string; expiresAt: number }>();

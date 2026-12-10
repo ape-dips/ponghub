@@ -13,6 +13,9 @@ import type { PlayerRecord } from "@/lib/server/types";
 const KEY_PREFIX = process.env.VERCEL_ENV
   ? process.env.VERCEL_ENV === "preview" ? "preview:" : ""
   : process.env.PONGHUB_KEY_PREFIX ?? "";
+/** A key outside any group (accounts, counters) with the environment's prefix. */
+export const envKey = (name: string): string => `${KEY_PREFIX}${name}`;
+
 // Keys a group owns. Each is stored at KEY_PREFIX + the group's namespace + name;
 // the legacy group's namespace is "", so its keys are the same as before groups.
 const PLAYERS = "players";
