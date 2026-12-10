@@ -93,6 +93,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
+| `lib/server/accounts/` | User accounts (#257): `passwords.ts` (Argon2id from `node:crypto`, scrypt fallback, PHC strings, `needsRehash`) and `tokens.ts` (v2 session tokens carrying the user id and token version, HMAC-SHA256 under HKDF keys per purpose; never RSA/ECDSA) |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
