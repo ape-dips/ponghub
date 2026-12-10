@@ -10,10 +10,10 @@ export async function createTournament(api: Client, body: Partial<CreateTourname
   return res.body;
 }
 
-/** Records `winnerId` winning `match` 11-5 in a best of one (or 2-0 in a best of three). */
+/** Records `winnerId` winning every game of `match` 11-5: 1-0 in a best of one, 2-0 in a best of three, and so on. */
 export function playMatch(api: Client, t: Tournament, match: TournamentMatch, winnerId: number, format = "bo1") {
   const won: [number, number] = winnerId === match.playerOneId ? [11, 5] : [5, 11];
-  const scores = format === "bo1" ? [won] : [won, won];
+  const scores = Array.from({ length: Math.ceil(Number(format.slice(2)) / 2) }, () => won);
   return api.put<Tournament>(`/backend/tournaments/${t.id}/matches/${match.id}`, { winnerId, scores, format });
 }
 

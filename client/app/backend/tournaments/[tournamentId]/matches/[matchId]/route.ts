@@ -1,6 +1,7 @@
 import { withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { requireAuthToken } from "@/lib/server/auth";
+import { isTournamentFormat } from "@/lib/tournamentSeries";
 import type { RecordTournamentMatchRequest } from "@/lib/types";
 
 export async function PUT(
@@ -14,7 +15,7 @@ export async function PUT(
 
     const winnerId = Number(payload.winnerId);
     const scores = payload.scores;
-    const format = ["bo1", "bo3", "bo5"].includes(payload.format ?? "") ? payload.format! : "bo1";
+    const format = isTournamentFormat(payload.format) ? payload.format : "bo1";
 
     if (!Number.isFinite(winnerId) || winnerId <= 0) {
       return jsonNoStore({ error: "Valid winnerId is required" }, { status: 400 });
