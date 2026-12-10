@@ -16,6 +16,18 @@ function getSigningKey(): string {
   }
   return crypto.createHash("sha256").update(`ponghub-token-key:${getSharedSecret()}`).digest("hex");
 }
+
+/**
+ * The secret v2 session keys are derived from (lib/server/accounts/tokens.ts), or
+ * null when neither secret is set. Unlike getSigningKey() it never falls back to a
+ * hash of the empty string, which anyone could compute.
+ */
+export function tokenSecret(): string | null {
+  const authSecret = (process.env.PONGHUB_AUTH_SECRET ?? "").trim();
+  if (authSecret || getSharedSecret()) return getSigningKey();
+  return null;
+}
+
 const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(
   process.env.PONGHUB_AUTH_TOKEN_TTL_SECONDS ?? "604800",
   10,
@@ -23,6 +35,8 @@ const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(
 const TOKEN_TTL = Number.isFinite(AUTH_TOKEN_TTL_SECONDS) && AUTH_TOKEN_TTL_SECONDS > 0
   ? AUTH_TOKEN_TTL_SECONDS
   : 604800;
+/** How long a session lasts: PONGHUB_AUTH_TOKEN_TTL_SECONDS, default a week. */
+export const SESSION_TTL_SECONDS = TOKEN_TTL;
 
 const textEncoder = new TextEncoder();
 

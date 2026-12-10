@@ -1,0 +1,141 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const NOW = Date.UTC(2026, 11, 10, 12, 0, 0);
+const WEEK = 604800;
+
+async function load() {
+  vi.resetModules();
+  const tokens = await import("@/lib/server/accounts/tokens");
+  const auth = await import("@/lib/server/auth");
+  return { ...tokens, ...auth };
+}
+
+const tamper = (token: string, change: (payload: Record<string, unknown>) => void) => {
+  const [payload, signature] = token.split(".");
+  const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  change(decoded);
+  return `${Buffer.from(JSON.stringify(decoded)).toString("base64url")}.${signature}`;
+};
+
+describe("v2 session tokens", () => {
+  beforeEach(() => {
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "shared");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "auth-secret");
+    vi.stubEnv("PONGHUB_AUTH_TOKEN_TTL_SECONDS", "");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("round-trips the user id and token version with a week's expiry", async () => {
+    const { issueSessionToken, readSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u_8f3a", tokenVersion: 3 }, NOW);
+
+    expect(readSessionToken(token, NOW)).toEqual({
+      userId: "u_8f3a",
+      tokenVersion: 3,
+      issuedAt: NOW / 1000,
+      expiresAt: NOW / 1000 + WEEK,
+    });
+  });
+
+  it("carries a versioned payload: v, type, sub, ver, iat, exp", async () => {
+    const { issueSessionToken } = await load();
+    const [payload] = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW).split(".");
+
+    expect(JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))).toEqual({
+      v: 2,
+      type: "session",
+      sub: "u1",
+      ver: 0,
+      iat: NOW / 1000,
+      exp: NOW / 1000 + WEEK,
+    });
+  });
+
+  it("follows PONGHUB_AUTH_TOKEN_TTL_SECONDS", async () => {
+    vi.stubEnv("PONGHUB_AUTH_TOKEN_TTL_SECONDS", "60");
+    const { issueSessionToken, readSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW);
+    expect(readSessionToken(token, NOW)?.expiresAt).toBe(NOW / 1000 + 60);
+  });
+
+  it("rejects a token once it expires", async () => {
+    const { issueSessionToken, readSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW);
+
+    expect(readSessionToken(token, NOW + (WEEK - 1) * 1000)).not.toBeNull();
+    expect(readSessionToken(token, NOW + WEEK * 1000)).toBeNull();
+  });
+
+  it.each([
+    ["user id", (p: Record<string, unknown>) => (p.sub = "someone-else")],
+    ["token version", (p: Record<string, unknown>) => (p.ver = 4)],
+    ["expiry", (p: Record<string, unknown>) => (p.exp = Number(p.exp) + WEEK)],
+  ])("rejects a token whose %s was changed", async (_field, change) => {
+    const { issueSessionToken, readSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u1", tokenVersion: 3 }, NOW);
+    expect(readSessionToken(tamper(token, change), NOW)).toBeNull();
+  });
+
+  it.each(["", "abc", "a.b.c", ".", "e30.", "not base64!.sig"])("rejects garbage %j", async (token) => {
+    const { readSessionToken } = await load();
+    expect(readSessionToken(token, NOW)).toBeNull();
+  });
+
+  it("rejects a token signed with another secret", async () => {
+    const { issueSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW);
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "rotated");
+    const { readSessionToken } = await load();
+    expect(readSessionToken(token, NOW)).toBeNull();
+  });
+
+  it("never accepts an old shared-code token as a v2 session", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const { generateAuthToken, readSessionToken } = await load();
+      expect(readSessionToken(generateAuthToken(), NOW)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is never accepted as an old shared-code token", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const { issueSessionToken, isTokenValid } = await load();
+      expect(isTokenValid(issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("derives its key from the shared code when PONGHUB_AUTH_SECRET is unset", async () => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    const { issueSessionToken, readSessionToken } = await load();
+    const token = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW);
+    expect(readSessionToken(token, NOW)?.userId).toBe("u1");
+  });
+
+  it("refuses to sign without any secret, instead of using a key anyone could compute", async () => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    const { issueSessionToken, readSessionToken } = await load();
+
+    expect(() => issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW)).toThrow(
+      "Set PONGHUB_AUTH_SECRET to sign session tokens",
+    );
+    expect(readSessionToken("e30.c2ln", NOW)).toBeNull();
+  });
+
+  it.each([
+    [{ userId: "", tokenVersion: 0 }],
+    [{ userId: "u1", tokenVersion: -1 }],
+    [{ userId: "u1", tokenVersion: 1.5 }],
+  ])("refuses to issue a token for invalid claims %j", async (claims) => {
+    const { issueSessionToken } = await load();
+    expect(() => issueSessionToken(claims, NOW)).toThrow("Invalid session claims");
+  });
+});
