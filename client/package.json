@@ -18,6 +18,7 @@
     "lint": "eslint --max-warnings 0",
     "test:e2e": "node ./scripts/playwright-with-build.mjs test",
     "test:e2e:ui": "node ./scripts/playwright-with-build.mjs test --ui",
+    "test:e2e:accounts": "node ./scripts/playwright-with-build.mjs test -c playwright.accounts.config.ts",
     "test:smoke": "playwright test -c playwright.smoke.config.ts",
     "test:a11y": "pa11y-ci --config .pa11yci.cjs",
     "theme:preview": "playwright test --config playwright.themes.config.ts",

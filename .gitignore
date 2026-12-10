@@ -19,6 +19,8 @@
 
 # next.js
 **/.next/
+# The build with the accounts toggle on, for its e2e (client/scripts/prod-build.mjs)
+**/.next-accounts/
 **/out/
 
 # production

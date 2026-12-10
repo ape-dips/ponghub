@@ -29,6 +29,9 @@ function readChangelog(): ChangelogEntry[] {
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  // Local only: the account UI's e2e builds with the `accounts` toggle on into
+  // .next-accounts (scripts/prod-build.mjs, accountsBuildEnv), next to the main build.
+  ...(process.env.PONGHUB_DIST_DIR ? { distDir: process.env.PONGHUB_DIST_DIR } : {}),
   env: {
     // Read by lib/server/changelog.ts; replaced with the value at build time.
     PONGHUB_CHANGELOG: JSON.stringify(readChangelog()),
