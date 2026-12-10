@@ -31,10 +31,10 @@ export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, sl
   const firstRound = rounds[0]?.length ?? 1;
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <div className="h-full overflow-x-auto pb-2">
       <div
         data-testid="bracket"
-        className="grid w-max"
+        className="grid h-full w-max"
         style={{
           gridTemplateColumns: `repeat(${total}, 14rem)`,
           gridTemplateRows: `auto repeat(${firstRound}, 1fr)`,

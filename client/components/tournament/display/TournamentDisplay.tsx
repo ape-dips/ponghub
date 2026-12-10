@@ -17,9 +17,14 @@ import { useLiveTournament, useWakeLock } from "./useLiveTournament";
 type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] };
 
 const noop = () => {};
-/** The bracket's cards and tables are sized for a laptop; this brings their names up to the left column's. */
-const BRACKET_ZOOM = 1.25;
-const ROW = "grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] items-center gap-3 px-5 text-xl [&>*:last-child]:whitespace-nowrap";
+/**
+ * The bracket's cards and the tables are sized for a laptop; this brings their names up to the left column's.
+ * zoom, not scale: it changes the layout size, so FitToScreen measures them as drawn.
+ */
+const ZOOM = 1.25;
+const HEADING = "font-display text-4xl tracking-wide text-foreground";
+/** One text size and a shared baseline: the score's mono font sits higher in its box than the names', so centring the boxes misaligns them. */
+const ROW = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_6.5rem] items-baseline gap-3 px-5 py-4 text-xl [&>*:last-child]:whitespace-nowrap";
 
 /** Group tables side by side, in rows that keep the board close to 16:9. */
 const groupColumns = (count: number) => (count <= 2 ? count : count <= 4 ? 2 : count <= 6 ? 3 : 4);
@@ -43,7 +48,7 @@ function result(match: TournamentMatch, names: Map<number, string>) {
 function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="font-display text-4xl tracking-wide text-foreground">{title}</h2>
+      <h2 id={id} className={HEADING}>{title}</h2>
       <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</ol>
     </section>
   );
@@ -57,7 +62,7 @@ function Name({ name, className = "" }: { name: string; className?: string }) {
 function FollowAlong({ name }: { name: string }) {
   return (
     <section aria-labelledby="display-follow" className="space-y-4">
-      <h2 id="display-follow" className="font-display text-4xl tracking-wide text-foreground">Følg med på mobilen</h2>
+      <h2 id="display-follow" className={HEADING}>Følg med på mobilen</h2>
       <div className="space-y-4 rounded-xl border border-border bg-card px-5 py-4 text-xl leading-relaxed">
         <ol className="list-inside list-decimal space-y-1">
           <li>Åpne <span className="font-semibold">ponghub.no</span></li>
@@ -109,10 +114,11 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
       <TournamentCopyProvider value={NB}>
       <FitToScreen>
         <div className="flex flex-col gap-10 p-12">
-          <h1 id="display-title" className="max-w-[64rem] break-words font-display text-7xl leading-[1.1] tracking-wide">{tournament.name}</h1>
+          <h1 id="display-title" className="mx-auto max-w-[64rem] break-words text-center font-display text-7xl leading-[1.1] tracking-wide">{tournament.name}</h1>
 
-          <div className="flex items-start gap-14">
-            <div className="flex w-[28rem] shrink-0 flex-col gap-10">
+          {/* Every column as tall as the tallest, its content spread to fill it, so they all end on one line. */}
+          <div className="flex items-stretch gap-14">
+            <div className="flex w-[28rem] shrink-0 flex-col justify-between gap-10">
               {championName && <ChampionBanner name={championName} />}
 
               {next.length > 0 && (
@@ -120,9 +126,9 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                   {next.map((match) => (
                     <li key={match.id} className={ROW}>
                       <Name name={name(match.playerOneId)} className="text-right" />
-                      <span className="text-base text-muted-foreground">–</span>
+                      <span className="text-muted-foreground">–</span>
                       <Name name={name(match.playerTwoId)} />
-                      <span className="text-right text-base text-muted-foreground">{where(match, rounds.length)}</span>
+                      <span className="text-right text-muted-foreground">{where(match, rounds.length)}</span>
                     </li>
                   ))}
                 </Panel>
@@ -144,7 +150,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                         <Name name={winner} className="text-right font-semibold" />
                         <span className="font-stats text-highlight">{score}</span>
                         <Name name={loser} className="text-muted-foreground" />
-                        <span className="text-right text-base text-muted-foreground">{where(match, rounds.length)}</span>
+                        <span className="text-right text-muted-foreground">{where(match, rounds.length)}</span>
                       </li>
                     );
                   })}
@@ -153,17 +159,17 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
             </div>
 
             {groupStage ? (
-              <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${groupColumns(groups.length)}, 24rem)` }}>
+              <div className="grid content-start gap-8" style={{ gridTemplateColumns: `repeat(${groupColumns(groups.length)}, 30rem)` }}>
                 {groups.map((group) => {
                   const matches = tournament.matches.filter((m) => isGroupMatch(m) && m.groupId === group.id);
                   const played = matches.filter((m) => m.winnerId !== undefined).length;
                   return (
-                    <section key={group.id} aria-labelledby={`display-group-${group.id}`} className="space-y-3">
+                    <section key={group.id} aria-labelledby={`display-group-${group.id}`} className="flex flex-col gap-3">
                       <div className="flex items-baseline justify-between gap-2">
-                        <h2 id={`display-group-${group.id}`} className="font-display text-4xl tracking-wide">{NB.groupName(group)}</h2>
+                        <h2 id={`display-group-${group.id}`} className={HEADING}>{NB.groupName(group)}</h2>
                         <span className="font-stats text-base text-muted-foreground">{`${played}/${matches.length} spilt`}</span>
                       </div>
-                      <div className="overflow-hidden rounded-xl border border-border bg-card">
+                      <div style={{ zoom: ZOOM }} className="overflow-hidden rounded-xl border border-border bg-card">
                         <GroupTable tournament={tournament} group={group} names={names} />
                       </div>
                     </section>
@@ -172,11 +178,13 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
               </div>
             ) : (
               <>
-                {/* zoom, not scale: it changes the layout size, so FitToScreen measures the bracket as drawn. */}
-                <section aria-label="Sluttspill" style={{ zoom: BRACKET_ZOOM }}>
-                  <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
+                <section aria-labelledby="display-knockout" className="flex flex-col gap-4">
+                  <h2 id="display-knockout" className={HEADING}>Sluttspill</h2>
+                  <div style={{ zoom: ZOOM }} className="flex-1">
+                    <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
+                  </div>
                 </section>
-                {groups.length > 0 && <GroupResults tournament={tournament} names={names} zoom={BRACKET_ZOOM} />}
+                {groups.length > 0 && <GroupResults tournament={tournament} names={names} zoom={ZOOM} heading={HEADING} />}
               </>
             )}
           </div>

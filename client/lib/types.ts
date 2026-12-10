@@ -106,7 +106,10 @@ export type UpdateMatchRequest = CreateMatchRequest & {
 
 type TournamentStatus = "active" | "completed";
 
-export type TournamentFormat = "bo1" | "bo3" | "bo5";
+export type TournamentFormat = "bo1" | "bo3" | "bo5" | "bo7";
+
+/** A tournament's series lengths per stage. `group` only for groups tournaments. */
+export type TournamentFormats = { group?: TournamentFormat; knockout: TournamentFormat; final: TournamentFormat };
 
 export type TournamentMatch = {
   id: string;
@@ -141,6 +144,8 @@ export type Tournament = {
   anyOrder?: true;
   /** "group" until every group match is decided, then "knockout". Missing means "knockout". */
   stage?: TournamentStage;
+  /** Every match must be recorded at its stage's length. Missing means any length, picked per match. */
+  formats?: TournamentFormats;
 };
 
 export type CreateTournamentRequest = {
@@ -153,6 +158,13 @@ export type CreateTournamentRequest = {
   advancePerGroup?: 1 | 2;
   /** Groups tournaments only: play group matches in any order. Default false. */
   anyOrder?: boolean;
+  /** Series lengths per stage. Default: none, picked per match. */
+  formats?: TournamentFormats;
+};
+
+export type UpdateTournamentRequest = {
+  /** null goes back to picking the length per match. */
+  formats: TournamentFormats | null;
 };
 
 export type TournamentKind = "knockout" | "groups";

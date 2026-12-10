@@ -85,6 +85,10 @@ jobs:
 
       - name: Start app
         id: start
+        env:
+          # As scripts/e2e-server.mjs does locally: What's New shows this fixed
+          # list. The checkout is shallow, so the git history has no entries.
+          PONGHUB_CHANGELOG_FILE: tests/fixtures/changelog.json
         run: |
           pnpm start --port 3000 > /tmp/next.log 2>&1 &
           for i in $(seq 1 30); do
