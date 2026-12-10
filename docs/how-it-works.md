@@ -107,6 +107,45 @@ Code: `roundRobinMatches` and `groupStandings` in
   2. game difference (games won minus games lost)
   3. point difference
   4. their seed (rating at creation)
+- Game and point difference count every group match a player played, not
+  just the matches between the level players. Point difference plays the
+  role of goal difference in football.
+- The steps run in order on the whole tied group, and the first one that
+  tells players apart decides. Head-to-head is not tried again on the players
+  still level after a later step.
+
+#### A three-way tie, worked through
+
+Group C of a test tournament: Michael, Andy, Jim and Kevin, seeded in that
+order. Every match was one game.
+
+| Match | Result |
+|-------|--------|
+| Michael – Kevin | 11–5 |
+| Jim – Andy | 11–9 |
+| Jim – Michael | 11–5 |
+| Kevin – Andy | 11–6 |
+| Michael – Andy | 11–9 |
+| Kevin – Jim | 11–8 |
+
+| Player | Wins | Games | Points | Point difference |
+|--------|------|-------|--------|------------------|
+| Jim | 2 | 2–1 | 30–25 | +5 |
+| Michael | 2 | 2–1 | 27–25 | +2 |
+| Kevin | 2 | 2–1 | 27–25 | +2 |
+| Andy | 0 | 0–3 | 24–33 | −9 |
+
+1. Wins: Michael, Jim and Kevin have two each, so Andy is fourth.
+2. Head-to-head is skipped, because three players are level. It would not
+   have helped anyway: Michael beat Kevin, Kevin beat Jim and Jim beat
+   Michael.
+3. Game difference: +1 each, so nobody is separated.
+4. Point difference: Jim +5, Michael +2, Kevin +2. Jim is first.
+5. Seed: Michael and Kevin are level on everything above, and Michael is the
+   better seed. Michael is second, so Jim and Michael go through.
+
+The test `client/tests/unit/tournamentTieBreak.test.ts` replays this group
+and checks every number above.
 
 ### From the groups to the knockout
 
