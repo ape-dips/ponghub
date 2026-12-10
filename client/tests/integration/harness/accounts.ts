@@ -13,9 +13,11 @@ export function browser({ origin = "http://localhost", ip = "203.0.113.20" } = {
   let cookie: string | null = null;
 
   async function send<T = AccountBody>(method: HttpMethod, path: string, body?: unknown, extraHeaders: Record<string, string> = {}) {
-    const headers: Record<string, string> = { "x-real-ip": ip, ...extraHeaders };
+    const headers: Record<string, string> = { "x-real-ip": ip };
     if (origin) headers.Origin = origin;
     if (cookie) headers.Cookie = cookie;
+    // Last, so a test can send a request from another site with this browser's cookie.
+    Object.assign(headers, extraHeaders);
     const res: ApiResponse<T> = await request<T>(method, new URL(path, origin || "http://localhost").href, { body, headers });
     const setCookie = res.headers.get("set-cookie");
     if (setCookie) {

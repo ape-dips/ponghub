@@ -8,6 +8,9 @@ import { ServerError } from "@/lib/server/errors";
 // Keys (after the environment prefix):
 //   auth:user:<id>      the user record
 //   auth:email:<email>  the id of the user with that (normalized) email
+//   auth:group-members:<groupId>
+//                       the ids of the group's members, in the order they joined (#264);
+//                       saveUser() keeps it in step with the users' memberships
 //   auth:lock:writes    every account write holds it, so a uniqueness check and
 //                       the save after it can't interleave with another sign-up
 
@@ -30,6 +33,7 @@ export type Membership = { groupId: string; role: GroupRole };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
+const groupMembersKey = (groupId: string) => envKey(`auth:group-members:${groupId}`);
 const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
 
 export class AccountStorage {
@@ -56,13 +60,34 @@ export class AccountStorage {
     return id ? this.findUser(id) : null;
   }
 
-  /** Saves the user and its email index. Only inside withWriteLock(). */
+  /** The ids of a group's members, in the order they joined. */
+  async groupMemberIds(groupId: string): Promise<string[]> {
+    const ids = await this.client.getValue<string[]>(groupMembersKey(groupId));
+    return Array.isArray(ids) ? ids : [];
+  }
+
+  /**
+   * Saves the user, its email index and the member index of every group it
+   * joined or left since it was last saved. Only inside withWriteLock().
+   */
   async saveUser(user: UserRecord): Promise<void> {
     if (!this.lock.holdsWriteLock()) {
       throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
     }
+    const before = new Set((await this.findUser(user.id))?.memberships.map((m) => m.groupId) ?? []);
+    const after = new Set(user.memberships.map((m) => m.groupId));
     await this.client.setValue(userKey(user.id), user);
     await this.client.setValue(emailKey(user.email), user.id);
+    for (const groupId of after) {
+      if (before.has(groupId)) continue;
+      const ids = await this.groupMemberIds(groupId);
+      if (!ids.includes(user.id)) await this.client.setValue(groupMembersKey(groupId), [...ids, user.id]);
+    }
+    for (const groupId of before) {
+      if (after.has(groupId)) continue;
+      const ids = await this.groupMemberIds(groupId);
+      await this.client.setValue(groupMembersKey(groupId), ids.filter((id) => id !== user.id));
+    }
   }
 
   /** Wrong passwords for `email` in its current window, and the ms until it ends. */
