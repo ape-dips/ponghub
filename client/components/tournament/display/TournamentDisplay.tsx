@@ -19,7 +19,8 @@ type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] }
 const noop = () => {};
 /** The bracket's cards and tables are sized for a laptop; this brings their names up to the left column's. */
 const BRACKET_ZOOM = 1.25;
-const ROW = "grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_5.5rem] items-center gap-3 px-5 text-xl [&>*:last-child]:whitespace-nowrap";
+/** One text size and a shared baseline: the score's mono font sits higher in its box than the names', so centring the boxes misaligns them. */
+const ROW = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_6.5rem] items-baseline gap-3 px-5 py-4 text-xl [&>*:last-child]:whitespace-nowrap";
 
 /** Group tables side by side, in rows that keep the board close to 16:9. */
 const groupColumns = (count: number) => (count <= 2 ? count : count <= 4 ? 2 : count <= 6 ? 3 : 4);
@@ -120,9 +121,9 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                   {next.map((match) => (
                     <li key={match.id} className={ROW}>
                       <Name name={name(match.playerOneId)} className="text-right" />
-                      <span className="text-base text-muted-foreground">–</span>
+                      <span className="text-muted-foreground">–</span>
                       <Name name={name(match.playerTwoId)} />
-                      <span className="text-right text-base text-muted-foreground">{where(match, rounds.length)}</span>
+                      <span className="text-right text-muted-foreground">{where(match, rounds.length)}</span>
                     </li>
                   ))}
                 </Panel>
@@ -144,7 +145,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                         <Name name={winner} className="text-right font-semibold" />
                         <span className="font-stats text-highlight">{score}</span>
                         <Name name={loser} className="text-muted-foreground" />
-                        <span className="text-right text-base text-muted-foreground">{where(match, rounds.length)}</span>
+                        <span className="text-right text-muted-foreground">{where(match, rounds.length)}</span>
                       </li>
                     );
                   })}
