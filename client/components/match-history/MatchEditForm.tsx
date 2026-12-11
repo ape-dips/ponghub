@@ -30,7 +30,7 @@ type MatchEditFormProps = {
   onSelectWinner: (winnerId: number) => void;
 };
 
-/** The inline editor a history row turns into. */
+/** The inline editor a history row turns into. Escape cancels it, like closing a dialog. */
 export default function MatchEditForm({
   match,
   draft,
@@ -44,7 +44,16 @@ export default function MatchEditForm({
   onSelectWinner,
 }: MatchEditFormProps) {
   return (
-    <form className="space-y-4 py-4" onSubmit={(event) => onSave(event, match)} aria-label="Edit match">
+    <form
+      className="space-y-4 py-4"
+      onSubmit={(event) => onSave(event, match)}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || isSaving) return;
+        event.preventDefault();
+        onCancel();
+      }}
+      aria-label="Edit match"
+    >
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         {SLOTS.map((slot, index) => {
           const otherId = draft[SLOTS[1 - index].playerKey];

@@ -17,6 +17,7 @@ import { KnockoutRounds } from "./KnockoutRounds";
 import { RecordMatchDialog } from "./RecordMatchDialog";
 import { Segmented } from "./Segmented";
 import { EditSeriesLengths, formatsSummary } from "./SeriesLengths";
+import { useCardFocus } from "./useCardFocus";
 import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
 import { useGroupHref } from "@/components/group/useGroup";
 
@@ -39,6 +40,11 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const [activeMatch, setActiveMatch] = useState<TournamentMatch | null>(null);
   const [showChampion, setShowChampion] = useState(false);
   const [pickedStage, setPickedStage] = useState<Stage | null>(null);
+  const cardFocus = useCardFocus();
+  const openMatch = (match: TournamentMatch) => {
+    cardFocus.remember();
+    setActiveMatch(match);
+  };
 
   // Auth comes from localStorage, so it waits for hydration (server and first render match).
   const canRecord = mounted && authStatus === "authenticated";
@@ -77,10 +83,10 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const knockout = (
     <>
       <div className="md:hidden">
-        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={openMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
       <div className="hidden md:block">
-        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={openMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
     </>
   );
@@ -109,7 +115,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
 
       {championName && <ChampionBanner name={championName} />}
 
-      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={setActiveMatch} totalRounds={rounds.length} />
+      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={openMatch} totalRounds={rounds.length} />
 
       {mounted && authStatus === "unauthenticated" && tournament.status === "active" && (
         <p className="text-sm text-muted-foreground">Sign in to record match results.</p>
@@ -130,7 +136,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
               ]}
             />
             {stage === "group" ? (
-              <GroupStage tournament={tournament} names={names} canRecord={canRecord} onOpen={setActiveMatch} />
+              <GroupStage tournament={tournament} names={names} canRecord={canRecord} onOpen={openMatch} />
             ) : (
               knockout
             )}
@@ -155,6 +161,10 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
           tournament={tournament}
           match={activeMatch}
           players={players}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            cardFocus.restore(activeMatch.id);
+          }}
           onClose={() => setActiveMatch(null)}
           onSaved={(updated) => {
             setTournament(updated);

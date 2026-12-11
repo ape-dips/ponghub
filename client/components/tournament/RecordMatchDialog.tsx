@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -28,6 +28,8 @@ type RecordMatchDialogProps = {
   players: PlayerIdentity[];
   onClose: () => void;
   onSaved: (updated: Tournament) => void;
+  /** Where focus goes once the dialog has closed (it has no trigger to return to). */
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 export function RecordMatchDialog({
@@ -36,6 +38,7 @@ export function RecordMatchDialog({
   players,
   onClose,
   onSaved,
+  onCloseAutoFocus,
 }: RecordMatchDialogProps) {
   const api = useGroupApi();
   const { token } = useAuth();
@@ -183,9 +186,12 @@ export function RecordMatchDialog({
     else onClose();
   };
 
+  // Once saved, the scores are read-only: focus goes to Done, so Enter closes the dialog.
+  const doneRef = useRef<HTMLButtonElement>(null);
   const autoClose = useEffectEvent(handleDone);
   useEffect(() => {
     if (!savedTournament) return;
+    doneRef.current?.focus();
     const timer = setTimeout(autoClose, 5000);
     return () => clearTimeout(timer);
   }, [savedTournament]);
@@ -195,7 +201,10 @@ export function RecordMatchDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && (savedTournament ? handleDone() : onClose())}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-0">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-0"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
           <DialogTitle className="pr-8">{title}</DialogTitle>
 
@@ -269,7 +278,7 @@ export function RecordMatchDialog({
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {savedTournament ? (
-              <Button type="button" className="h-11 sm:h-10" onClick={handleDone}>Done</Button>
+              <Button ref={doneRef} type="button" className="h-11 sm:h-10" onClick={handleDone}>Done</Button>
             ) : (
               <>
                 <Button type="button" variant="ghost" className="h-11 sm:h-10" onClick={onClose} disabled={isSubmitting}>Cancel</Button>

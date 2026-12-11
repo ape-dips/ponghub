@@ -11,6 +11,7 @@ import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters"
 import MatchHistoryList from "@/components/match-history/MatchHistoryList";
 import type { DayFilterValue, MatchDraft } from "@/components/match-history/types";
 import { getDayFilterRange } from "@/components/match-history/utils";
+import { useRowFocus } from "@/components/match-history/useRowFocus";
 import { readErrorMessage } from "@/lib/responseError";
 
 type MatchHistoryManagerProps = {
@@ -18,7 +19,16 @@ type MatchHistoryManagerProps = {
   players: Player[];
 };
 
-export default function MatchHistoryManager({ initialMatches, players }: MatchHistoryManagerProps) {
+/** A refused edit: says why in a toast and saves nothing. */
+const refuse = (title: string, description?: string) => {
+  toast.error(title, { description, className: "text-base", duration: 2500 });
+  return null;
+};
+
+export default function MatchHistoryManager({
+  initialMatches,
+  players,
+}: MatchHistoryManagerProps) {
   const api = useGroupApi();
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
@@ -30,6 +40,7 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
   const [dayFilter, setDayFilter] = useState<DayFilterValue>("all");
 
   const leaderboardTotalsVisible = isFeatureEnabled("leaderboardMatchTotals");
+  const focusRow = useRowFocus();
 
   const playerIndex = useMemo(
     () => new Map(players.map((player) => [player.id, player])),
@@ -122,7 +133,9 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
     });
   };
 
+  // Saving and cancelling both end here: focus goes back to the row's actions.
   const cancelEditing = () => {
+    focusRow(editingMatchId);
     setEditingMatchId(null);
     setDraft(null);
   };
@@ -186,7 +199,11 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
         throw new Error(await readErrorMessage(response, "Could not delete match"));
       }
 
+      // Focus moves to the row that takes its place (or the one above, at the end of the list).
+      const index = filteredMatches.findIndex((item) => item.id === match.id);
+      const neighbour = filteredMatches[index + 1] ?? filteredMatches[index - 1];
       setMatches((current) => current.filter((item) => item.id !== match.id));
+      focusRow(neighbour?.id ?? null);
       toast.success("Match removed", {
         description: `${playerOne} vs ${playerTwo} deleted from history`,
         className: "text-base",
@@ -211,70 +228,33 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
     const { playerOneId, playerTwoId, winnerId } = currentDraft;
 
     if (typeof playerOneId !== "number" || typeof playerTwoId !== "number") {
-      toast.error("Pick two different players", {
-        description: "Both player slots must be filled before saving",
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Pick two different players", "Both player slots must be filled before saving");
     }
-
     if (playerOneId === playerTwoId) {
-      toast.error("Players must differ", {
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Players must differ");
     }
-
     if (typeof winnerId !== "number" || ![playerOneId, playerTwoId].includes(winnerId)) {
-      toast.error("Choose the winner", {
-        description: "Winner must be one of the selected players",
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Choose the winner", "Winner must be one of the selected players");
     }
 
     const playerOneScore = Number.parseInt(currentDraft.playerOneScore, 10);
     const playerTwoScore = Number.parseInt(currentDraft.playerTwoScore, 10);
 
     if (Number.isNaN(playerOneScore) || Number.isNaN(playerTwoScore)) {
-      toast.error("Enter valid scores", {
-        description: "Scores must be whole numbers",
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Enter valid scores", "Scores must be whole numbers");
     }
-
     if (playerOneScore < 0 || playerTwoScore < 0) {
-      toast.error("Scores cannot be negative", {
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Scores cannot be negative");
     }
-
     if (playerOneScore === playerTwoScore) {
-      toast.error("Matches cannot tie", {
-        className: "text-base",
-        duration: 2500,
-      });
-      return null;
+      return refuse("Matches cannot tie");
     }
 
     const winnerScore = winnerId === playerOneId ? playerOneScore : playerTwoScore;
     const loserScore = winnerId === playerOneId ? playerTwoScore : playerOneScore;
     const scoreError = validateScores(winnerScore, loserScore);
-
     if (scoreError) {
-      toast.error(scoreError, {
-        className: "text-base",
-        duration: 2500,
-        description: scoreError === "Scores must be whole numbers." ? "Scores must be whole numbers" : undefined,
-      });
-      return null;
+      return refuse(scoreError, scoreError === "Scores must be whole numbers." ? "Scores must be whole numbers" : undefined);
     }
 
     return {

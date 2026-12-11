@@ -170,36 +170,41 @@ export default function MatchResultForm({
       onSubmit={handleSubmit}
       data-name="match-form"
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-6" data-name="participants-and-scores">
+      {/* Row by row, so Tab goes in reading order: both players, then both scores. */}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-6" data-name="participants-and-scores">
         {LABELS.map((label, i) => {
           const index = i as 0 | 1;
           const other = ids[index === 0 ? 1 : 0];
           return (
-            <div key={label} className="flex min-w-0 flex-col gap-3">
-              <label className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-sm font-medium text-muted-foreground">{label}</span>
-                <PlayerSearchSelect
-                  ref={searchRefs[index]}
-                  players={players}
-                  value={ids[index]}
-                  onChange={pick(index)}
-                  placeholder="Search player…"
-                  allowEmptyOption
-                  emptyOptionLabel="Clear selection"
-                  excludedIds={typeof other === "number" ? [other] : []}
-                  recentIds={index === 0 ? data.recentForPlayerOne : data.recentForPlayerTwo}
-                  autoFocus={index === 0}
-                />
-              </label>
-              <ScoreStepper
-                label={label}
-                value={scores[index]}
-                leading={scores[index] > scores[index === 0 ? 1 : 0]}
-                onChange={(value) => setScores(index === 0 ? [value, scores[1]] : [scores[0], value])}
-                onKeyDown={scoreKeyDown(index)}
-                inputRef={scoreRefs[index]}
+            <label key={label} className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-sm font-medium text-muted-foreground">{label}</span>
+              <PlayerSearchSelect
+                ref={searchRefs[index]}
+                players={players}
+                value={ids[index]}
+                onChange={pick(index)}
+                placeholder="Search player…"
+                allowEmptyOption
+                emptyOptionLabel="Clear selection"
+                excludedIds={typeof other === "number" ? [other] : []}
+                recentIds={index === 0 ? data.recentForPlayerOne : data.recentForPlayerTwo}
+                autoFocus={index === 0}
               />
-            </div>
+            </label>
+          );
+        })}
+        {LABELS.map((label, i) => {
+          const index = i as 0 | 1;
+          return (
+            <ScoreStepper
+              key={label}
+              label={label}
+              value={scores[index]}
+              leading={scores[index] > scores[index === 0 ? 1 : 0]}
+              onChange={(value) => setScores(index === 0 ? [value, scores[1]] : [scores[0], value])}
+              onKeyDown={scoreKeyDown(index)}
+              inputRef={scoreRefs[index]}
+            />
           );
         })}
       </div>
