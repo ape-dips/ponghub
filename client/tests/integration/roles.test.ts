@@ -95,6 +95,35 @@ describe("the shared-code token with the accounts toggle on", () => {
   });
 });
 
+describe("accounts on but no PONGHUB_AUTH_SECRET (#287)", () => {
+  // Accounts can't sign sessions then, so writes fall back to the shared code,
+  // exactly as with the toggle off. Previews ran like this (#286 turned accounts on).
+  it("refuses anonymous writes while the shared code is set, and writes nothing", async () => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+
+    const res = await anonymous.post("/backend/players", { name: "Creed" });
+
+    expect(res.status).toBe(401);
+    expect(await players()).not.toContain("Creed");
+  });
+
+  it("still accepts the shared-code token", async () => {
+    // Signed in under the same settings: shared-code tokens are signed with
+    // PONGHUB_AUTH_SECRET when it's set, so one made with it won't verify without it.
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    const api = await login();
+
+    expect((await api.post("/backend/players", { name: "Creed" })).status).toBe(201);
+  });
+
+  it("is open only when neither secret is set, as before accounts", async () => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+
+    expect((await anonymous.post("/backend/players", { name: "Creed" })).status).toBe(201);
+  });
+});
+
 describe("with the accounts toggle off", () => {
   it("accepts only the shared-code token: a valid account cookie alone is 401", async () => {
     const angela = await legacyAdmin();

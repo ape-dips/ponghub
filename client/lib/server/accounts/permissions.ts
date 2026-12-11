@@ -79,11 +79,14 @@ export async function requireRole(request: Request, group: GroupRef, action: Act
   // The backup token works whatever the toggle: it only adds a way to read the export.
   if (action === "admin.export" && isBackupToken(request)) return { kind: "backup" };
 
-  if (!isFeatureEnabled("accounts")) {
+  // With the toggle off, or with no secret to sign sessions, there are no accounts:
+  // the shared-code token or nothing, exactly as before accounts. Writes are open
+  // only when no shared code is set either (#287: this used to open them whenever
+  // PONGHUB_AUTH_SECRET was unset, shared code or not).
+  if (!isFeatureEnabled("accounts") || !tokenSecret()) {
     requireAuthToken(request);
     return authEnabled() ? { kind: "sharedCode" } : { kind: "open" };
   }
-  if (!tokenSecret()) return { kind: "open" };
 
   const needed = PERMISSIONS[action];
   if (authEnabled() && hasValidAuthToken(request)) {
