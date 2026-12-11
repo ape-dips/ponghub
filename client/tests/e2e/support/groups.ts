@@ -18,38 +18,39 @@ const DEFAULT_MMR = { initialRating: 400, baseCoefficient: 64, minMargin: 1, max
 
 export type TestGroup = { id: string; slug: string; name: string; inviteCode: string };
 
-type Client = ReturnType<typeof createClient>;
-
-const withRedis = async <T>(run: (client: Client) => Promise<T>): Promise<T> => {
+const connect = async () => {
   const client = createClient({ url: redisUrl() });
   await client.connect();
+  return client;
+};
+
+const setJson = async (key: string, value: unknown) => {
+  const client = await connect();
   try {
-    return await run(client);
+    await client.set(key, JSON.stringify(value));
   } finally {
     await client.quit();
   }
 };
 
 /** Read-modify-write of one JSON key, retried if anything else (another worker, the app) writes it meanwhile. */
-const updateJson = <T>(key: string, change: (value: T | null) => T) =>
-  withRedis(async (client) => {
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const isolated = client.duplicate();
-      await isolated.connect();
-      try {
-        await isolated.watch(key);
-        const raw = await isolated.get(key);
-        const next = change(raw === null ? null : (JSON.parse(raw) as T));
-        const result = await isolated.multi().set(key, JSON.stringify(next)).exec();
-        if (result !== null) return;
-      } catch (error) {
-        if (!(error instanceof Error && error.name === "WatchError")) throw error;
-      } finally {
-        await isolated.quit();
-      }
+const updateJson = async <T>(key: string, change: (value: T | null) => T) => {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const client = await connect();
+    try {
+      await client.watch(key);
+      const raw = await client.get(key);
+      const next = change(raw === null ? null : (JSON.parse(raw) as T));
+      const result = await client.multi().set(key, JSON.stringify(next)).exec();
+      if (result !== null) return;
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "WatchError")) throw error;
+    } finally {
+      await client.quit();
     }
-    throw new Error(`Couldn't update ${key}: it kept changing`);
-  });
+  }
+  throw new Error(`Couldn't update ${key}: it kept changing`);
+};
 
 /** Adds a new group to the registry, with its own id, slug and invite code. */
 export async function registerGroup(label: string): Promise<TestGroup> {
@@ -63,7 +64,7 @@ export async function registerGroup(label: string): Promise<TestGroup> {
   const createdAt = new Date().toISOString();
   // What POST /backend/groups writes: season 1 in the group's namespace, then the registry record.
   const season = { id: 1, name: null, startDate: createdAt, endDate: null, isActive: true, mmr: DEFAULT_MMR };
-  await withRedis((client) => client.set(`${prefix()}g:${group.id}:seasons`, JSON.stringify([season])));
+  await setJson(`${prefix()}g:${group.id}:seasons`, [season]);
   await updateJson<object[]>(`${prefix()}groups`, (groups) => [...(groups ?? []), { ...group, keyPrefix: `g:${group.id}:`, createdAt }]);
   return group;
 }
