@@ -8,7 +8,7 @@ import {
 } from "@/components/auth/accountApi";
 import { accountActions, accountLabel, isSignedIn } from "@/components/auth/accountActions";
 
-const henrik = { id: "u1", name: "Henrik Haugen", email: "henrik@example.com" };
+const henrik = { id: "u1", name: "Henrik Haugen", email: "henrik@example.com", siteAdmin: false, memberships: [] };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -29,6 +29,12 @@ describe("readUser", () => {
   it("reads an account made with GitHub, which has no email (#268)", () => {
     const lars = { id: "u2", name: "Lars Scott", email: null };
     expect(readUser({ user: { ...lars, siteAdmin: false, memberships: [] } })).toMatchObject(lars);
+  });
+
+  it("reads the user's groups and whether they're a site admin (#267)", () => {
+    const office = { groupId: "legacy", slug: "office", name: "Office", role: "admin" };
+    const body = { user: { ...henrik, siteAdmin: true, memberships: [office, { groupId: "x", slug: 3, role: "owner" }] } };
+    expect(readUser(body)).toEqual({ ...henrik, siteAdmin: true, memberships: [office] });
   });
 
   it.each([[{ user: null }], [{}], [null], ["text"], [{ user: { id: "u1", name: "Henrik" } }]])("is null for %j", (body) => {

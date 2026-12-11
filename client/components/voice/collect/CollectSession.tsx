@@ -55,7 +55,7 @@ export function CollectSession({ names }: { names: string[] }) {
   const busy = recorder.status === "starting" || recorder.status === "listening";
 
   const begin = () => {
-    if (!uploads.ensureAuthenticated()) return;
+    if (!uploads.ensureCanUpload()) return;
     const session = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     setPhase({ kind: "reading", session, prompts: makePrompts(names, PER_PERSON), index: 0, notHeard: false });
   };

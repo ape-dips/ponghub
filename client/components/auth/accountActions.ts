@@ -2,9 +2,9 @@ import type { AccountUser } from "./accountApi";
 
 /**
  * What the account menu offers (#267), shared by the desktop dropdown and the
- * phone sheet. An account and the shared access code live side by side until
- * accounts can record matches (#263): the menu offers whichever is missing,
- * and Sign out ends both on this device, so there is one way to sign out.
+ * phone sheet. An account and the shared access code live side by side: the
+ * code still writes in the office group (useAuthGate). The menu offers whichever
+ * is missing, and Sign out ends both on this device, so there is one way to sign out.
  */
 export type AccountAction = "signInEmail" | "enterCode" | "signOut" | "signOutEverywhere";
 

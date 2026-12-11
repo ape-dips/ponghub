@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronLeft, Tv } from "lucide-react";
-import { useAuth } from "@/components/auth/AuthContext";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import { useGroupApi } from "@/components/group/useGroup";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
@@ -32,7 +32,7 @@ type Stage = "group" | "knockout";
 export function TournamentView({ initialTournament, players, createdLabel }: TournamentViewProps) {
   const api = useGroupApi();
   const toHref = useGroupHref();
-  const { status: authStatus, token } = useAuth();
+  const gate = useAuthGate("Sign in to record results");
   const mounted = useIsMounted();
   const router = useRouter();
   const [tournament, setTournament] = useState(initialTournament);
@@ -40,8 +40,12 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const [showChampion, setShowChampion] = useState(false);
   const [pickedStage, setPickedStage] = useState<Stage | null>(null);
 
-  // Auth comes from localStorage, so it waits for hydration (server and first render match).
-  const canRecord = mounted && authStatus === "authenticated";
+  // Auth comes from localStorage and the session, so it waits for hydration (server and first render match).
+  const canRecord = mounted && gate.signedIn;
+  // Signed in without the role: the gate says which role it takes instead of opening the result.
+  const openMatch = (match: TournamentMatch) => {
+    if (gate.ensureAllowed("tournamentMatch.record")) setActiveMatch(match);
+  };
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);
   const third = useMemo(() => thirdPlaceMatch(tournament), [tournament]);
@@ -54,10 +58,11 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const championName = tournament.winnerId !== undefined ? (names.get(tournament.winnerId) ?? "Unknown") : null;
 
   const handleDelete = async () => {
+    if (!gate.ensureAllowed("tournament.delete")) return false;
     try {
       const response = await fetch(`${api}/tournaments/${tournament.id}`, {
         method: "DELETE",
-        headers: { ...(token ? { "X-Ponghub-Token": token } : {}) },
+        headers: gate.authHeaders,
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -77,10 +82,10 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const knockout = (
     <>
       <div className="md:hidden">
-        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={openMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
       <div className="hidden md:block">
-        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={openMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
     </>
   );
@@ -109,9 +114,9 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
 
       {championName && <ChampionBanner name={championName} />}
 
-      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={setActiveMatch} totalRounds={rounds.length} />
+      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={openMatch} totalRounds={rounds.length} />
 
-      {mounted && authStatus === "unauthenticated" && tournament.status === "active" && (
+      {mounted && !gate.signedIn && tournament.status === "active" && (
         <p className="text-sm text-muted-foreground">Sign in to record match results.</p>
       )}
 
@@ -130,7 +135,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
               ]}
             />
             {stage === "group" ? (
-              <GroupStage tournament={tournament} names={names} canRecord={canRecord} onOpen={setActiveMatch} />
+              <GroupStage tournament={tournament} names={names} canRecord={canRecord} onOpen={openMatch} />
             ) : (
               knockout
             )}
@@ -145,7 +150,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
 
       {canRecord && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-          {tournament.status === "active" && <EditSeriesLengths tournament={tournament} token={token} onSaved={setTournament} />}
+          {tournament.status === "active" && <EditSeriesLengths tournament={tournament} onSaved={setTournament} />}
           <DeleteTournament name={tournament.name} onDelete={handleDelete} />
         </div>
       )}

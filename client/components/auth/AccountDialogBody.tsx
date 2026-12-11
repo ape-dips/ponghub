@@ -7,23 +7,27 @@ import { useAuth } from "./AuthContext";
 import { useAccount, type SignInTab } from "./AccountContext";
 import { ACCESS_CODE_HINT, AccessCodeForm } from "./AccessCodeForm";
 import AccountForm, { type AccountFormMode } from "./AccountForm";
+import { codeWorksIn } from "./writeAccess";
+import { useGroupSlug } from "@/components/group/useGroup";
 
-const ACCOUNT_HINT = "Recording matches still needs the access code.";
+const ACCOUNT_HINT = "Your account records matches in the groups you have joined.";
 
 const tab =
   "flex h-10 items-center justify-center rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-11 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm";
 
 /**
  * The sign-in dialog with the `accounts` toggle on (#267): an account (sign in
- * or create one) and the shared access code, as two tabs. Accounts can't record
- * matches yet (#263), so the code stays, on its own tab with its own button. A
- * write gate opens the dialog on the code tab, the header's Sign in on the account.
+ * or create one) and the shared access code, as two tabs. The code only writes
+ * in the office group, so other groups' pages offer the account alone. A write
+ * gate in the office group opens the dialog on the code, anything else on the account.
  */
 export default function AccountDialogBody() {
   const { isAuthEnabled } = useAuth();
   const { dialogTab, user } = useAccount();
   // No shared secret on the server: writes are open, so there is no code to enter.
-  const [current, setCurrent] = useState<SignInTab>(isAuthEnabled ? dialogTab : "account");
+  const slug = useGroupSlug();
+  const codeOffered = isAuthEnabled && codeWorksIn(slug);
+  const [current, setCurrent] = useState<SignInTab>(codeOffered ? dialogTab : "account");
   const [mode, setMode] = useState<AccountFormMode>("signin");
   const creating = current === "account" && mode === "create" && !user;
 
@@ -41,7 +45,7 @@ export default function AccountDialogBody() {
       <DialogDescription className="mt-1 text-sm text-muted-foreground">
         {current === "code" ? ACCESS_CODE_HINT : ACCOUNT_HINT}
       </DialogDescription>
-      {isAuthEnabled ? (
+      {codeOffered ? (
         <Tabs.Root value={current} onValueChange={(value) => setCurrent(value as SignInTab)} className="mt-5">
           <Tabs.List aria-label="Sign in with" className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
             <Tabs.Trigger value="account" className={tab}>

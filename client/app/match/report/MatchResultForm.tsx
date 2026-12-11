@@ -58,7 +58,7 @@ export default function MatchResultForm({
   submitLabel = "Record result",
 }: MatchResultFormProps) {
   const api = useGroupApi();
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
   const playerIndex = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
   const [playerOneId, setPlayerOneId] = useState<number | "">(initialPlayerOneId ?? "");
@@ -111,7 +111,7 @@ export default function MatchResultForm({
       });
       return;
     }
-    if (!ensureAuthenticated()) return;
+    if (!ensureAllowed("match.record")) return;
 
     setIsSubmitting(true);
     setRecorded(null);

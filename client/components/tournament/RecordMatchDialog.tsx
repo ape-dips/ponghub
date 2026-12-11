@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "./Segmented";
-import { useAuth } from "@/components/auth/AuthContext";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import { useGroupApi } from "@/components/group/useGroup";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
@@ -38,7 +38,7 @@ export function RecordMatchDialog({
   onSaved,
 }: RecordMatchDialogProps) {
   const api = useGroupApi();
-  const { token } = useAuth();
+  const { authHeaders } = useAuthGate();
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
   const p1Name = match.playerOneId ? (playerMap.get(match.playerOneId) ?? "Player 1") : "TBD";
@@ -141,7 +141,7 @@ export function RecordMatchDialog({
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
-            ...(token ? { "X-Ponghub-Token": token } : {}),
+            ...authHeaders,
           },
           body: JSON.stringify({ winnerId: seriesWinnerId, scores: completedScores, format }),
         },

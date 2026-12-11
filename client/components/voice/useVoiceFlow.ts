@@ -44,7 +44,7 @@ const TOAST = { duration: 2500, className: "text-base" };
  * /backend/matches and go straight back to Record. Undo removes the lot.
  */
 export function useVoiceFlow() {
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
   const [phase, setPhase] = useState<Phase>({ kind: "ready" });
   const [saved, setSaved] = useState<Saved | null>(null);
   // A fresh key per result remounts its card (restarting the countdown) and per save restarts Undo's timer.
@@ -91,7 +91,7 @@ export function useVoiceFlow() {
 
   const record = () => {
     setSaved(null);
-    if (!ensureAuthenticated()) return;
+    if (!ensureAllowed("match.record")) return;
     setPhase({ kind: "ready" });
     void recorder.start();
   };

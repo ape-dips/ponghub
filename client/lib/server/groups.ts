@@ -1,4 +1,5 @@
 import "server-only";
+import { LEGACY_SLUG } from "@/lib/groupPaths";
 
 /**
  * A group is its own league: its own players, matches, seasons and tournaments,
@@ -20,7 +21,7 @@ export const LEGACY_GROUP: GroupRef = Object.freeze({ id: LEGACY_GROUP_ID, keyPr
  * record. Slugs end up in links people share, so this one is permanent once
  * the group pages ship (#266).
  */
-export const LEGACY_SLUG = "office";
+export { LEGACY_SLUG };
 export const LEGACY_NAME = "Office";
 
 // Lowercase letters, digits and inner dashes only: no ":" or "*", so an id can't reach another key.

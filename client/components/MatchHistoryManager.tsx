@@ -51,7 +51,7 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
   );
 
   const authPrompt = "Sign in to manage match history";
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
   const dayFilterRange = useMemo(() => getDayFilterRange(dayFilter), [dayFilter]);
 
@@ -157,7 +157,7 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
     const playerOne = playerIndex.get(match.playerIds[0])?.name ?? "Player A";
     const playerTwo = playerIndex.get(match.playerIds[1])?.name ?? "Player B";
 
-    if (!ensureAuthenticated()) {
+    if (!ensureAllowed("match.delete")) {
       return;
     }
 
@@ -296,7 +296,7 @@ export default function MatchHistoryManager({ initialMatches, players }: MatchHi
       return;
     }
 
-    if (!ensureAuthenticated()) {
+    if (!ensureAllowed("match.update")) {
       return;
     }
 

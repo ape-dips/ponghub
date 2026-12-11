@@ -5,6 +5,9 @@ import { API_BASE_URL } from "@/lib/config";
 // The URL is the one source of the current group, so the site header and tab
 // bar (outside the group's layout) and the pages agree on it.
 
+/** The legacy group's slug: /group/office/... is the same league as the old URLs. Permanent, since links use it. */
+export const LEGACY_SLUG = "office";
+
 const GROUP_PATH = /^\/group\/([^/?#]+)(\/[^?#]*)?$/;
 
 /** The group in `pathname` (null on the old URLs) and the page path inside it. */
@@ -28,4 +31,20 @@ export function groupHref(slug: string | null, href: string): string {
 /** Where the league API of group `slug` lives: /backend for the legacy league (null), else /backend/group/<slug>. */
 export function groupApiBase(slug: string | null): string {
   return slug === null ? API_BASE_URL : `${API_BASE_URL}/group/${encodeURIComponent(slug)}`;
+}
+
+/** League pages without a dynamic part: every group has them. */
+const GROUP_PAGES = ["/", "/history", "/match", "/matchup", "/players", "/players/compare", "/players/insights", "/stats", "/tournament"];
+
+/**
+ * Where switching to group `slug` goes from league page `path` (#267): the same
+ * page where every group has it, else its section (a tournament → Tournaments),
+ * else the Leaderboard. Queries are dropped: player and tournament ids are per group.
+ */
+export function switchGroupHref(path: string, slug: string): string {
+  const page =
+    GROUP_PAGES.find((p) => p === path) ??
+    GROUP_PAGES.filter((p) => p !== "/" && path.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0] ??
+    "/";
+  return groupHref(slug, page);
 }

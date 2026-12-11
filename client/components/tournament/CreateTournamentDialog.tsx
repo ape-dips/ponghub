@@ -40,7 +40,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
   const toHref = useGroupHref();
   const router = useRouter();
   const authPrompt = "Sign in to create tournaments";
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -91,7 +91,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
       toast.error(problem);
       return;
     }
-    if (!ensureAuthenticated(authPrompt)) return;
+    if (!ensureAllowed("tournament.create", authPrompt)) return;
 
     setIsSubmitting(true);
     try {

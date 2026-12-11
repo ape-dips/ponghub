@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { RecordMatchDialog } from "@/components/tournament/RecordMatchDialog";
 import { AuthProvider } from "@/components/auth/AuthContext";
+import { AccountProvider } from "@/components/auth/AccountContext";
 import type { Tournament, TournamentMatch } from "@/lib/types";
 
 afterEach(cleanup);
@@ -27,7 +28,11 @@ const tournament: Tournament = {
   matches: [match],
 };
 
-const Wrapper = ({ children }: { children: ReactNode }) => <AuthProvider>{children}</AuthProvider>;
+const Wrapper = ({ children }: { children: ReactNode }) => (
+  <AuthProvider>
+    <AccountProvider>{children}</AccountProvider>
+  </AuthProvider>
+);
 
 function renderDialog() {
   render(

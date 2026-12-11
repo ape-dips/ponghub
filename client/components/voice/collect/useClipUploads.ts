@@ -10,7 +10,7 @@ export type ClipUpload = { wav: Blob; session: string; expected: string };
  * result shows at once. Failed ones are kept for retry().
  */
 export function useClipUploads() {
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to collect clips");
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate("Sign in to collect clips");
   const [pending, setPending] = useState(0);
   const [saved, setSaved] = useState(0);
   const [failed, setFailed] = useState<ClipUpload[]>([]);
@@ -40,5 +40,8 @@ export function useClipUploads() {
     clips.forEach((clip) => void send(clip));
   };
 
-  return { send, retry, pending, saved, failed: failed.length, ensureAuthenticated };
+    // The collect route takes what recording a match takes.
+  const ensureCanUpload = () => ensureAllowed("match.record");
+
+  return { send, retry, pending, saved, failed: failed.length, ensureCanUpload };
 }
