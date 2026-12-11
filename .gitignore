@@ -39,6 +39,9 @@
 # env files (can opt-in for committing if needed)
 **/.env*
 !/.env.development
+# Non-secret settings for Vercel deploys, read by client/lib/vercelEnv.ts
+!/client/.env.vercel.production
+!/client/.env.vercel.preview
 
 # vercel
 **/.vercel
