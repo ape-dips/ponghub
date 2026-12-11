@@ -96,13 +96,16 @@ export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, sl
           }),
         )}
         {thirdPlace && (
+          // The label hangs above the card, in the space under the final, so this cell is no taller than a match and the rows keep their height.
           <div
             data-testid="third-place"
-            className={`flex flex-col justify-center pb-1.5 ${compact ? "pt-1.5" : "pt-6"}`}
+            className={`flex items-center pb-1.5 ${compact ? "pt-1.5" : "pt-8"}`}
             style={{ gridColumn: total, gridRow: thirdRow }}
           >
-            <h3 className="pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{copy.thirdPlace[0]}</h3>
-            <MatchCard match={thirdPlace} names={names} canRecord={canRecord} onOpen={onOpen} slots={slots[thirdPlace.id]} />
+            <div className="relative w-full">
+              <h3 className="absolute bottom-full left-0 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{copy.thirdPlace[0]}</h3>
+              <MatchCard match={thirdPlace} names={names} canRecord={canRecord} onOpen={onOpen} slots={slots[thirdPlace.id]} />
+            </div>
           </div>
         )}
       </div>
