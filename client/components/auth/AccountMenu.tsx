@@ -65,7 +65,7 @@ function Identity({ state, className }: { state: AccountMenuState; className: st
 
 function Trigger({ label, ...props }: { label: string } & ComponentProps<typeof Button>) {
   return (
-    <Button variant="outline" size="sm" className={`${pill} max-w-44 pl-2.5`} title={label} {...props}>
+    <Button variant="outline" size="sm" className={`${pill} max-w-[min(11rem,100%)] pl-2.5`} title={label} {...props}>
       <UserRound className="size-4 shrink-0" aria-hidden="true" />
       <span className="truncate">{label}</span>
     </Button>
@@ -76,7 +76,7 @@ function Trigger({ label, ...props }: { label: string } & ComponentProps<typeof 
 function DesktopMenu({ state }: { state: AccountMenuState }) {
   const run = useRunAction();
   return (
-    <div className="hidden lg:block">
+    <div className="hidden min-w-0 lg:block">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Trigger ref={accountControlRef} label={accountLabel(state)} />
@@ -104,7 +104,7 @@ function PhoneSheet({ state }: { state: AccountMenuState }) {
   const run = useRunAction();
   const [open, setOpen] = useState(false);
   return (
-    <div className="lg:hidden">
+    <div className="min-w-0 lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Trigger ref={accountControlRef} label={accountLabel(state)} />

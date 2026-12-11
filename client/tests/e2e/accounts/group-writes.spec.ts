@@ -106,8 +106,8 @@ test.describe("writes by account", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type(bo.name);
     await page.keyboard.press("Enter");
-    await page.getByLabel("Player one score").fill("11");
-    await page.getByLabel("Player two score").fill("7");
+    await page.getByRole("textbox", { name: "Player one score" }).fill("11");
+    await page.getByRole("textbox", { name: "Player two score" }).fill("7");
     const posted = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.endsWith("/matches"));
     await page.getByRole("button", { name: "Record result" }).click();
     const response = await posted;

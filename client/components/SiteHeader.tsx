@@ -31,7 +31,7 @@ export default function SiteHeader() {
           <PongHubLogo width={96} height={36} />
         </Link>
         <DesktopNav />
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex min-w-0 items-center gap-3">
           <Link
             href={toHref(record.href)}
             aria-current={isActive(record, pathname) ? "page" : undefined}

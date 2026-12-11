@@ -15,13 +15,17 @@ import { useAccount } from "@/components/auth/AccountContext";
 import { LEGACY_SLUG, switchGroupHref } from "@/lib/groupPaths";
 import { useGroupSlug, useLeaguePath } from "./useGroup";
 
+// The trigger as a round icon button, where the header has no room for the name.
+const ICON_ONLY = "max-sm:size-11 max-sm:px-0 lg:max-xl:size-10 lg:max-xl:px-0 lg:max-xl:pl-0";
+
 /**
  * The header's group switcher (#267), with the `accounts` toggle on and a
  * signed-in user in at least one group. Lists the user's groups and goes to the
  * same page in the picked one (switchGroupHref), marking the current group.
  * A Radix menu, so it's keyboard first: Enter or the arrows open it, the arrows
  * move, Enter picks, Escape closes, and focus goes back to the trigger.
- * Below `sm` the trigger is the icon alone, to leave the account menu room.
+ * Below `sm`, and from `lg` until `xl` (next to the top nav), the trigger is the
+ * icon alone, so the header fits in one row.
  */
 export default function GroupSwitcher() {
   const { enabled, user } = useAccount();
@@ -38,11 +42,11 @@ export default function GroupSwitcher() {
           size="sm"
           aria-label={`${label}: switch group`}
           title={label}
-          className="shrink-0 rounded-full max-sm:size-11 max-sm:px-0 sm:max-w-40 sm:pl-2.5"
+          className={`shrink-0 rounded-full sm:max-w-40 sm:pl-2.5 ${ICON_ONLY}`}
         >
           <UsersRound className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate max-sm:hidden">{label}</span>
-          <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden="true" />
+          <span className="truncate max-sm:hidden lg:max-xl:hidden">{label}</span>
+          <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden lg:max-xl:hidden" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64 p-1.5">
