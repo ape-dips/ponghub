@@ -1,32 +1,5 @@
-import { getServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
-import { isFeatureEnabled } from "@/lib/featureToggles";
+import { playerMatchupsRoute } from "@/lib/server/routes/players";
+import { legacyScope } from "@/lib/server/routes/scope";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { playerId: string } | Promise<{ playerId: string }> },
-) {
-  try {
-    const resolvedParams = await Promise.resolve(params);
-    const playerId = Number(resolvedParams.playerId);
-    if (!Number.isInteger(playerId)) {
-      return jsonError("Player not found", 404);
-    }
-
-    const { playerService, matchService } = await getServices();
-    const matchups = playerService.getPlayerMatchups(playerId, matchService.getMatches());
-    const matchTotalsEnabled = isFeatureEnabled("leaderboardMatchTotals");
-    const payload = matchTotalsEnabled
-      ? matchups
-      : matchups.map((m) => ({
-          opponentId: m.opponentId,
-          opponentName: m.opponentName,
-          winRate: m.winRate,
-          lastPlayedAt: m.lastPlayedAt,
-          lastMatchId: m.lastMatchId,
-        }));
-    return jsonNoStore(payload);
-  } catch (error) {
-    return handleApiError(error);
-  }
-}
+// The legacy group's league. The handlers are shared with /backend/group/[group]/ (#265).
+export const { GET } = playerMatchupsRoute(legacyScope);

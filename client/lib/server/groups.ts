@@ -16,7 +16,7 @@ export const LEGACY_GROUP_ID = "legacy";
 export const LEGACY_GROUP: GroupRef = Object.freeze({ id: LEGACY_GROUP_ID, keyPrefix: "" });
 
 /**
- * The legacy group's URL slug (/g/office/...) and name, while it has no stored
+ * The legacy group's URL slug (/group/office/...) and name, while it has no stored
  * record. Slugs end up in links people share, so this one is permanent once
  * the group pages ship (#266).
  */

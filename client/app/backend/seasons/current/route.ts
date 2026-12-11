@@ -1,11 +1,5 @@
-import { getServices } from "@/lib/server/services/factory";
-import { handleApiError, jsonNoStore } from "@/lib/server/http";
+import { currentSeasonRoute } from "@/lib/server/routes/league";
+import { legacyScope } from "@/lib/server/routes/scope";
 
-export async function GET() {
-  try {
-    const { seasonsService } = await getServices();
-    return jsonNoStore(seasonsService.getActiveSeason());
-  } catch (error) {
-    return handleApiError(error);
-  }
-}
+// The legacy group's league. The handlers are shared with /backend/group/[group]/ (#265).
+export const { GET } = currentSeasonRoute(legacyScope);
