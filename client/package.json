@@ -25,6 +25,8 @@
     "test:visual:update": "node ./scripts/playwright-with-build.mjs test --config playwright.visual.config.ts --update-snapshots",
     "test:layout": "playwright test -c playwright.layout.config.ts",
     "design:shots": "node ./scripts/design-shots.mjs",
+    "voice:eval": "node scripts/voice-eval.mjs",
+    "voice:review": "node scripts/voice-review.mjs",
     "test:unit": "vitest --run",
     "test:unit:watch": "vitest",
     "test:coverage": "vitest --run --coverage",

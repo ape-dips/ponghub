@@ -15,6 +15,7 @@ const ROUTES = [
   "/players/compare",
   "/matchup?a=2&b=3",
   "/match",
+  "/match/voice",
   "/history",
   "/stats",
   "/tournament",
