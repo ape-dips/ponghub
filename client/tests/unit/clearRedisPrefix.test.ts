@@ -7,18 +7,19 @@ import { clearPrefix, prefixPattern } from "@/scripts/clear-redis-prefix.mjs";
 /** KEYS and DEL over a plain map, with Redis's glob rules for `*`, `?`, `[...]` and `\`. */
 const fakeRedis = (keys: string[]) => {
   const store = new Set(keys);
+  const literal = (ch: string) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const globToRegExp = (pattern: string) => {
     let source = "";
     for (let i = 0; i < pattern.length; i++) {
       const c = pattern[i];
-      if (c === "\\") source += `\\${pattern[++i]}`;
+      if (c === "\\") source += literal(pattern[++i]);
       else if (c === "*") source += ".*";
       else if (c === "?") source += ".";
       else if (c === "[") {
         const end = pattern.indexOf("]", i);
         source += pattern.slice(i, end + 1);
         i = end;
-      } else source += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      } else source += literal(c);
     }
     return new RegExp(`^${source}$`);
   };
