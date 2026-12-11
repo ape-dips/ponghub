@@ -66,7 +66,7 @@ test.describe("navigation", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const table = page.locator("#leaderboard-rankings");
-    for (const name of ["Rank", "Player", "Form", "Win rate", "7d", "ELO"]) {
+    for (const name of ["Rank", "Player", "Form", "Win rate", "7 days", "ELO"]) {
       await expect(table.getByRole("columnheader", { name, exact: true })).toBeVisible();
     }
   });

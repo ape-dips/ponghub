@@ -15,7 +15,7 @@ import { useGroupHref } from "@/components/group/useGroup";
 
 type LeaderboardRowProps = {
   row: LeaderboardRowData;
-  rank: number;
+  className?: string;
   onHotStreak: boolean;
   seasonWins: number[];
   totalsVisible: boolean;
@@ -54,7 +54,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 
 export default function LeaderboardRow({
   row,
-  rank,
+  className,
   onHotStreak,
   seasonWins,
   totalsVisible,
@@ -71,10 +71,10 @@ export default function LeaderboardRow({
   return (
     // The name link is the keyboard and screen-reader path; the row click is a bigger target for touch and mouse.
     <tr
-      className="cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60"
+      className={cn("cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60", className)}
       onClick={() => router.push(href)}
     >
-      <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{rank}</td>
+      <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{row.rank}</td>
       <td className="min-w-0 py-2 pr-2 sm:px-3">
         <div className="flex min-w-0 items-center gap-2">
           <span
@@ -107,38 +107,43 @@ export default function LeaderboardRow({
             </Indicator>
           ) : null}
         </div>
-        <p className="mt-0.5 font-stats text-sm text-muted-foreground sm:hidden">
-          {row.wins}W {row.losses}L · {formatPercent(row.winRate)}
+        {/* The tier by name where a tooltip can't reach it (touch); from lg the dot's tooltip names it. */}
+        <p className="mt-0.5 text-sm text-muted-foreground lg:hidden">
+          <span className="font-stats sm:hidden">
+            {row.wins}W {row.losses}L · {formatPercent(row.winRate)} ·{" "}
+          </span>
+          {/* Screen readers hear the tier once, after the name. */}
+          <span aria-hidden="true">{tier.label}</span>
         </p>
       </td>
-      <td className="hidden px-3 lg:table-cell">
+      <td className="hidden px-3 xl:table-cell">
         <Form results={row.recentForm} />
       </td>
       {totalsVisible ? (
         <>
-          <td className="hidden px-3 text-right font-stats lg:table-cell">
+          <td className="hidden px-3 text-right font-stats xl:table-cell">
             <Link href={ledger("games")} onClick={stop} className={cn("text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by matches played`}>
               {row.played}
             </Link>
           </td>
-          <td className="hidden px-3 text-right font-stats lg:table-cell">
+          <td className="hidden px-3 text-right font-stats xl:table-cell">
             <Link href={ledger("wins")} onClick={stop} className={cn("text-win underline-offset-4 hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}>
               {row.wins}
             </Link>
           </td>
-          <td className="hidden px-3 text-right font-stats lg:table-cell">
+          <td className="hidden px-3 text-right font-stats xl:table-cell">
             <Link href={ledger("losses")} onClick={stop} className={cn("text-loss underline-offset-4 hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}>
               {row.losses}
             </Link>
           </td>
         </>
       ) : null}
-      <td className="hidden px-3 text-right font-stats sm:table-cell">{formatPercent(row.winRate)}</td>
-      <td className={cn("hidden px-3 text-right font-stats md:table-cell", deltaClass)}>
+      <td className="hidden px-3 text-right font-stats text-sm text-muted-foreground sm:table-cell">{formatPercent(row.winRate)}</td>
+      <td className={cn("hidden px-3 text-right font-stats text-sm md:table-cell", deltaClass)}>
         {delta === 0 ? "—" : deltaFormatter.format(delta)}
       </td>
       <td className="py-2 pl-2 pr-1 text-right font-stats sm:px-3">
-        <span data-name="rating" className="block text-base text-foreground">
+        <span data-name="rating" className="block text-base text-foreground sm:text-lg">
           {Math.round(row.rating)}
         </span>
         {delta !== 0 ? (

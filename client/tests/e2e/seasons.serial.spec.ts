@@ -39,11 +39,13 @@ test.describe("seasons on the leaderboard", () => {
     await expect(page.getByText("10 days left", { exact: true })).toBeVisible();
   });
 
-  test("a season past its end date reads 'Season complete'", async ({ page, players, record }) => {
-    await record(players[0], players[1], [11, 5]);
-    await seed({ id: CURRENT, isActive: true, endDate: new Date(Date.now() - DAY).toISOString() });
+  test("a season past its end date names its winner, linking to the Hall of Fame", async ({ page, players, record }) => {
+    const [winner, other] = players;
+    await record(winner, other, [11, 5]);
+    await seed({ id: CURRENT, isActive: true, endDate: new Date(Date.now() - DAY).toISOString(), seasonWinnerId: winner.id });
     await page.goto("/");
-    await expect(page.getByText("Season complete", { exact: true })).toBeVisible();
+    await expect(page.getByText(`Season ${CURRENT} complete · Winner: ${winner.name}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: `Winner: ${winner.name}` })).toHaveAttribute("href", "/stats");
   });
 
   test("an archived season's winner wears a badge; the active season's does not", async ({ page, players, record }) => {
