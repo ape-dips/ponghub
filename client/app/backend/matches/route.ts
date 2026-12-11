@@ -1,6 +1,7 @@
 import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 
 export async function GET() {
   try {
@@ -13,7 +14,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.record");
     const payload = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const match = await withWriteLock(({ matchService }) => matchService.recordMatch(payload));
     return jsonNoStore(match, { status: 201 });

@@ -1,7 +1,8 @@
 import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { playerNameError } from "@/features/players/domain/playerName";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 
 export async function GET() {
   try {
@@ -14,7 +15,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "player.create");
     const payload = (await request.json().catch(() => ({}))) as { name?: string };
     const name = payload.name;
     const nameError = playerNameError(name);

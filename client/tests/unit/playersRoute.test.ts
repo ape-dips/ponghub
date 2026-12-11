@@ -5,8 +5,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { POST } from "@/app/backend/players/route";
 import { withWriteLock } from "@/lib/server/services/factory";
 
-vi.mock("@/lib/server/auth", () => ({
-  requireAuthToken: vi.fn(),
+vi.mock("@/lib/server/accounts/permissions", () => ({
+  requireRole: vi.fn(),
 }));
 
 vi.mock("@/lib/server/services/factory", () => ({

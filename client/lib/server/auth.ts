@@ -140,6 +140,11 @@ function extractAuthToken(request: Request): string | null {
   return value.trim();
 }
 
+/** Whether the request carries a valid shared-code (v1) token, in X-Ponghub-Token or as a Bearer token. */
+export function hasValidAuthToken(request: Request): boolean {
+  return isTokenValid(extractAuthToken(request) ?? "");
+}
+
 export function requireAuthToken(request: Request): void {
   if (!authEnabled()) {
     return;
