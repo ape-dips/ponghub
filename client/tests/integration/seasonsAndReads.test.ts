@@ -28,31 +28,31 @@ describe("seasons", () => {
 
   it("rates with the active season's settings", async () => {
     seedSeasons([{ id: 7, isActive: true, mmr: { initialRating: 400, baseCoefficient: 64 } }]);
-    const { Pam, Jim } = await addPlayers(api, "Pam", "Jim");
-    await recordWin(api, Pam, Jim, [11, 9]); // margin at minimum: multiplier 1, so +-32
+    const { Ida, Aksel } = await addPlayers(api, "Ida", "Aksel");
+    await recordWin(api, Ida, Aksel, [11, 9]); // margin at minimum: multiplier 1, so +-32
     const r = await ratings(7);
-    expect(r.get(Pam)).toBe(432);
-    expect(r.get(Jim)).toBe(368);
+    expect(r.get(Ida)).toBe(432);
+    expect(r.get(Aksel)).toBe(368);
   });
 
   it("keeps stats under the active season's id", async () => {
     seedSeasons([{ id: 1, isActive: false }, { id: 2, isActive: true }]);
-    const { Pam, Jim } = await addPlayers(api, "Pam", "Jim");
-    await recordWin(api, Pam, Jim);
-    expect((await seasonStats(2)).get(Pam)).toMatchObject({ wins: 1 });
+    const { Ida, Aksel } = await addPlayers(api, "Ida", "Aksel");
+    await recordWin(api, Ida, Aksel);
+    expect((await seasonStats(2)).get(Ida)).toMatchObject({ wins: 1 });
   });
 });
 
 describe("read models", () => {
-  let Pam: number;
-  let Jim: number;
+  let Ida: number;
+  let Aksel: number;
 
   beforeEach(async () => {
     seedSeasons([{ id: 1, isActive: true, mmr: { initialRating: 1000, baseCoefficient: 32 } }]);
-    ({ Pam, Jim } = await addPlayers(api, "Pam", "Jim", "Dwight"));
-    await recordWin(api, Pam, Jim, [11, 7], "2026-01-01T10:00:00.000Z");
-    await recordWin(api, Pam, Jim, [11, 3], "2026-01-02T10:00:00.000Z");
-    await recordWin(api, Jim, Pam, [11, 9], "2026-01-03T10:00:00.000Z");
+    ({ Ida, Aksel } = await addPlayers(api, "Ida", "Aksel", "Jørgen"));
+    await recordWin(api, Ida, Aksel, [11, 7], "2026-01-01T10:00:00.000Z");
+    await recordWin(api, Ida, Aksel, [11, 3], "2026-01-02T10:00:00.000Z");
+    await recordWin(api, Aksel, Ida, [11, 9], "2026-01-03T10:00:00.000Z");
   });
 
   it("previews a matchup with head-to-head win rates and the last game", async () => {
@@ -60,10 +60,10 @@ describe("read models", () => {
       headToHead: Record<string, unknown>;
       playerOne: { id: number };
       playerTwo: { id: number };
-    }>(`/backend/matchup?player_one=${Pam}&player_two=${Jim}`);
+    }>(`/backend/matchup?player_one=${Ida}&player_two=${Aksel}`);
     expect(res.status).toBe(200);
-    expect(res.body.playerOne.id).toBe(Pam);
-    expect(res.body.playerTwo.id).toBe(Jim);
+    expect(res.body.playerOne.id).toBe(Ida);
+    expect(res.body.playerTwo.id).toBe(Aksel);
     expect(res.body.headToHead.playerOneWinRate).toBeCloseTo(2 / 3, 5);
     expect(res.body.headToHead.playerTwoWinRate).toBeCloseTo(1 / 3, 5);
     expect(res.body.headToHead.lastGame).toMatchObject({ matchId: 3 });
@@ -71,7 +71,7 @@ describe("read models", () => {
 
   it("hides head-to-head totals unless leaderboardMatchTotals is on", async () => {
     const res = await anonymous.get<{ headToHead: Record<string, unknown> }>(
-      `/backend/matchup?player_one=${Pam}&player_two=${Jim}`,
+      `/backend/matchup?player_one=${Ida}&player_two=${Aksel}`,
     );
     expect(Object.keys(res.body.headToHead).sort()).toEqual(["lastGame", "playerOneWinRate", "playerTwoWinRate"]);
   });
@@ -81,10 +81,10 @@ describe("read models", () => {
   });
 
   it("lists a player's opponents with win rates", async () => {
-    const res = await anonymous.get<Array<Record<string, unknown>>>(`/backend/players/${Pam}/matchups`);
+    const res = await anonymous.get<Array<Record<string, unknown>>>(`/backend/players/${Ida}/matchups`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual([
-      expect.objectContaining({ opponentId: Jim, opponentName: "Jim", lastMatchId: 3 }),
+      expect.objectContaining({ opponentId: Aksel, opponentName: "Aksel", lastMatchId: 3 }),
     ]);
     expect(res.body[0].winRate).toBeCloseTo(2 / 3, 5);
     expect("wins" in res.body[0]).toBe(false); // totals toggle is off
@@ -93,8 +93,8 @@ describe("read models", () => {
   it("computes global stats from match history", async () => {
     const res = await anonymous.get<Record<string, Record<string, unknown> | null>>("/backend/stats");
     expect(res.body.mostPlayedMatchup).toMatchObject({ count: 3 });
-    expect(res.body.mostLopsidedWin).toMatchObject({ winnerName: "Pam", loserName: "Jim", score: "11–3" });
-    expect(res.body.longestWinStreak).toMatchObject({ playerName: "Pam", count: 2 });
+    expect(res.body.mostLopsidedWin).toMatchObject({ winnerName: "Ida", loserName: "Aksel", score: "11–3" });
+    expect(res.body.longestWinStreak).toMatchObject({ playerName: "Ida", count: 2 });
     expect(res.body.mostActivePlayer).toMatchObject({ matchCount: 3 });
   });
 

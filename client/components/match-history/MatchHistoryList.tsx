@@ -45,7 +45,7 @@ function RowName({ name, isWinner, align }: { name: string; isWinner: boolean; a
 }
 
 /**
- * The match feed: one row per match, "Ryan 11-4 Jim" with the winner in bold
+ * The match feed: one row per match, "Christian 11-4 Aksel" with the winner in bold
  * and the scores lined up in one column, the date muted, and the row actions
  * in one overflow menu. Shows the newest page of matches first, then more on request;
  * the parent keys it on the filters, so a new filter starts from the first page again.

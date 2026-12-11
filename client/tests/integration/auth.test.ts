@@ -54,7 +54,7 @@ describe("login", () => {
       body: { code: ` ${SHARED_SECRET} ` },
     });
     expect(res.status).toBe(200);
-    const created = await authedClient(res.body.token).post("/backend/players", { name: "Pam" });
+    const created = await authedClient(res.body.token).post("/backend/players", { name: "Ida" });
     expect(created.status).toBe(201);
   });
 
@@ -69,7 +69,7 @@ describe("login", () => {
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     const api = await login();
     vi.setSystemTime(new Date("2026-03-01T00:00:00Z"));
-    expect((await api.post("/backend/players", { name: "Pam" })).status).toBe(401);
+    expect((await api.post("/backend/players", { name: "Ida" })).status).toBe(401);
   });
 
   it("reports whether auth is enabled", async () => {
@@ -80,7 +80,7 @@ describe("login", () => {
 
   it("allows anonymous writes and refuses login when auth is disabled", async () => {
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
-    expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(201);
+    expect((await anonymous.post("/backend/players", { name: "Ida" })).status).toBe(201);
     expect((await request("POST", "/backend/auth/login", { body: { code: "x" } })).status).toBe(503);
   });
 });

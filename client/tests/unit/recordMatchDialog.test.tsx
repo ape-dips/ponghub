@@ -35,8 +35,8 @@ function renderDialog() {
       tournament={tournament}
       match={match}
       players={[
-        { id: 1, name: "Pam" },
-        { id: 2, name: "Jim" },
+        { id: 1, name: "Ida" },
+        { id: 2, name: "Aksel" },
       ]}
       onClose={vi.fn()}
       onSaved={vi.fn()}
@@ -67,7 +67,7 @@ describe("RecordMatchDialog best-of series", () => {
     setScore(0, 0, 11);
     setScore(1, 0, 11);
     expect(scoreInputs()).toHaveLength(4);
-    expect(screen.getByText(/Winner:/)).toHaveTextContent("Pam");
+    expect(screen.getByText(/Winner:/)).toHaveTextContent("Ida");
   });
 
   it("goes to a deciding game at 1-1", () => {

@@ -22,63 +22,63 @@ const order = (seeds: number[], results: Result[]) => groupStandings(group(seeds
 /**
  * A real three-way tie, the worked example in docs/how-it-works.md ("A three-way
  * tie, worked through"): Group C of a 16-player test tournament, with its stored
- * results. Seeds in group order: Michael, Andy, Jim, Kevin.
+ * results. Seeds in group order: Marius, Morten M, Aksel, Kristoffer.
  */
-const MICHAEL = 1;
-const ANDY = 14;
-const JIM = 3;
-const KEVIN = 7;
+const MARIUS = 1;
+const MORTEN_M = 14;
+const AKSEL = 3;
+const KRISTOFFER = 7;
 
 const groupC: Result[] = [
-  [MICHAEL, KEVIN, 11, 5],
-  [JIM, ANDY, 11, 9],
-  [JIM, MICHAEL, 11, 5],
-  [KEVIN, ANDY, 11, 6],
-  [MICHAEL, ANDY, 11, 9],
-  [KEVIN, JIM, 11, 8],
+  [MARIUS, KRISTOFFER, 11, 5],
+  [AKSEL, MORTEN_M, 11, 9],
+  [AKSEL, MARIUS, 11, 5],
+  [KRISTOFFER, MORTEN_M, 11, 6],
+  [MARIUS, MORTEN_M, 11, 9],
+  [KRISTOFFER, AKSEL, 11, 8],
 ];
-const seedsC = [MICHAEL, ANDY, JIM, KEVIN];
+const seedsC = [MARIUS, MORTEN_M, AKSEL, KRISTOFFER];
 
 describe("a three-way tie on wins (Group C)", () => {
   const table = groupStandings(group(seedsC, groupC), "C");
   const row = (id: number) => table.find((r) => r.playerId === id)!;
 
-  it("has Michael, Jim and Kevin level on two wins, in a head-to-head circle", () => {
-    // Michael beat Kevin, Kevin beat Jim, Jim beat Michael: head-to-head can't pick anyone.
-    expect([MICHAEL, JIM, KEVIN].map((id) => row(id).won)).toEqual([2, 2, 2]);
-    expect(row(ANDY).won).toBe(0);
+  it("has Marius, Aksel and Kristoffer level on two wins, in a head-to-head circle", () => {
+    // Marius beat Kristoffer, Kristoffer beat Aksel, Aksel beat Marius: head-to-head can't pick anyone.
+    expect([MARIUS, AKSEL, KRISTOFFER].map((id) => row(id).won)).toEqual([2, 2, 2]);
+    expect(row(MORTEN_M).won).toBe(0);
   });
 
   it("finds no difference in games, since every match was one game", () => {
-    expect([MICHAEL, JIM, KEVIN].map((id) => row(id).gamesWon - row(id).gamesLost)).toEqual([1, 1, 1]);
+    expect([MARIUS, AKSEL, KRISTOFFER].map((id) => row(id).gamesWon - row(id).gamesLost)).toEqual([1, 1, 1]);
   });
 
-  it("puts Jim first on point difference", () => {
-    // Points over all three matches, Andy included: Jim 30-25, Michael 27-25, Kevin 27-25.
-    expect(row(JIM)).toMatchObject({ pointsWon: 30, pointsLost: 25 });
-    expect(row(MICHAEL)).toMatchObject({ pointsWon: 27, pointsLost: 25 });
-    expect(row(KEVIN)).toMatchObject({ pointsWon: 27, pointsLost: 25 });
-    expect(row(ANDY)).toMatchObject({ gamesWon: 0, gamesLost: 3, pointsWon: 24, pointsLost: 33 });
+  it("puts Aksel first on point difference", () => {
+    // Points over all three matches, Morten M included: Aksel 30-25, Marius 27-25, Kristoffer 27-25.
+    expect(row(AKSEL)).toMatchObject({ pointsWon: 30, pointsLost: 25 });
+    expect(row(MARIUS)).toMatchObject({ pointsWon: 27, pointsLost: 25 });
+    expect(row(KRISTOFFER)).toMatchObject({ pointsWon: 27, pointsLost: 25 });
+    expect(row(MORTEN_M)).toMatchObject({ gamesWon: 0, gamesLost: 3, pointsWon: 24, pointsLost: 33 });
   });
 
-  it("puts Michael above Kevin on the match between them, the two left level", () => {
+  it("puts Marius above Kristoffer on the match between them, the two left level", () => {
     expect(table.map((r) => [r.rank, r.playerId])).toEqual([
-      [1, JIM],
-      [2, MICHAEL],
-      [3, KEVIN],
-      [4, ANDY],
+      [1, AKSEL],
+      [2, MARIUS],
+      [3, KRISTOFFER],
+      [4, MORTEN_M],
     ]);
   });
 
-  it("sends Jim and Michael to the knockout", () => {
-    expect(groupQualifiers(group(seedsC, groupC))).toEqual([JIM, MICHAEL]);
+  it("sends Aksel and Marius to the knockout", () => {
+    expect(groupQualifiers(group(seedsC, groupC))).toEqual([AKSEL, MARIUS]);
   });
 });
 
 describe("players still level after a tie-break start over from head-to-head", () => {
   it("splits the two left after first place by their match, even against the seeds", () => {
-    // Group C again, but with Kevin seeded above Michael: Michael still beat Kevin.
-    expect(order([KEVIN, ANDY, JIM, MICHAEL], groupC)).toEqual([JIM, MICHAEL, KEVIN, ANDY]);
+    // Group C again, but with Kristoffer seeded above Marius: Marius still beat Kristoffer.
+    expect(order([KRISTOFFER, MORTEN_M, AKSEL, MARIUS], groupC)).toEqual([AKSEL, MARIUS, KRISTOFFER, MORTEN_M]);
   });
 
   it("splits two players level at the top by their match, even against the seeds", () => {

@@ -227,7 +227,7 @@ describe("combobox", () => {
 
   it("first character typed is not dropped when dropdown opens via typing", async () => {
     const user = userEvent.setup();
-    const items = ["Andy", "Bob", "Charlie"];
+    const items = ["Aksel", "Bjørn", "Christian"];
 
     render(
       <Combobox items={items} getItemLabel={(s) => s}>
@@ -244,14 +244,14 @@ describe("combobox", () => {
     // Focus without clicking (Tab) to avoid onMouseDown clearing the query
     input.focus();
 
-    // Type "Andy" — previously the "A" was dropped, leaving "ndy" as the query
-    await user.type(input, "Andy");
+    // Type "Aksel" — previously the "A" was dropped, leaving "ksel" as the query
+    await user.type(input, "Aksel");
 
     const listbox = screen.getByRole("listbox");
-    expect(within(listbox).getByRole("option", { name: "Andy" })).toBeInTheDocument();
-    // Charlie and Bob should be filtered out
-    expect(within(listbox).queryByRole("option", { name: "Bob" })).toBeNull();
-    expect(within(listbox).queryByRole("option", { name: "Charlie" })).toBeNull();
+    expect(within(listbox).getByRole("option", { name: "Aksel" })).toBeInTheDocument();
+    // Christian and Bjørn should be filtered out
+    expect(within(listbox).queryByRole("option", { name: "Bjørn" })).toBeNull();
+    expect(within(listbox).queryByRole("option", { name: "Christian" })).toBeNull();
   });
 
   it("typing into a prefilled combobox filters by typed chars only, not the label", async () => {

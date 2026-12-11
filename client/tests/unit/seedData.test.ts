@@ -43,10 +43,10 @@ describe("seed datasets", () => {
     expect(DATASETS).toEqual(["office", "stress", "empty"]);
   });
 
-  it("office: the 17-player Office cast and 145 matches", () => {
+  it("office: the 17-player sample league and 145 matches", () => {
     const data = build("office");
     expect(data.players).toHaveLength(17);
-    expect(data.players[0].name).toBe("Michael");
+    expect(data.players[0].name).toBe("Marius");
     expect(data.matches).toHaveLength(145);
     expectConsistent(data);
   });

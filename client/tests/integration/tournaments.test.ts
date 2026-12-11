@@ -10,7 +10,7 @@ let ids: Record<string, number>;
 beforeEach(async () => {
   seedSeasons([{ id: 1, isActive: true, mmr: { initialRating: 1000, baseCoefficient: 32 } }]);
   api = await login();
-  ids = await addPlayers(api, "Michael", "Dwight", "Jim", "Pam", "Andy");
+  ids = await addPlayers(api, "Marius", "Jørgen", "Aksel", "Ida", "Morten M");
 });
 
 async function create(participantIds: number[], name = "Office Cup") {
@@ -32,29 +32,29 @@ const listMatches = async () => (await anonymous.get<Match[]>("/backend/matches"
 
 describe("creating a tournament", () => {
   it("builds a seeded single-elimination bracket", async () => {
-    const t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
+    const t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
     expect(t).toMatchObject({ name: "Office Cup", status: "active" });
     expect(t.participantIds).toHaveLength(4);
     expect(round(t, 0)).toHaveLength(2);
     expect(round(t, 1)).toHaveLength(1);
     expect(round(t, 1)[0]).toMatchObject({ playerOneId: null, playerTwoId: null });
     const firstRoundPlayers = round(t, 0).flatMap((m) => [m.playerOneId, m.playerTwoId]);
-    expect(firstRoundPlayers.sort()).toEqual([ids.Michael, ids.Dwight, ids.Jim, ids.Pam].sort());
+    expect(firstRoundPlayers.sort()).toEqual([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida].sort());
   });
 
   it("seeds by current rating, highest first", async () => {
-    await recordWin(api, ids.Pam, ids.Michael);
-    await recordWin(api, ids.Pam, ids.Dwight);
-    await recordWin(api, ids.Jim, ids.Michael);
-    const t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
-    expect(t.participantIds[0]).toBe(ids.Pam);
+    await recordWin(api, ids.Ida, ids.Marius);
+    await recordWin(api, ids.Ida, ids.Jørgen);
+    await recordWin(api, ids.Aksel, ids.Marius);
+    const t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
+    expect(t.participantIds[0]).toBe(ids.Ida);
     // Top two seeds can only meet in the final.
-    const pamMatch = round(t, 0).find((m) => [m.playerOneId, m.playerTwoId].includes(ids.Pam))!;
-    expect([pamMatch.playerOneId, pamMatch.playerTwoId]).not.toContain(ids.Jim);
+    const idaMatch = round(t, 0).find((m) => [m.playerOneId, m.playerTwoId].includes(ids.Ida))!;
+    expect([idaMatch.playerOneId, idaMatch.playerTwoId]).not.toContain(ids.Aksel);
   });
 
   it("gives byes when the field isn't a power of two", async () => {
-    const t = await create([ids.Michael, ids.Dwight, ids.Jim]);
+    const t = await create([ids.Marius, ids.Jørgen, ids.Aksel]);
     expect(round(t, 0).filter((m) => m.isBye)).toHaveLength(1);
   });
 
@@ -69,7 +69,7 @@ describe("creating a tournament", () => {
   });
 
   it("lists, fetches and deletes tournaments", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     expect((await anonymous.get<Tournament[]>("/backend/tournaments")).body.map((x) => x.id)).toEqual([t.id]);
     expect((await anonymous.get<Tournament>(`/backend/tournaments/${t.id}`)).body.id).toBe(t.id);
     expect((await api.delete(`/backend/tournaments/${t.id}`)).status).toBe(200);
@@ -80,7 +80,7 @@ describe("creating a tournament", () => {
 
 describe("playing a tournament", () => {
   it("advances winners and completes with a champion", async () => {
-    let t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
+    let t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
     t = (await play(t, semiB, semiB.playerTwoId!)).body;
@@ -94,7 +94,7 @@ describe("playing a tournament", () => {
   });
 
   it("records every game played as a rated match", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const final = round(t, 0)[0];
     await play(t, final, final.playerOneId!, "bo3");
     expect(await listMatches()).toHaveLength(2);
@@ -102,7 +102,7 @@ describe("playing a tournament", () => {
   });
 
   it("stops recording games once a best-of series is decided", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
       winnerId: m.playerOneId,
@@ -114,7 +114,7 @@ describe("playing a tournament", () => {
   });
 
   it("re-recording a result replaces its games and clears later rounds", async () => {
-    let t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
+    let t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
     t = (await play(t, semiB, semiB.playerOneId!)).body;
@@ -137,17 +137,17 @@ describe("playing a tournament", () => {
     ["malformed scores", (m: TournamentMatch) => ({ winnerId: m.playerOneId, scores: [[11]], format: "bo1" }), 400],
     ["missing winner", () => ({ scores: [[11, 5]], format: "bo1" }), 400],
   ])("rejects %s", async (_label, body, status) => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     expect((await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, body(m))).status).toBe(status);
     expect(await listMatches()).toEqual([]);
   });
 
   it("rejects results for byes, undecided matches, and unknown ids", async () => {
-    const t = await create([ids.Michael, ids.Dwight, ids.Jim]);
+    const t = await create([ids.Marius, ids.Jørgen, ids.Aksel]);
     const bye = round(t, 0).find((m) => m.isBye)!;
     const final = t.matches.find((m) => m.round === 1 && (m.playerOneId === null || m.playerTwoId === null));
-    const body = { winnerId: ids.Michael, scores: [[11, 5]], format: "bo1" };
+    const body = { winnerId: ids.Marius, scores: [[11, 5]], format: "bo1" };
     expect((await api.put(`/backend/tournaments/${t.id}/matches/${bye.id}`, body)).status).toBe(400);
     if (final) expect((await api.put(`/backend/tournaments/${t.id}/matches/${final.id}`, body)).status).toBe(400);
     expect((await api.put(`/backend/tournaments/${t.id}/matches/nope`, body)).status).toBe(404);
@@ -158,7 +158,7 @@ describe("playing a tournament", () => {
 describe("checking a series result", () => {
   // #137
   it("rejects a winner the game scores contradict", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
       winnerId: m.playerTwoId, // but player one won the only game
@@ -171,7 +171,7 @@ describe("checking a series result", () => {
 
   // #138
   it("records nothing when a game mid-series is invalid", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
       winnerId: m.playerOneId,
@@ -183,7 +183,7 @@ describe("checking a series result", () => {
   });
 
   it("rejects a series nobody has won yet", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     const res = await api.put(`/backend/tournaments/${t.id}/matches/${m.id}`, {
       winnerId: m.playerOneId,
@@ -195,7 +195,7 @@ describe("checking a series result", () => {
   });
 
   it("stores only the games that decided the series", async () => {
-    const t = await create([ids.Michael, ids.Dwight]);
+    const t = await create([ids.Marius, ids.Jørgen]);
     const m = round(t, 0)[0];
     const res = await api.put<Tournament>(`/backend/tournaments/${t.id}/matches/${m.id}`, {
       winnerId: m.playerOneId,
@@ -208,7 +208,7 @@ describe("checking a series result", () => {
 
 describe("correcting a knockout result", () => {
   it("keeps later rounds when only the score changes", async () => {
-    let t = await create([ids.Michael, ids.Dwight, ids.Jim, ids.Pam]);
+    let t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
     t = (await play(t, semiB, semiB.playerOneId!)).body;
@@ -250,7 +250,7 @@ describe("tournaments stored in the old bracket format (#208)", () => {
 
   it("keeps them, and new tournaments, through the next write", async () => {
     seedTournaments([oldFormat]);
-    await create([ids.Michael, ids.Dwight], "New Cup");
+    await create([ids.Marius, ids.Jørgen], "New Cup");
     const names = (await anonymous.get<Tournament[]>("/backend/tournaments")).body.map((t) => t.name);
     expect(names.sort()).toEqual(["March Cup", "New Cup"]);
   });

@@ -19,7 +19,7 @@ type StatCardProps = {
   icon: LucideIcon;
   playerName: string | null;
   value: string | null;
-  /** Smaller text after the value, e.g. " vs Jim". */
+  /** Smaller text after the value, e.g. " vs Aksel". */
   detail?: string;
 };
 

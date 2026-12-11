@@ -11,9 +11,9 @@ afterEach(cleanup);
 
 const group: TournamentGroup = { id: "A", name: "Group A", playerIds: [1, 2, 3] };
 const names = new Map([
-  [1, "Pam"],
-  [2, "Jim"],
-  [3, "Dwight"],
+  [1, "Ida"],
+  [2, "Aksel"],
+  [3, "Jørgen"],
 ]);
 
 function renderGroup(decided: number) {

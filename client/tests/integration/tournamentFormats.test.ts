@@ -16,7 +16,7 @@ const FORMATS = { group: "bo3", knockout: "bo5", final: "bo7" } as const;
 beforeEach(async () => {
   seedSeasons([{ id: 1, isActive: true, mmr: { initialRating: 1000, baseCoefficient: 32 } }]);
   api = await login();
-  players = Object.values(await addPlayers(api, "Michael", "Dwight", "Jim", "Pam", "Andy", "Kevin"));
+  players = Object.values(await addPlayers(api, "Marius", "Jørgen", "Aksel", "Ida", "Morten M", "Kristoffer"));
 });
 
 /** Six players in two groups, two through: semifinals, then the final. */
