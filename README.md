@@ -46,6 +46,10 @@ Minimum required variables:
 - `PONGHUB_AUTH_SECRET` (signing key override)
 - `PONGHUB_AUTH_TOKEN_TTL_SECONDS` (token lifetime; default 7 days)
 
+### Voice recording (optional)
+
+`AZURE_SPEECH_ENDPOINT` and `AZURE_SPEECH_KEY` turn on recording matches by voice at `/match/voice`; `AZURE_OPENAI_*` adds an LLM for sentences the rules can't read. See [docs/voice-recording.md](docs/voice-recording.md).
+
 ## Authentication
 
 - Set `PONGHUB_SHARED_SECRET` to a strong passphrase. The API issues short-lived session tokens when this code is supplied.

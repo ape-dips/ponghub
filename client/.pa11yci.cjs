@@ -19,6 +19,7 @@ const paths = [
   "/players/compare",
   "/matchup?a=2&b=3",
   "/match/report",
+  "/match/voice",
   "/history",
   "/stats",
   "/whats-new",

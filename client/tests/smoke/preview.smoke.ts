@@ -13,6 +13,7 @@ const ROUTES: { path: string; heading: RegExp; level?: number }[] = [
   { path: "/players/compare", heading: /Compare Players/ },
   { path: "/matchup", heading: /Head-to-Head/ },
   { path: "/match", heading: /Record Match/ },
+  { path: "/match/voice", heading: /Record by Voice/ },
   { path: "/history", heading: /Match History/ },
   { path: "/stats", heading: /Hall of Fame/ },
   { path: "/whats-new", heading: /What's New/ },

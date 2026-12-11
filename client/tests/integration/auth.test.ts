@@ -36,6 +36,10 @@ const MEMBER_WRITES = new Set([
   "POST /backend/matches",
   "PUT /backend/matches/[matchId]",
   "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
+  // Recording by voice proposes a match (saving is POST /backend/matches), and costs an Azure call.
+  "POST /backend/voice",
+  "POST /backend/voice/interpret",
+  "POST /backend/voice/collect",
 ]);
 const ADMIN_WRITES = new Set([
   "DELETE /backend/matches/[matchId]",

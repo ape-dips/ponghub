@@ -45,6 +45,8 @@ pnpm theme:preview          # Screenshot every theme → test-results/theme-prev
 pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
 pnpm test:layout            # Layout checks: every route × 5 viewports × 3 datasets, nothing off-screen/clipped/overlapping (any OS)
 pnpm design:shots           # Screenshots + layout measurements for a design review → client/design-shots/ (--routes affected --before for a PR)
+pnpm voice:eval             # Score Azure speech set-ups on recorded clips in client/voice-clips/ (see docs/voice-recording.md)
+pnpm voice:review           # Listen to the clips voice:eval got wrong and fix, keep or delete them (local page)
 pnpm build:prod             # The production build e2e and visual share, if its inputs changed (scripts/prod-build.mjs)
 pnpm lint                   # ESLint, zero warnings allowed (includes the architecture and copy rules below)
 pnpm verify                 # Before pushing: lint, typecheck, unit (coverage), then build, e2e (also with the accounts toggle on), and layout checks for the pages the change affects (--full: all)
@@ -102,6 +104,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/ratingTiers.ts` | Maps ELO ratings to named tiers (e.g. Bronze, Silver) |
 | `lib/playerStats.ts` | Analytics helpers: win rates, streaks, head-to-head, insights |
 | `lib/tournament*.ts` | Tournament rules: groups and standings, knockout bracket, series (pure, client-importable) |
+| `components/voice/`, `lib/voice/`, `lib/server/voice/` | Recording a match by voice on the wall tablet (`/match/voice`, full screen like the TV display): the recorder, the rules that read "Aksel slo Marius 11-6", and the Azure Speech and Azure OpenAI calls. `/match/voice/collect` (local only) collects test clips from many speakers. See `docs/voice-recording.md` |
 | `components/tournament/display/` | The tournament on a TV (`/tournament/<id>/display`): no site header, nav or screensaver (`FULL_SCREEN` in `AppShell.tsx`), the board scaled to fill the screen, new results fetched every 10s |
 | `lib/env.ts` | Typed env var parsing with defaults |
 | `lib/changelog.ts`, `lib/changelogEdits.ts` | The What's New page's entries, built from the git history (see Changelog) |
@@ -270,6 +273,14 @@ PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per wo
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
 PONGHUB_BROWSER_SLOTS=1   # Local only: how many verify runs may run their browser tests at once across worktrees
 PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
+AZURE_SPEECH_ENDPOINT=    # Voice recording (docs/voice-recording.md): Speech resource; unset = /backend/voice answers 503
+AZURE_SPEECH_KEY=
+AZURE_SPEECH_MODEL=       # Optional enhanced-mode model, e.g. MAI-Transcribe-2.5 (default: standard nb-NO)
+AZURE_OPENAI_ENDPOINT=    # Optional LLM fallback for sentences the rules can't read
+AZURE_OPENAI_API_KEY=
+AZURE_OPENAI_DEPLOYMENT=
+SONIOX_API_KEY=           # Local only: pnpm voice:eval also scores Soniox (stt-async-v6) when set
+PONGHUB_VOICE_CLIPS_DIR=  # Local only: keep every voice recording here as WAV + log.jsonl (e.g. voice-clips/session-1, gitignored), and turn on /match/voice/collect
 PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instead of the git history (e2e and visual servers)
 NEXT_PUBLIC_TOGGLE_ACCOUNTS=  # true: user accounts (#257). Leave unset in production until the epic ships
 PONGHUB_SITE_ADMINS=      # Site admins (create groups, act in any group): "user:<account id>,github:<numeric id>". Never emails

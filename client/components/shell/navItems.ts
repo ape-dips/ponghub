@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ChartLine, Crown, GitCompareArrows, History, Plus, Swords, Trophy, Users } from "lucide-react";
+import { ChartLine, Crown, GitCompareArrows, History, Mic, Plus, Swords, Trophy, Users } from "lucide-react";
 
 export type NavItem = {
   /** Visible label. Short enough for a 64px tab. */
@@ -24,6 +24,8 @@ export const moreItems: NavItem[] = [
   { label: "Insights", href: "/players/insights", icon: ChartLine, also: ["/matchup"] },
   { label: "Compare", href: "/players/compare", icon: GitCompareArrows },
   { label: "Hall of Fame", href: "/stats", icon: Crown },
+  // Full screen, made for the wall tablet by the table.
+  { label: "Record by Voice", href: "/match/voice", icon: Mic },
 ];
 
 /** Whether `pathname` is on `item`'s page or below it. "/" only matches itself. */
