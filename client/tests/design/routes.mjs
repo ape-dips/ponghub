@@ -13,6 +13,7 @@ export const routes = [
   { name: "matchup", path: "/matchup?a=2&b=3", page: "app/matchup/page.tsx" },
   { name: "match", path: "/match", page: "app/match/page.tsx" },
   { name: "match-report", path: "/match/report", page: "app/match/report/page.tsx" },
+  { name: "match-voice", path: "/match/voice", page: "app/match/voice/page.tsx" },
   { name: "history", path: "/history", page: "app/history/page.tsx" },
   { name: "stats", path: "/stats", page: "app/stats/page.tsx" },
   { name: "tournaments", path: "/tournament", page: "app/tournament/page.tsx" },

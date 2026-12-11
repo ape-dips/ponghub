@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 import { GIT_LOG_FORMAT, parseGitLog, type ChangelogEntry } from "./lib/changelog";
 import { CHANGELOG_EDITS, CHANGELOG_SINCE } from "./lib/changelogEdits";
+import { vercelEnvFor } from "./lib/vercelEnv";
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: __dirname, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
@@ -29,7 +32,13 @@ function readChangelog(): ChangelogEntry[] {
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  // Local only: the account UI's e2e builds with the `accounts` toggle on into
+  // .next-accounts (scripts/prod-build.mjs, accountsBuildEnv), next to the main build.
+  ...(process.env.PONGHUB_DIST_DIR ? { distDir: process.env.PONGHUB_DIST_DIR } : {}),
   env: {
+    // On Vercel, the committed .env.vercel.<production|preview> values the
+    // project doesn't set itself (lib/vercelEnv.ts).
+    ...vercelEnvFor(process.env, (file) => readFileSync(join(__dirname, file), "utf8")),
     // Read by lib/server/changelog.ts; replaced with the value at build time.
     PONGHUB_CHANGELOG: JSON.stringify(readChangelog()),
   },

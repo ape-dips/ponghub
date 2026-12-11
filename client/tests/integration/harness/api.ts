@@ -51,8 +51,11 @@ export async function request<T = unknown>(
   }
   const headers = new Headers(options.headers);
   if (options.token) headers.set("X-Ponghub-Token", options.token);
-  let body: string | undefined;
-  if (options.body !== undefined && method !== "GET") {
+  let body: BodyInit | undefined;
+  if (options.body instanceof Uint8Array) {
+    // Binary uploads (audio) go as they are, with the caller's Content-Type.
+    body = new Blob([options.body as Uint8Array<ArrayBuffer>]);
+  } else if (options.body !== undefined && method !== "GET") {
     headers.set("Content-Type", "application/json");
     body = typeof options.body === "string" ? options.body : JSON.stringify(options.body);
   }

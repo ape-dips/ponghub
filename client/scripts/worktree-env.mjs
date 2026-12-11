@@ -7,6 +7,8 @@
 // PORT and PONGHUB_KEY_PREFIX override the derived values. e2ePort (port + 1000)
 // and visualPort (port + 2000, VISUAL_PORT overrides) serve the production build
 // for e2e (scripts/e2e-server.mjs) and visual regression (tests/visual/serve.mjs).
+// accountsPort (port + 4000) serves the build with the `accounts` toggle on, for
+// the account UI's e2e (e2e-server.mjs --accounts, playwright.accounts.config.ts).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -25,6 +27,8 @@ const withPorts = (port, keyPrefix, env) => ({
   port,
   e2ePort: port + 1000,
   visualPort: env.VISUAL_PORT ? Number(env.VISUAL_PORT) : port + 2000,
+  // + 4000, not + 3000: worktree ports + 3000 (6100–6899) would include Redis's 6379.
+  accountsPort: port + 4000,
   keyPrefix,
 });
 
@@ -50,3 +54,9 @@ export const currentWorktreeEnv = (env = process.env) => {
 // behaves like production and e2e can log in without setup. Local-only: Vercel
 // never runs scripts/dev.mjs, and production sets its own secret.
 export const LOCAL_SHARED_SECRET = "ponghub-local";
+
+// The account session signing key for local dev and e2e when .env.local doesn't
+// set PONGHUB_AUTH_SECRET. Account sessions are never signed with the shared code
+// (#280), so without this the account routes would answer 503 locally.
+// Local-only, like LOCAL_SHARED_SECRET; production sets its own.
+export const LOCAL_AUTH_SECRET = "ponghub-local-sessions";

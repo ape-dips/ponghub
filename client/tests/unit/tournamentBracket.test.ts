@@ -96,6 +96,12 @@ describe("upNext", () => {
     expect(upNext(t).map((m) => m.id)).toEqual(["r1m0"]);
   });
 
+  it("leaves out a knockout match with both players placed until the group stage is over", () => {
+    const matches = [group("gAm0", "A", 1, 4), ko("r0m1", 0, 1, 2, 3)];
+    expect(upNext(makeTournament({ kind: "groups", stage: "group", matches })).map((m) => m.id)).toEqual(["gAm0"]);
+    expect(upNext(makeTournament({ kind: "groups", stage: "knockout", matches })).map((m) => m.id)).toEqual(["gAm0", "r0m1"]);
+  });
+
   it("stops at the limit", () => {
     const t = makeTournament({ matches: [1, 2, 3].map((i) => ko(`r0m${i}`, 0, i, i * 10, i * 10 + 1)) });
     expect(upNext(t, 2)).toHaveLength(2);

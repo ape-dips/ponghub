@@ -68,13 +68,15 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
     }
   };
 
+  // Knockout results wait for the whole group stage, even where both players are placed.
+  const canRecordKnockout = canRecord && tournament.stage !== "group";
   const knockout = (
     <>
       <div className="md:hidden">
-        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
       </div>
       <div className="hidden md:block">
-        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
       </div>
     </>
   );
