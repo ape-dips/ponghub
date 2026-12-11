@@ -1,5 +1,6 @@
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { UserService, normalizeEmail, publicUser } from "@/lib/server/accounts/users";
+import { UserService, normalizeEmail } from "@/lib/server/accounts/users";
+import { GroupService } from "@/lib/server/groupService";
 import { requireAccountsEnabled, requireSameOrigin, setSessionCookie } from "@/lib/server/accounts/session";
 import { SignInAttempts } from "@/lib/server/accounts/attempts";
 import { clientIp } from "@/lib/server/services/loginAttempts";
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
       return jsonNoStore({ error: "Wrong email or password" }, { status: 401 });
     }
     await attempts.succeeded(ip, email);
-    return setSessionCookie(request, jsonNoStore({ user: publicUser(user) }), user);
+    return setSessionCookie(request, jsonNoStore({ user: await new GroupService().sessionUser(user) }), user);
   } catch (error) {
     return handleApiError(error);
   }

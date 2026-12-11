@@ -3,7 +3,8 @@
 // like the rest of the harness.
 import { request, type ApiResponse, type HttpMethod } from "./api";
 
-export type AccountUser = { id: string; name: string; email: string };
+export type Membership = { groupId: string; slug: string; name: string; role: "admin" | "member" };
+export type AccountUser = { id: string; name: string; email: string; siteAdmin: boolean; memberships: Membership[] };
 export type AccountBody = { user?: AccountUser | null; error?: string };
 
 export const PAM = { email: "pam@dunder.test", password: "correct horse battery", name: "Pam" };
@@ -28,7 +29,7 @@ export function browser({ origin = "http://localhost", ip = "203.0.113.20" } = {
     send,
     get: <T = AccountBody>(path: string) => send<T>("GET", path),
     post: <T = AccountBody>(path: string, body?: unknown) => send<T>("POST", path, body),
-    signUp: (account: Partial<typeof PAM> = {}) => send("POST", "/backend/auth/signup", { ...PAM, ...account }),
+    signUp: (account: Partial<typeof PAM> & { inviteCode?: unknown } = {}) => send("POST", "/backend/auth/signup", { ...PAM, ...account }),
     signIn: (email = PAM.email, password = PAM.password) => send("POST", "/backend/auth/signin", { email, password }),
     session: () => send("GET", "/backend/auth/session"),
     /** The `name=value` the browser holds, or null when signed out. */

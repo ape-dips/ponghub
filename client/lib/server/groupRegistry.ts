@@ -1,0 +1,144 @@
+import "server-only";
+
+import crypto from "node:crypto";
+import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
+import { KvStorage, envKey } from "@/lib/server/storage";
+import { LEGACY_GROUP_ID, LEGACY_NAME, LEGACY_SLUG, groupRef, type GroupRef } from "@/lib/server/groups";
+import { BadRequestError, ServerError } from "@/lib/server/errors";
+
+// The group registry (#257): one global list of every group, at the key
+// "groups" (after the environment prefix). The legacy group (today's league)
+// exists even when the list doesn't mention it, so deploying this writes
+// nothing to production. Its record is stored only once something about it
+// changes, such as its own invite code (#264).
+
+export type GroupRecord = GroupRef & {
+  slug: string;
+  name: string;
+  /** Null for the legacy group until it gets its own: PONGHUB_SHARED_SECRET is its code until then. */
+  inviteCode: string | null;
+  /** Null for the legacy group, which existed before the registry. */
+  createdAt: string | null;
+};
+
+const GROUPS = "groups";
+const MAX_NAME_LENGTH = 60;
+const SLUG = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
+// No 0/o, 1/l/i: the code is read out loud and typed from a screen.
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const CODE_LENGTH = 10;
+
+export const LEGACY_RECORD: GroupRecord = Object.freeze({
+  id: LEGACY_GROUP_ID,
+  keyPrefix: "",
+  slug: LEGACY_SLUG,
+  name: LEGACY_NAME,
+  inviteCode: null,
+  createdAt: null,
+});
+
+export function parseGroupInput(body: unknown): { name: string; slug: string } {
+  const { name: rawName, slug } = (body ?? {}) as Record<string, unknown>;
+  const name = typeof rawName === "string" ? rawName.trim() : "";
+  if (!name) throw new BadRequestError("Enter the group's name");
+  if (name.length > MAX_NAME_LENGTH) throw new BadRequestError(`Group names can be at most ${MAX_NAME_LENGTH} characters`);
+  if (typeof slug !== "string" || !SLUG.test(slug)) {
+    throw new BadRequestError("Slugs use lowercase letters, digits and dashes, 2 to 40 characters");
+  }
+  return { name, slug };
+}
+
+const randomString = (alphabet: string, length: number) =>
+  Array.from({ length }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
+
+/** 12 of [a-z0-9]: about 62 bits, so ids never collide in practice. */
+export const newGroupId = () => randomString("abcdefghijklmnopqrstuvwxyz0123456789", 12);
+
+/** About 49 bits; wrong guesses are limited (lib/server/accounts/limits.ts). */
+export const newInviteCode = () => randomString(CODE_ALPHABET, CODE_LENGTH);
+
+/** The code that joins `group` now: its own, or the shared code for the legacy group without one. */
+export function inviteCodeOf(group: GroupRecord): string | null {
+  if (group.inviteCode) return group.inviteCode;
+  if (group.id !== LEGACY_GROUP_ID) return null;
+  return process.env.PONGHUB_SHARED_SECRET?.trim() || null;
+}
+
+const digest = (value: string) => crypto.createHash("sha256").update(value).digest();
+/** Constant time, so response times don't leak how much of a code was right. */
+const sameCode = (a: string, b: string) => crypto.timingSafeEqual(digest(a), digest(b));
+
+/** A stored record, checked so a corrupt or planted one can't point a group at another group's keys. */
+function validate(raw: unknown): GroupRecord {
+  const record = (raw ?? {}) as Record<string, unknown>;
+  const { id, keyPrefix, slug, name, inviteCode, createdAt } = record;
+  let ref: GroupRef | null = null;
+  try {
+    ref = typeof id === "string" ? groupRef(id) : null;
+  } catch {
+    ref = null;
+  }
+  const valid =
+    ref !== null &&
+    keyPrefix === ref.keyPrefix &&
+    typeof slug === "string" &&
+    SLUG.test(slug) &&
+    typeof name === "string" &&
+    (inviteCode === null || inviteCode === undefined || typeof inviteCode === "string") &&
+    (createdAt === null || createdAt === undefined || typeof createdAt === "string");
+  if (!valid) throw new ServerError(`The group registry has an invalid group: ${JSON.stringify(id)}`);
+  return { id: ref!.id, keyPrefix: ref!.keyPrefix, slug, name, inviteCode: inviteCode ?? null, createdAt: createdAt ?? null };
+}
+
+export class GroupRegistry {
+  private readonly client: RedisClient;
+  // KvStorage's lock under the "groups:" namespace: its key is groups:lock:writes.
+  private readonly lock: KvStorage;
+
+  constructor(client: RedisClient = new UpstashRedisClient()) {
+    this.client = client;
+    this.lock = new KvStorage(client, { namespace: "groups:" });
+  }
+
+  withWriteLock<T>(write: () => Promise<T>): Promise<T> {
+    return this.lock.withWriteLock(write);
+  }
+
+  /** The groups as stored, without the virtual legacy record. */
+  private async loadStored(): Promise<GroupRecord[]> {
+    return ((await this.client.get<unknown>(envKey(GROUPS))) ?? []).map(validate);
+  }
+
+  /** Every group, the legacy one included whether or not it is stored. */
+  async list(): Promise<GroupRecord[]> {
+    const stored = await this.loadStored();
+    return stored.some((g) => g.id === LEGACY_GROUP_ID) ? stored : [LEGACY_RECORD, ...stored];
+  }
+
+  async findById(id: string): Promise<GroupRecord | null> {
+    return (await this.list()).find((g) => g.id === id) ?? null;
+  }
+
+  async findBySlug(slug: string): Promise<GroupRecord | null> {
+    return (await this.list()).find((g) => g.slug === slug) ?? null;
+  }
+
+  /** The group `code` joins, or null. Checks every group, so the time taken doesn't depend on which one matched. */
+  async findByInviteCode(code: string): Promise<GroupRecord | null> {
+    let found: GroupRecord | null = null;
+    for (const group of await this.list()) {
+      const groupCode = inviteCodeOf(group);
+      if (groupCode && sameCode(groupCode, code) && !found) found = group;
+    }
+    return found;
+  }
+
+  /** Adds a group. Only inside withWriteLock(), after checking its slug and code are free. */
+  async add(group: GroupRecord): Promise<void> {
+    if (!this.lock.holdsWriteLock()) {
+      throw new ServerError("Refusing to save the group registry outside withWriteLock(): a concurrent change could be lost");
+    }
+    const stored = await this.loadStored();
+    await this.client.set(envKey(GROUPS), [...stored, validate(group)]);
+  }
+}

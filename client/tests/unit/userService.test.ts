@@ -12,7 +12,9 @@ vi.mock("@/lib/server/redis", () => ({ kvDebug: vi.fn(), kvDebugEnabled: () => f
 const OLD_POLICY = { algorithm: "scrypt", ln: 10, r: 8, p: 1 } as const;
 
 async function seedUser(storage: AccountStorage, passwordHash: string) {
-  const user = { id: "u1", name: "Pam", email: "pam@dunder.test", passwordHash, tokenVersion: 0, createdAt: "2026-12-10T12:00:00.000Z" };
+  const user = {
+    id: "u1", name: "Pam", email: "pam@dunder.test", passwordHash, tokenVersion: 0, createdAt: "2026-12-10T12:00:00.000Z", memberships: [],
+  };
   await storage.withWriteLock(() => storage.saveUser(user));
   return user;
 }
@@ -43,7 +45,7 @@ describe("UserService.signIn", () => {
   it("refuses to save an account outside the lock", async () => {
     const storage = new AccountStorage(new InMemoryRedisClient());
     await expect(
-      storage.saveUser({ id: "u2", name: "Jim", email: "jim@dunder.test", passwordHash: "x", tokenVersion: 0, createdAt: "" }),
+      storage.saveUser({ id: "u2", name: "Jim", email: "jim@dunder.test", passwordHash: "x", tokenVersion: 0, createdAt: "", memberships: [] }),
     ).rejects.toThrow("Refusing to save an account outside withWriteLock()");
   });
 });
