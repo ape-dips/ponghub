@@ -1,20 +1,29 @@
 import { calculateEloRatings } from "./elo";
+import { rankByRating } from "./leaderboardRanks";
 import type { Match, MmrConfig, Player } from "./types";
 
+/** A rank move. `fromRank` is null for a player who hadn't played before the window. */
+export type RankMove = { name: string; delta: number; fromRank: number | null; toRank: number };
+
 export type SeasonRecap = {
-  biggestClimber: { name: string; delta: number; fromRank: number; toRank: number } | null;
-  biggestFaller: { name: string; delta: number; fromRank: number; toRank: number } | null;
+  biggestClimber: RankMove | null;
+  biggestFaller: RankMove | null;
   mostActive: { name: string; matchCount: number } | null;
   biggestUpset: { winnerName: string; loserName: string; score: string } | null;
 };
 
-function rankPlayers(ratingMap: Map<number, number>, players: Player[]): Map<number, number> {
-  const sorted = [...players]
-    .map((p) => ({ id: p.id, rating: ratingMap.get(p.id) ?? 0 }))
-    .sort((a, b) => b.rating - a.rating);
-  const rankMap = new Map<number, number>();
-  sorted.forEach((p, i) => rankMap.set(p.id, i + 1));
-  return rankMap;
+/**
+ * Ranks the way the Leaderboard does: only players with a match in `matches`,
+ * in the table's order, with shared ranks for equal ELOs.
+ */
+function rankPlayers(ratingMap: Map<number, number>, players: Player[], matches: Match[]): Map<number, number> {
+  const played = new Set(matches.flatMap((m) => m.playerIds));
+  const ranked = rankByRating(
+    players
+      .filter((p) => played.has(p.id))
+      .map((p) => ({ id: p.id, name: p.name, rating: ratingMap.get(p.id) ?? 0 })),
+  );
+  return new Map(ranked.map((p) => [p.id, p.rank]));
 }
 
 function computeRunningEloStep(
@@ -54,18 +63,16 @@ export function computeSeasonRecap(
   );
 
   // Compute ELO ratings before season start and overall current
-  const matchesBeforeSeason = seasonStartDate
-    ? sortedMatches.filter((m) => m.recordedAt < seasonStartDate)
-    : [];
-  const matchesInSeason = seasonStartDate
-    ? sortedMatches.filter((m) => m.recordedAt >= seasonStartDate)
-    : sortedMatches;
+  const startTime = seasonStartDate ? new Date(seasonStartDate).getTime() : null;
+  const before = (m: Match) => startTime !== null && new Date(m.recordedAt).getTime() < startTime;
+  const matchesBeforeSeason = sortedMatches.filter(before);
+  const matchesInSeason = sortedMatches.filter((m) => !before(m));
 
   const ratingsBefore = calculateEloRatings(players, matchesBeforeSeason, mmrConfig);
   const ratingsCurrent = calculateEloRatings(players, sortedMatches, mmrConfig);
 
-  const ranksBefore = rankPlayers(ratingsBefore, players);
-  const ranksCurrent = rankPlayers(ratingsCurrent, players);
+  const ranksBefore = rankPlayers(ratingsBefore, players, matchesBeforeSeason);
+  const ranksCurrent = rankPlayers(ratingsCurrent, players, sortedMatches);
 
   // ELO deltas per player
   const deltas = players.map((p) => {
@@ -75,7 +82,7 @@ export function computeSeasonRecap(
       id: p.id,
       name: p.name,
       delta: current - before,
-      fromRank: ranksBefore.get(p.id) ?? players.length,
+      fromRank: ranksBefore.get(p.id) ?? null,
       toRank: ranksCurrent.get(p.id) ?? players.length,
     };
   });

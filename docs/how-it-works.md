@@ -40,8 +40,19 @@ What follows from this:
 - A dominant win moves ratings up to 50% more than a close one.
 - Who records a match, or which side they're on in the form, makes no
   difference. Only who won and the score count.
-- Ratings show as whole numbers (cut off, not rounded), but the calculation
+- The Leaderboard shows ratings rounded to whole numbers, but the calculation
   keeps the full value.
+
+**Ranks on the Leaderboard.** Code:
+[`client/lib/leaderboardRanks.ts`](../client/lib/leaderboardRanks.ts).
+- Every player with at least one match this season is ranked, highest
+  rating first.
+- Players who show the same rating share a rank, and the next rank is
+  skipped: 1, 2, 2, 4. Within a tie, names go in alphabetical order.
+- Hiding players (inactive, or still in placement) doesn't renumber anyone:
+  the others keep their rank, so the list can read 1, 4, 7.
+- "Last 7 days" and the 7-day change both cover exactly the last 7 days,
+  and rank moves there count the same players the same way.
 
 **Tournament matches are ordinary rated matches.** Every game played in a
 tournament is recorded like any other match and counts for ELO the same way.
