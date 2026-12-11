@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { request } from "./harness/api";
-import { PAM, browser } from "./harness/accounts";
+import { NORA, browser } from "./harness/accounts";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Email accounts (#261): sign-up, sign-in, the session cookie and sign-out.
@@ -18,7 +18,7 @@ describe("while the accounts toggle is off (production)", () => {
     vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
     resetFeatureToggleCache();
 
-    const res = await browser().send(method, path, PAM);
+    const res = await browser().send(method, path, NORA);
 
     expect(res.status).toBe(404);
     expect(res.headers.get("set-cookie")).toBeNull();
@@ -35,14 +35,14 @@ describe("while the accounts toggle is off (production)", () => {
 
 describe("sign-up", () => {
   it("creates the account, signs the browser in and shows who is signed in", async () => {
-    const pam = browser();
-    const res = await pam.signUp({ email: "  Pam@Dunder.TEST " });
+    const nora = browser();
+    const res = await nora.signUp({ email: "  Nora@Nordlys.TEST " });
 
     expect(res.status).toBe(201);
     expect(res.body).toEqual({
-      user: { id: expect.any(String), name: "Pam", email: "pam@dunder.test", siteAdmin: false, memberships: [] },
+      user: { id: expect.any(String), name: "Nora", email: "nora@nordlys.test", siteAdmin: false, memberships: [] },
     });
-    expect((await pam.session()).body).toEqual(res.body);
+    expect((await nora.session()).body).toEqual(res.body);
   });
 
   it("sets an HttpOnly, SameSite=Lax session cookie for a week, never readable by scripts", async () => {
@@ -72,16 +72,16 @@ describe("sign-up", () => {
 
   it("refuses a second account for the same email, whatever its case, and keeps the first", async () => {
     await browser().signUp();
-    const again = await browser().signUp({ email: "PAM@dunder.test", password: "another password" });
+    const again = await browser().signUp({ email: "NORA@nordlys.test", password: "another password" });
 
     expect(again.status).toBe(409);
     expect(again.body).toEqual({ error: "An account with that email already exists" });
-    expect((await browser().signIn(PAM.email, PAM.password)).status).toBe(200);
-    expect((await browser().signIn(PAM.email, "another password")).status).toBe(401);
+    expect((await browser().signIn(NORA.email, NORA.password)).status).toBe(200);
+    expect((await browser().signIn(NORA.email, "another password")).status).toBe(401);
   });
 
   it.each([
-    [{ email: "pam" }, "Enter a valid email address"],
+    [{ email: "nora" }, "Enter a valid email address"],
     [{ email: "" }, "Enter a valid email address"],
     [{ email: `${"p".repeat(250)}@d.test` }, "Enter a valid email address"],
     [{ password: "seven77" }, "Passwords need at least 8 characters"],
@@ -100,10 +100,10 @@ describe("sign-up", () => {
   });
 
   it("doesn't let an account in no group change anything (roles: roles.test.ts)", async () => {
-    const pam = browser();
-    await pam.signUp();
-    expect((await pam.post("/backend/players", { name: "Pam" })).status).toBe(403);
-    expect((await pam.get<unknown[]>("/backend/players")).body).toEqual([]);
+    const nora = browser();
+    await nora.signUp();
+    expect((await nora.post("/backend/players", { name: "Nora" })).status).toBe(403);
+    expect((await nora.get<unknown[]>("/backend/players")).body).toEqual([]);
   });
 });
 
@@ -115,7 +115,7 @@ describe("without PONGHUB_AUTH_SECRET (#280)", () => {
     ["GET", "/backend/auth/session"],
   ] as const)("%s %s refuses to work, instead of signing sessions with the shared code", async (method, path) => {
     vi.stubEnv("PONGHUB_AUTH_SECRET", "");
-    const res = await browser().send(method, path, PAM);
+    const res = await browser().send(method, path, NORA);
 
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ error: "Accounts need PONGHUB_AUTH_SECRET" });
@@ -126,7 +126,7 @@ describe("without PONGHUB_AUTH_SECRET (#280)", () => {
 describe("cross-site requests", () => {
   it("accepts the site opened as 127.0.0.1 when the server knows itself as localhost (#280)", async () => {
     const res = await request("POST", "http://localhost/backend/auth/signup", {
-      body: PAM,
+      body: NORA,
       headers: { Origin: "http://127.0.0.1:3000", Host: "127.0.0.1:3000" },
     });
     expect(res.status).toBe(201);
@@ -134,7 +134,7 @@ describe("cross-site requests", () => {
 
   it("accepts the public host a proxy forwards", async () => {
     const res = await request("POST", "http://localhost/backend/auth/signup", {
-      body: PAM,
+      body: NORA,
       headers: { Origin: "https://ponghub.test", "X-Forwarded-Host": "ponghub.test", "X-Forwarded-Proto": "https" },
     });
     expect(res.status).toBe(201);
@@ -142,7 +142,7 @@ describe("cross-site requests", () => {
 
   it("still refuses an Origin that matches neither the URL nor the Host", async () => {
     const res = await request("POST", "http://localhost/backend/auth/signup", {
-      body: PAM,
+      body: NORA,
       headers: { Origin: "http://127.0.0.1:3000", Host: "localhost" },
     });
     expect(res.status).toBe(403);
@@ -152,7 +152,7 @@ describe("cross-site requests", () => {
     "%s refuses a page on another site, and changes nothing",
     async (path) => {
       const evil = browser({ origin: "https://evil.test" });
-      const res = await request("POST", `http://localhost${path}`, { body: PAM, headers: { Origin: "https://evil.test" } });
+      const res = await request("POST", `http://localhost${path}`, { body: NORA, headers: { Origin: "https://evil.test" } });
       expect(res.status).toBe(403);
       expect(res.body).toEqual({ error: "Cross-site request refused" });
       expect(evil.cookie).toBeNull();
@@ -166,7 +166,7 @@ describe("cross-site requests", () => {
   });
 
   it("accepts Sec-Fetch-Site: same-origin when the browser leaves Origin out", async () => {
-    const res = await browser({ origin: "" }).send("POST", "/backend/auth/signup", PAM, { "Sec-Fetch-Site": "same-origin" });
+    const res = await browser({ origin: "" }).send("POST", "/backend/auth/signup", NORA, { "Sec-Fetch-Site": "same-origin" });
     expect(res.status).toBe(201);
   });
 });
@@ -174,18 +174,18 @@ describe("cross-site requests", () => {
 describe("sign-in", () => {
   it("signs in with the right password, whatever the email's case", async () => {
     const { body } = await browser().signUp();
-    const pam = browser();
-    const res = await pam.signIn("PAM@Dunder.test", PAM.password);
+    const nora = browser();
+    const res = await nora.signIn("NORA@Nordlys.test", NORA.password);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(body);
-    expect((await pam.session()).body).toEqual(body);
+    expect((await nora.session()).body).toEqual(body);
   });
 
   it("answers a wrong password and an unknown email the same way", async () => {
     await browser().signUp();
-    const wrongPassword = await browser().signIn(PAM.email, "wrong password");
-    const unknownEmail = await browser().signIn("jim@dunder.test", PAM.password);
+    const wrongPassword = await browser().signIn(NORA.email, "wrong password");
+    const unknownEmail = await browser().signIn("henrik@nordlys.test", NORA.password);
 
     for (const res of [wrongPassword, unknownEmail]) {
       expect(res.status).toBe(401);
@@ -195,8 +195,8 @@ describe("sign-in", () => {
   });
 
   it("rejects a missing email or password with 400", async () => {
-    expect((await browser().send("POST", "/backend/auth/signin", { email: PAM.email })).status).toBe(400);
-    expect((await browser().send("POST", "/backend/auth/signin", { password: PAM.password })).status).toBe(400);
+    expect((await browser().send("POST", "/backend/auth/signin", { email: NORA.email })).status).toBe(400);
+    expect((await browser().send("POST", "/backend/auth/signin", { password: NORA.password })).status).toBe(400);
   });
 });
 
@@ -209,10 +209,10 @@ describe("session", () => {
     expect(forged.body).toEqual({ user: null });
 
     vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z"), toFake: ["Date"] });
-    const pam = browser();
-    await pam.signUp();
+    const nora = browser();
+    await nora.signUp();
     vi.setSystemTime(new Date("2026-12-08T12:00:00Z"));
-    expect((await pam.session()).body).toEqual({ user: null });
+    expect((await nora.session()).body).toEqual({ user: null });
   });
 
   it("ignores an old shared-code token sent as the cookie", async () => {
@@ -224,14 +224,14 @@ describe("session", () => {
 
 describe("sign-out", () => {
   it("signs this browser out and clears the cookie", async () => {
-    const pam = browser();
-    await pam.signUp();
-    const res = await pam.post("/backend/auth/signout");
+    const nora = browser();
+    await nora.signUp();
+    const res = await nora.post("/backend/auth/signout");
 
     expect(res.status).toBe(204);
     expect(res.headers.get("set-cookie")).toMatch(/^ponghub_session=;.*Max-Age=0/);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect((await pam.session()).body).toEqual({ user: null });
+    expect((await nora.session()).body).toEqual({ user: null });
   });
 
   it("is fine when already signed out", async () => {
@@ -249,7 +249,7 @@ describe("sign-out", () => {
     expect((await laptop.session()).body).toEqual({ user: null });
     expect((await phone.session()).body).toEqual({ user: null });
     expect((await phone.signIn()).status).toBe(200);
-    expect((await phone.session()).body).toMatchObject({ user: { email: PAM.email } });
+    expect((await phone.session()).body).toMatchObject({ user: { email: NORA.email } });
   });
 
   it("needs a session to sign out everywhere", async () => {

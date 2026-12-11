@@ -10,7 +10,7 @@ import { resetFeatureToggleCache } from "@/lib/featureToggles";
 // The header control and the sign-in dialog, with the `accounts` toggle off
 // (the access-code UI production has) and on (#267). e2e covers the real flows.
 
-const jim = { id: "u1", name: "Jim Halpert", email: "jim@example.com" };
+const henrik = { id: "u1", name: "Henrik Haugen", email: "henrik@example.com" };
 
 type Routes = Record<string, (init?: RequestInit) => Response>;
 
@@ -109,22 +109,22 @@ describe("with the accounts toggle on", () => {
   });
 
   it("shows the signed-in account's name in the header", async () => {
-    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: jim }) });
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: henrik }) });
     renderShell();
 
     // One trigger per layout: the dropdown from lg, the sheet below it.
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Jim Halpert" })).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Henrik Haugen" })).toHaveLength(2));
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
   it("shows a GitHub account, which has no email, as signed in (#268)", async () => {
     serve({
       "/backend/auth/status": () => json({ enabled: true }),
-      "/backend/auth/session": () => json({ user: { id: "u2", name: "Michael Scott", email: null } }),
+      "/backend/auth/session": () => json({ user: { id: "u2", name: "Lars Scott", email: null } }),
     });
     renderShell();
 
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Michael Scott" })).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Lars Scott" })).toHaveLength(2));
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
@@ -132,18 +132,18 @@ describe("with the accounts toggle on", () => {
     const fetch = serve({
       "/backend/auth/status": () => json({ enabled: true }),
       "/backend/auth/session": () => json({ user: null }),
-      "/backend/auth/signin": () => json({ user: jim }),
+      "/backend/auth/signin": () => json({ user: henrik }),
     });
     renderShell();
 
     fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign in" });
-    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "jim@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "henrik@example.com" } });
     fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "secret-pass" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getAllByRole("button", { name: "Jim Halpert" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Henrik Haugen" })).toHaveLength(2);
     expect(fetch).toHaveBeenCalledWith("/backend/auth/signin", expect.objectContaining({ method: "POST" }));
     expect(window.localStorage.length).toBe(0);
   });

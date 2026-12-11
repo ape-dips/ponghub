@@ -39,14 +39,14 @@ describe("GroupStage qualifier marks", () => {
 
 describe("GroupTable columns", () => {
   it("shows game difference and point difference, the two tie-breaks after wins", () => {
-    // One match: Jim beats Dwight 11-7 (gAm0 is seeds 2 and 3).
+    // One match: Aksel beats Jørgen 11-7 (gAm0 is seeds 2 and 3).
     renderGroup(1);
     const headers = [...document.querySelectorAll("thead th abbr")].map((a) => a.getAttribute("title"));
     expect(headers.slice(-2)).toEqual(["Game difference", "Point difference"]);
     const cells = (id: number) => [...document.querySelectorAll(`tr[data-player-id="${id}"] td`)].map((td) => td.textContent);
     // rank, player, played, won, lost, games ±, points ±
-    expect(cells(2)).toEqual(["1", "Jim", "1", "1", "0", "+1", "+4"]);
-    expect(cells(3)).toEqual(["3", "Dwight", "1", "0", "1", "-1", "-4"]);
-    expect(cells(1)).toEqual(["2", "Pam", "0", "0", "0", "0", "0"]);
+    expect(cells(2)).toEqual(["1", "Aksel", "1", "1", "0", "+1", "+4"]);
+    expect(cells(3)).toEqual(["3", "Jørgen", "1", "0", "1", "-1", "-4"]);
+    expect(cells(1)).toEqual(["2", "Ida", "0", "0", "0", "0", "0"]);
   });
 });

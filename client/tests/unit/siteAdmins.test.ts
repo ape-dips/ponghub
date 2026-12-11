@@ -7,7 +7,7 @@ afterEach(() => {
 
 describe("PONGHUB_SITE_ADMINS", () => {
   it("keeps account and GitHub ids and drops everything else, email addresses above all", () => {
-    const admins = parseSiteAdmins(" user:3f1c-aa , github:583231,pam@dunder.test,email:pam@dunder.test,github:octocat,user:,user:a:b,");
+    const admins = parseSiteAdmins(" user:3f1c-aa , github:583231,nora@nordlys.test,email:nora@nordlys.test,github:octocat,user:,user:a:b,");
     expect([...admins]).toEqual(["user:3f1c-aa", "github:583231"]);
   });
 
