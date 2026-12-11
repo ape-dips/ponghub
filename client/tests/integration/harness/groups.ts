@@ -28,3 +28,25 @@ export const join = (who: Browser, code: unknown) =>
 export async function memberships(who: Browser) {
   return (await who.session()).body.user?.memberships;
 }
+
+/** A new signed-in account, from its own IP unless given one. */
+export async function signedUp(account: { email: string; name: string; inviteCode?: string }, ip = "203.0.113.30"): Promise<Browser> {
+  const who = browser({ ip });
+  const res = await who.signUp(account);
+  if (res.status !== 201) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
+  return who;
+}
+
+export const userId = async (who: Browser) => (await who.session()).body.user!.id;
+
+// The admin routes for one group (#264).
+export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member" };
+type InviteBody = { inviteCode?: string | null; sharedCode?: boolean; error?: string };
+
+export const invite = (who: Browser, slug: string) => who.get<InviteBody>(`/backend/groups/${slug}/invite`);
+export const rotateInvite = (who: Browser, slug: string) => who.post<InviteBody>(`/backend/groups/${slug}/invite`);
+export const members = (who: Browser, slug: string) => who.get<{ members?: Member[]; error?: string }>(`/backend/groups/${slug}/members`);
+export const setRole = (who: Browser, slug: string, id: string, role: unknown) =>
+  who.send<{ member?: Member; error?: string }>("PUT", `/backend/groups/${slug}/members/${id}`, { role });
+export const removeMember = (who: Browser, slug: string, id: string) =>
+  who.send<{ removed?: string; error?: string }>("DELETE", `/backend/groups/${slug}/members/${id}`);

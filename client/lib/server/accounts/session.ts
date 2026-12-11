@@ -52,7 +52,7 @@ export function accountsAvailable(): boolean {
  */
 export function requireAccountsEnabled(): void {
   if (!isFeatureEnabled("accounts")) throw new NotFoundError("Not found");
-  if (!tokenSecret()) throw new ServiceUnavailableError("Accounts need PONGHUB_AUTH_SECRET or PONGHUB_SHARED_SECRET");
+  if (!tokenSecret()) throw new ServiceUnavailableError("Accounts need PONGHUB_AUTH_SECRET");
 }
 
 /**
@@ -64,11 +64,29 @@ export function requireAccountsEnabled(): void {
 export function requireSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   if (origin) {
-    if (origin === new URL(request.url).origin) return;
+    if (ownOrigins(request).has(origin)) return;
   } else if (request.headers.get("sec-fetch-site") === "same-origin") {
     return;
   }
   throw new ForbiddenError("Cross-site request refused");
+}
+
+/**
+ * The origins this request was addressed to. `next start` builds request.url from
+ * its own hostname, so a browser on 127.0.0.1 (or behind a proxy) also needs the
+ * Host / X-Forwarded-Host it actually used (#280). A page on another site can't
+ * change either in a visitor's browser, so this lets no cross-site request in.
+ */
+function ownOrigins(request: Request): Set<string> {
+  const url = new URL(request.url);
+  const origins = new Set([url.origin]);
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const protocol = forwardedProto ? `${forwardedProto}:` : url.protocol;
+  for (const header of ["host", "x-forwarded-host"]) {
+    const host = request.headers.get(header)?.split(",")[0]?.trim();
+    if (host) origins.add(`${protocol}//${host}`);
+  }
+  return origins;
 }
 
 export function setSessionCookie(request: Request, response: NextResponse, user: UserRecord): NextResponse {

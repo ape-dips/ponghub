@@ -13,7 +13,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
-import { LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
+import { LOCAL_AUTH_SECRET, LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -23,6 +23,7 @@ const base = {
   ...process.env,
   PONGHUB_KEY_PREFIX: accounts ? `${keyPrefix}accounts:` : keyPrefix,
   PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
+  PONGHUB_AUTH_SECRET: process.env.PONGHUB_AUTH_SECRET?.trim() || LOCAL_AUTH_SECRET,
   // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
   PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
   NEXT_TELEMETRY_DISABLED: "1",

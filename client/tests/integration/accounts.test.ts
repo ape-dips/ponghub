@@ -106,7 +106,47 @@ describe("sign-up", () => {
   });
 });
 
+describe("without PONGHUB_AUTH_SECRET (#280)", () => {
+  it.each([
+    ["POST", "/backend/auth/signup"],
+    ["POST", "/backend/auth/signin"],
+    ["POST", "/backend/auth/signout"],
+    ["GET", "/backend/auth/session"],
+  ] as const)("%s %s refuses to work, instead of signing sessions with the shared code", async (method, path) => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    const res = await browser().send(method, path, PAM);
+
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ error: "Accounts need PONGHUB_AUTH_SECRET" });
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+});
+
 describe("cross-site requests", () => {
+  it("accepts the site opened as 127.0.0.1 when the server knows itself as localhost (#280)", async () => {
+    const res = await request("POST", "http://localhost/backend/auth/signup", {
+      body: PAM,
+      headers: { Origin: "http://127.0.0.1:3000", Host: "127.0.0.1:3000" },
+    });
+    expect(res.status).toBe(201);
+  });
+
+  it("accepts the public host a proxy forwards", async () => {
+    const res = await request("POST", "http://localhost/backend/auth/signup", {
+      body: PAM,
+      headers: { Origin: "https://ponghub.test", "X-Forwarded-Host": "ponghub.test", "X-Forwarded-Proto": "https" },
+    });
+    expect(res.status).toBe(201);
+  });
+
+  it("still refuses an Origin that matches neither the URL nor the Host", async () => {
+    const res = await request("POST", "http://localhost/backend/auth/signup", {
+      body: PAM,
+      headers: { Origin: "http://127.0.0.1:3000", Host: "localhost" },
+    });
+    expect(res.status).toBe(403);
+  });
+
   it.each(["/backend/auth/signup", "/backend/auth/signin", "/backend/auth/signout"])(
     "%s refuses a page on another site, and changes nothing",
     async (path) => {

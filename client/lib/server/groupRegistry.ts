@@ -141,4 +141,25 @@ export class GroupRegistry {
     const stored = await this.loadStored();
     await this.client.set(envKey(GROUPS), [...stored, validate(group)]);
   }
+
+  /**
+   * Saves a changed group record in place. Only inside withWriteLock(). The
+   * legacy group is stored the first time it changes, at the front of the list
+   * where list() shows it.
+   */
+  async update(group: GroupRecord): Promise<void> {
+    if (!this.lock.holdsWriteLock()) {
+      throw new ServerError("Refusing to save the group registry outside withWriteLock(): a concurrent change could be lost");
+    }
+    const record = validate(group);
+    const stored = await this.loadStored();
+    const index = stored.findIndex((g) => g.id === record.id);
+    if (index >= 0) {
+      await this.client.set(envKey(GROUPS), stored.map((g, i) => (i === index ? record : g)));
+    } else if (record.id === LEGACY_GROUP_ID) {
+      await this.client.set(envKey(GROUPS), [record, ...stored]);
+    } else {
+      throw new ServerError(`Group ${JSON.stringify(record.id)} isn't in the registry`);
+    }
+  }
 }

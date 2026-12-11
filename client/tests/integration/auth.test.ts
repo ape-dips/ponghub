@@ -20,8 +20,12 @@ const PUBLIC_WRITES = new Set([
   "POST /backend/auth/signin",
   "POST /backend/auth/signout",
 ]);
-// Reads that need a token.
-const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
+// Reads that need a token, or (#264) a session: invite codes and member lists are admin-only.
+const PRIVATE_READS = new Set([
+  "GET /backend/admin/export",
+  "GET /backend/groups/[slug]/invite",
+  "GET /backend/groups/[slug]/members",
+]);
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
