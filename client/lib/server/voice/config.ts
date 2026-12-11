@@ -1,6 +1,8 @@
 import "server-only";
 
-const env = (name: string): string => (process.env[name] ?? "").trim();
+// Each variable is written out as process.env.NAME: on Vercel, next.config.ts
+// builds the non-secret ones in from .env.vercel.*, and only replaces it spelt out.
+const clean = (value: string | undefined): string => (value ?? "").trim();
 
 export type SpeechConfig = {
   /** The Speech (Foundry) resource, e.g. https://<name>.cognitiveservices.azure.com */
@@ -19,17 +21,17 @@ export type LlmConfig = {
 
 /** Speech-to-text, or null when voice recording isn't set up. */
 export function speechConfig(): SpeechConfig | null {
-  const endpoint = env("AZURE_SPEECH_ENDPOINT").replace(/\/+$/, "");
-  const key = env("AZURE_SPEECH_KEY");
+  const endpoint = clean(process.env.AZURE_SPEECH_ENDPOINT).replace(/\/+$/, "");
+  const key = clean(process.env.AZURE_SPEECH_KEY);
   if (!endpoint || !key) return null;
-  return { endpoint, key, model: env("AZURE_SPEECH_MODEL") || null };
+  return { endpoint, key, model: clean(process.env.AZURE_SPEECH_MODEL) || null };
 }
 
 /** The LLM that reads sentences the rules can't, or null to rely on the rules alone. */
 export function llmConfig(): LlmConfig | null {
-  const endpoint = env("AZURE_OPENAI_ENDPOINT").replace(/\/+$/, "");
-  const key = env("AZURE_OPENAI_API_KEY");
-  const deployment = env("AZURE_OPENAI_DEPLOYMENT");
+  const endpoint = clean(process.env.AZURE_OPENAI_ENDPOINT).replace(/\/+$/, "");
+  const key = clean(process.env.AZURE_OPENAI_API_KEY);
+  const deployment = clean(process.env.AZURE_OPENAI_DEPLOYMENT);
   if (!endpoint || !key || !deployment) return null;
   return { endpoint, key, deployment };
 }

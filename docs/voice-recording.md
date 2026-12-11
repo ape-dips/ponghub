@@ -115,10 +115,11 @@ fail with `ENOTFOUND`; the regional endpoint works with the same key at once,
 which is what Vercel uses. Both deployments run at capacity 100 (100k tokens a
 minute, still paid per token): at 20 the eval's parallel calls hit 429s.
 
-The prod values are in Vercel for Production and Preview (all branches), the
-keys marked sensitive. The dev values go in `client/.env.local` to try it locally.
-With CLI v50, `vercel env add NAME preview "" --value … --yes` adds a Preview
-variable for all branches without prompting.
+On Vercel, the endpoints, the model and the deployment are committed in
+`client/.env.vercel.production` and `client/.env.vercel.preview` (both use the
+prod resource). The two keys are secrets: they live in the Vercel project for
+Production and Preview, marked sensitive. The dev values go in
+`client/.env.local` to try it locally.
 
 Cost is negligible: a result is about 3 seconds of audio. A hundred matches a
 day is under 10 minutes of audio, cents a month.
