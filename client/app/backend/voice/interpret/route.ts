@@ -1,5 +1,6 @@
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
 import { BadRequestError } from "@/lib/server/errors";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { getServices } from "@/lib/server/services/factory";
 import { interpretTranscript } from "@/lib/server/voice/interpret";
@@ -10,7 +11,7 @@ const MAX_LENGTH = 2000;
 /** Reads a typed or already transcribed sentence into the proposed matches. Saves nothing. */
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.record");
     const body = (await request.json().catch(() => ({}))) as { transcript?: unknown };
     const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
     if (!transcript) throw new BadRequestError("transcript must be a non-empty string");

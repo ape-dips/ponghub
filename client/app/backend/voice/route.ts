@@ -1,5 +1,6 @@
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
 import { BadRequestError, HttpError, ServiceUnavailableError } from "@/lib/server/errors";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { getServices } from "@/lib/server/services/factory";
 import { speechConfig } from "@/lib/server/voice/config";
@@ -17,7 +18,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
  */
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.record");
     const config = speechConfig();
     if (!config) throw new ServiceUnavailableError("Voice recording is not set up");
 

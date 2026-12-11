@@ -1,5 +1,6 @@
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
 import { BadRequestError, HttpError, NotFoundError } from "@/lib/server/errors";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
 import { clipsDir, collectClip } from "@/lib/server/voice/collectClip";
 
@@ -15,7 +16,7 @@ const SESSION_ID = /^[a-z0-9]{4,12}$/;
  */
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.record");
     const dir = clipsDir();
     if (!dir) throw new NotFoundError("Clip collection is off: set PONGHUB_VOICE_CLIPS_DIR");
 
