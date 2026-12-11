@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const NOW = Date.UTC(2026, 11, 10, 12, 0, 0);
@@ -112,11 +113,26 @@ describe("v2 session tokens", () => {
     }
   });
 
-  it("derives its key from the shared code when PONGHUB_AUTH_SECRET is unset", async () => {
+  it("refuses to sign with only the shared code: everyone knows it, so they could forge sessions (#280)", async () => {
     vi.stubEnv("PONGHUB_AUTH_SECRET", "");
-    const { issueSessionToken, readSessionToken } = await load();
-    const token = issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW);
-    expect(readSessionToken(token, NOW)?.userId).toBe("u1");
+    const { issueSessionToken } = await load();
+    expect(() => issueSessionToken({ userId: "u1", tokenVersion: 0 }, NOW)).toThrow(
+      "Set PONGHUB_AUTH_SECRET to sign session tokens",
+    );
+  });
+
+  it("rejects a session forged with a key derived from the shared code (#280)", async () => {
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
+    const { readSessionToken } = await load();
+    // What anyone with the access code could compute under the old fallback.
+    const derived = crypto.createHash("sha256").update("ponghub-token-key:shared").digest("hex");
+    const key = Buffer.from(crypto.hkdfSync("sha256", derived, "ponghub-tokens", "session-v2", 32));
+    const payload = Buffer.from(
+      JSON.stringify({ v: 2, type: "session", sub: "site-admin", ver: 0, iat: NOW / 1000, exp: NOW / 1000 + WEEK }),
+    ).toString("base64url");
+    const forged = `${payload}.${crypto.createHmac("sha256", key).update(payload).digest("base64url")}`;
+
+    expect(readSessionToken(forged, NOW)).toBeNull();
   });
 
   it("refuses to sign without any secret, instead of using a key anyone could compute", async () => {
