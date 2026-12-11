@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
 import { browser } from "./harness/accounts";
+import { MICHAEL as GITHUB_MICHAEL, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
 import {
   MICHAEL,
   createGroup,
@@ -28,6 +29,33 @@ async function scrantonWithPam() {
   const pam = await signedUp({ ...PAM, inviteCode: scranton.inviteCode });
   return { michael, scranton, pam, michaelId: await userId(michael), pamId: await userId(pam) };
 }
+
+describe("members who signed in with GitHub (#268)", () => {
+  let github: ReturnType<typeof fakeGitHub>;
+  beforeEach(() => {
+    configureGitHub();
+    github = fakeGitHub();
+  });
+  afterEach(() => github.restore());
+
+  it("lists a GitHub account, which has no email, with email: null", async () => {
+    const michael = await siteAdmin();
+    const scranton = await createGroup(michael);
+    const gh = browser();
+    await signInWithGitHub(gh);
+    expect((await join(gh, scranton.inviteCode)).status).toBe(200);
+
+    const list = await members(michael, "scranton");
+
+    expect(list.status).toBe(200);
+    expect(list.body.members).toContainEqual({
+      userId: await userId(gh),
+      name: GITHUB_MICHAEL.name,
+      email: null,
+      role: "member",
+    });
+  });
+});
 
 describe("while the accounts toggle is off (production)", () => {
   it.each([

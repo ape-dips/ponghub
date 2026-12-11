@@ -42,6 +42,16 @@ describe("UserService.signIn", () => {
     expect((await storage.findUser("u1"))?.passwordHash).toBe(old.passwordHash);
   });
 
+  it("never signs in to an account that has no password, as one made with GitHub", async () => {
+    const storage = new AccountStorage(new InMemoryRedisClient());
+    const user = { id: "u3", name: "Michael", email: "michael@dunder.test", githubId: 4242, githubLogin: "mscott", tokenVersion: 0, createdAt: "", memberships: [] };
+    await storage.withWriteLock(() => storage.saveUser(user));
+    const users = new UserService(storage);
+
+    expect(await users.signIn("michael@dunder.test", "")).toBeNull();
+    expect(await users.signIn("michael@dunder.test", "anything at all")).toBeNull();
+  });
+
   it("refuses to save an account outside the lock", async () => {
     const storage = new AccountStorage(new InMemoryRedisClient());
     await expect(

@@ -8,6 +8,7 @@ import { ServerError } from "@/lib/server/errors";
 // Keys (after the environment prefix):
 //   auth:user:<id>      the user record
 //   auth:email:<email>  the id of the user with that (normalized) email
+//   auth:github:<id>    the id of the user with that numeric GitHub id (#268)
 //   auth:group-members:<groupId>
 //                       the ids of the group's members, in the order they joined (#264);
 //                       saveUser() keeps it in step with the users' memberships
@@ -17,10 +18,14 @@ import { ServerError } from "@/lib/server/errors";
 export type UserRecord = {
   id: string;
   name: string;
-  /** Trimmed and lowercased. */
-  email: string;
-  /** A PHC string from lib/server/accounts/passwords.ts. */
-  passwordHash: string;
+  /** Trimmed and lowercased. Accounts made with GitHub have none (#268). */
+  email?: string;
+  /** A PHC string from lib/server/accounts/passwords.ts. Accounts made with GitHub have none. */
+  passwordHash?: string;
+  /** GitHub's numeric user id, which never changes (#268). */
+  githubId?: number;
+  /** The GitHub login at the last sign-in. Only for display: logins can be renamed. */
+  githubLogin?: string;
   /** Sessions carry it; raising it signs the user out everywhere. */
   tokenVersion: number;
   createdAt: string;
@@ -33,6 +38,7 @@ export type Membership = { groupId: string; role: GroupRole };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
+const githubKey = (githubId: number) => envKey(`auth:github:${githubId}`);
 const groupMembersKey = (groupId: string) => envKey(`auth:group-members:${groupId}`);
 const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
 
@@ -77,7 +83,8 @@ export class AccountStorage {
     const before = new Set((await this.findUser(user.id))?.memberships.map((m) => m.groupId) ?? []);
     const after = new Set(user.memberships.map((m) => m.groupId));
     await this.client.setValue(userKey(user.id), user);
-    await this.client.setValue(emailKey(user.email), user.id);
+    if (user.email) await this.client.setValue(emailKey(user.email), user.id);
+    if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
     for (const groupId of after) {
       if (before.has(groupId)) continue;
       const ids = await this.groupMemberIds(groupId);
@@ -88,6 +95,11 @@ export class AccountStorage {
       const ids = await this.groupMemberIds(groupId);
       await this.client.setValue(groupMembersKey(groupId), ids.filter((id) => id !== user.id));
     }
+  }
+
+  async findUserByGitHubId(githubId: number): Promise<UserRecord | null> {
+    const id = await this.client.getValue<string>(githubKey(githubId));
+    return id ? this.findUser(id) : null;
   }
 
   /** Wrong passwords for `email` in its current window, and the ms until it ends. */

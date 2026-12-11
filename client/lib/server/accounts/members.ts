@@ -8,7 +8,8 @@ import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/erro
 // interleave with another change to the same group.
 
 /** A member as the group's admins see it, email included. */
-export type MemberView = { userId: string; name: string; email: string; role: GroupRole };
+/** `email` is null for accounts made with GitHub (#268). */
+export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
 const LAST_ADMIN = "A group needs at least one admin. Make someone else an admin first.";
@@ -28,7 +29,7 @@ export class MemberService {
     const users = await Promise.all((await this.storage.groupMemberIds(groupId)).map((id) => this.storage.findUser(id)));
     return users.flatMap((user) => {
       const role = user && roleIn(user, groupId);
-      return user && role ? [{ userId: user.id, name: user.name, email: user.email, role }] : [];
+      return user && role ? [{ userId: user.id, name: user.name, email: user.email ?? null, role }] : [];
     });
   }
 
@@ -38,7 +39,7 @@ export class MemberService {
       if (roleIn(user, groupId) === "admin" && role !== "admin") await this.keepAnAdmin(groupId, userId);
       const memberships = user.memberships.map((m) => (m.groupId === groupId ? { groupId, role } : m));
       await this.storage.saveUser({ ...user, memberships });
-      return { userId: user.id, name: user.name, email: user.email, role };
+      return { userId: user.id, name: user.name, email: user.email ?? null, role };
     });
   }
 

@@ -16,7 +16,8 @@ import type { Season } from "@/lib/types";
 /** A group as its members see it: never its invite code or key prefix. */
 export type MembershipView = { groupId: string; slug: string; name: string; role: GroupRole };
 /** The signed-in user as the API shows them. Never a password hash, token version or invite code. */
-export type SessionUser = { id: string; name: string; email: string; siteAdmin: boolean; memberships: MembershipView[] };
+/** What the API shows of a user. `email` is null for accounts made with GitHub (#268). */
+export type SessionUser = { id: string; name: string; email: string | null; siteAdmin: boolean; memberships: MembershipView[] };
 /**
  * A group's invite code as its admins see it. `sharedCode` says it's
  * PONGHUB_SHARED_SECRET: the legacy group before it has a code of its own.
@@ -45,7 +46,7 @@ export class GroupService {
       const group = groups.get(groupId);
       return group ? [view(group, role)] : [];
     });
-    return { id: user.id, name: user.name, email: user.email, siteAdmin: isSiteAdmin(user), memberships };
+    return { id: user.id, name: user.name, email: user.email ?? null, siteAdmin: isSiteAdmin(user), memberships };
   }
 
   /**

@@ -84,9 +84,18 @@ describe("login", () => {
   });
 
   it("reports whether auth is enabled", async () => {
-    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true });
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true, methods: ["password"] });
+    // No shared code and no way to sign account sessions: the answer is the plain one.
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
     expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false });
+  });
+
+  it("keeps listing the account methods when only the shared code is unset (#280)", async () => {
+    // Accounts sign sessions with PONGHUB_AUTH_SECRET, not the shared code.
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false, methods: ["password"] });
   });
 
   it("allows anonymous writes and refuses login when auth is disabled", async () => {

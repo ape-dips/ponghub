@@ -40,7 +40,7 @@ export async function signedUp(account: { email: string; name: string; inviteCod
 export const userId = async (who: Browser) => (await who.session()).body.user!.id;
 
 // The admin routes for one group (#264).
-export type Member = { userId: string; name: string; email: string; role: "admin" | "member" };
+export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member" };
 type InviteBody = { inviteCode?: string | null; sharedCode?: boolean; error?: string };
 
 export const invite = (who: Browser, slug: string) => who.get<InviteBody>(`/backend/groups/${slug}/invite`);
