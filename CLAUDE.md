@@ -285,6 +285,8 @@ PONGHUB_BACKUP_TOKEN=     # Bearer token for GET /backend/admin/export only (nig
 VERCEL_DEEP_CLONE=true    # Full git history in the build, so What's New isn't cut to the last 10 commits
 ```
 
+**Where a Vercel value lives.** Non-secret settings for deploys (toggles, thresholds, endpoints, model names) are committed in `client/.env.vercel.production` and `client/.env.vercel.preview`, so anyone can change them with a PR. `next.config.ts` builds the file matching `VERCEL_ENV` into the app (`lib/vercelEnv.ts`). A preview reads only the preview file, and local builds read neither. Secrets (`KV_*`, `REDIS_URL`, `PONGHUB_SHARED_SECRET`, `PONGHUB_AUTH_SECRET`, API keys) stay in the Vercel project, and so does `VERCEL_DEEP_CLONE`, which Vercel reads before it clones the repo. A value set in the Vercel project wins over the file, so it's also where a temporary override goes; remove it there once the file has the right value. A name containing KEY, TOKEN, SECRET or PASSWORD, or a URL with credentials, fails the unit tests and the build. The values are inlined at build time, so a change takes effect with the next deploy.
+
 ## Redis Environments
 
 `lib/server/storage.ts` uses `VERCEL_ENV` to namespace Redis keys, preventing preview
