@@ -6,6 +6,7 @@ import type { HeadToHeadEntry } from "@/lib/playerStats";
 import { formatPercent } from "@/lib/formatters";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useGroupHref } from "@/components/group/useGroup";
 
 export type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
 type Row = HeadToHeadEntry & { winRate: number };
@@ -37,6 +38,7 @@ type HeadToHeadLedgerProps = {
 
 /** Every opponent the player has met. On phones: opponent, the number, and a link to the full head-to-head. */
 export default function HeadToHeadLedger({ playerId, entries, initialSort, totalsVisible, isLoading }: HeadToHeadLedgerProps) {
+  const toHref = useGroupHref();
   const [sort, setSort] = useState<{ key: HeadToHeadSortKey; direction: Direction }>({ key: initialSort, direction: "desc" });
   const rows = useMemo(() => sortHeadToHead(entries, sort.key, sort.direction), [entries, sort]);
 
@@ -91,7 +93,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
               <tr key={row.opponentId} className="hover:bg-muted/50">
                 <td className="h-14 min-w-0 py-2 pr-2 sm:h-12">
                   <Link
-                    href={`/players/insights?player=${row.opponentId}&sort=${totalsVisible ? sort.key : "winRate"}`}
+                    href={toHref(`/players/insights?player=${row.opponentId}&sort=${totalsVisible ? sort.key : "winRate"}`)}
                     title={row.opponentName}
                     aria-label={`View ${row.opponentName}'s head-to-head ledger`}
                     className="flex min-h-11 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline"
@@ -110,7 +112,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                 )}
                 <td className="pl-1 text-right">
                   <Link
-                    href={`/matchup?a=${playerId}&b=${row.opponentId}`}
+                    href={toHref(`/matchup?a=${playerId}&b=${row.opponentId}`)}
                     aria-label={`H2H: view full head-to-head between you and ${row.opponentName}`}
                     className="inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-semibold text-highlight underline-offset-4 hover:underline lg:min-h-8"
                   >

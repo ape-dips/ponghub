@@ -28,7 +28,8 @@ describe("getServices init", () => {
       .mockResolvedValue(undefined);
 
     const { getServices } = await import("@/lib/server/services/factory");
-    await getServices();
+    const { LEGACY_GROUP } = await import("@/lib/server/groups");
+    await getServices(LEGACY_GROUP);
 
     // Mutations own ELO propagation — factory must not call it on every rebuild
     expect(spy).not.toHaveBeenCalled();
@@ -44,8 +45,9 @@ describe("getServices", () => {
   it("builds fresh services on every call so no request sees stale data", async () => {
     const { getServices } = await import("@/lib/server/services/factory");
 
-    const first = await getServices();
-    const second = await getServices();
+    const { LEGACY_GROUP } = await import("@/lib/server/groups");
+    const first = await getServices(LEGACY_GROUP);
+    const second = await getServices(LEGACY_GROUP);
 
     expect(second).not.toBe(first);
     expect(second.storage).not.toBe(first.storage);
@@ -58,11 +60,12 @@ describe("services for a group", () => {
     vi.clearAllMocks();
   });
 
-  it("reads the legacy group's unprefixed keys by default", async () => {
+  it("reads the legacy group's unprefixed keys", async () => {
     const redis = (await import("@/lib/server/redis")) as unknown as { redisRead: { get: ReturnType<typeof vi.fn> } };
     const { getServices } = await import("@/lib/server/services/factory");
+    const { LEGACY_GROUP } = await import("@/lib/server/groups");
 
-    await getServices();
+    await getServices(LEGACY_GROUP);
 
     expect(redis.redisRead.get).toHaveBeenCalledWith("players");
     expect(redis.redisRead.get).not.toHaveBeenCalledWith("g:b:players");

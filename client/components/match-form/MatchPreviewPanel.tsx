@@ -9,6 +9,7 @@ import { getRatingTier } from "@/lib/ratingTiers";
 import type { MatchPreview, MmrConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { Ratings } from "./useMatchData";
+import { useGroupHref } from "@/components/group/useGroup";
 
 const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
@@ -48,6 +49,7 @@ function seasonValue(stats: MatchPreview["playerOne"]["currentSeason"]) {
  * each, with the label in the middle so every number sits under its player.
  */
 export default function MatchPreviewPanel(props: MatchPreviewPanelProps) {
+  const toHref = useGroupHref();
   const { hasPair, preview, isLoading, error, onRetry, ratings, mmrConfig, isNemesisOf } = props;
 
   let body: ReactNode;
@@ -120,7 +122,7 @@ export default function MatchPreviewPanel(props: MatchPreviewPanelProps) {
         </table>
         <div className="flex justify-end">
           <Link
-            href={`/matchup?a=${one.id}&b=${two.id}`}
+            href={toHref(`/matchup?a=${one.id}&b=${two.id}`)}
             className="inline-flex min-h-11 items-center text-sm text-highlight underline-offset-4 hover:underline lg:min-h-9"
           >
             Full head-to-head

@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/dates";
 import { ChevronRight, Trophy } from "lucide-react";
 import type { PlayerIdentity, Tournament } from "@/lib/types";
 import { StatusBadge } from "./TournamentSummary";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type TournamentCardProps = {
   tournament: Tournament;
@@ -11,6 +12,7 @@ type TournamentCardProps = {
 
 /** One tournament in the list. Long names wrap; the arrow keeps its place (#216). */
 export function TournamentCard({ tournament, players }: TournamentCardProps) {
+  const toHref = useGroupHref();
   const winner = tournament.winnerId !== undefined ? players.find((p) => p.id === tournament.winnerId)?.name : undefined;
   const playable = tournament.matches.filter((m) => !m.isBye);
   const played = playable.filter((m) => m.winnerId !== undefined).length;
@@ -19,7 +21,7 @@ export function TournamentCard({ tournament, players }: TournamentCardProps) {
 
   return (
     <Link
-      href={`/tournament/${tournament.id}`}
+      href={toHref(`/tournament/${tournament.id}`)}
       className="group flex min-h-16 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="min-w-0 flex-1 space-y-1">

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { defaultGroupCount, maxGroupCount } from "@/lib/tournamentGroups";
 import type { CreateTournamentRequest, Player, Tournament, TournamentFormats, TournamentKind } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
@@ -16,6 +16,7 @@ import { CreatePreview, GroupOptions } from "./CreatePreview";
 import { ParticipantPicker } from "./ParticipantPicker";
 import { Segmented } from "./Segmented";
 import { STANDARD_FORMATS, SeriesLengthsFields } from "./SeriesLengths";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type CreateTournamentDialogProps = {
   players: Player[];
@@ -35,6 +36,8 @@ function getPlayerRating(player: Player, currentSeasonId: string): number {
 const sectionLabel = "text-sm font-medium text-foreground";
 
 export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: CreateTournamentDialogProps) {
+  const api = useGroupApi();
+  const toHref = useGroupHref();
   const router = useRouter();
   const authPrompt = "Sign in to create tournaments";
   const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
@@ -98,7 +101,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
         ...(kind === "groups" ? { kind, groupCount: groups, advancePerGroup: advance, ...(anyOrder ? { anyOrder } : {}) } : {}),
         ...(formats ? { formats } : {}),
       };
-      const response = await fetch(`${API_BASE_URL}/tournaments`, {
+      const response = await fetch(`${api}/tournaments`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify(body),
@@ -115,7 +118,7 @@ export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: 
       toast.success(`Created ${tournament.name}`);
       onCreated?.(tournament);
       resetDialog();
-      router.push(`/tournament/${tournament.id}`);
+      router.push(toHref(`/tournament/${tournament.id}`));
     } catch (error) {
       toast.error("Could not create tournament", { description: error instanceof Error ? error.message : undefined });
     } finally {

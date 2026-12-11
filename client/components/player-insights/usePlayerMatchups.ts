@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import type { Match, PlayerMatchup } from "@/lib/types";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 
@@ -16,6 +16,7 @@ export function usePlayerMatchups(
   selectedPlayerId: number | "",
   matches: Match[],
 ): MatchupsState {
+  const api = useGroupApi();
   const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export function usePlayerMatchups(
 
     const loadMatchups = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/players/${selectedPlayerId}/matchups`, {
+        const response = await fetch(`${api}/players/${selectedPlayerId}/matchups`, {
           cache: "no-store",
         });
 
@@ -53,7 +54,7 @@ export function usePlayerMatchups(
     return () => {
       cancelled = true;
     };
-  }, [selectedPlayerId, matches]);
+  }, [api, selectedPlayerId, matches]);
 
   if (!MATCH_TOTALS_ENABLED) {
     return { selectedMatchups: undefined, isLoadingMatchups: false };

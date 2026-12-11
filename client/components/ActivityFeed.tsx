@@ -3,6 +3,7 @@
 import Link from "next/link";
 import CollapsiblePanel from "@/components/CollapsiblePanel";
 import type { Match } from "@/lib/types";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type ActivityFeedProps = {
   matches: Match[];
@@ -28,6 +29,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps) {
+  const toHref = useGroupHref();
   if (matches.length === 0) return null;
 
   return (
@@ -60,7 +62,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
         })}
       </ul>
       <Link
-        href="/history"
+        href={toHref("/history")}
         className="mt-1 flex min-h-11 items-center border-t border-border text-sm font-semibold text-highlight underline-offset-4 hover:underline"
       >
         All matches in History

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { calculateEloRatings } from "@/lib/elo";
 import { recentOpponents, recentPlayers } from "@/lib/recentPlayers";
 import type { Match, MmrConfig, Player } from "@/lib/types";
@@ -9,9 +9,9 @@ import type { Match, MmrConfig, Player } from "@/lib/types";
 export type Ratings = Record<number, number>;
 
 /** Fetches every match and replays ELO from it, like the Leaderboard does. */
-async function fetchRatings(players: Player[], mmrConfig?: MmrConfig): Promise<{ ratings: Ratings; matches: Match[] }> {
+async function fetchRatings(api: string, players: Player[], mmrConfig?: MmrConfig): Promise<{ ratings: Ratings; matches: Match[] }> {
   try {
-    const response = await fetch(`${API_BASE_URL}/matches`, { cache: "no-store" });
+    const response = await fetch(`${api}/matches`, { cache: "no-store" });
     if (!response.ok) return { ratings: {}, matches: [] };
     const matches: Match[] = await response.json();
     return { ratings: Object.fromEntries(calculateEloRatings(players, matches, mmrConfig)), matches };
@@ -25,10 +25,11 @@ async function fetchRatings(players: Player[], mmrConfig?: MmrConfig): Promise<{
  * lately (recent players first in the pickers) and nemesis streaks.
  */
 export function useMatchData(players: Player[], mmrConfig: MmrConfig | undefined, playerOneId: number | "") {
+  const api = useGroupApi();
   const [ratings, setRatings] = useState<Ratings>({});
   const [matches, setMatches] = useState<Match[]>([]);
 
-  const load = useCallback(() => fetchRatings(players, mmrConfig), [players, mmrConfig]);
+  const load = useCallback(() => fetchRatings(api, players, mmrConfig), [api, players, mmrConfig]);
 
   useEffect(() => {
     let active = true;

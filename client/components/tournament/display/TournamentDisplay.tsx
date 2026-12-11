@@ -13,6 +13,7 @@ import { ChampionBanner } from "../TournamentSummary";
 import { FitToScreen } from "./FitToScreen";
 import { GroupResults } from "./GroupResults";
 import { useLiveTournament, useWakeLock } from "./useLiveTournament";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] };
 
@@ -85,6 +86,7 @@ function FollowAlong({ name }: { name: string }) {
  * scaled to fill the screen. It follows new results by itself (useLiveTournament).
  */
 export function TournamentDisplay({ initialTournament, players }: DisplayProps) {
+  const toHref = useGroupHref();
   const router = useRouter();
   const { tournament, fresh } = useLiveTournament(initialTournament);
   useWakeLock();
@@ -92,11 +94,11 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
   // A keyboard, if the screen has one, gets back to the normal page.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") router.push(`/tournament/${tournament.id}`);
+      if (event.key === "Escape") router.push(toHref(`/tournament/${tournament.id}`));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, tournament.id]);
+  }, [router, toHref, tournament.id]);
 
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);

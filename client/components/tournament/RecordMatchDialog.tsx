@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "./Segmented";
 import { useAuth } from "@/components/auth/AuthContext";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
 import { TOURNAMENT_FORMATS, bestOf as lengthOf, formatLabel, requiredFormat } from "@/lib/tournamentSeries";
@@ -37,6 +37,7 @@ export function RecordMatchDialog({
   onClose,
   onSaved,
 }: RecordMatchDialogProps) {
+  const api = useGroupApi();
   const { token } = useAuth();
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 
@@ -120,9 +121,9 @@ export function RecordMatchDialog({
 
     try {
       const [playersRes, matchesRes, seasonRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/players`),
-        fetch(`${API_BASE_URL}/matches`),
-        fetch(`${API_BASE_URL}/seasons/current`),
+        fetch(`${api}/players`),
+        fetch(`${api}/matches`),
+        fetch(`${api}/seasons/current`),
       ]);
       const allPlayers: Player[] = playersRes.ok ? await playersRes.json() : [];
       const beforeMatches: Match[] = matchesRes.ok ? await matchesRes.json() : [];
@@ -135,7 +136,7 @@ export function RecordMatchDialog({
         .map((g) => [g.p1, g.p2] as [number, number]);
 
       const response = await fetch(
-        `${API_BASE_URL}/tournaments/${tournament.id}/matches/${match.id}`,
+        `${api}/tournaments/${tournament.id}/matches/${match.id}`,
         {
           method: "PUT",
           headers: {
@@ -156,7 +157,7 @@ export function RecordMatchDialog({
       setSavedTournament(updated);
 
       if (allPlayers.length > 0 && match.playerOneId && match.playerTwoId) {
-        const afterMatchesRes = await fetch(`${API_BASE_URL}/matches`);
+        const afterMatchesRes = await fetch(`${api}/matches`);
         const afterMatches: Match[] = afterMatchesRes.ok ? await afterMatchesRes.json() : [];
         const afterRatings = calculateEloRatings(allPlayers, afterMatches, mmrConfig);
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { TOURNAMENT_FORMATS, bestOf, formatLabel } from "@/lib/tournamentSeries";
 import type { Tournament, TournamentFormat, TournamentFormats, TournamentKind } from "@/lib/types";
 import { Segmented } from "./Segmented";
@@ -63,6 +63,7 @@ export function SeriesLengthsFields({ kind, value, onChange }: { kind: Tournamen
 
 /** The tournament page's button and dialog for changing a running tournament's series lengths. */
 export function EditSeriesLengths({ tournament, token, onSaved }: { tournament: Tournament; token: string | null; onSaved: (t: Tournament) => void }) {
+  const api = useGroupApi();
   const kind = tournament.kind ?? "knockout";
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<TournamentFormats | null>(tournament.formats ?? null);
@@ -71,7 +72,7 @@ export function EditSeriesLengths({ tournament, token, onSaved }: { tournament: 
   const save = async () => {
     setSaving(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/tournaments/${tournament.id}`, {
+      const response = await fetch(`${api}/tournaments/${tournament.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...(token ? { "X-Ponghub-Token": token } : {}) },
         body: JSON.stringify({ formats: value }),

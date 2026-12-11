@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronLeft, Tv } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthContext";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
 import { useIsMounted } from "@/lib/useIsMounted";
@@ -18,6 +18,7 @@ import { RecordMatchDialog } from "./RecordMatchDialog";
 import { Segmented } from "./Segmented";
 import { EditSeriesLengths, formatsSummary } from "./SeriesLengths";
 import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type TournamentViewProps = {
   initialTournament: Tournament;
@@ -29,6 +30,8 @@ type TournamentViewProps = {
 type Stage = "group" | "knockout";
 
 export function TournamentView({ initialTournament, players, createdLabel }: TournamentViewProps) {
+  const api = useGroupApi();
+  const toHref = useGroupHref();
   const { status: authStatus, token } = useAuth();
   const mounted = useIsMounted();
   const router = useRouter();
@@ -52,7 +55,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
 
   const handleDelete = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/tournaments/${tournament.id}`, {
+      const response = await fetch(`${api}/tournaments/${tournament.id}`, {
         method: "DELETE",
         headers: { ...(token ? { "X-Ponghub-Token": token } : {}) },
       });
@@ -61,7 +64,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
         throw new Error(data.error ?? "Could not delete tournament");
       }
       toast.success("Tournament deleted");
-      router.push("/tournament");
+      router.push(toHref("/tournament"));
       return true;
     } catch (error) {
       toast.error("Could not delete tournament", { description: error instanceof Error ? error.message : undefined });
@@ -85,7 +88,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   return (
     <div className="flex flex-col gap-8">
       <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground sm:-mt-4">
-        <Link href="/tournament" className="-ml-2 inline-flex h-11 items-center gap-1 rounded-md px-2 hover:text-foreground lg:h-9">
+        <Link href={toHref("/tournament")} className="-ml-2 inline-flex h-11 items-center gap-1 rounded-md px-2 hover:text-foreground lg:h-9">
           <ChevronLeft className="size-4" aria-hidden="true" />
           Tournaments
         </Link>
@@ -95,7 +98,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
           {tournament.formats && ` · ${formatsSummary(tournament.formats)}`}
         </span>
         <Link
-          href={`/tournament/${tournament.id}/display`}
+          href={toHref(`/tournament/${tournament.id}/display`)}
           aria-label="Show on a TV"
           title="Show on a TV"
           className="-ml-2 inline-flex size-11 items-center justify-center rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:size-9"

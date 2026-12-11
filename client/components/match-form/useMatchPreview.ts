@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import type { MatchPreview } from "@/lib/types";
 
 const LOAD_ERROR = "Could not load head-to-head stats.";
@@ -12,6 +12,7 @@ const LOAD_ERROR = "Could not load head-to-head stats.";
  * never shown, without resetting state from the effect.
  */
 export function useMatchPreview(playerOneId: number | "", playerTwoId: number | "") {
+  const api = useGroupApi();
   const [reloadKey, setReloadKey] = useState(0);
   const key =
     typeof playerOneId === "number" && typeof playerTwoId === "number" && playerOneId !== playerTwoId
@@ -22,7 +23,7 @@ export function useMatchPreview(playerOneId: number | "", playerTwoId: number | 
   useEffect(() => {
     if (key === null) return;
     const controller = new AbortController();
-    fetch(`${API_BASE_URL}/matchup?player_one=${playerOneId}&player_two=${playerTwoId}`, { signal: controller.signal })
+    fetch(`${api}/matchup?player_one=${playerOneId}&player_two=${playerTwoId}`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(LOAD_ERROR);
         return response.json() as Promise<MatchPreview>;
@@ -33,7 +34,7 @@ export function useMatchPreview(playerOneId: number | "", playerTwoId: number | 
         setResult({ key, preview: null, error: error instanceof Error ? error.message : LOAD_ERROR });
       });
     return () => controller.abort();
-  }, [key, playerOneId, playerTwoId]);
+  }, [api, key, playerOneId, playerTwoId]);
 
   const current = result && result.key === key ? result : null;
   return {

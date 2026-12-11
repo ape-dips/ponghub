@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
 import IdleScreensaver from "./IdleScreensaver";
 import SiteHeader from "./SiteHeader";
 import MobileTabBar from "./shell/MobileTabBar";
 import SiteFooter from "./shell/SiteFooter";
 import AuthLayer from "./auth/AuthLayer";
+import { useLeaguePath } from "./group/useGroup";
 
 /** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
 const MODAL_OPEN = "data-scroll-locked";
 
 /**
  * Full-screen pages for screens on the office wall: the tournament on a TV (/tournament/<id>/display) and the
- * voice-recording tablet (/match/voice). No header, nav, footer or screensaver.
+ * voice-recording tablet (/match/voice), also inside a group (#266). No header, nav, footer or screensaver.
  */
 const FULL_SCREEN = /^\/(tournament\/[^/]+\/display|match\/voice(\/collect)?)\/?$/;
 
@@ -39,7 +39,7 @@ function useInertWhileModalOpen() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const shell = useInertWhileModalOpen();
-  const pathname = usePathname();
+  const pathname = useLeaguePath();
   if (FULL_SCREEN.test(pathname)) return <AuthLayer>{children}</AuthLayer>;
   return (
     <AuthLayer>

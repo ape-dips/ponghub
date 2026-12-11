@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Player } from "@/lib/types";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type PlayerListProps = {
   players: Player[];
@@ -35,6 +36,7 @@ export default function PlayerList({
   onCancelEditing,
   onDelete,
 }: PlayerListProps) {
+  const toHref = useGroupHref();
   if (players.length === 0) {
     return <p className="text-sm text-muted-foreground">No players yet.</p>;
   }
@@ -87,7 +89,7 @@ export default function PlayerList({
         return (
           <li key={player.id} className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-2 lg:min-h-12">
             <Link
-              href={`/players/insights?player=${player.id}`}
+              href={toHref(`/players/insights?player=${player.id}`)}
               title={player.name}
               className="min-w-0 flex-1 truncate py-2.5 text-base font-semibold text-foreground underline-offset-4 hover:underline"
             >

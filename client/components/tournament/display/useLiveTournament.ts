@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import type { Tournament } from "@/lib/types";
 
 /** How often the screen asks for new results. Reads are cheap and uncached. */
@@ -18,6 +18,7 @@ const newestRecord = (t: Tournament) => Math.max(0, ...t.matches.flatMap((m) => 
  * A failed reload keeps showing the last state: a wall screen shows no errors.
  */
 export function useLiveTournament(initial: Tournament) {
+  const api = useGroupApi();
   const [tournament, setTournament] = useState(initial);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
 
@@ -28,7 +29,7 @@ export function useLiveTournament(initial: Tournament) {
 
     const reload = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tournaments/${initial.id}`, { cache: "no-store" });
+        const response = await fetch(`${api}/tournaments/${initial.id}`, { cache: "no-store" });
         if (!response.ok || cancelled) return;
         const next = (await response.json()) as Tournament;
         if (cancelled) return;
@@ -57,7 +58,7 @@ export function useLiveTournament(initial: Tournament) {
       window.clearTimeout(clearFresh);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [initial]);
+  }, [api, initial]);
 
   return { tournament, fresh };
 }
