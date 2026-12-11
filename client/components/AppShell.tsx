@@ -6,7 +6,7 @@ import IdleScreensaver from "./IdleScreensaver";
 import SiteHeader from "./SiteHeader";
 import MobileTabBar from "./shell/MobileTabBar";
 import SiteFooter from "./shell/SiteFooter";
-import { AuthProvider } from "./auth/AuthContext";
+import AuthLayer from "./auth/AuthLayer";
 
 /** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
 const MODAL_OPEN = "data-scroll-locked";
@@ -37,9 +37,9 @@ function useInertWhileModalOpen() {
 export default function AppShell({ children }: { children: ReactNode }) {
   const shell = useInertWhileModalOpen();
   const pathname = usePathname();
-  if (FULL_SCREEN.test(pathname)) return <AuthProvider>{children}</AuthProvider>;
+  if (FULL_SCREEN.test(pathname)) return <AuthLayer>{children}</AuthLayer>;
   return (
-    <AuthProvider>
+    <AuthLayer>
       <IdleScreensaver />
       <div ref={shell} className="flex min-h-dvh flex-col">
         <SiteHeader />
@@ -50,6 +50,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
         <MobileTabBar />
       </div>
-    </AuthProvider>
+    </AuthLayer>
   );
 }
