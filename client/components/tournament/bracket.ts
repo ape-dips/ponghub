@@ -51,7 +51,8 @@ export function currentRound(rounds: TournamentMatch[][]): number {
  * so the list reads as "who's at the tables next". Group matches come in
  * round-robin order, taking turns between groups so every table is busy. When
  * the group matches are played in any order there is no queue for them: the
- * players pick their own time, and only the knockout is listed.
+ * players pick their own time, and only the knockout is listed. Knockout
+ * matches wait for the whole group stage, even once both players are placed.
  */
 export function upNext(tournament: Tournament, limit = 4): TournamentMatch[] {
   const open = tournament.matches.filter((m) => hasPlayers(m) && !isDecided(m) && !(tournament.anyOrder && isGroupMatch(m)));
@@ -65,7 +66,7 @@ export function upNext(tournament: Tournament, limit = 4): TournamentMatch[] {
     for (const g of groups) if (g[i]) interleaved.push(g[i]);
   }
   const knockout = open
-    .filter((m) => !isGroupMatch(m))
+    .filter((m) => !isGroupMatch(m) && tournament.stage !== "group")
     .sort((a, b) => a.round - b.round || a.position - b.position);
 
   const busy = new Set<number>();

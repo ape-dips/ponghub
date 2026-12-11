@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { holdBuild, otherHolders } from "@/scripts/build-holders.mjs";
-import { fingerprint, isBuildInput, withDirLock, withSlot } from "@/scripts/prod-build.mjs";
+import { accountsBuildEnv, buildPaths, fingerprint, isBuildInput, withDirLock, withSlot } from "@/scripts/prod-build.mjs";
 
 describe("isBuildInput", () => {
   it.each([
@@ -69,6 +69,37 @@ describe("fingerprint", () => {
 
   it("changes with .env file contents", () => {
     expect(fingerprint({ ...base, extra: [".env.local=NEXT_PUBLIC_X=1"] })).not.toBe(fingerprint(base));
+  });
+});
+
+describe("the accounts build", () => {
+  it("turns the accounts toggle on and builds into .next-accounts, keeping the rest of the env", () => {
+    expect(accountsBuildEnv({ REDIS_URL: "redis://x" })).toEqual({
+      REDIS_URL: "redis://x",
+      NEXT_PUBLIC_TOGGLE_ACCOUNTS: "true",
+      PONGHUB_DIST_DIR: ".next-accounts",
+    });
+  });
+
+  it("gets its own stamp and lock, so it never reuses or blocks the main build", () => {
+    const main = buildPaths({});
+    const accounts = buildPaths(accountsBuildEnv({}));
+    expect(main.main).toBe(true);
+    expect(accounts.main).toBe(false);
+    expect(path.relative(process.cwd(), main.stamp)).toBe(path.join(".next", "ponghub-build-inputs"));
+    expect(path.relative(process.cwd(), accounts.stamp)).toBe(path.join(".next-accounts", "ponghub-build-inputs"));
+    expect(accounts.lock).not.toBe(main.lock);
+  });
+
+  it("is a different build of the same inputs: the toggle is inlined", () => {
+    const base = { files: ["app/page.tsx"], read: () => "x", extra: [] };
+    expect(fingerprint({ ...base, env: accountsBuildEnv({}) })).not.toBe(fingerprint({ ...base, env: {} }));
+  });
+
+  it("keeps the accounts build out of the build inputs", () => {
+    // Gitignored, so `git ls-files --others --exclude-standard` never lists it either.
+    expect(isBuildInput("tests/e2e/accounts/account-ui.spec.ts")).toBe(false);
+    expect(isBuildInput("playwright.accounts.config.ts")).toBe(false);
   });
 });
 

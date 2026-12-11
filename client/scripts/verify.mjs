@@ -3,10 +3,12 @@
 //
 //   1. In parallel: lint, typecheck, unit + integration with coverage floors
 //      (about 20s). Stops here if any fails.
-//   2. The production build, reused when its inputs are unchanged. Not in
-//      step 1: build and tests together peaked at ~5 GB, and a lint error
-//      shouldn't cost a build.
-//   3. e2e against that build.
+//   2. The production builds, reused when their inputs are unchanged: the main
+//      one (toggles as in production) and the one with the `accounts` toggle on
+//      (.next-accounts). Not in step 1: build and tests together peaked at
+//      ~5 GB, and a lint error shouldn't cost a build.
+//   3. e2e against the main build, then the account UI's e2e against the
+//      accounts build (playwright.accounts.config.ts).
 //   4. Layout checks for the pages your change can affect
 //      (scripts/design-affected-routes.mjs against main), or none. `--full`
 //      checks every page, as CI does on every PR that is ready for review.
@@ -27,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { routes, tournamentRoutes } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
 import { keepAwake } from "./keep-awake.mjs";
-import { ensureBuild, withSlot } from "./prod-build.mjs";
+import { accountsBuildEnv, ensureBuild, withSlot } from "./prod-build.mjs";
 
 keepAwake();
 const full = process.argv.includes("--full");
@@ -83,6 +85,7 @@ console.log("\n▶ build");
 const started = Date.now();
 try {
   await ensureBuild();
+  await ensureBuild(accountsBuildEnv());
 } catch (error) {
   report([{ name: "build", ok: false, output: error.message, seconds: Math.round((Date.now() - started) / 1000) }], "e2e");
 }
@@ -104,7 +107,9 @@ if (!full) {
 
 async function browserSteps() {
   console.log("\n▶ e2e");
-  const e2e = await playwright(["test"]);
+  const main = await playwright(["test"]);
+  console.log("\n▶ e2e with the accounts toggle on");
+  const e2e = (await playwright(["test", "-c", "playwright.accounts.config.ts"])) || main;
   if (layoutRoutes?.length === 0) {
     console.log("\n▶ layout checks: no page is affected by changes against main, skipped (--full runs them all)");
     return [e2e, 0];

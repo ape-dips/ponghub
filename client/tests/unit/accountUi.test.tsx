@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import AuthLayer from "@/components/auth/AuthLayer";
+import AuthControls from "@/components/AuthControls";
+import { useAuth } from "@/components/auth/AuthContext";
+import { resetFeatureToggleCache } from "@/lib/featureToggles";
+
+// The header control and the sign-in dialog, with the `accounts` toggle off
+// (the access-code UI production has) and on (#267). e2e covers the real flows.
+
+const jim = { id: "u1", name: "Jim Halpert", email: "jim@example.com" };
+
+type Routes = Record<string, (init?: RequestInit) => Response>;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+function serve(routes: Routes) {
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const handler = routes[url];
+    if (!handler) throw new Error(`unexpected fetch ${url}`);
+    return handler(init);
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+function GateButton() {
+  const { openLogin } = useAuth();
+  return (
+    <button type="button" onClick={openLogin}>
+      Record
+    </button>
+  );
+}
+
+const renderShell = () =>
+  render(
+    <AuthLayer>
+      <AuthControls />
+      <GateButton />
+    </AuthLayer>,
+  );
+
+const toggle = (value: string | undefined) => {
+  vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", value);
+  resetFeatureToggleCache();
+};
+
+beforeEach(() => window.localStorage.clear());
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  resetFeatureToggleCache();
+});
+
+describe("with the accounts toggle off", () => {
+  it("is the access-code dialog, and never asks for the account session", async () => {
+    toggle(undefined);
+    const fetch = serve({ "/backend/auth/status": () => json({ enabled: true }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Enter access code" });
+    expect(within(dialog).getByLabelText("Access code")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("tab")).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(fetch.mock.calls.map(([url]) => url)).not.toContain("/backend/auth/session");
+  });
+});
+
+describe("with the accounts toggle on", () => {
+  beforeEach(() => toggle("true"));
+
+  it("opens on the account tab from the header's Sign in", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    expect(within(dialog).getByRole("tab", { name: "Account" })).toHaveAttribute("aria-selected", "true");
+    expect(within(dialog).getByLabelText("Email")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
+  });
+
+  it("opens on the access code from a write gate, which is what records matches", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    expect(within(dialog).getByRole("tab", { name: "Access code" })).toHaveAttribute("aria-selected", "true");
+    expect(within(dialog).getByLabelText("Access code", { selector: "input" })).toBeInTheDocument();
+  });
+
+  it("switches to creating an account", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("dialog", { name: "Create account" })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Name")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
+  });
+
+  it("shows the signed-in account's name in the header", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: jim }) });
+    renderShell();
+
+    // One trigger per layout: the dropdown from lg, the sheet below it.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Jim Halpert" })).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("signs in with email and password", async () => {
+    const fetch = serve({
+      "/backend/auth/status": () => json({ enabled: true }),
+      "/backend/auth/session": () => json({ user: null }),
+      "/backend/auth/signin": () => json({ user: jim }),
+    });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "jim@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "secret-pass" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getAllByRole("button", { name: "Jim Halpert" })).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledWith("/backend/auth/signin", expect.objectContaining({ method: "POST" }));
+    expect(window.localStorage.length).toBe(0);
+  });
+});
