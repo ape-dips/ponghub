@@ -3,14 +3,22 @@ import { HTTP_METHODS, SHARED_SECRET, anonymous, authedClient, login, request, r
 import { legacyAdmin, legacyMember, outsider, siteAdminOnly } from "./harness/roles";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
-// Every route x method the app exports, with dynamic segments filled in.
+// Every route x method the app exports, with dynamic segments filled in. The
+// group segment (#265) gets a group that exists, the legacy one ("office"), so
+// the role checks are reached instead of a 404 for an unknown group.
 const endpoints = routes.flatMap((route) =>
   HTTP_METHODS.filter((method) => route.module[method]).map((method) => ({
     method,
-    path: route.pattern.replace(/\[[^\]]+\]/g, "1"),
+    path: route.pattern.replace("[group]", "office").replace(/\[[^\]]+\]/g, "1"),
     label: `${method} ${route.pattern}`,
   })),
 );
+
+// A league route's twin in the group-scoped tree: /backend/x -> /backend/group/[group]/x.
+const GROUP_TREE = "/backend/group/[group]/";
+const groupTwin = (label: string) => label.replace(" /backend/", ` ${GROUP_TREE}`);
+const withGroupTwins = (labels: string[]) => [...labels, ...labels.map(groupTwin)];
+const inGroupTree = (label: string) => label.includes(` ${GROUP_TREE}`);
 
 // Writes that are reachable without a token. Keep this list short and
 // justified; anything not here must reject anonymous callers.
@@ -32,20 +40,26 @@ const GROUP_ADMIN_READS = new Set(["GET /backend/groups/[slug]/invite", "GET /ba
 // Every other write is classified by the least role that may make it in a group
 // (#263, lib/server/accounts/permissions.ts). A new write route fails the
 // sweep until it is put in exactly one of these, deliberately.
-const MEMBER_WRITES = new Set([
-  "POST /backend/matches",
-  "PUT /backend/matches/[matchId]",
-  "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
-]);
-const ADMIN_WRITES = new Set([
-  "DELETE /backend/matches/[matchId]",
-  "POST /backend/players",
-  "PUT /backend/players/[playerId]",
-  "DELETE /backend/players/[playerId]",
-  "POST /backend/tournaments",
-  "PATCH /backend/tournaments/[tournamentId]",
-  "DELETE /backend/tournaments/[tournamentId]",
-]);
+// Each league write exists twice, at /backend/... (the legacy group) and at
+// /backend/group/[group]/... (#265), with the same level in both.
+const MEMBER_WRITES = new Set(
+  withGroupTwins([
+    "POST /backend/matches",
+    "PUT /backend/matches/[matchId]",
+    "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
+  ]),
+);
+const ADMIN_WRITES = new Set(
+  withGroupTwins([
+    "DELETE /backend/matches/[matchId]",
+    "POST /backend/players",
+    "PUT /backend/players/[playerId]",
+    "DELETE /backend/players/[playerId]",
+    "POST /backend/tournaments",
+    "PATCH /backend/tournaments/[tournamentId]",
+    "DELETE /backend/tournaments/[tournamentId]",
+  ]),
+);
 // Writes about accounts and the group registry rather than one group's data.
 // They need a session and check their own rules (groups.test.ts, groupJoin.test.ts,
 // and for managing a group, groupInvite.test.ts and groupMembers.test.ts, #264).
@@ -66,11 +80,43 @@ const publicReads = endpoints.filter(
 const memberWrites = writes.filter((e) => MEMBER_WRITES.has(e.label));
 const adminWrites = writes.filter((e) => ADMIN_WRITES.has(e.label));
 const groupWrites = [...memberWrites, ...adminWrites];
+const legacyGroupWrites = groupWrites.filter((e) => !inGroupTree(e.label));
+const groupTree = endpoints.filter((e) => inGroupTree(e.label));
+// The league routes: everything at /backend/... with a twin in the group tree.
+const allLabels = new Set(endpoints.map((e) => e.label));
+const leagueRoutes = endpoints.filter((e) => !inGroupTree(e.label) && allLabels.has(groupTwin(e.label)));
 
 describe("auth sweep over every route", () => {
   it("discovers the routes", () => {
     expect(writes.length).toBeGreaterThanOrEqual(8);
     expect(publicReads.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("mirrors every league route, read or write, in the group tree", () => {
+    expect(groupTree.map((e) => e.label).sort()).toEqual(leagueRoutes.map((e) => groupTwin(e.label)).sort());
+    expect(leagueRoutes.map((e) => e.label).sort()).toEqual(
+      [
+        "GET /backend/matches",
+        "POST /backend/matches",
+        "PUT /backend/matches/[matchId]",
+        "DELETE /backend/matches/[matchId]",
+        "GET /backend/matchup",
+        "GET /backend/players",
+        "POST /backend/players",
+        "PUT /backend/players/[playerId]",
+        "DELETE /backend/players/[playerId]",
+        "GET /backend/players/[playerId]/matchups",
+        "GET /backend/seasons",
+        "GET /backend/seasons/current",
+        "GET /backend/stats",
+        "GET /backend/tournaments",
+        "POST /backend/tournaments",
+        "GET /backend/tournaments/[tournamentId]",
+        "PATCH /backend/tournaments/[tournamentId]",
+        "DELETE /backend/tournaments/[tournamentId]",
+        "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
+      ].sort(),
+    );
   });
 
   it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
@@ -142,31 +188,39 @@ describe("roles on every group write", () => {
 });
 
 // Production today: the toggle off must leave auth exactly as it was before
-// accounts. The account writes don't exist then (404, accounts.test.ts).
+// accounts. The account writes and the group tree (#265) don't exist then
+// (404, accounts.test.ts and below), so the checks after that are for /backend/....
 describe("with the accounts toggle off", () => {
   const toggleOff = () => {
     vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
     resetFeatureToggleCache();
   };
 
-  it.each([...groupWrites, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each(groupTree)("$label answers 404, with or without the shared-code token", async ({ method, path }) => {
+    const api = await login();
+    toggleOff();
+    expect((await request(method, path, { body: {} })).status).toBe(404);
+    expect((await request(method, path, { body: {}, token: api.token })).status).toBe(404);
+  });
+
+  it.each([...legacyGroupWrites, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
     toggleOff();
     expect((await request(method, path, { body: {} })).status).toBe(401);
   });
 
-  it.each([...groupWrites, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...legacyGroupWrites, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
     toggleOff();
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
   });
 
-  it.each([...groupWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
+  it.each([...legacyGroupWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
     const jan = await siteAdminOnly();
     toggleOff();
     expect((await jan.send(method, path, {})).status).toBe(401);
   });
 
-  it.each([...groupWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
+  it.each([...legacyGroupWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
     const api = await login();
     toggleOff();
     const res = await request(method, path, { body: {}, token: api.token, headers: { Origin: "https://evil.test" } });
