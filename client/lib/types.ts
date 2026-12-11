@@ -126,15 +126,19 @@ export type TournamentMatch = {
   stage?: TournamentStage;
   /** Set on group-stage matches: the TournamentGroup id. */
   groupId?: string;
+  /** The semifinal losers play for third. Sits in the final's round, position 1, outside the bracket's tree. */
+  thirdPlace?: true;
 };
 
 export type Tournament = {
   id: string;
   name: string;
   createdAt: string;
+  /** "completed" once the final and the third-place match (if any) are both decided. */
   status: TournamentStatus;
   participantIds: number[];
   matches: TournamentMatch[];
+  /** The champion: set as soon as the final is decided. */
   winnerId?: number;
   /** Missing means "knockout". */
   kind?: TournamentKind;
