@@ -25,6 +25,7 @@ const MORE = [
   { link: "Insights", path: /\/players\/insights/, title: undefined },
   { link: "Compare", path: /\/players\/compare$/, title: undefined },
   { link: "Hall of Fame", path: /\/stats$/, title: undefined },
+  { link: "Record by Voice", path: /\/match\/voice$/, title: "Record by Voice" },
 ];
 
 test.describe("app shell on a phone", () => {
@@ -148,6 +149,19 @@ test.describe("app shell on a laptop", () => {
     for (const { link } of MORE) await expect(menu.getByRole("menuitem", { name: link })).toBeVisible();
     await menu.getByRole("menuitem", { name: "Hall of Fame" }).click();
     await expect(page).toHaveURL(/\/stats$/);
+  });
+
+  test("More opens the full-screen voice page, which links back to the match form", async ({ page }) => {
+    await page.goto("/");
+    await banner(page).getByRole("button", { name: "More" }).click();
+    await page.getByRole("menu").getByRole("menuitem", { name: "Record by Voice" }).click();
+    await expect(page).toHaveURL(/\/match\/voice$/);
+    await expect(heading(page, "Record by Voice")).toBeVisible();
+    await expect(banner(page)).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Record Match" }).click();
+    await expect(page).toHaveURL(/\/match$/);
+    await expect(heading(page, "Record Match")).toBeVisible();
   });
 
   test("More lists only the app's pages; the footer links to What's New and the code on GitHub", async ({ page }) => {

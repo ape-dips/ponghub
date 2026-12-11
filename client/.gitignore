@@ -2,3 +2,6 @@
 test-results/
 playwright-report/
 /design-shots/
+
+# Recorded voice clips for scripts/voice-eval.mjs: colleagues' voices, never committed
+voice-clips/

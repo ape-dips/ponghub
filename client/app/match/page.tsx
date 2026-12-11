@@ -1,6 +1,9 @@
+import { Mic } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import MatchResultForm from "./report/MatchResultForm";
 import PageWrapper from "@/components/PageWrapper";
+import { buttonVariants } from "@/components/ui/button";
 import { getServices } from "@/lib/server/services/factory";
 import type { MmrConfig } from "@/lib/types";
 
@@ -28,6 +31,10 @@ export default async function MatchPage({
 
   return (
     <PageWrapper title="Record Match" className="max-w-xl">
+      <Link href="/match/voice" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>
+        <Mic className="size-4" aria-hidden="true" />
+        Record by voice
+      </Link>
       <MatchResultForm
         players={players}
         mmrConfig={mmrConfig}

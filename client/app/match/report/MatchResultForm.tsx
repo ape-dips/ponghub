@@ -25,8 +25,13 @@ interface MatchResultFormProps {
   mmrConfig?: MmrConfig;
   initialPlayerOneId?: number;
   initialPlayerTwoId?: number;
+  /** Player one's score first. Defaults to 11-9. */
+  initialScores?: [number, number];
   /** Inside a dialog: no card of its own. */
   bare?: boolean;
+  /** Hand the result back instead of recording it (the voice batch saves it later). */
+  onSubmitResult?: (result: { winnerId: number; loserId: number; winnerScore: number; loserScore: number }) => void;
+  submitLabel?: string;
 }
 
 const LABELS = ["Player one", "Player two"] as const;
@@ -47,14 +52,17 @@ export default function MatchResultForm({
   mmrConfig,
   initialPlayerOneId,
   initialPlayerTwoId,
+  initialScores,
   bare = false,
+  onSubmitResult,
+  submitLabel = "Record result",
 }: MatchResultFormProps) {
   const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
   const playerIndex = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
   const [playerOneId, setPlayerOneId] = useState<number | "">(initialPlayerOneId ?? "");
   const [playerTwoId, setPlayerTwoId] = useState<number | "">(initialPlayerTwoId ?? "");
-  const [scores, setScores] = useState<[number, number]>([11, 9]);
+  const [scores, setScores] = useState<[number, number]>(initialScores ?? [11, 9]);
   const [playedAt, setPlayedAt] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -89,6 +97,17 @@ export default function MatchResultForm({
     const error = submissionError(hasPair, scores);
     if (error) {
       setSubmitError(error);
+      return;
+    }
+    if (onSubmitResult) {
+      const [one, two] = [playerOneId as number, playerTwoId as number];
+      const oneWon = scores[0] > scores[1];
+      onSubmitResult({
+        winnerId: oneWon ? one : two,
+        loserId: oneWon ? two : one,
+        winnerScore: Math.max(...scores),
+        loserScore: Math.min(...scores),
+      });
       return;
     }
     if (!ensureAuthenticated()) return;
@@ -212,7 +231,7 @@ export default function MatchResultForm({
               Recording…
             </span>
           ) : (
-            "Record result"
+            submitLabel
           )}
         </Button>
         {isTied && <p className="text-center text-xs text-muted-foreground">Adjust one score to set the winner.</p>}

@@ -42,13 +42,18 @@ const GROUP_ADMIN_READS = new Set(["GET /backend/groups/[slug]/invite", "GET /ba
 // sweep until it is put in exactly one of these, deliberately.
 // Each league write exists twice, at /backend/... (the legacy group) and at
 // /backend/group/[group]/... (#265), with the same level in both.
-const MEMBER_WRITES = new Set(
-  withGroupTwins([
+const MEMBER_WRITES = new Set([
+  ...withGroupTwins([
     "POST /backend/matches",
     "PUT /backend/matches/[matchId]",
     "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
   ]),
-);
+  // Recording by voice proposes a match (saving is POST /backend/matches), and costs an Azure call.
+  // Legacy group only for now: no group-tree twin yet.
+  "POST /backend/voice",
+  "POST /backend/voice/interpret",
+  "POST /backend/voice/collect",
+]);
 const ADMIN_WRITES = new Set(
   withGroupTwins([
     "DELETE /backend/matches/[matchId]",

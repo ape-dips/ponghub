@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VERCEL_ENV_FILES, vercelEnvFor } from "@/lib/vercelEnv";
@@ -58,5 +58,18 @@ describe("the committed files", () => {
 
   it.each(Object.entries(VERCEL_ENV_FILES))("%s (%s) holds no secrets", (vercelEnv) => {
     expect(() => vercelEnvFor({ VERCEL_ENV: vercelEnv }, read)).not.toThrow();
+  });
+
+  // next.config.ts `env` only replaces `process.env.NAME` written out in full:
+  // a value read as process.env[name] would be missing on Vercel.
+  const appCode = ["app", "components", "features", "lib"]
+    .flatMap((dir) => readdirSync(join(__dirname, "../..", dir), { recursive: true, encoding: "utf8" }).map((file) => join(dir, file)))
+    .filter((file) => /\.tsx?$/.test(file))
+    .map(read)
+    .join("\n");
+
+  it.each(Object.entries(VERCEL_ENV_FILES))("%s (%s): the app reads every value as process.env.NAME", (vercelEnv) => {
+    const names = Object.keys(vercelEnvFor({ VERCEL_ENV: vercelEnv }, read));
+    expect(names.filter((name) => !appCode.includes(`process.env.${name}`))).toEqual([]);
   });
 });
