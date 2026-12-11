@@ -6,6 +6,10 @@ says the result in Norwegian, "Aksel slo Marius 11-6", or several in one go:
 shows what it heard and saves it after a 5-second countdown, unless someone taps
 Cancel or Edit. Then it is straight back to Record, with Undo for 10 seconds.
 
+Anyone can open it from **More → Record by Voice** or the **Record by voice**
+button on Record Match. It is full screen, so a **Record Match** link at the
+bottom leads back to the site.
+
 ## How it works
 
 ```
@@ -67,10 +71,10 @@ read the sentences.
 
 | Variable | Example | |
 |---|---|---|
-| `AZURE_SPEECH_ENDPOINT` | `https://ais-ponghub-prod.cognitiveservices.azure.com` | the AI Services resource |
+| `AZURE_SPEECH_ENDPOINT` | `https://swedencentral.api.cognitive.microsoft.com` | the AI Services resource's region (its own `https://ais-ponghub-prod.cognitiveservices.azure.com` works too) |
 | `AZURE_SPEECH_KEY` | | its key |
 | `AZURE_SPEECH_MODEL` | `MAI-Transcribe-2.5` | optional: an enhanced-mode model instead of the standard nb-NO one |
-| `AZURE_OPENAI_ENDPOINT` | `https://ais-ponghub-prod.cognitiveservices.azure.com` | optional, the LLM fallback: the same resource |
+| `AZURE_OPENAI_ENDPOINT` | `https://swedencentral.api.cognitive.microsoft.com` | optional, the LLM fallback: the same resource |
 | `AZURE_OPENAI_API_KEY` | | the same key |
 | `AZURE_OPENAI_DEPLOYMENT` | `gpt-4.1-mini` | the deployment name |
 
@@ -80,7 +84,7 @@ one resource group per environment in **Sweden Central**. Sweden Central has
 fast transcription, phrase lists, MAI-Transcribe and Azure OpenAI, and keeps
 the audio in the EU.
 
-| | Dev (`.env.local`, previews) | Prod (`ponghub.no`) |
+| | Dev (`.env.local`) | Prod (`ponghub.no` and previews) |
 |---|---|---|
 | Resource group | `rg-ponghub-dev` | `rg-ponghub-prod` |
 | AI Services resource | `ais-ponghub-dev` | `ais-ponghub-prod` |
@@ -99,7 +103,7 @@ az cognitiveservices account create -n ais-ponghub-$ENV -g rg-ponghub-$ENV -l sw
   --tags environment=$ENV stage=$ENV managed_by=az-cli app=ponghub
 az cognitiveservices account deployment create -n ais-ponghub-$ENV -g rg-ponghub-$ENV \
   --subscription $S --deployment-name gpt-4.1-mini --model-name gpt-4.1-mini \
-  --model-version 2025-04-14 --model-format OpenAI --sku-name GlobalStandard --sku-capacity 20
+  --model-version 2025-04-14 --model-format OpenAI --sku-name GlobalStandard --sku-capacity 100
 
 # The key, for the variables above:
 az cognitiveservices account keys list -n ais-ponghub-$ENV -g rg-ponghub-$ENV \
@@ -107,11 +111,14 @@ az cognitiveservices account keys list -n ais-ponghub-$ENV -g rg-ponghub-$ENV \
 ```
 
 A new custom domain can take several minutes to resolve. Until it does, calls
-fail with `ENOTFOUND`.
+fail with `ENOTFOUND`; the regional endpoint works with the same key at once,
+which is what Vercel uses. Both deployments run at capacity 100 (100k tokens a
+minute, still paid per token): at 20 the eval's parallel calls hit 429s.
 
-Then add the variables in Vercel (Settings → Environment Variables: the prod
-values for Production, the dev values for Preview) and the dev values to
-`client/.env.local` to try it locally.
+The prod values are in Vercel for Production and Preview (all branches), the
+keys marked sensitive. The dev values go in `client/.env.local` to try it locally.
+With CLI v50, `vercel env add NAME preview "" --value … --yes` adds a Preview
+variable for all branches without prompting.
 
 Cost is negligible: a result is about 3 seconds of audio. A hundred matches a
 day is under 10 minutes of audio, cents a month.

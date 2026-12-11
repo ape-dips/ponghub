@@ -1,4 +1,7 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import { getServices } from "@/lib/server/services/factory";
 
@@ -17,6 +20,11 @@ export default async function VoicePage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center gap-8 px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="font-display text-4xl uppercase tracking-wide text-foreground lg:text-6xl">Record by Voice</h1>
       <VoiceRecorder players={players} mmrConfig={season?.mmr} />
+      {/* The way back to the site: this page has no header or nav. */}
+      <Link href="/match" className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-auto text-muted-foreground" })}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Record Match
+      </Link>
     </main>
   );
 }

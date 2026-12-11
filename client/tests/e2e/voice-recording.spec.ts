@@ -80,6 +80,13 @@ const countPosts = (page: Page) => {
 };
 
 test.describe("recording a match by voice", () => {
+  test("the match form links to recording by voice", async ({ page }) => {
+    await page.goto("/match");
+    await page.getByRole("main").getByRole("link", { name: "Record by voice" }).click();
+    await expect(page).toHaveURL(/\/match\/voice$/);
+    await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
+  });
+
   test("shows the result, counts down, records it and is ready for the next", async ({ page, players, loggedIn }) => {
     const [winner, loser] = players;
     const before = (await matchesBetween(page, winner, loser)).length;
