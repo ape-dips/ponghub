@@ -1,5 +1,6 @@
 import "server-only";
 
+import { addMissingThirdPlace } from "@/lib/tournamentKnockout";
 import type { Tournament, TournamentMatch } from "@/lib/types";
 
 type Raw = Record<string, unknown>;
@@ -22,13 +23,13 @@ function normalizeMatch(raw: Raw): TournamentMatch {
  * format (`stageId`, `bracket`, `seasonMatchLinks`, #208) have no `matches`, so
  * they load with an empty bracket instead of crashing the pages. Fields this
  * code doesn't know are kept. Entries without an id can't be addressed and are
- * dropped.
+ * dropped. Active tournaments from before third-place matches get one.
  */
 export function normalizeTournament(raw: unknown): Tournament | null {
   if (!isObject(raw) || (typeof raw.id !== "string" && typeof raw.id !== "number")) return null;
   const winnerId = typeof raw.winnerId === "number" ? raw.winnerId : undefined;
   const status = raw.status === "active" || raw.status === "completed" ? raw.status : winnerId ? "completed" : "active";
-  return {
+  const tournament: Tournament = {
     ...(raw as Partial<Tournament>),
     id: String(raw.id),
     name: typeof raw.name === "string" && raw.name.trim() ? raw.name : "Tournament",
@@ -38,6 +39,8 @@ export function normalizeTournament(raw: unknown): Tournament | null {
     participantIds: Array.isArray(raw.participantIds) ? raw.participantIds.filter((id) => typeof id === "number") : [],
     matches: Array.isArray(raw.matches) ? raw.matches.filter(isObject).map(normalizeMatch) : [],
   };
+  addMissingThirdPlace(tournament);
+  return tournament;
 }
 
 export function normalizeTournaments(raw: unknown[]): Tournament[] {

@@ -6,6 +6,25 @@ import type { Tournament, TournamentMatch } from "@/lib/types";
 /** Missing `stage` means a knockout match (tournaments from before groups). */
 export const isKnockoutMatch = (m: TournamentMatch) => (m.stage ?? "knockout") === "knockout";
 
+/** The match for third place, between the semifinal losers. A knockout match, but not part of the bracket's tree. */
+export const isThirdPlaceMatch = (m: TournamentMatch) => m.thirdPlace === true;
+
+/** A match in the bracket's tree: knockout, not third place. */
+const isBracketMatch = (m: TournamentMatch) => isKnockoutMatch(m) && !isThirdPlaceMatch(m);
+
+const lastRound = (matches: TournamentMatch[]) => Math.max(...matches.filter(isBracketMatch).map((m) => m.round));
+
+/** The player who lost a decided match, else null. */
+const loserOf = (m: TournamentMatch) =>
+  m.winnerId === undefined ? null : m.winnerId === m.playerOneId ? m.playerTwoId : m.playerOneId;
+
+const clearResult = (m: TournamentMatch) => {
+  m.winnerId = undefined;
+  m.scores = undefined;
+  m.format = undefined;
+  m.matchRecordIds = undefined;
+};
+
 export function nextPowerOfTwo(n: number): number {
   let p = 1;
   while (p < n) p *= 2;
@@ -91,50 +110,117 @@ export function buildKnockout(seeds: (number | null)[], order = seedOrder(nextPo
       });
     }
   }
-  return matches;
-}
-
-/** The knockout match the winner of `match` plays next; undefined for the final. */
-export function nextKnockoutMatch(tournament: Tournament, match: TournamentMatch): TournamentMatch | undefined {
-  return tournament.matches.find(
-    (m) => isKnockoutMatch(m) && m.round === match.round + 1 && m.position === Math.floor(match.position / 2),
-  );
-}
-
-/** Puts the winner of `match` into the next round, or completes the tournament after the final. */
-export function advanceWinner(tournament: Tournament, match: TournamentMatch): void {
-  const next = nextKnockoutMatch(tournament, match);
-  if (!next) {
-    tournament.status = "completed";
-    tournament.winnerId = match.winnerId;
-  } else if (match.position % 2 === 0) {
-    next.playerOneId = match.winnerId ?? null;
-  } else {
-    next.playerTwoId = match.winnerId ?? null;
-  }
+  const third = thirdPlaceFor(matches);
+  return third ? [...matches, third] : matches;
 }
 
 /**
- * Takes the winner of `match` back out of later rounds, clearing every result
- * that depended on them. Returns the match records of those results, which the
- * caller deletes.
+ * The third-place match for a bracket: the semifinal losers, filled in from
+ * semifinals already decided. Undefined when there aren't two semifinals that
+ * are real matches (a bracket of two, or a semifinal that is a bye).
+ */
+export function thirdPlaceFor(matches: TournamentMatch[]): TournamentMatch | undefined {
+  const bracket = matches.filter(isBracketMatch);
+  if (bracket.length === 0) return undefined;
+  const last = lastRound(bracket);
+  const semis = bracket.filter((m) => m.round === last - 1).sort((a, b) => a.position - b.position);
+  if (semis.length !== 2 || semis.some((m) => m.isBye)) return undefined;
+  return {
+    id: "third",
+    round: last,
+    position: 1,
+    playerOneId: loserOf(semis[0]),
+    playerTwoId: loserOf(semis[1]),
+    isBye: false,
+    stage: "knockout",
+    thirdPlace: true,
+  };
+}
+
+/** The tournament's third-place match, if it has one. */
+export const thirdPlaceMatch = (tournament: Tournament) => tournament.matches.find(isThirdPlaceMatch);
+
+/** The knockout match the winner of `match` plays next; undefined for the final and third place. */
+export function nextKnockoutMatch(tournament: Tournament, match: TournamentMatch): TournamentMatch | undefined {
+  if (isThirdPlaceMatch(match)) return undefined;
+  return tournament.matches.find(
+    (m) => isBracketMatch(m) && m.round === match.round + 1 && m.position === Math.floor(match.position / 2),
+  );
+}
+
+/** The final is decided and so is third place, if there is one. */
+const isFinished = (tournament: Tournament) => {
+  const last = lastRound(tournament.matches);
+  const final = tournament.matches.find((m) => isBracketMatch(m) && m.round === last);
+  const third = thirdPlaceMatch(tournament);
+  return final?.winnerId !== undefined && (!third || third.winnerId !== undefined);
+};
+
+const updateStatus = (tournament: Tournament) => {
+  tournament.status = isFinished(tournament) ? "completed" : "active";
+};
+
+/**
+ * Puts the winner of `match` into the next round, and a semifinal's loser into
+ * the third-place match. The final names the champion. The tournament is
+ * completed once the final and third place are both decided.
+ */
+export function advanceWinner(tournament: Tournament, match: TournamentMatch): void {
+  if (isThirdPlaceMatch(match)) return updateStatus(tournament);
+  const next = nextKnockoutMatch(tournament, match);
+  if (!next) {
+    tournament.winnerId = match.winnerId;
+    return updateStatus(tournament);
+  }
+  const side = match.position % 2 === 0 ? "playerOneId" : "playerTwoId";
+  next[side] = match.winnerId ?? null;
+  const third = thirdPlaceMatch(tournament);
+  if (third && next.round === third.round) third[side] = loserOf(match);
+}
+
+/**
+ * Takes the winner of `match` back out of later rounds (and a semifinal's
+ * loser out of third place), clearing every result that depended on them.
+ * Returns the match records of those results, which the caller deletes.
  */
 export function clearDownstream(tournament: Tournament, match: TournamentMatch): number[] {
+  if (isThirdPlaceMatch(match)) {
+    tournament.status = "active";
+    return [];
+  }
   const next = nextKnockoutMatch(tournament, match);
   if (!next) {
     tournament.status = "active";
     tournament.winnerId = undefined;
     return [];
   }
-  if (match.position % 2 === 0) next.playerOneId = null;
-  else next.playerTwoId = null;
-  if (next.winnerId === undefined) return [];
-  const stale = [...(next.matchRecordIds ?? []), ...clearDownstream(tournament, next)];
-  next.winnerId = undefined;
-  next.scores = undefined;
-  next.format = undefined;
-  next.matchRecordIds = undefined;
+  const side = match.position % 2 === 0 ? "playerOneId" : "playerTwoId";
+  next[side] = null;
+  const stale: number[] = [];
+  const third = thirdPlaceMatch(tournament);
+  if (third && next.round === third.round) {
+    third[side] = null;
+    if (third.winnerId !== undefined) {
+      stale.push(...(third.matchRecordIds ?? []));
+      clearResult(third);
+      tournament.status = "active";
+    }
+  }
+  if (next.winnerId === undefined) return stale;
+  stale.push(...(next.matchRecordIds ?? []), ...clearDownstream(tournament, next));
+  clearResult(next);
   return stale;
+}
+
+/**
+ * Tournaments from before third-place matches get one while they're still
+ * being played, its players taken from semifinals already decided. Finished
+ * ones stay as they were. Changes the tournament in place.
+ */
+export function addMissingThirdPlace(tournament: Tournament): void {
+  if (tournament.status !== "active" || thirdPlaceMatch(tournament)) return;
+  const third = thirdPlaceFor(tournament.matches);
+  if (third) tournament.matches.push(third);
 }
 
 /** True once any knockout match that isn't a bye has a result. */

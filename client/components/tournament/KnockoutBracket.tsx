@@ -12,6 +12,8 @@ type KnockoutProps = {
   onOpen: (match: TournamentMatch) => void;
   champion: Set<string>;
   slots: Record<string, [string | null, string | null]>;
+  /** The match for third place, shown under the final without lines to the bracket. */
+  thirdPlace?: TournamentMatch;
 };
 
 // Unplayed links in muted-foreground, not border: border is a hairline token, too close to the page to read as a line.
@@ -24,11 +26,21 @@ const line = (lit: boolean) => (lit ? "bg-highlight" : "bg-muted-foreground/50")
  * rows apart instead of overlapping its neighbour. Row gap is 0 and each cell
  * pads itself, so a match's two feeders sit exactly at 25% and 75% of its
  * cell, where the connector lines meet.
+ *
+ * Third place sits in the final's column, apart from the tree. From eight
+ * players up the final takes only the middle half of its column (its feeders
+ * then meet at the cell's top and bottom edges) and third place the bottom
+ * quarter, so the board grows no taller. With four players it gets a row of
+ * its own under the final.
  */
-export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, slots }: KnockoutProps) {
-  const { roundName } = useTournamentCopy();
+export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, slots, thirdPlace }: KnockoutProps) {
+  const copy = useTournamentCopy();
+  const { roundName } = copy;
   const total = rounds.length;
   const firstRound = rounds[0]?.length ?? 1;
+  const compact = !!thirdPlace && firstRound >= 4;
+  const finalRow = compact ? `${2 + firstRound / 4} / span ${firstRound / 2}` : null;
+  const thirdRow = compact ? `${2 + (3 * firstRound) / 4} / span ${firstRound / 4}` : `${firstRound + 2}`;
 
   return (
     <div className="h-full overflow-x-auto pb-2">
@@ -37,7 +49,7 @@ export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, sl
         className="grid h-full w-max"
         style={{
           gridTemplateColumns: `repeat(${total}, 14rem)`,
-          gridTemplateRows: `auto repeat(${firstRound}, 1fr)`,
+          gridTemplateRows: `auto repeat(${firstRound}, 1fr)${thirdPlace && !compact ? " auto" : ""}`,
           columnGap: "2rem",
         }}
       >
@@ -54,16 +66,17 @@ export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, sl
           round.map((match) => {
             const span = 2 ** r;
             const feeders = r > 0 ? rounds[r - 1].slice(match.position * 2, match.position * 2 + 2) : [];
+            const halfFinal = compact && r === total - 1;
             return (
               <div
                 key={match.id}
                 className="relative flex items-center py-1.5"
-                style={{ gridColumn: r + 1, gridRow: `${match.position * span + 2} / span ${span}` }}
+                style={{ gridColumn: r + 1, gridRow: (halfFinal && finalRow) || `${match.position * span + 2} / span ${span}` }}
               >
                 {r > 0 && (
                   <>
-                    <span aria-hidden="true" className={`absolute -left-4 top-1/4 h-1/4 w-px ${line(!!feeders[0] && isDecided(feeders[0]))}`} />
-                    <span aria-hidden="true" className={`absolute -left-4 top-1/2 h-1/4 w-px ${line(!!feeders[1] && isDecided(feeders[1]))}`} />
+                    <span aria-hidden="true" className={`absolute -left-4 w-px ${halfFinal ? "top-0 h-1/2" : "top-1/4 h-1/4"} ${line(!!feeders[0] && isDecided(feeders[0]))}`} />
+                    <span aria-hidden="true" className={`absolute -left-4 top-1/2 w-px ${halfFinal ? "h-1/2" : "h-1/4"} ${line(!!feeders[1] && isDecided(feeders[1]))}`} />
                     <span aria-hidden="true" className={`absolute -left-4 top-1/2 h-px w-4 ${line(feeders.some(isDecided))}`} />
                   </>
                 )}
@@ -81,6 +94,16 @@ export function KnockoutBracket({ rounds, names, canRecord, onOpen, champion, sl
               </div>
             );
           }),
+        )}
+        {thirdPlace && (
+          <div
+            data-testid="third-place"
+            className={`flex flex-col justify-center pb-1.5 ${compact ? "pt-1.5" : "pt-6"}`}
+            style={{ gridColumn: total, gridRow: thirdRow }}
+          >
+            <h3 className="pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{copy.thirdPlace[0]}</h3>
+            <MatchCard match={thirdPlace} names={names} canRecord={canRecord} onOpen={onOpen} slots={slots[thirdPlace.id]} />
+          </div>
         )}
       </div>
     </div>

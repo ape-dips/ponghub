@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import { normalizeScores } from "@/lib/tournamentUtils";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
-import { championPath, isGroupMatch, knockoutRounds, latestResults, upNext } from "../bracket";
+import { championPath, isGroupMatch, knockoutRounds, latestResults, thirdPlaceMatch, upNext } from "../bracket";
 import { NB, TournamentCopyProvider } from "../copy";
 import { GroupTable } from "../GroupStage";
 import { KnockoutBracket } from "../KnockoutBracket";
@@ -30,7 +30,8 @@ const ROW = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_6.5rem] items-base
 const groupColumns = (count: number) => (count <= 2 ? count : count <= 4 ? 2 : count <= 6 ? 3 : 4);
 
 function where(match: TournamentMatch, totalRounds: number) {
-  return match.groupId ? `Gruppe ${match.groupId}` : NB.roundShortName(match.round, totalRounds);
+  if (match.groupId) return `Gruppe ${match.groupId}`;
+  return match.thirdPlace ? NB.thirdPlace[1] : NB.roundShortName(match.round, totalRounds);
 }
 
 /** Winner, the score from the winner's side (points for one game, games won for a series), loser. */
@@ -99,6 +100,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
 
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);
+  const third = useMemo(() => thirdPlaceMatch(tournament), [tournament]);
   const slots = useMemo(() => knockoutSlotLabels(tournament), [tournament]);
   const champion = useMemo(() => championPath(tournament), [tournament]);
   const next = useMemo(() => (tournament.status === "active" ? upNext(tournament) : []), [tournament]);
@@ -181,7 +183,7 @@ export function TournamentDisplay({ initialTournament, players }: DisplayProps) 
                 <section aria-labelledby="display-knockout" className="flex flex-col gap-4">
                   <h2 id="display-knockout" className={HEADING}>Sluttspill</h2>
                   <div style={{ zoom: ZOOM }} className="flex-1">
-                    <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} />
+                    <KnockoutBracket rounds={rounds} names={names} canRecord={false} onOpen={noop} champion={champion} slots={slots} thirdPlace={third} />
                   </div>
                 </section>
                 {groups.length > 0 && <GroupResults tournament={tournament} names={names} zoom={ZOOM} heading={HEADING} />}

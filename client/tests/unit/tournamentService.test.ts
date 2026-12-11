@@ -65,16 +65,16 @@ describe("bracket generation", () => {
     expect(final.winnerId).toBeUndefined();
   });
 
-  it("4 players → 3 matches (2 round-0 + 1 final), no byes", async () => {
+  it("4 players → 4 matches (2 semifinals, the final and third place), no byes", async () => {
     const stubs = makeStubs([1, 2, 3, 4]);
     const svc = await createService(stubs);
     const t = await svc.createTournament("Test", [1, 2, 3, 4]);
 
-    expect(t.matches).toHaveLength(3);
+    expect(t.matches).toHaveLength(4);
     const round0 = t.matches.filter((m) => m.round === 0);
     const round1 = t.matches.filter((m) => m.round === 1);
     expect(round0).toHaveLength(2);
-    expect(round1).toHaveLength(1);
+    expect(round1.map((m) => m.thirdPlace ?? false)).toEqual([false, true]);
     expect(round0.every((m) => !m.isBye)).toBe(true);
   });
 
@@ -116,7 +116,7 @@ describe("bracket generation", () => {
     const svc = await createService(stubs);
     const t = await svc.createTournament("Test", [1, 2, 3, 4, 5, 6, 7, 8]);
 
-    expect(t.matches).toHaveLength(7); // 4 + 2 + 1
+    expect(t.matches).toHaveLength(8); // 4 + 2 + 1, and third place
     expect(t.matches.some((m) => m.isBye)).toBe(false);
   });
 });

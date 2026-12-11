@@ -10,7 +10,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
 import { useIsMounted } from "@/lib/useIsMounted";
-import { championPath, knockoutRounds, upNext } from "./bracket";
+import { championPath, knockoutRounds, thirdPlaceMatch, upNext } from "./bracket";
 import { GroupStage } from "./GroupStage";
 import { KnockoutBracket } from "./KnockoutBracket";
 import { KnockoutRounds } from "./KnockoutRounds";
@@ -41,6 +41,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const canRecord = mounted && authStatus === "authenticated";
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);
+  const third = useMemo(() => thirdPlaceMatch(tournament), [tournament]);
   const slots = useMemo(() => knockoutSlotLabels(tournament), [tournament]);
   const champion = useMemo(() => championPath(tournament), [tournament]);
   const next = useMemo(() => (tournament.status === "active" ? upNext(tournament) : []), [tournament]);
@@ -73,10 +74,10 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const knockout = (
     <>
       <div className="md:hidden">
-        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
       <div className="hidden md:block">
-        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} thirdPlace={third} />
       </div>
     </>
   );
@@ -155,7 +156,8 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
           onSaved={(updated) => {
             setTournament(updated);
             setActiveMatch(null);
-            if (updated.status === "completed" && tournament.status !== "completed") setShowChampion(true);
+            // The champion is named by the final, even while third place is still to play.
+            if (updated.winnerId !== undefined && tournament.winnerId === undefined) setShowChampion(true);
             if (updated.stage === "knockout" && tournament.stage === "group") setPickedStage(null);
           }}
         />

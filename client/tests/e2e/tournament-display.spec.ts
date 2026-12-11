@@ -36,7 +36,7 @@ test("the TV icon opens the display, which shows a new result without a reload",
     "Trykk på Tournaments",
     `Trykk på ${tournament.name}`,
   ]);
-  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale"]);
+  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale", "Bronsefinale"]);
 
   const upNext = page.getByRole("region", { name: "Neste" }).getByRole("listitem");
   await expect(upNext).toHaveText([
@@ -94,7 +94,7 @@ test("when the group stage ends, the display switches to the bracket and keeps t
 
   const stored = (await (await request.get(`/backend/tournaments/${tournament.id}`)).json()) as typeof tournament;
   const semis = stored.matches.filter((m) => !m.groupId && m.round === 0);
-  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale"]);
+  await expect(page.getByTestId("bracket").getByRole("heading", { level: 3 })).toHaveText(["Semifinale", "Finale", "Bronsefinale"]);
   const results = page.getByRole("region", { name: "Gruppespill" });
   for (const group of stored.groups!) {
     const table = results.getByRole("table", { name: `Tabell, gruppe ${group.id.toLowerCase()}` });

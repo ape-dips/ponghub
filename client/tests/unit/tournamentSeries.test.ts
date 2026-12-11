@@ -52,7 +52,8 @@ describe("series lengths", () => {
     const matches = buildKnockout([1, 2, 3, 4]);
     const group = { ...matches[0], id: "gAm0", stage: "group" as const, groupId: "A" };
     const t = makeTournament({ matches: [group, ...matches], formats: { group: "bo3", knockout: "bo5", final: "bo7" } });
-    expect([group, ...matches].map((m) => requiredFormat(t, m))).toEqual(["bo3", "bo5", "bo5", "bo7"]);
+    // Semifinals, the final, then third place at the knockout's length.
+    expect([group, ...matches].map((m) => requiredFormat(t, m))).toEqual(["bo3", "bo5", "bo5", "bo7", "bo5"]);
     expect(requiredFormat({ ...t, formats: undefined }, group)).toBeUndefined();
   });
 
