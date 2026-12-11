@@ -1,4 +1,4 @@
-/** One player's line on the Leaderboard, computed server-side in app/page.tsx. */
+/** One player's line on the Leaderboard, computed server-side in app/(leaderboard)/page.tsx. */
 export type LeaderboardRowData = {
   id: number;
   name: string;

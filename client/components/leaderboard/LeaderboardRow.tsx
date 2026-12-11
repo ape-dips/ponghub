@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { FaAward, FaFireFlameSimple, FaTrophy } from "react-icons/fa6";
+import { ArrowDown, ArrowUp, Flame } from "lucide-react";
+import { FaAward, FaTrophy } from "react-icons/fa6";
 import type { MmrConfig } from "@/lib/types";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { formatPercent } from "@/lib/formatters";
@@ -34,13 +34,17 @@ function Indicator({ label, className, children }: { label: string; className: s
   );
 }
 
+/** Links in a row: the keyboard focus ring from docs/design-principles.md (Keyboard). */
+const linkFocus = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Recent results, oldest first: a filled dot for a win, a hollow ring for a loss, so colour isn't the only cue (WCAG 1.4.1). */
 function Form({ results }: { results: boolean[] }) {
   if (results.length === 0) return <span className="text-muted-foreground">—</span>;
   const label = `Last ${results.length}: ${results.map((win) => (win ? "W" : "L")).join(" ")}`;
   return (
     <span role="img" aria-label={label} title={label} className="inline-flex gap-1">
       {results.map((win, i) => (
-        <span key={i} className={cn("size-2 rounded-full", win ? "bg-win" : "bg-loss/70")} />
+        <span key={i} data-result={win ? "win" : "loss"} className={cn("size-2.5 rounded-full", win ? "bg-win" : "border-2 border-loss")} />
       ))}
     </span>
   );
@@ -67,7 +71,7 @@ export default function LeaderboardRow({
   return (
     // The name link is the keyboard and screen-reader path; the row click is a bigger target for touch and mouse.
     <tr
-      className="cursor-pointer transition-colors duration-100 hover:bg-muted/60"
+      className="cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60"
       onClick={() => router.push(href)}
     >
       <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{rank}</td>
@@ -82,7 +86,7 @@ export default function LeaderboardRow({
             href={href}
             title={row.name}
             onClick={stop}
-            className="min-w-0 truncate text-base font-semibold text-foreground underline-offset-4 hover:underline focus-visible:underline"
+            className={cn("min-w-0 truncate text-base font-semibold text-foreground underline-offset-4 hover:underline focus-visible:underline", linkFocus)}
           >
             {row.name}
           </Link>
@@ -99,7 +103,7 @@ export default function LeaderboardRow({
           ) : null}
           {onHotStreak ? (
             <Indicator label={`${row.currentWinStreak} wins in a row`} className="text-streak">
-              <FaFireFlameSimple className="size-4" aria-hidden="true" />
+              <Flame className="size-4" aria-hidden="true" strokeWidth={2.25} />
             </Indicator>
           ) : null}
         </div>
@@ -113,17 +117,17 @@ export default function LeaderboardRow({
       {totalsVisible ? (
         <>
           <td className="hidden px-3 text-right font-stats lg:table-cell">
-            <Link href={ledger("games")} onClick={stop} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" aria-label={`View ${row.name}'s head-to-head ledger sorted by matches played`}>
+            <Link href={ledger("games")} onClick={stop} className={cn("text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by matches played`}>
               {row.played}
             </Link>
           </td>
           <td className="hidden px-3 text-right font-stats lg:table-cell">
-            <Link href={ledger("wins")} onClick={stop} className="text-win underline-offset-4 hover:underline" aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}>
+            <Link href={ledger("wins")} onClick={stop} className={cn("text-win underline-offset-4 hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by wins`}>
               {row.wins}
             </Link>
           </td>
           <td className="hidden px-3 text-right font-stats lg:table-cell">
-            <Link href={ledger("losses")} onClick={stop} className="text-loss underline-offset-4 hover:underline" aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}>
+            <Link href={ledger("losses")} onClick={stop} className={cn("text-loss underline-offset-4 hover:underline", linkFocus)} aria-label={`View ${row.name}'s head-to-head ledger sorted by losses`}>
               {row.losses}
             </Link>
           </td>
