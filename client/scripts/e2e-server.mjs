@@ -10,8 +10,12 @@
 // `--accounts`: the build with the `accounts` toggle on (.next-accounts), on the
 // accounts port (dev port + 4000) with its own Redis namespace (`<prefix>accounts:`),
 // for playwright.accounts.config.ts. It runs next to the toggle-off e2e server.
+// That namespace is cleared on every start, so each run begins like CI's fresh
+// Redis: its sign-ups would otherwise count against the next run's limit of 10
+// per IP per hour (#294).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { clearLocalPrefix } from "./clear-redis-prefix.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
 import { LOCAL_AUTH_SECRET, LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
 
@@ -35,6 +39,12 @@ const run = (command) => {
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
 
-if (env.KV_USE_LOCAL_REDIS === "1") run("node scripts/seed-local-redis.mjs --if-empty");
+if (env.KV_USE_LOCAL_REDIS === "1") {
+  if (accounts) {
+    const cleared = await clearLocalPrefix(env.REDIS_URL || "redis://localhost:6379", env.PONGHUB_KEY_PREFIX);
+    console.info(`Cleared ${cleared} keys under "${env.PONGHUB_KEY_PREFIX}" for a fresh accounts run.`);
+  }
+  run("node scripts/seed-local-redis.mjs --if-empty");
+}
 await ensureBuild(env);
 run(`next start --port ${accounts ? accountsPort : e2ePort}`);
