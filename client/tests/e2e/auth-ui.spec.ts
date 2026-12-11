@@ -45,7 +45,8 @@ test.describe("login and logout", () => {
     await dialog(page).getByLabel("Access code").fill("definitely-wrong");
     await dialog(page).getByRole("button", { name: "Sign in" }).click();
 
-    await expectToast(page, "Could not sign in", "Invalid code");
+    // Shown under the field, not as a toast: the open dialog hides toasts from screen readers (#298).
+    await expect(dialog(page).getByRole("alert")).toHaveText("Invalid code");
     await expect(dialog(page)).toBeVisible();
     expect(await storedToken(page)).toBeNull();
     await dialog(page).getByRole("button", { name: "Cancel" }).click();
@@ -67,7 +68,7 @@ test.describe("login and logout", () => {
     await header(page).getByRole("button", { name: "Sign in" }).click();
     await dialog(page).getByRole("button", { name: "Sign in" }).click();
 
-    await expectToast(page, "Could not sign in", "Enter the access code");
+    await expect(dialog(page).getByRole("alert")).toHaveText("Enter the access code");
     expect(await storedToken(page)).toBeNull();
   });
 

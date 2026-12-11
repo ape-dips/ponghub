@@ -49,8 +49,11 @@ export async function signInWithEmail(email: string, password: string): Promise<
   return userFrom(await post("signin", { email, password }), "Check your email and password");
 }
 
-export async function createAccount(name: string, email: string, password: string): Promise<AccountUser> {
-  return userFrom(await post("signup", { name, email, password }), "Check the details and try again");
+/** A blank invite code is left out, so the account joins no group. */
+export async function createAccount(name: string, email: string, password: string, inviteCode = ""): Promise<AccountUser> {
+  const code = inviteCode.trim();
+  const body = code ? { name, email, password, inviteCode: code } : { name, email, password };
+  return userFrom(await post("signup", body), "Check the details and try again");
 }
 
 /** Ends this browser's session, or with `everywhere` every session the user has. */

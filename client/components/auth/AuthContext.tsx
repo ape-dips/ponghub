@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
 import { getTokenExpiry, isTokenExpired } from "./tokenExpiry";
+import { rememberOpener } from "./focusReturn";
 
 export const AUTH_HEADER_NAME = "X-Ponghub-Token";
 const STORAGE_KEY = "ponghub:auth-token";
@@ -223,6 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       rememberToken(null);
       setStatus("unauthenticated");
       if (options?.promptLogin) {
+        rememberOpener();
         setIsLoginOpen(true);
       }
     },
@@ -230,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const openLogin = useCallback(() => {
+    rememberOpener();
     setIsLoginOpen(true);
   }, []);
 

@@ -15,7 +15,8 @@ type AccountContextValue = {
   status: "loading" | "ready";
   user: AccountUser | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  /** Creates the account; a non-empty invite code also joins that group. */
+  signUp: (name: string, email: string, password: string, inviteCode?: string) => Promise<void>;
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
   /** Opens the sign-in dialog on the account tab (the header's Sign in). */
   openAccountSignIn: () => void;
@@ -80,8 +81,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (name: string, email: string, password: string) => {
-      setUser(await createAccount(name, email, password));
+    async (name: string, email: string, password: string, inviteCode?: string) => {
+      setUser(await createAccount(name, email, password, inviteCode));
       closeLogin();
       toast.success("Account created", toastOptions);
     },

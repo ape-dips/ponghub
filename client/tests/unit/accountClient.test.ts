@@ -78,6 +78,24 @@ describe("account API client", () => {
     await expect(createAccount("Henrik", "henrik@example.com", "secret-pass")).rejects.toThrow("An account with this email already exists");
   });
 
+  it("sends an invite code trimmed, and leaves a blank one out", async () => {
+    let fetch = mockFetch(json({ user: henrik }, 201));
+    await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "  office-code ");
+    expect(fetch.mock.calls[0]).toEqual([
+      "/backend/auth/signup",
+      expect.objectContaining({
+        body: JSON.stringify({ name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass", inviteCode: "office-code" }),
+      }),
+    ]);
+
+    fetch = mockFetch(json({ user: henrik }, 201));
+    await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "   ");
+    expect(fetch.mock.calls[0]).toEqual([
+      "/backend/auth/signup",
+      expect.objectContaining({ body: JSON.stringify({ name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass" }) }),
+    ]);
+  });
+
   it("refuses a success response without a user", async () => {
     mockFetch(json({ ok: true }));
     await expect(signInWithEmail("henrik@example.com", "secret-pass")).rejects.toThrow("Received an invalid response from the server");

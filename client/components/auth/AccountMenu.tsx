@@ -15,6 +15,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "./AuthContext";
 import { useAccount } from "./AccountContext";
+import { accountControlRef, focusAccountControlWhenItAppears } from "./focusReturn";
 import { ACCOUNT_ACTION_LABELS, accountActions, accountLabel, isSignedIn, type AccountAction, type AccountMenuState } from "./accountActions";
 
 const ICONS: Record<AccountAction, LucideIcon> = {
@@ -33,12 +34,15 @@ function useRunAction() {
   return (action: AccountAction) => {
     if (action === "signInEmail") return openAccountSignIn();
     if (action === "enterCode") return openLogin();
-    void signOut({ everywhere: action === "signOutEverywhere" }).catch((error: unknown) =>
+    // Signing out swaps this menu for the Sign in button: focus moves to it, not to <body> (#298).
+    focusAccountControlWhenItAppears();
+    void signOut({ everywhere: action === "signOutEverywhere" }).catch((error: unknown) => {
+      focusAccountControlWhenItAppears(false);
       toast.error("Could not sign out", {
         description: error instanceof Error ? error.message : "Unexpected error",
         className: "text-base",
-      }),
-    );
+      });
+    });
   };
 }
 
@@ -75,7 +79,7 @@ function DesktopMenu({ state }: { state: AccountMenuState }) {
     <div className="hidden lg:block">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Trigger label={accountLabel(state)} />
+          <Trigger ref={accountControlRef} label={accountLabel(state)} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64 p-1.5">
           <Identity state={state} className="px-2 py-1.5" />
@@ -103,7 +107,7 @@ function PhoneSheet({ state }: { state: AccountMenuState }) {
     <div className="lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <Trigger label={accountLabel(state)} />
+          <Trigger ref={accountControlRef} label={accountLabel(state)} />
         </SheetTrigger>
         <SheetContent aria-describedby={undefined}>
           <SheetTitle className="px-4 pt-5 pb-2">Account</SheetTitle>
@@ -161,7 +165,7 @@ export default function AccountMenu() {
 
   if (!isSignedIn(state)) {
     return (
-      <Button onClick={account.openAccountSignIn} variant="outline" size="sm" className={pill}>
+      <Button ref={accountControlRef} onClick={account.openAccountSignIn} variant="outline" size="sm" className={pill}>
         Sign in
       </Button>
     );

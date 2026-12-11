@@ -120,6 +120,11 @@ Short, plain and factual, like a scoreboard. Say what is, or what to do.
 - Before: "No matches recorded yet. Log a game to see it appear here instantly." After: "No matches recorded yet." (this PR)
 - Before: "Failed to delete tournament", "Something went wrong". After: "Could not delete tournament".
   The lint also reads `new Error("…")` messages, since `error.message` ends up in toasts.
+- **In a dialog's form, the reason goes under the field at fault, not in a toast.** An open dialog hides the
+  toaster from screen readers, and the user's focus is in the form. The field gets `aria-invalid`, focus moves
+  to it, and the reason shows below it in `text-destructive` with `role="alert"` (`components/auth/FieldError.tsx`).
+  A reason about no single field (too many attempts) shows the same way above the buttons. Nothing that can
+  hold focus is disabled while the form submits, or focus falls to `<body>` (#298).
 
 ## 7. Banned patterns (AI slop)
 
