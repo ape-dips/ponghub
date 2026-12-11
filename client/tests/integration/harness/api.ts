@@ -91,6 +91,7 @@ export function authedClient(token: string | null) {
     get: <T = unknown>(path: string) => request<T>("GET", path, { token }),
     post: <T = unknown>(path: string, body?: unknown) => request<T>("POST", path, { body, token }),
     put: <T = unknown>(path: string, body?: unknown) => request<T>("PUT", path, { body, token }),
+    patch: <T = unknown>(path: string, body?: unknown) => request<T>("PATCH", path, { body, token }),
     delete: <T = unknown>(path: string) => request<T>("DELETE", path, { token }),
   };
 }

@@ -14,9 +14,10 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { API_BASE_URL } from "@/lib/config";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
+import { TOURNAMENT_FORMATS, bestOf as lengthOf, formatLabel, requiredFormat } from "@/lib/tournamentSeries";
 import { typeDigit } from "@/lib/matchScores";
 import { scoreSelected, selectScoreOnFocus } from "@/components/match-form/scoreInput";
-import type { Match, Player, Season, Tournament, TournamentMatch, PlayerIdentity } from "@/lib/types";
+import type { Match, Player, Season, Tournament, TournamentFormat, TournamentMatch, PlayerIdentity } from "@/lib/types";
 
 type RatingChange = { name: string; delta: number };
 type GameScore = { p1: number; p2: number };
@@ -44,8 +45,11 @@ export function RecordMatchDialog({
 
   const isEditing = match.winnerId !== undefined;
 
-  const [format, setFormat] = useState<"bo1" | "bo3" | "bo5">(match.format ?? "bo1");
-  const bestOf = format === "bo5" ? 5 : format === "bo3" ? 3 : 1;
+  // A tournament with set series lengths decides this match's; otherwise it's picked here.
+  const required = requiredFormat(tournament, match);
+  const [picked, setFormat] = useState<TournamentFormat>(match.format ?? "bo1");
+  const format = required ?? picked;
+  const bestOf = lengthOf(format);
   const winsNeeded = Math.ceil(bestOf / 2);
 
   const initGames = (): GameScore[] => {
@@ -58,7 +62,7 @@ export function RecordMatchDialog({
 
   const [games, setGames] = useState<GameScore[]>(initGames);
 
-  const handleFormatChange = (f: "bo1" | "bo3" | "bo5") => {
+  const handleFormatChange = (f: TournamentFormat) => {
     setFormat(f);
     setGames([f === "bo1" ? { p1: 11, p2: 9 } : { p1: 0, p2: 0 }]);
   };
@@ -194,16 +198,13 @@ export function RecordMatchDialog({
         <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-6">
           <DialogTitle className="pr-8">{title}</DialogTitle>
 
-          {!savedTournament && (
+          {!savedTournament && required && <p className="text-sm text-muted-foreground">{formatLabel(required)}</p>}
+          {!savedTournament && !required && (
             <Segmented
               label="Series length"
               value={format}
-              onChange={(f) => handleFormatChange(f as "bo1" | "bo3" | "bo5")}
-              options={[
-                { value: "bo1", label: "Best of 1" },
-                { value: "bo3", label: "Best of 3" },
-                { value: "bo5", label: "Best of 5" },
-              ]}
+              onChange={(f) => handleFormatChange(f as TournamentFormat)}
+              options={TOURNAMENT_FORMATS.map((f) => ({ value: f, label: `Bo${lengthOf(f)}`, title: formatLabel(f) }))}
             />
           )}
 

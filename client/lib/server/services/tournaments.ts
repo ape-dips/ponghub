@@ -6,11 +6,11 @@ import type { Tournament, TournamentFormat } from "@/lib/types";
 import type { MatchService } from "@/lib/server/services/matches";
 import type { PlayerService } from "@/lib/server/services/players";
 import type { SeasonsService } from "@/lib/server/services/seasons";
-import { buildTournament, validateEntry, type TournamentOptions } from "@/lib/server/services/tournamentsCreate";
+import { buildTournament, parseFormats, validateEntry, type TournamentOptions } from "@/lib/server/services/tournamentsCreate";
 import { normalizeTournaments } from "@/lib/server/services/tournamentsLegacy";
-import { groupQualifiers, isGroupMatch, isGroupStageComplete } from "@/lib/tournamentGroups";
-import { advanceWinner, buildKnockout, clearDownstream, groupKnockoutOrder, isKnockoutMatch, knockoutStarted } from "@/lib/tournamentKnockout";
-import { decideSeries } from "@/lib/tournamentSeries";
+import { isGroupMatch, placeQualifiers } from "@/lib/tournamentGroups";
+import { advanceWinner, clearDownstream, isKnockoutMatch, knockoutStarted } from "@/lib/tournamentKnockout";
+import { bestOf, decideSeries, isFinal, requiredFormat } from "@/lib/tournamentSeries";
 
 export class TournamentService {
   private constructor(
@@ -28,6 +28,9 @@ export class TournamentService {
     matchService: MatchService,
   ): Promise<TournamentService> {
     const tournaments = normalizeTournaments(await storage.loadTournaments());
+    // A knockout that hasn't started is always the one the group tables give,
+    // so a seeding change reaches it. Saved by the next write.
+    for (const tournament of tournaments) placeQualifiers(tournament);
     return new TournamentService(storage, playerService, seasonsService, matchService, tournaments);
   }
 
@@ -87,10 +90,18 @@ export class TournamentService {
     if (winnerId !== playerOneId && winnerId !== playerTwoId) {
       throw new BadRequestError("Winner must be one of the two players");
     }
+    const required = requiredFormat(tournament, match);
+    if (required && format !== required) {
+      const stage = isGroupMatch(match) ? "group matches" : isFinal(tournament, match) ? "the final" : "knockout matches";
+      throw new BadRequestError(`This tournament plays ${stage} as best of ${bestOf(required)}`);
+    }
     const series = decideSeries(scores, format);
     if ("error" in series) throw new BadRequestError(series.error);
     if ((series.winner === "one" ? playerOneId : playerTwoId) !== winnerId) {
       throw new BadRequestError("The winner must be the player who won the series");
+    }
+    if (isKnockoutMatch(match) && tournament.stage === "group") {
+      throw new BadRequestError("The knockout starts once every group match is played");
     }
     if (isGroupMatch(match) && knockoutStarted(tournament)) {
       throw new BadRequestError("The knockout has started, so group results can't be changed");
@@ -116,24 +127,24 @@ export class TournamentService {
     }
     Object.assign(match, { winnerId, scores: series.games, format, matchRecordIds: recordedIds });
 
-    if (isGroupMatch(match)) this.updateGroupStage(tournament);
+    if (isGroupMatch(match)) placeQualifiers(tournament);
     else advanceWinner(tournament, match);
 
     await this.storage.saveTournaments(this.tournaments);
     return tournament;
   }
 
-  /** Once every group match is decided, (re)places the qualifiers in the knockout. */
-  private updateGroupStage(tournament: Tournament): void {
-    if (!isGroupStageComplete(tournament)) {
-      tournament.stage = "group";
-      return;
+  /** Sets the series lengths for the matches still to play (null: any length). Results already in keep theirs. */
+  async setFormats(tournamentId: string, value: unknown): Promise<Tournament> {
+    const tournament = this.getTournament(tournamentId);
+    if (tournament.status === "completed") {
+      throw new BadRequestError("The tournament is finished, so its series lengths can't change");
     }
-    tournament.stage = "knockout";
-    const groupCount = tournament.groups?.length ?? 0;
-    const advance = tournament.advancePerGroup ?? 2;
-    const knockout = buildKnockout(groupQualifiers(tournament), groupKnockoutOrder(groupCount, advance));
-    tournament.matches = [...tournament.matches.filter(isGroupMatch), ...knockout];
+    const formats = parseFormats(value, tournament.kind ?? "knockout");
+    if (formats) tournament.formats = formats;
+    else delete tournament.formats;
+    await this.storage.saveTournaments(this.tournaments);
+    return tournament;
   }
 
   async deleteTournament(id: string): Promise<void> {

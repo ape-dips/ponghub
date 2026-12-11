@@ -1,11 +1,35 @@
 // Decides a best-of series from its game scores, so the server can check the
 // winner it's sent (#137) and record only the games that counted.
 import { validateScores } from "@/features/matches/domain/matchRules";
-import type { TournamentFormat } from "@/lib/types";
+import type { Tournament, TournamentFormat, TournamentMatch } from "@/lib/types";
 
 export type SeriesResult = { winner: "one" | "two"; games: [number, number][] } | { error: string };
 
-export const bestOf = (format: TournamentFormat): number => (format === "bo5" ? 5 : format === "bo3" ? 3 : 1);
+export const TOURNAMENT_FORMATS: TournamentFormat[] = ["bo1", "bo3", "bo5", "bo7"];
+
+export const isTournamentFormat = (value: unknown): value is TournamentFormat =>
+  TOURNAMENT_FORMATS.includes(value as TournamentFormat);
+
+/** 1, 3, 5 or 7. */
+export const bestOf = (format: TournamentFormat): number => Number(format.slice(2));
+
+/** "Best of 3". */
+export const formatLabel = (format: TournamentFormat) => `Best of ${bestOf(format)}`;
+
+/** The final: the knockout match in the last round. */
+export function isFinal(tournament: Tournament, match: TournamentMatch): boolean {
+  if (match.stage === "group") return false;
+  const last = Math.max(...tournament.matches.filter((m) => m.stage !== "group").map((m) => m.round));
+  return match.round === last;
+}
+
+/** The length `match` must be played at, or undefined when the tournament leaves it open. */
+export function requiredFormat(tournament: Tournament, match: TournamentMatch): TournamentFormat | undefined {
+  const formats = tournament.formats;
+  if (!formats) return undefined;
+  if (match.stage === "group") return formats.group;
+  return isFinal(tournament, match) ? formats.final : formats.knockout;
+}
 
 /**
  * Plays the games (player one's score first) in order until a player has won

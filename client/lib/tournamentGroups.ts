@@ -1,7 +1,7 @@
 // The group stage of a "groups" tournament: who goes in which group, who plays
 // whom, and the group tables. Pure and client-importable, so the server uses it
 // to fill the knockout and the UI uses it to show the tables.
-import { groupKnockoutOrder } from "@/lib/tournamentKnockout";
+import { buildKnockout, groupKnockoutOrder, knockoutStarted } from "@/lib/tournamentKnockout";
 import type { GroupStanding, Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
 
 export const MIN_GROUP_SIZE = 3;
@@ -122,21 +122,41 @@ function tally(rows: Map<number, Row>, match: TournamentMatch) {
   }
 }
 
-/** Game difference, then point difference, then the original seed. */
-function byDifference(a: Row, b: Row): number {
-  return (
-    b.gamesWon - b.gamesLost - (a.gamesWon - a.gamesLost) ||
-    b.pointsWon - b.pointsLost - (a.pointsWon - a.pointsLost) ||
-    a.seed - b.seed
-  );
+/** Splits `rows` into groups level on `score`, best score first. */
+function splitBy(rows: Row[], score: (row: Row) => number): Row[][] {
+  const groups = new Map<number, Row[]>();
+  for (const row of rows) groups.set(score(row), [...(groups.get(score(row)) ?? []), row]);
+  return [...groups.keys()].sort((a, b) => b - a).map((key) => groups.get(key)!);
 }
 
+/** The tie-breaks after wins, in order (docs/how-it-works.md). */
+const TIE_BREAKS: ((row: Row) => number)[] = [
+  (row) => row.gamesWon - row.gamesLost,
+  (row) => row.pointsWon - row.pointsLost,
+];
+
 /**
- * The group table, best first. Ordered by wins; then, between exactly two
- * players level on wins, the match they played; then game difference, point
- * difference and the original seed. Head-to-head is skipped for three or more
- * level players, where it can go round in a circle.
+ * Orders players level on wins. Two level players: the match between them, if
+ * played. Three or more skip it (head-to-head can go round in a circle). Then
+ * game difference and point difference: the first that splits the players
+ * decides, and every smaller group still level starts over from the top, so
+ * two left level after a tie-break are split by their match. Seed is last.
  */
+function breakTie(level: Row[], decided: TournamentMatch[]): Row[] {
+  if (level.length < 2) return level;
+  if (level.length === 2) {
+    const [a, b] = level;
+    const meeting = decided.find((m) => [m.playerOneId, m.playerTwoId].every((id) => id === a.playerId || id === b.playerId));
+    if (meeting) return meeting.winnerId === a.playerId ? [a, b] : [b, a];
+  }
+  for (const score of TIE_BREAKS) {
+    const groups = splitBy(level, score);
+    if (groups.length > 1) return groups.flatMap((g) => breakTie(g, decided));
+  }
+  return [...level].sort((a, b) => a.seed - b.seed);
+}
+
+/** The group table, best first: ordered by wins, ties broken by `breakTie`. */
 export function groupStandings(tournament: Tournament, groupId: string): GroupStanding[] {
   const group = tournament.groups?.find((g) => g.id === groupId);
   if (!group) return [];
@@ -144,18 +164,7 @@ export function groupStandings(tournament: Tournament, groupId: string): GroupSt
   const decided = groupMatches(tournament, groupId).filter((m) => m.winnerId !== undefined);
   for (const match of decided) tally(rows, match);
 
-  const byWins = new Map<number, Row[]>();
-  for (const row of rows.values()) byWins.set(row.won, [...(byWins.get(row.won) ?? []), row]);
-
-  const ordered = [...byWins.keys()]
-    .sort((a, b) => b - a)
-    .flatMap((wins) => {
-      const level = byWins.get(wins)!.sort(byDifference);
-      if (level.length !== 2) return level;
-      const [a, b] = level;
-      const meeting = decided.find((m) => [m.playerOneId, m.playerTwoId].every((id) => id === a.playerId || id === b.playerId));
-      return meeting?.winnerId === b.playerId ? [b, a] : level;
-    });
+  const ordered = splitBy([...rows.values()], (row) => row.won).flatMap((level) => breakTie(level, decided));
 
   return ordered.map((row, i) => ({
     playerId: row.playerId,
@@ -176,19 +185,40 @@ export function isGroupStageComplete(tournament: Tournament): boolean {
   return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
 }
 
+/** True once every match in the group has a result. */
+export function isGroupComplete(tournament: Tournament, groupId: string): boolean {
+  const matches = groupMatches(tournament, groupId);
+  return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
+}
+
 /**
  * The knockout seeds, best first: the group winners in group order, then the
- * runners-up in group order (A1, B1, ..., A2, B2, ...).
+ * runners-up in group order (A1, B1, ..., A2, B2, ...). A group still playing
+ * leaves its places null.
  */
-export function groupQualifiers(tournament: Tournament): number[] {
+export function groupQualifiers(tournament: Tournament): (number | null)[] {
   const groups = tournament.groups ?? [];
-  const tables = groups.map((g) => groupStandings(tournament, g.id));
+  const tables = groups.map((g) => (isGroupComplete(tournament, g.id) ? groupStandings(tournament, g.id) : []));
   const places = tournament.advancePerGroup ?? 2;
-  const seeds: number[] = [];
+  const seeds: (number | null)[] = [];
   for (let place = 0; place < places; place++) {
-    for (const table of tables) if (table[place]) seeds.push(table[place].playerId);
+    for (const table of tables) seeds.push(table[place]?.playerId ?? null);
   }
   return seeds;
+}
+
+/**
+ * (Re)builds the knockout from the group tables, in place: every finished
+ * group's qualifiers take their places, a group still playing leaves its slots
+ * empty, and the stage moves to "knockout" once every group is done. Does
+ * nothing to a knockout that has a result in, or to a knockout tournament.
+ */
+export function placeQualifiers(tournament: Tournament): void {
+  const groups = tournament.groups ?? [];
+  if (groups.length === 0 || knockoutStarted(tournament)) return;
+  tournament.stage = isGroupStageComplete(tournament) ? "knockout" : "group";
+  const order = groupKnockoutOrder(groups.length, tournament.advancePerGroup ?? 2);
+  tournament.matches = [...tournament.matches.filter(isGroupMatch), ...buildKnockout(groupQualifiers(tournament), order)];
 }
 
 /**

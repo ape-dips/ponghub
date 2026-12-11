@@ -12,9 +12,20 @@ const endpoints = routes.flatMap((route) =>
 
 // Writes that are reachable without a token. Keep this list short and
 // justified; anything not here must reject anonymous callers.
-const PUBLIC_WRITES = new Set(["POST /backend/auth/login"]);
-// Reads that need a token.
-const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
+// The account routes are how you get a session in the first place; they refuse
+// cross-site requests instead (accounts.test.ts).
+const PUBLIC_WRITES = new Set([
+  "POST /backend/auth/login",
+  "POST /backend/auth/signup",
+  "POST /backend/auth/signin",
+  "POST /backend/auth/signout",
+]);
+// Reads that need a token, or (#264) a session: invite codes and member lists are admin-only.
+const PRIVATE_READS = new Set([
+  "GET /backend/admin/export",
+  "GET /backend/groups/[slug]/invite",
+  "GET /backend/groups/[slug]/members",
+]);
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
@@ -73,9 +84,18 @@ describe("login", () => {
   });
 
   it("reports whether auth is enabled", async () => {
-    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true });
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true, methods: ["password"] });
+    // No shared code and no way to sign account sessions: the answer is the plain one.
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
     expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false });
+  });
+
+  it("keeps listing the account methods when only the shared code is unset (#280)", async () => {
+    // Accounts sign sessions with PONGHUB_AUTH_SECRET, not the shared code.
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false, methods: ["password"] });
   });
 
   it("allows anonymous writes and refuses login when auth is disabled", async () => {

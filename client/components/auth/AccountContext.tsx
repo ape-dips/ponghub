@@ -1,0 +1,112 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { isFeatureEnabled } from "@/lib/featureToggles";
+import { useAuth } from "./AuthContext";
+import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
+
+/** Which part of the sign-in dialog opens first. */
+export type SignInTab = "account" | "code";
+
+type AccountContextValue = {
+  /** The `accounts` toggle. Off: nothing here runs and the old access-code UI shows. */
+  enabled: boolean;
+  status: "loading" | "ready";
+  user: AccountUser | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signOut: (options?: { everywhere?: boolean }) => Promise<void>;
+  /** Opens the sign-in dialog on the account tab (the header's Sign in). */
+  openAccountSignIn: () => void;
+  /**
+   * The tab the dialog opens on. A write gate opens it on the access code,
+   * which is what records matches until #263; the header opens it on the account.
+   */
+  dialogTab: SignInTab;
+};
+
+const AccountContext = createContext<AccountContextValue | undefined>(undefined);
+
+export function useAccount(): AccountContextValue {
+  const context = useContext(AccountContext);
+  if (!context) throw new Error("useAccount must be used within an AccountProvider");
+  return context;
+}
+
+const toastOptions = { className: "text-base", duration: 2000 };
+
+/**
+ * The account session (#267), read from GET /backend/auth/session. The session
+ * is an HttpOnly cookie, so the browser keeps nothing for it. Sits inside
+ * AuthProvider: the access code still unlocks writes, and Sign out ends both.
+ */
+export function AccountProvider({ children }: { children: ReactNode }) {
+  const enabled = isFeatureEnabled("accounts");
+  const { isLoginOpen, openLogin, closeLogin, logout } = useAuth();
+  const [user, setUser] = useState<AccountUser | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready">(enabled ? "loading" : "ready");
+  const [requestedTab, setRequestedTab] = useState<SignInTab | null>(null);
+
+  // Forget the requested tab once the dialog closes, so the next write gate opens on the code.
+  const [wasOpen, setWasOpen] = useState(isLoginOpen);
+  if (wasOpen !== isLoginOpen) {
+    setWasOpen(isLoginOpen);
+    if (!isLoginOpen) setRequestedTab(null);
+  }
+
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetchSession()
+      .catch(() => null)
+      .then((current) => {
+        if (!live) return;
+        setUser(current);
+        setStatus("ready");
+      });
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setUser(await signInWithEmail(email, password));
+      closeLogin();
+      toast.success("Signed in", toastOptions);
+    },
+    [closeLogin],
+  );
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      setUser(await createAccount(name, email, password));
+      closeLogin();
+      toast.success("Account created", toastOptions);
+    },
+    [closeLogin],
+  );
+
+  const signOut = useCallback(
+    async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
+      if (user) await signOutOfAccount(everywhere);
+      setUser(null);
+      logout();
+      toast.success(everywhere ? "Signed out on every device" : "Signed out", toastOptions);
+    },
+    [user, logout],
+  );
+
+  const openAccountSignIn = useCallback(() => {
+    setRequestedTab("account");
+    openLogin();
+  }, [openLogin]);
+
+  const value = useMemo(
+    () => ({ enabled, status, user, signIn, signUp, signOut, openAccountSignIn, dialogTab: requestedTab ?? "code" }),
+    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, requestedTab],
+  );
+
+  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+}

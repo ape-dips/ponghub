@@ -50,6 +50,7 @@ for (const { name, size } of VIEWPORTS) {
       for (const player of players) {
         await dialog.getByRole("checkbox", { name: new RegExp(`^${player.name} \\d+ ELO$`) }).click();
       }
+      await dialog.getByRole("radio", { name: "Per stage" }).click();
       await dialog.getByText("6 selected").waitFor();
       await expectNoA11yViolations(page, "[role=dialog]");
     });
@@ -65,6 +66,15 @@ for (const { name, size } of VIEWPORTS) {
       const firstMatch = await openGroupsTournament({ page, players, request, token, loggedIn }, testInfo.parallelIndex);
       await firstMatch.click();
       await expect(page.getByRole("dialog", { name: "Record match" })).toBeVisible();
+      await expectNoA11yViolations(page, "[role=dialog]");
+    });
+
+    test("groups tournament: series length dialog", async ({ page, players, request, token, loggedIn }, testInfo) => {
+      await openGroupsTournament({ page, players, request, token, loggedIn }, testInfo.parallelIndex);
+      await page.getByRole("button", { name: "Series length" }).click();
+      const dialog = page.getByRole("dialog", { name: "Series length" });
+      await dialog.getByRole("radio", { name: "Per stage" }).click();
+      await expect(dialog.getByRole("radiogroup", { name: "Groups series length" })).toBeVisible();
       await expectNoA11yViolations(page, "[role=dialog]");
     });
   });

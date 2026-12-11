@@ -16,6 +16,7 @@ import { KnockoutBracket } from "./KnockoutBracket";
 import { KnockoutRounds } from "./KnockoutRounds";
 import { RecordMatchDialog } from "./RecordMatchDialog";
 import { Segmented } from "./Segmented";
+import { EditSeriesLengths, formatsSummary } from "./SeriesLengths";
 import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
 
 type TournamentViewProps = {
@@ -67,13 +68,15 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
     }
   };
 
+  // Knockout results wait for the whole group stage, even where both players are placed.
+  const canRecordKnockout = canRecord && tournament.stage !== "group";
   const knockout = (
     <>
       <div className="md:hidden">
-        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutRounds rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
       </div>
       <div className="hidden md:block">
-        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecord} onOpen={setActiveMatch} champion={champion} slots={slots} />
+        <KnockoutBracket rounds={rounds} names={names} canRecord={canRecordKnockout} onOpen={setActiveMatch} champion={champion} slots={slots} />
       </div>
     </>
   );
@@ -88,6 +91,7 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
         <StatusBadge status={tournament.status} />
         <span>
           {`${tournament.participantIds.length} players · ${isGroups ? "Groups + knockout" : "Knockout"} · ${createdLabel}`}
+          {tournament.formats && ` · ${formatsSummary(tournament.formats)}`}
         </span>
         <Link
           href={`/tournament/${tournament.id}/display`}
@@ -136,7 +140,8 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
       </section>
 
       {canRecord && (
-        <div className="flex justify-end border-t border-border pt-4">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+          {tournament.status === "active" && <EditSeriesLengths tournament={tournament} token={token} onSaved={setTournament} />}
           <DeleteTournament name={tournament.name} onDelete={handleDelete} />
         </div>
       )}

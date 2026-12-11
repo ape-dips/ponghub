@@ -1,40 +1,8 @@
 import { defineConfig } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { extractEnvValue } from "./lib/env";
 // Each git worktree gets its own port, so reuseExistingServer only ever finds
 // this worktree's dev server, never another agent's. See scripts/worktree-env.mjs.
-import { LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./scripts/worktree-env.mjs";
-
-const loadSharedSecret = (): string | null => {
-  const fromEnv = process.env.PONGHUB_SHARED_SECRET?.trim();
-  if (fromEnv) {
-    return fromEnv;
-  }
-
-  const envPaths = [
-    path.resolve(process.cwd(), ".env.local"),
-    path.resolve(process.cwd(), "client", ".env.local"),
-    path.resolve(__dirname, ".env.local"),
-  ];
-
-  for (const envPath of envPaths) {
-    try {
-      const contents = readFileSync(envPath, "utf8");
-      const value = extractEnvValue(contents, "PONGHUB_SHARED_SECRET");
-      if (value) {
-        process.env.PONGHUB_SHARED_SECRET = value;
-        return value;
-      }
-    } catch {
-      continue;
-    }
-  }
-
-  // Same fallback scripts/dev.mjs gives the dev server, so login works locally.
-  process.env.PONGHUB_SHARED_SECRET = LOCAL_SHARED_SECRET;
-  return LOCAL_SHARED_SECRET;
-};
+import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
+import { loadSharedSecret } from "./tests/e2e/support/shared-secret";
 
 const sharedSecret = loadSharedSecret();
 // Locally, e2e runs against a fresh production build on this worktree's e2e
@@ -43,6 +11,8 @@ const sharedSecret = loadSharedSecret();
 const useDevServer = process.env.PLAYWRIGHT_DEV === "1";
 const worktree = currentWorktreeEnv();
 const localUrl = `http://127.0.0.1:${useDevServer ? worktree.port : worktree.e2ePort}`;
+// tests/e2e/accounts/ needs the `accounts` toggle on: playwright.accounts.config.ts.
+const ACCOUNTS = /[\\/]accounts[\\/]/;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -61,8 +31,8 @@ export default defineConfig({
   // Specs run in parallel on their own data. Specs that change global state
   // (seasons, settings) are named *.serial.spec.ts and run alone afterwards.
   projects: [
-    { name: "parallel", testIgnore: /\.serial\.spec\.ts$/ },
-    { name: "serial", testMatch: /\.serial\.spec\.ts$/, dependencies: ["parallel"], workers: 1 },
+    { name: "parallel", testIgnore: [/\.serial\.spec\.ts$/, ACCOUNTS] },
+    { name: "serial", testMatch: /\.serial\.spec\.ts$/, testIgnore: ACCOUNTS, dependencies: ["parallel"], workers: 1 },
   ],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? localUrl,
@@ -79,7 +49,7 @@ export default defineConfig({
     timeout: useDevServer ? 60_000 : 240_000,
     env: {
       ...process.env,
-      ...(sharedSecret ? { PONGHUB_SHARED_SECRET: sharedSecret } : {}),
+      PONGHUB_SHARED_SECRET: sharedSecret,
     },
   },
 });

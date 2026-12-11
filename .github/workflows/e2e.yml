@@ -85,6 +85,10 @@ jobs:
 
       - name: Start app
         id: start
+        env:
+          # As scripts/e2e-server.mjs does locally: What's New shows this fixed
+          # list. The checkout is shallow, so the git history has no entries.
+          PONGHUB_CHANGELOG_FILE: tests/fixtures/changelog.json
         run: |
           pnpm start --port 3000 > /tmp/next.log 2>&1 &
           for i in $(seq 1 30); do
@@ -104,6 +108,13 @@ jobs:
         # Runs even when pa11y fails, so one PR shows both results.
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: pnpm test:e2e
+
+      # The account UI (#267) exists only with the `accounts` toggle on, which
+      # is inlined at build time: its own build (.next-accounts) and server on
+      # port 7000 (scripts/e2e-server.mjs --accounts), next to the app above.
+      - name: e2e with the accounts toggle on
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:e2e:accounts
 
       # Every route on 5 viewports × 3 datasets (incl. long names and no data):
       # nothing past the screen edge, no clipped or overlapping text, tap

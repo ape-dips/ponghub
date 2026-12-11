@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { getNumericConfig, isFeatureEnabled, getFeatureToggleSummary } from "@/lib/featureToggles";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getNumericConfig, isFeatureEnabled, getFeatureToggleSummary, resetFeatureToggleCache } from "@/lib/featureToggles";
 
 describe("getNumericConfig", () => {
   it("returns fallback when value is missing", () => {
@@ -28,6 +28,30 @@ describe("isFeatureEnabled defaults", () => {
 
   it("headToHeadTab is enabled by default", () => {
     expect(isFeatureEnabled("headToHeadTab")).toBe(true);
+  });
+});
+
+describe("accounts toggle (#257)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetFeatureToggleCache();
+  });
+
+  it("is off unless NEXT_PUBLIC_TOGGLE_ACCOUNTS turns it on, so production keeps the shared code", () => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", undefined);
+    resetFeatureToggleCache();
+    expect(isFeatureEnabled("accounts")).toBe(false);
+  });
+
+  it.each([
+    ["true", true],
+    ["1", true],
+    ["off", false],
+    ["nonsense", false],
+  ])("reads NEXT_PUBLIC_TOGGLE_ACCOUNTS=%j as %j", (value, enabled) => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", value);
+    resetFeatureToggleCache();
+    expect(isFeatureEnabled("accounts")).toBe(enabled);
   });
 });
 

@@ -15,6 +15,10 @@
 // - A few builders per machine: at most PONGHUB_BUILD_SLOTS (default 3) `next
 //   build`s run at once across all worktrees; the rest queue instead of
 //   starving each other into timeouts.
+// - A second build with the `accounts` toggle on (accountsBuildEnv): NEXT_PUBLIC_*
+//   is inlined at build time, so the account UI's e2e (playwright.accounts.config.ts)
+//   needs its own build, in .next-accounts with its own stamp and lock, served on
+//   the accounts port. The main build stays toggle-off, like production.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -27,11 +31,32 @@ import { holdersDir, otherHolders } from "./build-holders.mjs";
 import { currentWorktreeEnv } from "./worktree-env.mjs";
 
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const STAMP = path.join(clientDir, ".next", "ponghub-build-inputs");
-const LOCK = path.join(clientDir, "node_modules", ".cache", "ponghub-build.lock");
+const MAIN_DIST_DIR = ".next";
+export const ACCOUNTS_DIST_DIR = ".next-accounts";
 const SLOTS_DIR = path.join(tmpdir(), "ponghub-build-slots");
 const HOLDERS = holdersDir(clientDir);
-const ENV_FILES = [".env", ".env.local", ".env.production", ".env.production.local"];
+/**
+ * The environment for the toggle-on build: next.config.ts reads PONGHUB_DIST_DIR.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const accountsBuildEnv = (env = process.env) => ({
+  ...env,
+  NEXT_PUBLIC_TOGGLE_ACCOUNTS: "true",
+  PONGHUB_DIST_DIR: ACCOUNTS_DIST_DIR,
+});
+
+/** Where a build of `env` goes: its stamp and its lock. */
+export const buildPaths = (env) => {
+  const distDir = env.PONGHUB_DIST_DIR || MAIN_DIST_DIR;
+  const main = distDir === MAIN_DIST_DIR;
+  return {
+    main,
+    stamp: path.join(clientDir, distDir, "ponghub-build-inputs"),
+    lock: path.join(clientDir, "node_modules", ".cache", main ? "ponghub-build.lock" : `ponghub-build-${path.basename(distDir)}.lock`),
+  };
+};
+
+const ENV_FILES =[".env", ".env.local", ".env.production", ".env.production.local"];
 
 const NOT_INPUTS = [
   /^(tests|scripts|docs|coverage|test-results|playwright-report)\//,
@@ -148,7 +173,6 @@ function currentFingerprint(env) {
   return fingerprint({ files: [...new Set(files)], read, env, extra: [process.version, ...extra] });
 }
 
-const stamp = () => (existsSync(STAMP) ? readFileSync(STAMP, "utf8") : null);
 const log = (message) => console.log(`[prod-build] ${message}`);
 
 function nextBuild(env) {
@@ -161,18 +185,29 @@ function nextBuild(env) {
   });
 }
 
-/** Makes sure .next holds a production build of the current inputs. */
+/**
+ * Makes sure .next (or PONGHUB_DIST_DIR, see accountsBuildEnv) holds a
+ * production build of the current inputs.
+ */
 export async function ensureBuild(env = process.env) {
+  const { main, stamp: stampFile, lock } = buildPaths(env);
+  const stamp = () => (existsSync(stampFile) ? readFileSync(stampFile, "utf8") : null);
   const wanted = currentFingerprint(env);
-  if (stamp() === wanted) return log("Inputs unchanged since the last build: reusing it.");
+  if (stamp() === wanted) return log(`Inputs unchanged since the last ${main ? "" : "accounts "}build: reusing it.`);
 
-  await withDirLock(LOCK, async () => {
+  await withDirLock(lock, async () => {
     if (stamp() === wanted) return log("Another run in this worktree just built these inputs: reusing it.");
 
-    const { e2ePort, visualPort } = currentWorktreeEnv(env);
-    const inUse = async () => (await listening(e2ePort)) || (await listening(visualPort)) || otherHolders(HOLDERS).length > 0;
+    const { e2ePort, visualPort, accountsPort } = currentWorktreeEnv(env);
+    // Design runs hold the main build only. The accounts build has one server, on its own port.
+    const inUse = async () =>
+      main
+        ? (await listening(e2ePort)) || (await listening(visualPort)) || otherHolders(HOLDERS).length > 0
+        : await listening(accountsPort);
     for (let waited = 0; await inUse(); waited += 2) {
-      const what = `this worktree's server on :${e2ePort} or :${visualPort}, or a design run (pids ${otherHolders(HOLDERS).join(", ") || "none"})`;
+      const what = main
+        ? `this worktree's server on :${e2ePort} or :${visualPort}, or a design run (pids ${otherHolders(HOLDERS).join(", ") || "none"})`
+        : `this worktree's accounts server on :${accountsPort}`;
       if (waited === 0) log(`Waiting for ${what} to stop before rebuilding.`);
       if (waited >= 600) throw new Error(`${what} kept running for 10 min. Stop it and retry.`);
       await sleep(2000);
@@ -180,15 +215,16 @@ export async function ensureBuild(env = process.env) {
 
     const slots = Number(env.PONGHUB_BUILD_SLOTS) || 3;
     await withSlot(SLOTS_DIR, slots, async () => {
-      rmSync(STAMP, { force: true });
+      rmSync(stampFile, { force: true });
       await nextBuild({ ...env, NEXT_TELEMETRY_DISABLED: "1" });
-      writeFileSync(STAMP, wanted);
+      writeFileSync(stampFile, wanted);
     }, { onWait: () => log(`${slots} builds already running on this machine; waiting for a slot (PONGHUB_BUILD_SLOTS).`) });
   }, { onWait: () => log("Another run in this worktree is building; waiting for it.") });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  ensureBuild().catch((error) => {
+  // `--accounts`: the toggle-on build the account e2e runs against.
+  ensureBuild(process.argv.includes("--accounts") ? accountsBuildEnv() : process.env).catch((error) => {
     console.error(error.message);
     process.exit(1);
   });

@@ -50,9 +50,22 @@ const FEATURE_REGISTRY = {
       process.env.NEXT_PUBLIC_TOGGLE_LEADERBOARD_MATCH_TOTALS ??
       process.env.NEXT_PUBLIC_TOGGLE_STANDINGS_MATCH_TOTALS,
   },
+  accounts: {
+    description:
+      "User accounts and groups (#257): sign-up, sign-in, session and group routes. Off in production until the epic ships, so nothing changes for players mid-tournament.",
+    defaultEnabled: false,
+    // A getter, so tests can switch it per test (resetFeatureToggleCache). Next still
+    // inlines the value into client bundles at build time.
+    get envValue() {
+      return process.env.NEXT_PUBLIC_TOGGLE_ACCOUNTS;
+    },
+  },
 } satisfies Record<string, FeatureToggleDefinition>;
 
 const cache = new Map<FeatureToggleKey, boolean>();
+
+/** Tests only: forget resolved toggles so a stubbed env var takes effect. */
+export const resetFeatureToggleCache = () => cache.clear();
 
 export const isFeatureEnabled = (key: FeatureToggleKey): boolean => {
   if (cache.has(key)) {
