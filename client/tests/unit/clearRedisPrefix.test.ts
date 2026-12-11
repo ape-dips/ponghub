@@ -18,7 +18,7 @@ const fakeRedis = (keys: string[]) => {
         const end = pattern.indexOf("]", i);
         source += pattern.slice(i, end + 1);
         i = end;
-      } else source += c.replace(/[.+^${}()|]/g, "\\$&");
+      } else source += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
     return new RegExp(`^${source}$`);
   };
