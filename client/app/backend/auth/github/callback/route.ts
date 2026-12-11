@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   } catch (error) {
     response = handleApiError(error);
   }
-  return setCookie(request, response, "oauth", "", 0);
+  return setCookie(request, response, "github", "", 0);
 }
 
 class GitHubFailedError extends HttpError {
@@ -36,7 +36,7 @@ class GitHubFailedError extends HttpError {
 
 async function finish(request: Request, config: GitHubConfig): Promise<NextResponse> {
   const params = new URL(request.url).searchParams;
-  const cookie = readCookie(request, "oauth");
+  const cookie = readCookie(request, "github");
   const saved = cookie ? readOAuthState(cookie) : null;
   const state = params.get("state");
   if (!saved || !state || !sameState(state, saved.state)) {

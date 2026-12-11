@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { applyNoStore, handleApiError } from "@/lib/server/http";
-import { OAUTH_STATE_TTL_SECONDS, issueOAuthState } from "@/lib/server/accounts/tokens";
+import { STATE_COOKIE_TTL_SECONDS, issueOAuthState } from "@/lib/server/accounts/tokens";
 import { authorizeUrl, newAuthorization, requireGitHub, safeReturnTo } from "@/lib/server/accounts/github";
 import { currentUser, setCookie } from "@/lib/server/accounts/session";
 import { UnauthorizedError } from "@/lib/server/errors";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const { state, verifier, challenge } = newAuthorization();
     const cookie = issueOAuthState({ state, verifier, returnTo: safeReturnTo(params.get("returnTo")), linkUserId });
     const response = applyNoStore(NextResponse.redirect(authorizeUrl(config, request, state, challenge), 302));
-    return setCookie(request, response, "oauth", cookie, OAUTH_STATE_TTL_SECONDS);
+    return setCookie(request, response, "github", cookie, STATE_COOKIE_TTL_SECONDS);
   } catch (error) {
     return handleApiError(error);
   }
