@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { withWriteLock } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 
 export async function PUT(
   request: Request,
   { params }: { params: { matchId: string } | Promise<{ matchId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.update");
     const resolvedParams = await Promise.resolve(params);
     const matchId = Number(resolvedParams.matchId);
     if (!Number.isInteger(matchId)) {
@@ -28,7 +29,7 @@ export async function DELETE(
   { params }: { params: { matchId: string } | Promise<{ matchId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "match.delete");
     const resolvedParams = await Promise.resolve(params);
     const matchId = Number(resolvedParams.matchId);
     if (!Number.isInteger(matchId)) {

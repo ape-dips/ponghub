@@ -1,6 +1,7 @@
 import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import type { UpdateTournamentRequest } from "@/lib/types";
 
 export async function GET(
@@ -21,7 +22,7 @@ export async function DELETE(
   { params }: { params: Promise<{ tournamentId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "tournament.delete");
     const { tournamentId } = await params;
     await withWriteLock(({ tournamentService }) => tournamentService.deleteTournament(tournamentId));
     return jsonNoStore({ success: true });
@@ -36,7 +37,7 @@ export async function PATCH(
   { params }: { params: Promise<{ tournamentId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "tournament.update");
     const { tournamentId } = await params;
     const payload = (await request.json().catch(() => ({}))) as Partial<UpdateTournamentRequest>;
     if (!("formats" in payload)) {

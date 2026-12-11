@@ -1,6 +1,7 @@
 import { withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import { isTournamentFormat } from "@/lib/tournamentSeries";
 import type { RecordTournamentMatchRequest } from "@/lib/types";
 
@@ -9,7 +10,7 @@ export async function PUT(
   { params }: { params: Promise<{ tournamentId: string; matchId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "tournamentMatch.record");
     const { tournamentId, matchId } = await params;
     const payload = (await request.json().catch(() => ({}))) as Partial<RecordTournamentMatchRequest>;
 

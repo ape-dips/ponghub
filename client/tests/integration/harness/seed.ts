@@ -58,3 +58,13 @@ export function dropMemberships(userId: string) {
   delete user.memberships;
   fakeRedisStore.setRaw(`auth:user:${userId}`, user);
 }
+
+/**
+ * Gives a user `role` in a group, replacing any membership they had there. Roles
+ * have no API until #264; then tests should change them through it.
+ */
+export function setMembership(userId: string, groupId: string, role: "admin" | "member") {
+  const user = fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: { groupId: string }[] };
+  const others = (user.memberships ?? []).filter((m) => m.groupId !== groupId);
+  fakeRedisStore.setRaw(`auth:user:${userId}`, { ...user, memberships: [...others, { groupId, role }] });
+}
