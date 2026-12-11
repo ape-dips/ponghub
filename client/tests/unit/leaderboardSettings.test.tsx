@@ -29,17 +29,17 @@ describe("LeaderboardSettings dropdown", () => {
     await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
 
     expect(screen.getByText("Hide inactive players")).toBeInTheDocument();
-    expect(screen.queryByText("Hide placement")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hide players in placement")).not.toBeInTheDocument();
   });
 
-  it("shows Hide placement item when placementRulesActive is true", async () => {
+  it("shows Hide players in placement when placementRulesActive is true", async () => {
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={true} />);
 
     await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
 
     expect(screen.getByText("Hide inactive players")).toBeInTheDocument();
-    expect(screen.getByText("Hide placement")).toBeInTheDocument();
+    expect(screen.getByText("Hide players in placement")).toBeInTheDocument();
   });
 
   it("dropdown content uses semantic foreground token, not hardcoded zinc-950", () => {
@@ -51,53 +51,15 @@ describe("LeaderboardSettings dropdown", () => {
     });
     expect(hasZinc950).toBe(false);
   });
-});
 
-describe("LeaderboardSettings theme swatches", () => {
-  afterEach(() => {
-    document.getElementById("theme-tokens")?.remove();
-    delete document.documentElement.dataset.theme;
-    document.cookie = "theme=; path=/; max-age=0";
-    document.querySelectorAll('meta[name="darkreader-lock"]').forEach((meta) => meta.remove());
-  });
-
-  it("lists every theme, marks the current one and applies a new one without closing", async () => {
-    const { themes } = await import("@/lib/themes");
-    const style = document.createElement("style");
-    style.id = "theme-tokens";
-    document.head.appendChild(style);
-    document.documentElement.dataset.theme = "isak";
-
+  it("has the Leaderboard's filters only, not the site-wide theme", async () => {
     const user = userEvent.setup();
-    render(<LeaderboardSettings placementRulesActive={false} />);
+    render(<LeaderboardSettings placementRulesActive={true} />);
     await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
-
-    const items = screen.getAllByRole("menuitemradio");
-    expect(items.map((item) => item.textContent)).toEqual(Object.values(themes).map((t) => t.label));
-    expect(screen.getByRole("menuitemradio", { name: "Isak Numbah One" })).toHaveAttribute("aria-checked", "true");
-
-    await user.click(screen.getByRole("menuitemradio", { name: "Aksel Numbah Two" }));
-
-    expect(document.cookie).toContain("theme=coffee");
-    expect(document.documentElement.dataset.theme).toBe("coffee");
-    expect(style.textContent).toContain(`--primary:${themes.coffee.tokens.primary};`);
-    expect(screen.getByRole("menuitemradio", { name: "Aksel Numbah Two" })).toHaveAttribute("aria-checked", "true");
-  });
-
-  it("adds Dark Reader's opt-out once when switching to a dark theme", async () => {
-    document.documentElement.dataset.theme = "coffee";
-
-    const user = userEvent.setup();
-    render(<LeaderboardSettings placementRulesActive={false} />);
-    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
-
-    const locks = () => document.querySelectorAll('meta[name="darkreader-lock"]').length;
-    expect(locks()).toBe(0);
-
-    await user.click(screen.getByRole("menuitemradio", { name: "Isak Numbah One" }));
-    expect(locks()).toBe(1);
-
-    await user.click(screen.getByRole("menuitemradio", { name: "Dark" }));
-    expect(locks()).toBe(1);
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual([
+      "Hide inactive players",
+      "Hide players in placement",
+    ]);
+    expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
   });
 });

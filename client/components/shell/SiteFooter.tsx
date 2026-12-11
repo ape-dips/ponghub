@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ScrollText } from "lucide-react";
+import ThemePicker from "./ThemePicker";
 
 /** The public repository: the rules and code anyone can check. */
 export const SOURCE_URL = "https://github.com/ape-dips/ponghub";
@@ -17,7 +18,7 @@ function GitHubMark() {
 }
 
 /**
- * Two small icons after the page: What's New and the code on GitHub. Out of
+ * Three small icons after the page: What's New, the theme and the code on GitHub. Out of
  * the way on purpose; the nav is for the pages people use every day.
  * Centred, so they sit under the content whether a page is wide or narrow.
  */
@@ -27,6 +28,7 @@ export default function SiteFooter() {
       <Link href="/whats-new" aria-label="What's New" title="What's New" className={ICON_LINK}>
         <ScrollText className="size-4" aria-hidden="true" />
       </Link>
+      <ThemePicker className={ICON_LINK} />
       <a href={SOURCE_URL} aria-label="PongHub on GitHub" title="PongHub on GitHub" className={ICON_LINK}>
         <GitHubMark />
       </a>
