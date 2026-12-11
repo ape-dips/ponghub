@@ -10,10 +10,18 @@ export type GroupRef = {
   keyPrefix: string;
 };
 
-const LEGACY_GROUP_ID = "legacy";
+export const LEGACY_GROUP_ID = "legacy";
 
 /** The league that existed before groups. It keeps today's unprefixed keys, so its data never moves. */
 export const LEGACY_GROUP: GroupRef = Object.freeze({ id: LEGACY_GROUP_ID, keyPrefix: "" });
+
+/**
+ * The legacy group's URL slug (/g/office/...) and name, while it has no stored
+ * record. Slugs end up in links people share, so this one is permanent once
+ * the group pages ship (#266).
+ */
+export const LEGACY_SLUG = "office";
+export const LEGACY_NAME = "Office";
 
 // Lowercase letters, digits and inner dashes only: no ":" or "*", so an id can't reach another key.
 const GROUP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;

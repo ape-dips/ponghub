@@ -109,6 +109,13 @@ jobs:
         if: ${{ !cancelled() && steps.start.outcome == 'success' }}
         run: pnpm test:e2e
 
+      # The account UI (#267) exists only with the `accounts` toggle on, which
+      # is inlined at build time: its own build (.next-accounts) and server on
+      # port 7000 (scripts/e2e-server.mjs --accounts), next to the app above.
+      - name: e2e with the accounts toggle on
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:e2e:accounts
+
       # Every route on 5 viewports × 3 datasets (incl. long names and no data):
       # nothing past the screen edge, no clipped or overlapping text, tap
       # targets ≥ 24px. Its own servers and Redis prefixes, so e2e's writes

@@ -52,7 +52,7 @@ const FEATURE_REGISTRY = {
   },
   accounts: {
     description:
-      "User accounts and groups (#257): sign-up, sign-in and session routes. Off in production until the epic ships, so nothing changes for players mid-tournament.",
+      "User accounts and groups (#257): sign-up, sign-in, session and group routes. Off in production until the epic ships, so nothing changes for players mid-tournament.",
     defaultEnabled: false,
     // A getter, so tests can switch it per test (resetFeatureToggleCache). Next still
     // inlines the value into client bundles at build time.

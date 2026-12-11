@@ -1,19 +1,16 @@
 import "server-only";
 
 import crypto from "node:crypto";
-import { AccountStorage, type UserRecord } from "@/lib/server/accounts/storage";
+import { AccountStorage, type GroupRole, type Membership, type UserRecord } from "@/lib/server/accounts/storage";
 import { MAX_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/server/accounts/passwords";
-import { BadRequestError, ConflictError } from "@/lib/server/errors";
+import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
 
-/** What the API shows of a user. Never the password hash or token version. */
-export type PublicUser = { id: string; name: string; email: string };
+// What the API shows of a user is GroupService.sessionUser() (lib/server/groupService.ts).
 
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 60;
 const MAX_EMAIL_LENGTH = 254;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export const publicUser = ({ id, name, email }: UserRecord): PublicUser => ({ id, name, email });
 
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -51,7 +48,10 @@ export class UserService {
   }
 
   /** Creates an account. Hashes before taking the lock, so the lock stays short. */
-  async signUp({ email, password, name }: { email: string; password: string; name: string }): Promise<UserRecord> {
+  async signUp(
+    { email, password, name }: { email: string; password: string; name: string },
+    memberships: Membership[] = [],
+  ): Promise<UserRecord> {
     const passwordHash = await hashPassword(password);
     return this.storage.withWriteLock(async () => {
       if (await this.storage.findUserByEmail(email)) {
@@ -64,6 +64,7 @@ export class UserService {
         passwordHash,
         tokenVersion: 0,
         createdAt: new Date().toISOString(),
+        memberships,
       };
       await this.storage.saveUser(user);
       return user;
@@ -83,6 +84,22 @@ export class UserService {
       const upgraded = { ...current, passwordHash };
       await this.storage.saveUser(upgraded);
       return upgraded;
+    });
+  }
+
+  /**
+   * Puts the user in a group with `role`, unless they're already in it: then
+   * their role stays as it is. Returns the membership they end up with.
+   */
+  async addMembership(userId: string, groupId: string, role: GroupRole): Promise<Membership> {
+    return this.storage.withWriteLock(async () => {
+      const user = await this.storage.findUser(userId);
+      if (!user) throw new NotFoundError("Account not found");
+      const existing = user.memberships.find((m) => m.groupId === groupId);
+      if (existing) return existing;
+      const membership = { groupId, role };
+      await this.storage.saveUser({ ...user, memberships: [...user.memberships, membership] });
+      return membership;
     });
   }
 

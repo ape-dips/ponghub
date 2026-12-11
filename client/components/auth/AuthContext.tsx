@@ -7,18 +7,10 @@ import {
   useEffect,
   useMemo,
   useState,
-  type FormEvent,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { getTokenExpiry, isTokenExpired } from "./tokenExpiry";
 
 export const AUTH_HEADER_NAME = "X-Ponghub-Token";
@@ -67,6 +59,7 @@ function readStoredToken(): string | null {
   return stored;
 }
 
+/** The access-code session. The sign-in dialog is AuthDialog (AuthLayer renders both). */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(readStoredToken);
   const [status, setStatus] = useState<AuthStatus>(() => {
@@ -252,75 +245,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <AuthDialog />
     </AuthContext.Provider>
-  );
-}
-
-/**
- * Built on the Radix Dialog so it joins the same layer stack as other modals.
- * A plain fixed overlay can't be clicked while another Radix dialog is open,
- * because Radix disables pointer events outside its topmost layer.
- */
-function AuthDialog() {
-  const { isLoginOpen, closeLogin } = useAuth();
-
-  return (
-    <Dialog open={isLoginOpen} onOpenChange={(open) => (open ? undefined : closeLogin())}>
-      <DialogContent className="max-w-sm rounded-2xl p-6 shadow-2xl">
-        {isLoginOpen ? <AuthForm /> : null}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AuthForm() {
-  const { closeLogin, login } = useAuth();
-  const [code, setCode] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await login(code);
-    } catch (error) {
-      toast.error("Could not sign in", {
-        description: error instanceof Error ? error.message : "Unexpected error",
-        className: "text-base",
-      });
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <>
-      <DialogTitle className="text-lg font-semibold text-foreground">Enter access code</DialogTitle>
-      <DialogDescription className="mt-1 text-sm text-muted-foreground">
-        Ask the maintainer for the shared code to record and edit matches.
-      </DialogDescription>
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-muted-foreground">Access code</span>
-          <input
-            type="password"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            className="h-11 rounded-lg border border-border bg-transparent px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none"
-            placeholder="********"
-            disabled={isSubmitting}
-            autoFocus
-          />
-        </label>
-        <div className="flex items-center justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={closeLogin} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in…" : "Sign in"}
-          </Button>
-        </div>
-      </form>
-    </>
   );
 }

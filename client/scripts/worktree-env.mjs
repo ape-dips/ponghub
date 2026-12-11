@@ -7,6 +7,8 @@
 // PORT and PONGHUB_KEY_PREFIX override the derived values. e2ePort (port + 1000)
 // and visualPort (port + 2000, VISUAL_PORT overrides) serve the production build
 // for e2e (scripts/e2e-server.mjs) and visual regression (tests/visual/serve.mjs).
+// accountsPort (port + 4000) serves the build with the `accounts` toggle on, for
+// the account UI's e2e (e2e-server.mjs --accounts, playwright.accounts.config.ts).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -25,6 +27,8 @@ const withPorts = (port, keyPrefix, env) => ({
   port,
   e2ePort: port + 1000,
   visualPort: env.VISUAL_PORT ? Number(env.VISUAL_PORT) : port + 2000,
+  // + 4000, not + 3000: worktree ports + 3000 (6100–6899) would include Redis's 6379.
+  accountsPort: port + 4000,
   keyPrefix,
 });
 

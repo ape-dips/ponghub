@@ -35,3 +35,26 @@ export function seedSeasons(seasons: SeasonSeed[]) {
 export function seedTournaments(tournaments: unknown[]) {
   fakeRedisStore.setRaw("tournaments", tournaments);
 }
+
+/** The group registry as stored, or undefined while nobody has created a group (the legacy group is virtual). */
+export function storedGroups(): unknown {
+  return fakeRedisStore.getRaw("groups");
+}
+
+/** Writes the group registry exactly as given, to test what loading accepts. */
+export function seedGroups(groups: unknown[]) {
+  fakeRedisStore.setRaw("groups", groups);
+}
+
+/** What a group owns in its own namespace (`g:<id>:`), as stored. */
+export function groupData(groupId: string) {
+  const read = (name: string) => fakeRedisStore.getRaw(`g:${groupId}:${name}`);
+  return { seasons: read("seasons"), players: read("players"), matches: read("matches"), tournaments: read("tournaments") };
+}
+
+/** Makes a user record look like one saved before groups (#261): no memberships field. */
+export function dropMemberships(userId: string) {
+  const user = { ...(fakeRedisStore.getRaw(`auth:user:${userId}`) as Record<string, unknown>) };
+  delete user.memberships;
+  fakeRedisStore.setRaw(`auth:user:${userId}`, user);
+}
