@@ -58,7 +58,7 @@ design shots measure them.
    - That fix replaced `dark:focus:bg-zinc-800` with tokens.
 3. **Coloured text and icons use `text-highlight`, not `text-primary`.** `primary` is a fill colour (THEME.md).
 4. **Icons, not emoji.** **[lint]** Use a `lucide-react` icon (or the `react-icons` set already in use) with `aria-hidden="true"`.
-   - Before: `🔥` with `aria-label="On a hot streak"`. After: `<FaFireFlameSimple aria-hidden="true" />` (9295aee).
+   - Before: `🔥` with `aria-label="On a hot streak"`. After: `<FaFireFlameSimple aria-hidden="true" />` (9295aee), since #310 lucide `Flame`: at 16px the simple flame read as a water drop.
    - This PR: the Hall of Fame cards (`🏆 📈 💥 🔥 🏓 ⚡ 😤`), "😈 Nemesis", "🎯 Favourite Victim",
      the ⚡ Rematch link and the 🏆 tournament winner now use lucide icons or no icon.
 
