@@ -159,6 +159,27 @@ the phone layout. Check every change at 320px and 1920px.
     - Don't stretch a phone column to 1100px. Cap rows and forms at a readable
       width (`max-w-xl` for forms).
 
+## Keyboard (owner direction 2026-12-11, #296)
+
+The owner and most players use the keyboard. Every main flow works with plain
+browser tabbing, and `tests/e2e/keyboard-*.spec.ts` drive them with keys only.
+
+1. **Tab follows reading order** through every field, scores included. Row by
+   row in a two-column form: both players, then both scores. A control that
+   duplicates a key (the score steppers' + and −) can stay out of the tab order.
+2. **Enter moves forward:** it picks the highlighted option, submits the step,
+   or presses the focused button. Shortcuts that cover the whole page (the
+   record form's Enter, ←/→, Space) leave dialogs and their fields alone.
+3. **Focus is never lost to `<body>`.** When a dialog, menu or inline edit
+   closes, focus goes back to what opened it. If that's gone, it goes to the
+   nearest replacement: the same match's card, or the next row after a delete.
+   After a save that leaves a dialog open, focus goes to its next action (Done).
+4. **Escape closes** dialogs and inline edits without saving.
+5. **A radio group is one Tab stop;** the arrow keys move the choice.
+6. **Focus is visible:** buttons and links get `focus-visible:ring-2 ring-ring`,
+   fields `focus:border-ring focus:ring-1 focus:ring-ring`. Never a border
+   colour change alone.
+
 ## Reading the measurements
 
 Violations fail `pnpm test:layout`. A violation on a known bug is listed in

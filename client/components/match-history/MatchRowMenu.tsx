@@ -36,9 +36,10 @@ export default function MatchRowMenu({
   onDelete,
 }: MatchRowMenuProps) {
   const toHref = useGroupHref();
-  // After Edit or Delete, focus belongs to the edit form or a dialog
-  // (confirm, sign in), not back on the trigger.
-  const acted = useRef(false);
+  // Edit and Delete run once the menu has closed and put focus back on this
+  // button: the edit form can then take focus, and a confirmation or sign-in
+  // dialog returns focus here, not to <body> (#297).
+  const pending = useRef<(() => void) | null>(null);
 
   return (
     <DropdownMenu>
@@ -46,6 +47,7 @@ export default function MatchRowMenu({
         className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 lg:size-9"
         aria-label={`Actions for ${playerOneName} vs ${playerTwoName}`}
         title="Actions"
+        data-match-actions={match.id}
         disabled={isDeleting}
       >
         <Ellipsis className="size-5" aria-hidden="true" />
@@ -53,17 +55,19 @@ export default function MatchRowMenu({
       <DropdownMenuContent
         align="end"
         className="min-w-44"
-        onCloseAutoFocus={(event) => {
-          if (acted.current) event.preventDefault();
-          acted.current = false;
+        loop
+        onCloseAutoFocus={() => {
+          const action = pending.current;
+          pending.current = null;
+          // After Radix has focused the trigger, which happens right after this handler.
+          if (action) queueMicrotask(action);
         }}
       >
         <DropdownMenuItem
           className={ITEM}
           disabled={editDisabled}
           onSelect={() => {
-            acted.current = true;
-            onEdit();
+            pending.current = onEdit;
           }}
         >
           <Pencil className="size-4" aria-hidden="true" />
@@ -79,8 +83,7 @@ export default function MatchRowMenu({
         <DropdownMenuItem
           className={`${ITEM} text-loss focus:text-loss`}
           onSelect={() => {
-            acted.current = true;
-            onDelete();
+            pending.current = onDelete;
           }}
         >
           <Trash2 className="size-4" aria-hidden="true" />

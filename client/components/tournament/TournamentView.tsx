@@ -17,6 +17,7 @@ import { KnockoutRounds } from "./KnockoutRounds";
 import { RecordMatchDialog } from "./RecordMatchDialog";
 import { Segmented } from "./Segmented";
 import { EditSeriesLengths, formatsSummary } from "./SeriesLengths";
+import { useCardFocus } from "./useCardFocus";
 import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
 import { useGroupHref } from "@/components/group/useGroup";
 
@@ -39,6 +40,11 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const [activeMatch, setActiveMatch] = useState<TournamentMatch | null>(null);
   const [showChampion, setShowChampion] = useState(false);
   const [pickedStage, setPickedStage] = useState<Stage | null>(null);
+  const cardFocus = useCardFocus();
+  const openMatch = (match: TournamentMatch) => {
+    cardFocus.remember();
+    setActiveMatch(match);
+  };
 
   // Auth comes from localStorage and the session, so it waits for hydration (server and first render match).
   const canRecord = mounted && gate.signedIn;
@@ -160,6 +166,10 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
           tournament={tournament}
           match={activeMatch}
           players={players}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            cardFocus.restore(activeMatch.id);
+          }}
           onClose={() => setActiveMatch(null)}
           onSaved={(updated) => {
             setTournament(updated);

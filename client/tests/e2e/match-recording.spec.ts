@@ -153,15 +153,16 @@ test.describe("match recording", () => {
     await expect(p2Score).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(p1Score).toBeFocused();
-    // Past either end, focus leaves the scores. Tab used to flip between them for good.
+    // Past either end, focus leaves the scores: back to Player two, the field before them
+    // in reading order (#297). Tab used to flip between them for good.
     await page.keyboard.press("Shift+Tab");
-    await expect(form.getByRole("combobox").first()).toBeFocused();
+    await expect(form.getByRole("combobox").nth(1)).toBeFocused();
     await p2Score.click();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Full head-to-head" })).toBeFocused();
   });
 
-  test("tab order skips score inputs: P1 → P2 → head-to-head → Backdate → Submit", async ({ page, players }) => {
+  test("tab order is reading order: P1 → P2 → both scores → head-to-head → Backdate → Submit", async ({ page, players }) => {
     await page.goto("/match", { waitUntil: "networkidle" });
     const form = matchForm(page);
     const submitButton = page.getByRole("button", { name: "Record result" });
@@ -175,6 +176,10 @@ test.describe("match recording", () => {
 
     await page.keyboard.press("Tab");
     await expect(form.getByRole("combobox").nth(1)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator('input[aria-label="Player one score"]')).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator('input[aria-label="Player two score"]')).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(h2hLink).toBeFocused();
     await page.keyboard.press("Tab");

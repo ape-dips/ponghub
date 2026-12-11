@@ -20,13 +20,14 @@ type ScoreStepperProps = {
 const STEP_BUTTON = "h-12 w-full lg:h-11";
 
 /**
- * A scoreboard digit with thumb-sized + and − above and below it. The buttons
- * and the input stay out of the tab order: the keyboard uses ←/→/Space.
+ * A scoreboard digit with thumb-sized + and − above and below it. The digit is
+ * a field in the tab order (type, or ↑/↓); the buttons are for touch and stay
+ * out of it, since ↑/↓ and ←/→/Space do the same from the keyboard.
  */
 export default function ScoreStepper({ label, value, leading, onChange, onKeyDown, inputRef }: ScoreStepperProps) {
   const lower = label.toLowerCase();
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <Button
         type="button"
         variant="outline"
@@ -41,10 +42,9 @@ export default function ScoreStepper({ label, value, leading, onChange, onKeyDow
         ref={inputRef}
         type="text"
         inputMode="numeric"
-        tabIndex={-1}
         aria-label={`${label} score`}
         className={cn(
-          "h-20 w-full rounded-lg border border-transparent bg-transparent text-center font-stats text-6xl leading-none focus:border-ring focus:outline-none",
+          "h-20 w-full rounded-lg border border-transparent bg-transparent text-center font-stats text-6xl leading-none focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring",
           leading ? "text-highlight" : "text-foreground",
         )}
         value={value}
