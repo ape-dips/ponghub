@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     if (!transcript) throw new BadRequestError("transcript must be a non-empty string");
     if (transcript.length > MAX_LENGTH) throw new BadRequestError(`transcript must be at most ${MAX_LENGTH} characters`);
 
-    const { playerService } = await getServices();
+    const { playerService } = await getServices(LEGACY_GROUP);
     const players = playerService.listPlayers().map(({ id, name }) => ({ id, name }));
     return jsonNoStore(await interpretTranscript(transcript, players));
   } catch (error) {

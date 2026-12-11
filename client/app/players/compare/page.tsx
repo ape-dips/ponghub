@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
+import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
 import { buildHeadToHead } from "@/lib/playerStats";
 import type { MmrConfig } from "@/lib/types";
 import PageWrapper from "@/components/PageWrapper";
@@ -21,11 +22,12 @@ function parsePlayerId(value: string | string[] | undefined): number | undefined
 }
 
 type PageProps = {
+  params?: PageParams;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function PlayerComparePage({ searchParams }: PageProps) {
-  const { playerService, matchService, seasonsService } = await getServices();
+export default async function PlayerComparePage({ params, searchParams }: PageProps) {
+  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

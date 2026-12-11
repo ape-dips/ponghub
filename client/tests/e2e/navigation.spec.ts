@@ -16,6 +16,13 @@ test.describe("navigation", () => {
     await expect(page.locator('[data-name="match-form"]')).toBeVisible();
   });
 
+  test("group pages (/group/<slug>/...) don't exist while the accounts toggle is off", async ({ page }) => {
+    for (const path of ["/group/office", "/group/office/players", "/group/office/tournament"]) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), path).toBe(404);
+    }
+  });
+
   test("legacy /standings redirects to the leaderboard", async ({ page }) => {
     await page.goto("/standings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");

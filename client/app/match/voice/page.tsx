@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import { getServices } from "@/lib/server/services/factory";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 /** The wall tablet by the table: full screen, no site header or nav (AppShell leaves them out here). */
 export default async function VoicePage() {
-  const { playerService, seasonsService } = await getServices();
+  const { playerService, seasonsService } = await getServices(LEGACY_GROUP);
   const [players, season] = await Promise.all([playerService.listPlayers(), seasonsService.getActiveSeason()]);
 
   return (

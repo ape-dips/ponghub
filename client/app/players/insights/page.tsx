@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import PageWrapper from "@/components/PageWrapper";
 import PlayerInsights from "@/components/PlayerInsights";
 import { getServices } from "@/lib/server/services/factory";
+import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
 import type { MmrConfig } from "@/lib/types";
 
 type HeadToHeadSortParam = "games" | "wins" | "losses";
 
 type PageProps = {
+  params?: PageParams;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -44,14 +46,14 @@ function parseHeadToHeadSort(
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const resolvedSearchParams = (await searchParams) ?? {};
   const selectedPlayerId = parsePlayerId(resolvedSearchParams);
   if (selectedPlayerId === undefined) {
     return { title: "Player Insights | PongHub" };
   }
 
-  const { playerService } = await getServices();
+  const { playerService } = await getServices(await pageGroup(params));
   const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
@@ -59,8 +61,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   };
 }
 
-export default async function PlayerInsightsPage({ searchParams }: PageProps) {
-  const { playerService, matchService, seasonsService } = await getServices();
+export default async function PlayerInsightsPage({ params, searchParams }: PageProps) {
+  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

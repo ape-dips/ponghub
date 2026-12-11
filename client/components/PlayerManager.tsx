@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import type { Player } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import PlayerAddForm from "@/components/player-manager/PlayerAddForm";
@@ -19,6 +19,7 @@ function sortPlayersByName(players: Player[]): Player[] {
 }
 
 export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
+  const api = useGroupApi();
   const [players, setPlayers] = useState<Player[]>(sortPlayersByName(initialPlayers));
   const [newPlayerName, setNewPlayerName] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -44,7 +45,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
     setIsAdding(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/players`, {
+      const response = await fetch(`${api}/players`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -106,7 +107,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
     setSavingPlayerId(editingPlayerId);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/players/${editingPlayerId}`, {
+      const response = await fetch(`${api}/players/${editingPlayerId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -154,7 +155,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
     setDeletingPlayerId(playerId);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/players/${playerId}`, {
+      const response = await fetch(`${api}/players/${playerId}`, {
         method: "DELETE",
         headers: authHeaders,
       });

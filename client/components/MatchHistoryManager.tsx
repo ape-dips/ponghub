@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { Match, Player, UpdateMatchRequest } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
@@ -18,11 +18,8 @@ type MatchHistoryManagerProps = {
   players: Player[];
 };
 
-
-export default function MatchHistoryManager({
-  initialMatches,
-  players,
-}: MatchHistoryManagerProps) {
+export default function MatchHistoryManager({ initialMatches, players }: MatchHistoryManagerProps) {
+  const api = useGroupApi();
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
   const [draft, setDraft] = useState<MatchDraft | null>(null);
@@ -175,7 +172,7 @@ export default function MatchHistoryManager({
     setDeletingMatchId(match.id);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/matches/${match.id}`, {
+      const response = await fetch(`${api}/matches/${match.id}`, {
         method: "DELETE",
         headers: authHeaders,
       });
@@ -306,7 +303,7 @@ export default function MatchHistoryManager({
     setSavingMatchId(match.id);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/matches/${match.id}`, {
+      const response = await fetch(`${api}/matches/${match.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

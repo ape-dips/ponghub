@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (audio.size === 0) throw new BadRequestError("The request has no audio");
     if (audio.size > MAX_BYTES) throw new HttpError(413, "The recording is too long");
 
-    const { playerService } = await getServices();
+    const { playerService } = await getServices(LEGACY_GROUP);
     const players = playerService.listPlayers().map(({ id, name }) => ({ id, name }));
     const transcript = await transcribe(config, audio, players.map((player) => player.name));
     const result: Interpretation = transcript

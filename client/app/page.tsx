@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { INACTIVE_THRESHOLD_DAYS, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { cookies } from "next/headers";
 import { getServices } from "@/lib/server/services/factory";
+import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MmrConfig } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
@@ -26,12 +27,14 @@ export const metadata: Metadata = {
 const INACTIVE_TIMER = INACTIVE_THRESHOLD_DAYS * 86400;
 
 export default async function LeaderboardPage({
+  params,
   searchParams,
 }: {
+  params?: PageParams;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { playerService, matchService, seasonsService, tournamentService } =
-    await getServices();
+    await getServices(await pageGroup(params));
   const [players, matches, season, seasons, tournaments] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

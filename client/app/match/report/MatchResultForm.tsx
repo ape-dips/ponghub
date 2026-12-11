@@ -14,7 +14,7 @@ import { useMatchData, type Ratings } from "@/components/match-form/useMatchData
 import { useMatchPreview } from "@/components/match-form/useMatchPreview";
 import { useScoreKeys } from "@/components/match-form/useScoreKeys";
 import { validateScores } from "@/features/matches/domain/matchRules";
-import { API_BASE_URL } from "@/lib/config";
+import { useGroupApi } from "@/components/group/useGroup";
 import { INITIAL_RATING } from "@/lib/elo";
 import { readErrorMessage } from "@/lib/responseError";
 import type { CreateMatchRequest, Match, MmrConfig, Player } from "@/lib/types";
@@ -57,6 +57,7 @@ export default function MatchResultForm({
   onSubmitResult,
   submitLabel = "Record result",
 }: MatchResultFormProps) {
+  const api = useGroupApi();
   const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
   const playerIndex = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
 
@@ -124,7 +125,7 @@ export default function MatchResultForm({
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/matches`, {
+      const response = await fetch(`${api}/matches`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify(payload),

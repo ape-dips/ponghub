@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Match } from "@/lib/types";
+import { useGroupHref } from "@/components/group/useGroup";
 
 const ITEM = "min-h-11 px-3 text-base lg:min-h-9 lg:text-sm";
 
@@ -34,6 +35,7 @@ export default function MatchRowMenu({
   onEdit,
   onDelete,
 }: MatchRowMenuProps) {
+  const toHref = useGroupHref();
   // After Edit or Delete, focus belongs to the edit form or a dialog
   // (confirm, sign in), not back on the trigger.
   const acted = useRef(false);
@@ -68,7 +70,7 @@ export default function MatchRowMenu({
           Edit
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} asChild>
-          <Link href={`/match?p1=${match.playerIds[0]}&p2=${match.playerIds[1]}`}>
+          <Link href={toHref(`/match?p1=${match.playerIds[0]}&p2=${match.playerIds[1]}`)}>
             <RotateCcw className="size-4" aria-hidden="true" />
             Rematch
           </Link>

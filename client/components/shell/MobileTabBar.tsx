@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useKeyboardOpen } from "./useKeyboardOpen";
-import { history, isActive, isMoreActive, leaderboard, moreItems, record, tournaments, type NavItem } from "./navItems";
+import { useGroupHref, useGroupSlug, useLeaguePath } from "@/components/group/useGroup";
+import { history, isActive, isMoreActive, leaderboard, moreItemsFor, record, tournaments, type NavItem } from "./navItems";
 
 const tab =
   "group flex min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-highlight data-[active=true]:text-highlight";
@@ -17,8 +17,9 @@ const label = "max-w-full truncate leading-4 tracking-tight";
 function Tab({ item, pathname }: { item: NavItem; pathname: string }) {
   const Icon = item.icon;
   const current = isActive(item, pathname);
+  const toHref = useGroupHref();
   return (
-    <Link href={item.href} aria-label={item.name} aria-current={current ? "page" : undefined} className={tab}>
+    <Link href={toHref(item.href)} aria-label={item.name} aria-current={current ? "page" : undefined} className={tab}>
       <span className={pill}>
         <Icon className="size-5" aria-hidden="true" strokeWidth={current ? 2.25 : 1.75} />
       </span>
@@ -31,8 +32,9 @@ function Tab({ item, pathname }: { item: NavItem; pathname: string }) {
 function RecordTab({ pathname }: { pathname: string }) {
   const Icon = record.icon;
   const current = isActive(record, pathname);
+  const toHref = useGroupHref();
   return (
-    <Link href={record.href} aria-label={record.name} aria-current={current ? "page" : undefined} className={tab}>
+    <Link href={toHref(record.href)} aria-label={record.name} aria-current={current ? "page" : undefined} className={tab}>
       <span className="flex h-8 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform group-active:scale-95">
         <Icon className="size-5" aria-hidden="true" strokeWidth={2.5} />
       </span>
@@ -43,6 +45,8 @@ function RecordTab({ pathname }: { pathname: string }) {
 
 function MoreTab({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
+  const toHref = useGroupHref();
+  const slug = useGroupSlug();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className={tab} data-active={isMoreActive(pathname) || open}>
@@ -54,13 +58,13 @@ function MoreTab({ pathname }: { pathname: string }) {
       <SheetContent aria-describedby={undefined}>
         <SheetTitle className="px-4 pt-5 pb-2">More</SheetTitle>
         <ul className="flex flex-col px-2 pb-4">
-          {moreItems.map((item) => {
+          {moreItemsFor(slug).map((item) => {
             const Icon = item.icon;
             const current = isActive(item, pathname);
             return (
               <li key={item.href}>
                 <Link
-                  href={item.href}
+                  href={toHref(item.href)}
                   onClick={() => setOpen(false)}
                   aria-current={current ? "page" : undefined}
                   className="flex min-h-14 items-center gap-4 rounded-xl px-3 text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:text-highlight"
@@ -85,7 +89,8 @@ function MoreTab({ pathname }: { pathname: string }) {
  * and cover the field being typed in.
  */
 export default function MobileTabBar() {
-  const pathname = usePathname();
+  // Inside a group (/group/<slug>/...) the tabs stay in it and "active" ignores the prefix (#266).
+  const pathname = useLeaguePath();
   const keyboardOpen = useKeyboardOpen();
   return (
     <nav

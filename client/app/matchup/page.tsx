@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
+import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
 import { buildHeadToHead, computePlayerInsights } from "@/lib/playerStats";
 import MatchupClient from "@/components/MatchupClient";
 import PageWrapper from "@/components/PageWrapper";
@@ -7,6 +8,7 @@ import PageWrapper from "@/components/PageWrapper";
 export const dynamic = "force-dynamic";
 
 type PageProps = {
+  params?: PageParams;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -17,7 +19,7 @@ function parseId(value: string | string[] | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const resolved = (await searchParams) ?? {};
   const idA = parseId(resolved.a);
   const idB = parseId(resolved.b);
@@ -26,7 +28,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     return { title: "Head-to-Head | PongHub" };
   }
 
-  const { playerService } = await getServices();
+  const { playerService } = await getServices(await pageGroup(params));
   const players = await playerService.listPlayers();
   const playerA = players.find((p) => p.id === idA);
   const playerB = players.find((p) => p.id === idB);
@@ -38,7 +40,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   return { title: `${playerA.name} vs ${playerB.name} | PongHub` };
 }
 
-export default async function MatchupPage({ searchParams }: PageProps) {
+export default async function MatchupPage({ params, searchParams }: PageProps) {
   const resolved = (await searchParams) ?? {};
   const idA = parseId(resolved.a);
   const idB = parseId(resolved.b);
@@ -51,7 +53,7 @@ export default async function MatchupPage({ searchParams }: PageProps) {
     );
   }
 
-  const { playerService, matchService, seasonsService } = await getServices();
+  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
   const [players, allMatches, season] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

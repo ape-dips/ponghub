@@ -10,6 +10,7 @@ import type { HeadToHeadStats, Match, MmrConfig, Player } from "@/lib/types";
 import { computePlayerInsights } from "@/lib/playerStats";
 import { panelStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useGroupHref } from "@/components/group/useGroup";
 
 type PlayerCompareClientProps = {
   players: Player[];
@@ -28,6 +29,7 @@ export default function PlayerCompareClient({
   initialPlayerBId: playerBId,
   headToHead,
 }: PlayerCompareClientProps) {
+  const toHref = useGroupHref();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMounted = useIsMounted();
@@ -45,7 +47,7 @@ export default function PlayerCompareClient({
     const params = new URLSearchParams(searchParams?.toString() ?? "");
     if (typeof value === "number") params.set(key, String(value));
     else params.delete(key);
-    router.push(`/players/compare?${params.toString()}`, { scroll: false });
+    router.push(toHref(`/players/compare?${params.toString()}`), { scroll: false });
   };
 
   const selector = (key: "a" | "b", label: string, value: number | undefined) => (

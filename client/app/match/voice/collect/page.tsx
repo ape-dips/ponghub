@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CollectSession } from "@/components/voice/collect/CollectSession";
 import { getServices } from "@/lib/server/services/factory";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import { clipsDir } from "@/lib/server/voice/collectClip";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default async function CollectPage() {
   if (!clipsDir()) notFound();
-  const { playerService } = await getServices();
+  const { playerService } = await getServices(LEGACY_GROUP);
   const names = playerService.listPlayers().map((player) => player.name);
 
   return (
