@@ -129,34 +129,34 @@ Code: `roundRobinMatches` and `groupStandings` in
 
 #### A three-way tie, worked through
 
-Group C of a test tournament: Michael, Andy, Jim and Kevin, seeded in that
-order. Every match was one game.
+Group C of a test tournament: Marius, Morten M, Aksel and Kristoffer, seeded
+in that order. Every match was one game.
 
 | Match | Result |
 |-------|--------|
-| Michael – Kevin | 11–5 |
-| Jim – Andy | 11–9 |
-| Jim – Michael | 11–5 |
-| Kevin – Andy | 11–6 |
-| Michael – Andy | 11–9 |
-| Kevin – Jim | 11–8 |
+| Marius – Kristoffer | 11–5 |
+| Aksel – Morten M | 11–9 |
+| Aksel – Marius | 11–5 |
+| Kristoffer – Morten M | 11–6 |
+| Marius – Morten M | 11–9 |
+| Kristoffer – Aksel | 11–8 |
 
 | Player | Wins | Games | Points | Point difference |
 |--------|------|-------|--------|------------------|
-| Jim | 2 | 2–1 | 30–25 | +5 |
-| Michael | 2 | 2–1 | 27–25 | +2 |
-| Kevin | 2 | 2–1 | 27–25 | +2 |
-| Andy | 0 | 0–3 | 24–33 | −9 |
+| Aksel | 2 | 2–1 | 30–25 | +5 |
+| Marius | 2 | 2–1 | 27–25 | +2 |
+| Kristoffer | 2 | 2–1 | 27–25 | +2 |
+| Morten M | 0 | 0–3 | 24–33 | −9 |
 
-1. Wins: Michael, Jim and Kevin have two each, so Andy is fourth.
+1. Wins: Marius, Aksel and Kristoffer have two each, so Morten M is fourth.
 2. Head-to-head is skipped, because three players are level. It would not
-   have helped anyway: Michael beat Kevin, Kevin beat Jim and Jim beat
-   Michael.
+   have helped anyway: Marius beat Kristoffer, Kristoffer beat Aksel and
+   Aksel beat Marius.
 3. Game difference: +1 each, so nobody is separated.
-4. Point difference: Jim +5, Michael +2, Kevin +2. Jim is first.
-5. Michael and Kevin are still level, and now only two players are level,
-   so they start again from step 1: the match between them. Michael beat
-   Kevin 11–5, so Michael is second, and Jim and Michael go through. Seed
+4. Point difference: Aksel +5, Marius +2, Kristoffer +2. Aksel is first.
+5. Marius and Kristoffer are still level, and now only two players are level,
+   so they start again from step 1: the match between them. Marius beat
+   Kristoffer 11–5, so Marius is second, and Aksel and Marius go through. Seed
    never comes into it.
 
 The test `client/tests/unit/tournamentTieBreak.test.ts` replays this group

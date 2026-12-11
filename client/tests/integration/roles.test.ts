@@ -20,21 +20,21 @@ const players = async () => (await anonymous.get<{ name: string }[]>("/backend/p
 describe("session cookies on writes", () => {
   it("lets a group admin add a player, and the player is stored", async () => {
     const angela = await legacyAdmin();
-    const res = await angela.send("POST", "/backend/players", { name: "Dwight" });
+    const res = await angela.send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(201);
-    expect(await players()).toEqual(["Dwight"]);
+    expect(await players()).toEqual(["Sindre"]);
   });
 
   it("lets a member record a match", async () => {
-    const { Jim, Dwight } = await addPlayers(await login(), "Jim", "Dwight");
-    const pam = await legacyMember();
-    const res = await pam.send("POST", "/backend/matches", { playerOneId: Jim, playerTwoId: Dwight, winnerId: Jim, scores: [11, 7] });
+    const { Henrik, Sindre } = await addPlayers(await login(), "Henrik", "Sindre");
+    const nora = await legacyMember();
+    const res = await nora.send("POST", "/backend/matches", { playerOneId: Henrik, playerTwoId: Sindre, winnerId: Henrik, scores: [11, 7] });
     expect(res.status).toBe(201);
     expect((await anonymous.get<unknown[]>("/backend/matches")).body).toHaveLength(1);
   });
 
   it("tells a member what role a write needs, and changes nothing", async () => {
-    const res = await (await legacyMember()).send("POST", "/backend/players", { name: "Dwight" });
+    const res = await (await legacyMember()).send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: "Only group admins can do that" });
     expect(await players()).toEqual([]);
@@ -46,7 +46,7 @@ describe("session cookies on writes", () => {
     expect((await angela.post("/backend/auth/signout?everywhere=1")).status).toBe(204);
 
     const res = await request("POST", "http://localhost/backend/players", {
-      body: { name: "Dwight" },
+      body: { name: "Sindre" },
       headers: { Cookie: oldCookie, Origin: "http://localhost" },
     });
     expect(res.status).toBe(401);
@@ -54,11 +54,11 @@ describe("session cookies on writes", () => {
   });
 
   it("refuses an admin of another group with 403 in today's league", async () => {
-    const michael = await siteAdmin();
-    await createGroup(michael);
+    const lars = await siteAdmin();
+    await createGroup(lars);
     vi.stubEnv("PONGHUB_SITE_ADMINS", "");
 
-    const res = await michael.send("POST", "/backend/players", { name: "Dwight" });
+    const res = await lars.send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(403);
     expect(await players()).toEqual([]);
   });
@@ -66,7 +66,7 @@ describe("session cookies on writes", () => {
   it("refuses a cookie write from another site with 403", async () => {
     const angela = await legacyAdmin();
     const res = await request("POST", "http://localhost/backend/players", {
-      body: { name: "Dwight" },
+      body: { name: "Sindre" },
       headers: { Cookie: angela.cookie!, Origin: "https://evil.test" },
     });
     expect(res.status).toBe(403);
@@ -75,7 +75,7 @@ describe("session cookies on writes", () => {
 
   it("asks for credentials before checking where the request came from", async () => {
     const res = await request("POST", "http://localhost/backend/players", {
-      body: { name: "Dwight" },
+      body: { name: "Sindre" },
       headers: { Origin: "https://evil.test" },
     });
     expect(res.status).toBe(401);
@@ -85,7 +85,7 @@ describe("session cookies on writes", () => {
 describe("the shared-code token with the accounts toggle on", () => {
   it("still acts as an admin of today's league", async () => {
     const api = await login();
-    expect((await api.post("/backend/players", { name: "Dwight" })).status).toBe(201);
+    expect((await api.post("/backend/players", { name: "Sindre" })).status).toBe(201);
     expect((await api.delete("/backend/players/1")).status).toBe(204);
   });
 
@@ -128,11 +128,11 @@ describe("with the accounts toggle off", () => {
   it("accepts only the shared-code token: a valid account cookie alone is 401", async () => {
     const angela = await legacyAdmin();
     toggleOff();
-    expect((await angela.send("POST", "/backend/players", { name: "Dwight" })).status).toBe(401);
+    expect((await angela.send("POST", "/backend/players", { name: "Sindre" })).status).toBe(401);
     expect(await players()).toEqual([]);
 
     const api = await login();
-    expect((await api.post("/backend/players", { name: "Dwight" })).status).toBe(201);
+    expect((await api.post("/backend/players", { name: "Sindre" })).status).toBe(201);
   });
 });
 
@@ -172,8 +172,8 @@ describe("the backup token", () => {
     vi.stubEnv("PONGHUB_BACKUP_TOKEN", BACKUP_TOKEN);
     setToggle();
     const headers = { Authorization: `Bearer ${BACKUP_TOKEN}` };
-    expect((await request("POST", "/backend/players", { body: { name: "Dwight" }, headers })).status).toBe(401);
-    expect((await request("POST", "/backend/players", { body: { name: "Dwight" }, token: BACKUP_TOKEN })).status).toBe(401);
+    expect((await request("POST", "/backend/players", { body: { name: "Sindre" }, headers })).status).toBe(401);
+    expect((await request("POST", "/backend/players", { body: { name: "Sindre" }, token: BACKUP_TOKEN })).status).toBe(401);
     expect((await request("GET", "/backend/admin/export", { token: BACKUP_TOKEN })).status).toBe(401);
     expect(await players()).toEqual([]);
   });

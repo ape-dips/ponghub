@@ -4,7 +4,7 @@ import type { Match, Player } from "@/lib/types";
 
 const makePlayers = (): Player[] => [
   { id: 1, name: "Alice", seasons: {} },
-  { id: 2, name: "Bob", seasons: {} },
+  { id: 2, name: "Trond", seasons: {} },
   { id: 3, name: "Carol", seasons: {} },
 ];
 
@@ -67,7 +67,7 @@ describe("computeGlobalStats — 2 matches", () => {
     // Score should be "11–3" (match 1, diff=8) not "5–11" (diff=6)
     expect(result.mostLopsidedWin!.score).toBe("11–3");
     expect(result.mostLopsidedWin!.winnerName).toBe("Alice");
-    expect(result.mostLopsidedWin!.loserName).toBe("Bob");
+    expect(result.mostLopsidedWin!.loserName).toBe("Trond");
   });
 });
 
@@ -93,16 +93,16 @@ describe("computeGlobalStats — streak scenario", () => {
 describe("computeGlobalStats — upset scenario", () => {
   const players: Player[] = [
     { id: 1, name: "Alice", seasons: {} },
-    { id: 2, name: "Bob", seasons: {} },
+    { id: 2, name: "Trond", seasons: {} },
   ];
 
-  it("mostUpsets counts Bob when Bob beats higher-rated Alice repeatedly", () => {
-    // Alice wins first 3 to build rating advantage, then Bob upsets twice
+  it("mostUpsets counts Trond when Trond beats higher-rated Alice repeatedly", () => {
+    // Alice wins first 3 to build rating advantage, then Trond upsets twice
     const matches: Match[] = [
       makeMatch(1, 1, 2, 1, [11, 5], "2024-01-01T10:00:00.000Z"),
       makeMatch(2, 1, 2, 1, [11, 7], "2024-01-02T10:00:00.000Z"),
       makeMatch(3, 1, 2, 1, [11, 3], "2024-01-03T10:00:00.000Z"),
-      // Now Alice has higher ELO — Bob winning is an upset
+      // Now Alice has higher ELO — Trond winning is an upset
       makeMatch(4, 1, 2, 2, [9, 11], "2024-01-04T10:00:00.000Z"),
       makeMatch(5, 1, 2, 2, [7, 11], "2024-01-05T10:00:00.000Z"),
     ];
@@ -110,7 +110,7 @@ describe("computeGlobalStats — upset scenario", () => {
     const result = computeGlobalStats(players, matches);
 
     expect(result.mostUpsets).not.toBeNull();
-    expect(result.mostUpsets!.playerName).toBe("Bob");
+    expect(result.mostUpsets!.playerName).toBe("Trond");
     expect(result.mostUpsets!.upsetCount).toBe(2);
   });
 

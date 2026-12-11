@@ -10,7 +10,7 @@ export const GITHUB_CLIENT_SECRET = "gh-client-secret";
 
 export type GitHubProfile = { id: number; login: string; name?: string | null; email?: string | null };
 
-export const MICHAEL: GitHubProfile = { id: 4242, login: "mscott", name: "Michael Scott", email: null };
+export const LARS: GitHubProfile = { id: 4242, login: "mscott", name: "Lars Scott", email: null };
 
 type Options = {
   user?: GitHubProfile;
@@ -21,7 +21,7 @@ type Options = {
 };
 
 export function fakeGitHub(initial: Options = {}) {
-  let options: Options = { user: MICHAEL, ...initial };
+  let options: Options = { user: LARS, ...initial };
   const tokenRequests: URLSearchParams[] = [];
   const userRequests: Headers[] = [];
 
@@ -46,7 +46,7 @@ export function fakeGitHub(initial: Options = {}) {
     userRequests,
     /** Changes what GitHub answers from now on (another user, an error). */
     set(next: Options) {
-      options = { user: MICHAEL, ...next };
+      options = { user: LARS, ...next };
     },
     restore: () => spy.mockRestore(),
   };

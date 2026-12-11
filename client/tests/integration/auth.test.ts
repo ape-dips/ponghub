@@ -220,9 +220,9 @@ describe("with the accounts toggle off", () => {
   });
 
   it.each([...legacyGroupWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
-    const jan = await siteAdminOnly();
+    const hilde = await siteAdminOnly();
     toggleOff();
-    expect((await jan.send(method, path, {})).status).toBe(401);
+    expect((await hilde.send(method, path, {})).status).toBe(401);
   });
 
   it.each([...legacyGroupWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
@@ -239,7 +239,7 @@ describe("login", () => {
       body: { code: ` ${SHARED_SECRET} ` },
     });
     expect(res.status).toBe(200);
-    const created = await authedClient(res.body.token).post("/backend/players", { name: "Pam" });
+    const created = await authedClient(res.body.token).post("/backend/players", { name: "Ida" });
     expect(created.status).toBe(201);
   });
 
@@ -254,7 +254,7 @@ describe("login", () => {
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     const api = await login();
     vi.setSystemTime(new Date("2026-03-01T00:00:00Z"));
-    expect((await api.post("/backend/players", { name: "Pam" })).status).toBe(401);
+    expect((await api.post("/backend/players", { name: "Ida" })).status).toBe(401);
   });
 
   it("reports whether auth is enabled", async () => {
@@ -276,12 +276,12 @@ describe("login", () => {
     // Disabled means neither the shared code nor PONGHUB_AUTH_SECRET (which accounts need) is set.
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
     vi.stubEnv("PONGHUB_AUTH_SECRET", "");
-    expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(201);
+    expect((await anonymous.post("/backend/players", { name: "Nora" })).status).toBe(201);
     expect((await request("POST", "/backend/auth/login", { body: { code: "x" } })).status).toBe(503);
   });
 
   it("needs a session for writes when accounts are on and only PONGHUB_AUTH_SECRET is set (#263)", async () => {
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
-    expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(401);
+    expect((await anonymous.post("/backend/players", { name: "Nora" })).status).toBe(401);
   });
 });

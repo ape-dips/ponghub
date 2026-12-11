@@ -4,7 +4,7 @@ import type { Match, Player } from "@/lib/types";
 
 const players: Player[] = [
   { id: 1, name: "Alice", seasons: {} },
-  { id: 2, name: "Bob", seasons: {} },
+  { id: 2, name: "Trond", seasons: {} },
   { id: 3, name: "Charlie", seasons: {} },
 ];
 
@@ -75,7 +75,7 @@ describe("computeSeasonRecap", () => {
       baseMatch(3, 2, 3, 2, "2024-06-03T10:00:00Z"),
     ];
     const result = computeSeasonRecap(players, matches, null);
-    // Alice played 2, Bob played 2, Charlie played 2 — but Alice played first so she wins tiebreak?
+    // Alice played 2, Trond played 2, Charlie played 2 — but Alice played first so she wins tiebreak?
     // Actually all played 2 games here. Alice (1) appears in matches 1 and 2 = 2 games.
     expect(result.mostActive).not.toBeNull();
     expect(result.mostActive?.matchCount).toBeGreaterThanOrEqual(2);
@@ -83,7 +83,7 @@ describe("computeSeasonRecap", () => {
 
   it("only counts season matches for mostActive when seasonStartDate is provided", () => {
     const matches: Match[] = [
-      // Pre-season: Bob plays a lot
+      // Pre-season: Trond plays a lot
       baseMatch(1, 1, 2, 2, "2024-05-01T10:00:00Z"),
       baseMatch(2, 2, 3, 2, "2024-05-02T10:00:00Z"),
       baseMatch(3, 2, 1, 2, "2024-05-03T10:00:00Z"),
@@ -98,20 +98,20 @@ describe("computeSeasonRecap", () => {
   });
 
   it("returns biggestUpset when a lower-rated player beats a higher-rated one", () => {
-    // Give Bob a huge head start, then Charlie (low-rated) beats him
+    // Give Trond a huge head start, then Charlie (low-rated) beats him
     const matches: Match[] = [
-      // Bob wins many pre-season to boost his ELO
+      // Trond wins many pre-season to boost his ELO
       baseMatch(1, 2, 1, 2, "2024-05-01T10:00:00Z", [11, 2]),
       baseMatch(2, 2, 3, 2, "2024-05-02T10:00:00Z", [11, 2]),
       baseMatch(3, 2, 1, 2, "2024-05-03T10:00:00Z", [11, 2]),
       baseMatch(4, 2, 3, 2, "2024-05-04T10:00:00Z", [11, 2]),
-      // Season starts: Charlie (low ELO) beats Bob (high ELO)
+      // Season starts: Charlie (low ELO) beats Trond (high ELO)
       baseMatch(5, 3, 2, 3, "2024-06-01T10:00:00Z", [11, 9]),
     ];
     const result = computeSeasonRecap(players, matches, "2024-06-01T00:00:00Z");
     expect(result.biggestUpset).not.toBeNull();
     expect(result.biggestUpset?.winnerName).toBe("Charlie");
-    expect(result.biggestUpset?.loserName).toBe("Bob");
+    expect(result.biggestUpset?.loserName).toBe("Trond");
   });
 
   it("biggestUpset score is formatted as winnerScore–loserScore", () => {
@@ -125,7 +125,7 @@ describe("computeSeasonRecap", () => {
   });
 
   it("respects seasonStartDate for ELO delta computation", () => {
-    // Pre-season Alice wins, in-season Bob wins — biggestClimber should be Bob
+    // Pre-season Alice wins, in-season Trond wins — biggestClimber should be Trond
     const matches: Match[] = [
       baseMatch(1, 1, 2, 1, "2024-05-01T10:00:00Z"),
       baseMatch(2, 1, 3, 1, "2024-05-02T10:00:00Z"),
@@ -135,7 +135,7 @@ describe("computeSeasonRecap", () => {
       baseMatch(5, 2, 1, 2, "2024-06-03T10:00:00Z"),
     ];
     const result = computeSeasonRecap(players, matches, "2024-06-01T00:00:00Z");
-    expect(result.biggestClimber?.name).toBe("Bob");
+    expect(result.biggestClimber?.name).toBe("Trond");
   });
 
   it("ranks are based on ELO position", () => {

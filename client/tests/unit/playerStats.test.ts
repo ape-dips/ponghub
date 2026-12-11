@@ -127,9 +127,9 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
 // ─── buildPlayerMatchups ────────────────────────────────────────────────────
 
 const alice: Player = { id: 1, name: "Alice", seasons: {} };
-const bob: Player = { id: 2, name: "Bob", seasons: {} };
+const trond: Player = { id: 2, name: "Trond", seasons: {} };
 const carol: Player = { id: 3, name: "Carol", seasons: {} };
-const players = [alice, bob, carol];
+const players = [alice, trond, carol];
 
 const matches: Match[] = [
   { id: 1, recordedAt: "2024-01-01T00:00:00.000Z", playerIds: [1, 2], winnerId: 1, scores: [11, 5] },
@@ -225,7 +225,7 @@ describe("buildHeadToHead", () => {
     const result = buildHeadToHead(1, 2, matches, getPlayerName);
     expect(result.lastGame?.matchId).toBe(2);
     expect(result.lastGame?.winnerId).toBe(2);
-    expect(result.lastGame?.winnerName).toBe("Bob");
+    expect(result.lastGame?.winnerName).toBe("Trond");
     expect(result.lastGame?.scores).toEqual([5, 11]);
   });
 

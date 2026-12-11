@@ -61,7 +61,7 @@ async function waitForUp(url: string, child: ChildProcess) {
 const TOURNAMENTS: Partial<Record<Dataset, Parameters<typeof seedTournament>[2][]>> = {
   office: [
     { name: "Dundie Cup", participantIds: [1, 2, 3, 4, 5, 6, 7, 8], decided: 2 },
-    { name: "Scranton Open", participantIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], decided: 4, groupCount: 3 },
+    { name: "Tromsø Open", participantIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], decided: 4, groupCount: 3 },
   ],
   stress: [
     {

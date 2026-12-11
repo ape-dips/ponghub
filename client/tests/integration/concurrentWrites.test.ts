@@ -20,7 +20,7 @@ const matches = async () => (await anonymous.get<Match[]>("/backend/matches")).b
 
 describe("concurrent writes", () => {
   it("keeps every player created at the same time, each with its own id", async () => {
-    const names = ["Kevin", "Oscar", "Angela", "Toby"];
+    const names = ["Kristoffer", "Øystein", "Åse", "Tobias"];
     const results = await Promise.all(names.map((name) => api.post<Player>("/backend/players", { name })));
 
     expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201]);
@@ -30,8 +30,8 @@ describe("concurrent writes", () => {
 
   it("creates a name only once when it is submitted twice at the same time", async () => {
     const results = await Promise.all([
-      api.post("/backend/players", { name: "Kevin" }),
-      api.post("/backend/players", { name: "kevin" }),
+      api.post("/backend/players", { name: "Kristoffer" }),
+      api.post("/backend/players", { name: "kristoffer" }),
     ]);
 
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
@@ -39,35 +39,35 @@ describe("concurrent writes", () => {
   });
 
   it("keeps a rename and a match recorded at the same time", async () => {
-    const { Pam, Jim } = await addPlayers(api, "Pam", "Jim");
+    const { Ida, Aksel } = await addPlayers(api, "Ida", "Aksel");
     const [rename] = await Promise.all([
-      api.put(`/backend/players/${Pam}`, { name: "Pamela" }),
-      recordWin(api, Pam, Jim),
+      api.put(`/backend/players/${Ida}`, { name: "Ida Johansen" }),
+      recordWin(api, Ida, Aksel),
     ]);
 
     expect(rename.status).toBe(200);
-    expect((await players()).map((p) => p.name)).toEqual(["Pamela", "Jim"]);
+    expect((await players()).map((p) => p.name)).toEqual(["Ida Johansen", "Aksel"]);
     expect(await matches()).toHaveLength(1);
-    expect((await seasonStats()).get(Pam)).toMatchObject({ wins: 1, losses: 0 });
+    expect((await seasonStats()).get(Ida)).toMatchObject({ wins: 1, losses: 0 });
   });
 
   it("keeps a new player and a match recorded at the same time", async () => {
-    const { Pam, Jim } = await addPlayers(api, "Pam", "Jim");
+    const { Ida, Aksel } = await addPlayers(api, "Ida", "Aksel");
     const [created] = await Promise.all([
-      api.post<Player>("/backend/players", { name: "Dwight" }),
-      recordWin(api, Pam, Jim),
+      api.post<Player>("/backend/players", { name: "Jørgen" }),
+      recordWin(api, Ida, Aksel),
     ]);
 
-    expect(created.body).toMatchObject({ id: 3, name: "Dwight" });
-    expect((await players()).map((p) => p.name)).toEqual(["Pam", "Jim", "Dwight"]);
+    expect(created.body).toMatchObject({ id: 3, name: "Jørgen" });
+    expect((await players()).map((p) => p.name)).toEqual(["Ida", "Aksel", "Jørgen"]);
     expect(await matches()).toHaveLength(1);
   });
 
   it("keeps every tournament created at the same time, each with its own id", async () => {
-    const { Pam, Jim, Dwight, Angela } = await addPlayers(api, "Pam", "Jim", "Dwight", "Angela");
+    const { Ida, Aksel, Jørgen, Åse } = await addPlayers(api, "Ida", "Aksel", "Jørgen", "Åse");
     const results = await Promise.all([
-      api.post<Tournament>("/backend/tournaments", { name: "Spring Cup", participantIds: [Pam, Jim] }),
-      api.post<Tournament>("/backend/tournaments", { name: "Autumn Cup", participantIds: [Dwight, Angela] }),
+      api.post<Tournament>("/backend/tournaments", { name: "Spring Cup", participantIds: [Ida, Aksel] }),
+      api.post<Tournament>("/backend/tournaments", { name: "Autumn Cup", participantIds: [Jørgen, Åse] }),
     ]);
 
     expect(results.map((r) => r.status)).toEqual([201, 201]);
@@ -78,13 +78,13 @@ describe("concurrent writes", () => {
 
   // #193: tournament writes load, change and save the whole list.
   it("keeps tournaments created while another is deleted", async () => {
-    const { Pam, Jim, Dwight, Angela } = await addPlayers(api, "Pam", "Jim", "Dwight", "Angela");
-    const doomed = await createTournament(api, { name: "Doomed Cup", participantIds: [Pam, Jim] });
+    const { Ida, Aksel, Jørgen, Åse } = await addPlayers(api, "Ida", "Aksel", "Jørgen", "Åse");
+    const doomed = await createTournament(api, { name: "Doomed Cup", participantIds: [Ida, Aksel] });
     const results = await Promise.all([
       api.delete(`/backend/tournaments/${doomed.id}`),
-      api.post<Tournament>("/backend/tournaments", { name: "Spring Cup", participantIds: [Pam, Jim] }),
-      api.post<Tournament>("/backend/tournaments", { name: "Autumn Cup", participantIds: [Dwight, Angela] }),
-      api.post<Tournament>("/backend/tournaments", { name: "Winter Cup", participantIds: [Pam, Angela] }),
+      api.post<Tournament>("/backend/tournaments", { name: "Spring Cup", participantIds: [Ida, Aksel] }),
+      api.post<Tournament>("/backend/tournaments", { name: "Autumn Cup", participantIds: [Jørgen, Åse] }),
+      api.post<Tournament>("/backend/tournaments", { name: "Winter Cup", participantIds: [Ida, Åse] }),
     ]);
 
     expect(results.map((r) => r.status)).toEqual([200, 201, 201, 201]);
@@ -93,7 +93,7 @@ describe("concurrent writes", () => {
   });
 
   it("keeps every group result recorded at the same time, and their games", async () => {
-    const ids = Object.values(await addPlayers(api, "Pam", "Jim", "Dwight", "Angela", "Kevin", "Oscar", "Toby", "Stanley"));
+    const ids = Object.values(await addPlayers(api, "Ida", "Aksel", "Jørgen", "Åse", "Kristoffer", "Øystein", "Tobias", "Stian"));
     const t = await createTournament(api, { participantIds: ids, kind: "groups", groupCount: 2 });
     const all = groupMatches(t);
     const results = await Promise.all(all.map((m) => playMatch(api, t, m, m.playerOneId!)));
@@ -107,8 +107,8 @@ describe("concurrent writes", () => {
   });
 
   it("keeps both knockout results recorded at the same time", async () => {
-    const { Pam, Jim, Dwight, Angela } = await addPlayers(api, "Pam", "Jim", "Dwight", "Angela");
-    const t = await createTournament(api, { participantIds: [Pam, Jim, Dwight, Angela] });
+    const { Ida, Aksel, Jørgen, Åse } = await addPlayers(api, "Ida", "Aksel", "Jørgen", "Åse");
+    const t = await createTournament(api, { participantIds: [Ida, Aksel, Jørgen, Åse] });
     const semis = knockoutRound(t, 0);
     await Promise.all(semis.map((m) => playMatch(api, t, m, m.playerTwoId!)));
 

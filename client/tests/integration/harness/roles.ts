@@ -15,21 +15,21 @@ async function signedUp(email: string, ip: string, inviteCode?: string): Promise
 }
 
 /** Signed in, in no group. */
-export const outsider = async () => (await signedUp("toby@dunder.test", "203.0.113.31")).who;
+export const outsider = async () => (await signedUp("ola@nordlys.test", "203.0.113.31")).who;
 
 /** A member of today's league, joined with its invite code (the shared code). */
-export const legacyMember = async () => (await signedUp("pam@dunder.test", "203.0.113.32", SHARED_SECRET)).who;
+export const legacyMember = async () => (await signedUp("nora@nordlys.test", "203.0.113.32", SHARED_SECRET)).who;
 
 /** An admin of today's league. */
 export async function legacyAdmin(): Promise<Browser> {
-  const { who, id } = await signedUp("angela@dunder.test", "203.0.113.33", SHARED_SECRET);
+  const { who, id } = await signedUp("angela@nordlys.test", "203.0.113.33", SHARED_SECRET);
   setMembership(id, "legacy", "admin");
   return who;
 }
 
 /** A site admin (PONGHUB_SITE_ADMINS) in no group. */
 export async function siteAdminOnly(): Promise<Browser> {
-  const { who, id } = await signedUp("jan@dunder.test", "203.0.113.34");
+  const { who, id } = await signedUp("hilde@nordlys.test", "203.0.113.34");
   vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${id}`);
   return who;
 }

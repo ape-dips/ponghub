@@ -34,31 +34,32 @@ async function kvSet(key, value) {
   if (data.result !== "OK") throw new Error(`SET ${key} failed: ${JSON.stringify(data)}`);
 }
 
-const cast = [
-  "Michael", "Dwight", "Jim", "Pam", "Angela", "Oscar",
-  "Kevin", "Stanley", "Phyllis", "Creed", "Kelly", "Ryan",
-  "Toby", "Andy", "Meredith", "Darryl", "Erin",
+// Norwegian names, since the office records matches by Norwegian voice.
+const names = [
+  "Marius", "Jørgen", "Aksel", "Ida", "Åse", "Øystein",
+  "Kristoffer", "Stian", "Siri", "Bjørn", "Kaja", "Christian",
+  "Tobias", "Morten M", "Mette", "Morten K", "Ingrid",
 ];
 
 const toIso = (date) => new Date(date).toISOString();
 
 const buildPlayers = () =>
-  cast.map((name, index) => ({
+  names.map((name, index) => ({
     id: index + 1,
     name,
     seasons: {},
-    tournamentWinner: name === "Dwight",
+    tournamentWinner: name === "Jørgen",
   }));
 
 const buildMatches = () => {
   const matches = [];
-  const totalMatches = (cast.length * (cast.length - 1)) / 2;
+  const totalMatches = (names.length * (names.length - 1)) / 2;
   const startTime = Date.now() - totalMatches * 5 * 60 * 1000;
   let matchId = 1;
   let offset = 0;
 
-  for (let i = 0; i < cast.length; i++) {
-    for (let j = i + 1; j < cast.length; j++) {
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
       const playerOneId = i + 1;
       const playerTwoId = j + 1;
       const playerOneWins = Math.random() >= 0.5;
@@ -77,13 +78,13 @@ const buildMatches = () => {
     }
   }
 
-  const streakPlayers = cast
+  const streakPlayers = names
     .map((name, index) => ({ id: index + 1, name }))
     .sort(() => Math.random() - 0.5)
     .slice(0, 3);
 
   streakPlayers.forEach((player) => {
-    const opponents = cast
+    const opponents = names
       .map((name, index) => ({ id: index + 1, name }))
       .filter((o) => o.id !== player.id)
       .sort(() => Math.random() - 0.5)

@@ -66,7 +66,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue([
         { id: 1, name: "Alice", seasons: {}, tournamentWinner: false },
-        { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
+        { id: 2, name: "Trond", seasons: {}, tournamentWinner: false },
       ]),
       savePlayers,
       holdsWriteLock: () => true,
@@ -86,17 +86,17 @@ describe("PlayerService.recalculateAndPersistStats", () => {
 
     const players = service.listPlayers();
     const alice = players.find((p) => p.id === 1);
-    const bob = players.find((p) => p.id === 2);
+    const trond = players.find((p) => p.id === 2);
 
     expect(alice).toBeDefined();
     expect(alice!.seasons["1"]?.wins).toBe(1);
     expect(alice!.seasons["1"]?.losses).toBe(1);
     expect(typeof alice!.seasons["1"]?.finalElo).toBe("number");
 
-    expect(bob).toBeDefined();
-    expect(bob!.seasons["1"]?.wins).toBe(1);
-    expect(bob!.seasons["1"]?.losses).toBe(1);
-    expect(typeof bob!.seasons["1"]?.finalElo).toBe("number");
+    expect(trond).toBeDefined();
+    expect(trond!.seasons["1"]?.wins).toBe(1);
+    expect(trond!.seasons["1"]?.losses).toBe(1);
+    expect(typeof trond!.seasons["1"]?.finalElo).toBe("number");
   });
 
   it("recalculateAndApplyStats updates in-memory state without persisting", async () => {
@@ -104,7 +104,7 @@ describe("PlayerService.recalculateAndPersistStats", () => {
     const storage = {
       loadPlayers: vi.fn().mockResolvedValue([
         { id: 1, name: "Alice", seasons: {}, tournamentWinner: false },
-        { id: 2, name: "Bob", seasons: {}, tournamentWinner: false },
+        { id: 2, name: "Trond", seasons: {}, tournamentWinner: false },
       ]),
       savePlayers,
       holdsWriteLock: () => true,
@@ -141,7 +141,7 @@ describe("PlayerService.buildHeadToHead", () => {
   it("includes computed win rates in the result", async () => {
     const service = await createService([
       { id: 1, name: "Alice" },
-      { id: 2, name: "Bob" },
+      { id: 2, name: "Trond" },
     ]);
 
     const matches: Match[] = [
@@ -162,7 +162,7 @@ describe("PlayerService.buildHeadToHead", () => {
   it("returns zero win rates when no matches have been played", async () => {
     const service = await createService([
       { id: 1, name: "Alice" },
-      { id: 2, name: "Bob" },
+      { id: 2, name: "Trond" },
     ]);
 
     const result = service.buildHeadToHead(1, 2, []);
@@ -176,7 +176,7 @@ describe("PlayerService.buildHeadToHead", () => {
   it("win rates sum to 1 when all matches are played", async () => {
     const service = await createService([
       { id: 1, name: "Alice" },
-      { id: 2, name: "Bob" },
+      { id: 2, name: "Trond" },
     ]);
 
     const matches: Match[] = [

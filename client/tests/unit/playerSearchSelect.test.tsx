@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import PlayerSearchSelect from "@/components/PlayerSearchSelect";
 import { makePlayers } from "../fixtures/builders";
 
-const players = makePlayers("Pam", "Jim", "Dwight");
+const players = makePlayers("Ida", "Aksel", "Jørgen");
 
 afterEach(() => {
   cleanup();
@@ -54,15 +54,15 @@ describe("PlayerSearchSelect", () => {
     await user.click(input);
     const listbox = screen.getByRole("listbox");
 
-    expect(within(listbox).queryByRole("option", { name: "Jim" })).toBeNull();
-    expect(within(listbox).getByRole("option", { name: "Pam" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "Aksel" })).toBeNull();
+    expect(within(listbox).getByRole("option", { name: "Ida" })).toBeInTheDocument();
   });
 });
 
 describe("PlayerSearchSelect recent players", () => {
   it("lists the recent players first, in the given order, marked Recent, then the rest alphabetically", async () => {
     const user = userEvent.setup();
-    const roster = makePlayers("Pam", "Jim", "Dwight", "Angela");
+    const roster = makePlayers("Ida", "Åse", "Jørgen", "Aksel");
 
     render(
       <PlayerSearchSelect players={roster} value={""} onChange={() => undefined} recentIds={[3, 1]} />,
@@ -70,7 +70,7 @@ describe("PlayerSearchSelect recent players", () => {
 
     await user.click(screen.getByRole("combobox"));
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual(["DwightRecent", "PamRecent", "Angela", "Jim"]);
+    expect(options.map((o) => o.textContent)).toEqual(["JørgenRecent", "IdaRecent", "Aksel", "Åse"]);
   });
 
   it("drops recent ids that are excluded or unknown", async () => {
@@ -82,6 +82,6 @@ describe("PlayerSearchSelect recent players", () => {
 
     await user.click(screen.getByRole("combobox"));
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual(["DwightRecent", "Pam"]);
+    expect(options.map((o) => o.textContent)).toEqual(["JørgenRecent", "Ida"]);
   });
 });

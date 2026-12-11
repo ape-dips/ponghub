@@ -2,7 +2,7 @@
 // random source and they return the same players, matches and seasons every
 // time (the visual and design suites preload a frozen clock and seeded random).
 //
-//   office  the Office cast, tidy sample data (default; visual baselines use it)
+//   office  the sample league, tidy sample data (default; visual baselines use it)
 //   stress  awkward data that provokes layout bugs: long, one-word and non-ASCII
 //           names, a player with no matches, deuce scores, a long history
 //   empty   an active season with no players or matches
@@ -14,24 +14,25 @@ const DAY = 24 * 60 * MINUTE;
 const toIso = (date) => new Date(date).toISOString();
 const MMR = { baseCoefficient: 32, minMargin: 2, maxMargin: 11 };
 
-const OFFICE_CAST = [
-  "Michael",
-  "Dwight",
-  "Jim",
-  "Pam",
-  "Angela",
-  "Oscar",
-  "Kevin",
-  "Stanley",
-  "Phyllis",
-  "Creed",
-  "Kelly",
-  "Ryan",
-  "Toby",
-  "Andy",
-  "Meredith",
-  "Darryl",
-  "Erin",
+// Norwegian names, since the office records matches by Norwegian voice.
+const OFFICE_PLAYERS = [
+  "Marius",
+  "Jørgen",
+  "Aksel",
+  "Ida",
+  "Åse",
+  "Øystein",
+  "Kristoffer",
+  "Stian",
+  "Siri",
+  "Bjørn",
+  "Kaja",
+  "Christian",
+  "Tobias",
+  "Morten M",
+  "Mette",
+  "Morten K",
+  "Ingrid",
 ];
 
 // Order matters for nothing but the ids. Index 0 never plays, index 1 plays once.
@@ -79,21 +80,21 @@ const STRESS_NAMES = [
 ];
 
 function office({ now, random }) {
-  const players = OFFICE_CAST.map((name, index) => ({
+  const players = OFFICE_PLAYERS.map((name, index) => ({
     id: index + 1,
     name,
     seasons: {},
-    tournamentWinner: name === "Dwight",
+    tournamentWinner: name === "Jørgen",
   }));
 
   const matches = [];
-  const totalMatches = (OFFICE_CAST.length * (OFFICE_CAST.length - 1)) / 2;
+  const totalMatches = (OFFICE_PLAYERS.length * (OFFICE_PLAYERS.length - 1)) / 2;
   const startTime = now - totalMatches * 5 * MINUTE;
   let matchId = 1;
   let offset = 0;
 
-  for (let i = 0; i < OFFICE_CAST.length; i += 1) {
-    for (let j = i + 1; j < OFFICE_CAST.length; j += 1) {
+  for (let i = 0; i < OFFICE_PLAYERS.length; i += 1) {
+    for (let j = i + 1; j < OFFICE_PLAYERS.length; j += 1) {
       const playerOneId = i + 1;
       const playerTwoId = j + 1;
       const playerOneWins = random() >= 0.5;
@@ -110,7 +111,7 @@ function office({ now, random }) {
     }
   }
 
-  const everyone = () => OFFICE_CAST.map((name, index) => ({ id: index + 1, name }));
+  const everyone = () => OFFICE_PLAYERS.map((name, index) => ({ id: index + 1, name }));
   const streakPlayers = everyone()
     .sort(() => random() - 0.5)
     .slice(0, 3);

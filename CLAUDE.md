@@ -31,7 +31,7 @@ All commands run from the `client/` directory using `pnpm`:
 ```bash
 pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
-pnpm redis:seed             # Seed sample data into local Redis (Office cast, local only; -- --dataset stress|empty for awkward or no data)
+pnpm redis:seed             # Seed sample data into local Redis (a sample league with Norwegian names, local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
@@ -317,7 +317,7 @@ vercel env pull --environment production --yes .env.production.local
 pnpm redis:seed:preview
 rm .env.production.local
 ```
-The preview keys are pre-seeded with the Office cast (17 players, 145 matches, 2 seasons).
+The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons).
 Never commit `.env.production.local` — it contains production secrets.
 
 ## Important Patterns
