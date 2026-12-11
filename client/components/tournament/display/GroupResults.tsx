@@ -14,7 +14,7 @@ export function GroupResults({ tournament, names, zoom, heading }: { tournament:
   return (
     <section aria-labelledby="display-group-results" className="flex flex-col gap-4">
       <h2 id="display-group-results" className={heading}>Gruppespill</h2>
-      <div style={{ zoom }} className={`grid content-start gap-x-5 gap-y-4 ${groups.length > 1 ? "grid-cols-[repeat(2,16rem)]" : "grid-cols-[16rem]"}`}>
+      <div style={{ zoom }} className={`grid content-start gap-x-5 gap-y-4 ${groups.length > 1 ? "grid-cols-[repeat(2,19rem)]" : "grid-cols-[19rem]"}`}>
         {groups.map((group) => (
           <div key={group.id} className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{NB.groupName(group)}</h3>

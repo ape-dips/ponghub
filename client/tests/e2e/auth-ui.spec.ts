@@ -53,6 +53,15 @@ test.describe("login and logout", () => {
     await expect(header(page).getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
+  test("with the accounts toggle off (production) the dialog offers only the access code", async ({ page }) => {
+    await page.goto("/");
+    await header(page).getByRole("button", { name: "Sign in" }).click();
+    await expect(dialog(page).getByLabel("Access code")).toBeVisible();
+    await expect(dialog(page).getByRole("tab")).toHaveCount(0);
+    await expect(dialog(page).getByLabel("Email")).toHaveCount(0);
+    await expect(dialog(page).getByRole("button", { name: "Create account" })).toHaveCount(0);
+  });
+
   test("an empty code asks for the access code", async ({ page }) => {
     await page.goto("/");
     await header(page).getByRole("button", { name: "Sign in" }).click();

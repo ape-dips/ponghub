@@ -61,19 +61,31 @@ describe("groupKnockoutOrder", () => {
     return clashes;
   }
 
-  it("is the standard seed order when nothing clashes", () => {
-    expect(groupKnockoutOrder(4, 2)).toEqual(seedOrder(8));
+  it("is the standard seed order when it already splits every group", () => {
     expect(groupKnockoutOrder(2, 2)).toEqual(seedOrder(4));
     expect(groupKnockoutOrder(3, 1)).toEqual(seedOrder(4));
+    expect(groupKnockoutOrder(1, 2)).toEqual([1, 2]);
   });
 
-  it.each(range(7).map((g) => g + 1))("keeps runners-up away from their own group winner with %i groups", (g) => {
+  it.each(range(8).map((g) => g + 1))("keeps runners-up away from their own group winner with %i groups", (g) => {
     expect(groupClashes(g, 2)).toBe(0);
   });
 
-  it("swaps the nearest runner-up when three groups would clash", () => {
-    // Seeds 1-3 are A1 B1 C1, 4-6 are A2 B2 C2. seedOrder pairs 3 (C1) with 6 (C2).
-    expect(groupKnockoutOrder(3, 2)).toEqual([1, 8, 4, 6, 2, 7, 3, 5]);
+  it.each(range(8))("puts a group's winner and runner-up in opposite halves with %i groups, like seeds 1 and 2", (g) => {
+    const order = groupKnockoutOrder(g, 2);
+    const half = order.length / 2;
+    for (let group = 0; group < g; group++) {
+      const [winner, runnerUp] = [order.indexOf(group + 1), order.indexOf(g + group + 1)];
+      expect(winner < half).not.toBe(runnerUp < half);
+    }
+    expect([...order].sort((a, b) => a - b)).toEqual(range(order.length));
+  });
+
+  it("gives each half's runner-up places to the other half's runners-up, best seed first", () => {
+    // Seeds 1-4 are A1 B1 C1 D1, 5-8 A2 B2 C2 D2. A1 and D1 start in the top half, so B2 and C2 do too.
+    expect(groupKnockoutOrder(4, 2)).toEqual([1, 7, 4, 6, 2, 8, 3, 5]);
+    // A1 alone in the top half: B2 and C2 meet there, A2 goes to the bottom against C1.
+    expect(groupKnockoutOrder(3, 2)).toEqual([1, 8, 5, 6, 2, 7, 3, 4]);
   });
 
   it.each([
