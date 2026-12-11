@@ -24,6 +24,10 @@ const PUBLIC_WRITES = new Set([
 ]);
 // Reads that need a token.
 const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
+// Reads that need a session (#264): a group's invite code and member list are for
+// its admins. They answer 404 while the toggle is off, and check their own rules
+// (groupInvite.test.ts, groupMembers.test.ts).
+const GROUP_ADMIN_READS = new Set(["GET /backend/groups/[slug]/invite", "GET /backend/groups/[slug]/members"]);
 
 // Every other write is classified by the least role that may make it in a group
 // (#263, lib/server/accounts/permissions.ts). A new write route fails the
@@ -43,12 +47,22 @@ const ADMIN_WRITES = new Set([
   "DELETE /backend/tournaments/[tournamentId]",
 ]);
 // Writes about accounts and the group registry rather than one group's data.
-// They need a session and check their own rules (groups.test.ts, groupJoin.test.ts).
-const ACCOUNT_WRITES = new Set(["POST /backend/groups", "POST /backend/groups/join"]);
+// They need a session and check their own rules (groups.test.ts, groupJoin.test.ts,
+// and for managing a group, groupInvite.test.ts and groupMembers.test.ts, #264).
+const ACCOUNT_WRITES = new Set([
+  "POST /backend/groups",
+  "POST /backend/groups/join",
+  "POST /backend/groups/[slug]/invite",
+  "PUT /backend/groups/[slug]/members/[userId]",
+  "DELETE /backend/groups/[slug]/members/[userId]",
+]);
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
-const publicReads = endpoints.filter((e) => e.method === "GET" && !PRIVATE_READS.has(e.label));
+const groupAdminReads = endpoints.filter((e) => GROUP_ADMIN_READS.has(e.label));
+const publicReads = endpoints.filter(
+  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !GROUP_ADMIN_READS.has(e.label),
+);
 const memberWrites = writes.filter((e) => MEMBER_WRITES.has(e.label));
 const adminWrites = writes.filter((e) => ADMIN_WRITES.has(e.label));
 const groupWrites = [...memberWrites, ...adminWrites];
@@ -59,12 +73,12 @@ describe("auth sweep over every route", () => {
     expect(publicReads.length).toBeGreaterThanOrEqual(8);
   });
 
-  it.each([...writes, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
     const res = await request(method, path, { body: {} });
     expect(res.status).toBe(401);
   });
 
-  it.each([...writes, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects a forged token", async ({ method, path }) => {
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
   });
@@ -76,7 +90,7 @@ describe("auth sweep over every route", () => {
 
   it("classifies only routes that exist", () => {
     const labels = new Set(endpoints.map((e) => e.label));
-    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
+    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...GROUP_ADMIN_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
     expect(listed.filter((label) => !labels.has(label))).toEqual([]);
   });
 
@@ -185,14 +199,30 @@ describe("login", () => {
   });
 
   it("reports whether auth is enabled", async () => {
-    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true });
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: true, methods: ["password"] });
+    // No shared code and no way to sign account sessions: the answer is the plain one.
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
     expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false });
   });
 
-  it("allows anonymous writes and refuses login when auth is disabled", async () => {
+  it("keeps listing the account methods when only the shared code is unset (#280)", async () => {
+    // Accounts sign sessions with PONGHUB_AUTH_SECRET, not the shared code.
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    expect((await anonymous.get("/backend/auth/status")).body).toEqual({ enabled: false, methods: ["password"] });
+  });
+
+  it("allows anonymous writes and refuses login when auth is disabled", async () => {
+    // Disabled means neither the shared code nor PONGHUB_AUTH_SECRET (which accounts need) is set.
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
     expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(201);
     expect((await request("POST", "/backend/auth/login", { body: { code: "x" } })).status).toBe(503);
+  });
+
+  it("needs a session for writes when accounts are on and only PONGHUB_AUTH_SECRET is set (#263)", async () => {
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(401);
   });
 });

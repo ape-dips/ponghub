@@ -18,14 +18,14 @@ function getSigningKey(): string {
 }
 
 /**
- * The secret v2 session keys are derived from (lib/server/accounts/tokens.ts), or
- * null when neither secret is set. Unlike getSigningKey() it never falls back to a
- * hash of the empty string, which anyone could compute.
+ * The secret v2 session keys are derived from (lib/server/accounts/tokens.ts):
+ * PONGHUB_AUTH_SECRET, or null when it's unset. Never the shared code: everyone
+ * who plays knows it, and a session names one person, so anyone could forge a
+ * session for any account (#280). v1 tokens may use it (getSigningKey above)
+ * because they only grant what the code itself grants.
  */
 export function tokenSecret(): string | null {
-  const authSecret = (process.env.PONGHUB_AUTH_SECRET ?? "").trim();
-  if (authSecret || getSharedSecret()) return getSigningKey();
-  return null;
+  return (process.env.PONGHUB_AUTH_SECRET ?? "").trim() || null;
 }
 
 const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(

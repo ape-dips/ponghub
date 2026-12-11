@@ -6,22 +6,29 @@
 //
 // Uses this worktree's e2e port (dev port + 1000) and Redis namespace, so it runs
 // alongside this worktree's `pnpm dev` and other worktrees. See worktree-env.mjs.
+//
+// `--accounts`: the build with the `accounts` toggle on (.next-accounts), on the
+// accounts port (dev port + 4000) with its own Redis namespace (`<prefix>accounts:`),
+// for playwright.accounts.config.ts. It runs next to the toggle-off e2e server.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { ensureBuild } from "./prod-build.mjs";
-import { LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
+import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
+import { LOCAL_AUTH_SECRET, LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-const { e2ePort, keyPrefix } = currentWorktreeEnv();
-const env = {
+const accounts = process.argv.includes("--accounts");
+const { e2ePort, accountsPort, keyPrefix } = currentWorktreeEnv();
+const base = {
   ...process.env,
-  PONGHUB_KEY_PREFIX: keyPrefix,
+  PONGHUB_KEY_PREFIX: accounts ? `${keyPrefix}accounts:` : keyPrefix,
   PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
+  PONGHUB_AUTH_SECRET: process.env.PONGHUB_AUTH_SECRET?.trim() || LOCAL_AUTH_SECRET,
   // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
   PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
   NEXT_TELEMETRY_DISABLED: "1",
 };
+const env = accounts ? accountsBuildEnv(base) : base;
 
 const run = (command) => {
   const result = spawnSync(command, { env, stdio: "inherit", shell: true });
@@ -30,4 +37,4 @@ const run = (command) => {
 
 if (env.KV_USE_LOCAL_REDIS === "1") run("node scripts/seed-local-redis.mjs --if-empty");
 await ensureBuild(env);
-run(`next start --port ${e2ePort}`);
+run(`next start --port ${accounts ? accountsPort : e2ePort}`);

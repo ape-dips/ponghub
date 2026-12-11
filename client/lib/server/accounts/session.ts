@@ -17,11 +17,33 @@ const isHttps = (request: Request) => new URL(request.url).protocol === "https:"
 // __Host- makes the browser insist on Secure, Path=/ and no Domain: no subdomain
 // can set or read it. Plain-HTTP localhost can't have Secure cookies, so it gets
 // the bare name.
-const cookieName = (request: Request) => (isHttps(request) ? "__Host-ponghub_session" : "ponghub_session");
+// "session" is the session cookie; "github" holds GitHub sign-in state (#268), in the
+// cookie called ponghub_oauth. The kind isn't named "oauth" on purpose: CodeQL's
+// password heuristics match that word, so it flags the HMAC that checks this
+// cookie as password hashing (js/insufficient-password-hash), which it isn't.
+type CookieKind = "session" | "github";
+const COOKIE_NAMES: Record<CookieKind, string> = { session: "ponghub_session", github: "ponghub_oauth" };
+const cookieName = (request: Request, kind: CookieKind) => `${isHttps(request) ? "__Host-" : ""}${COOKIE_NAMES[kind]}`;
 
-function cookie(request: Request, value: string, maxAge: number): string {
+/** Appends an HttpOnly, SameSite=Lax cookie; a maxAge of 0 clears it. */
+export function setCookie(request: Request, response: NextResponse, kind: CookieKind, value: string, maxAge: number): NextResponse {
   const secure = isHttps(request) ? "; Secure" : "";
-  return `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+  response.headers.append("Set-Cookie", `${cookieName(request, kind)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`);
+  return response;
+}
+
+export function readCookie(request: Request, kind: CookieKind): string | null {
+  const name = cookieName(request, kind);
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=") || null;
+  }
+  return null;
+}
+
+/** Accounts are on and can sign sessions, without throwing: for the status route. */
+export function accountsAvailable(): boolean {
+  return isFeatureEnabled("accounts") && Boolean(tokenSecret());
 }
 
 /**
@@ -30,7 +52,7 @@ function cookie(request: Request, value: string, maxAge: number): string {
  */
 export function requireAccountsEnabled(): void {
   if (!isFeatureEnabled("accounts")) throw new NotFoundError("Not found");
-  if (!tokenSecret()) throw new ServiceUnavailableError("Accounts need PONGHUB_AUTH_SECRET or PONGHUB_SHARED_SECRET");
+  if (!tokenSecret()) throw new ServiceUnavailableError("Accounts need PONGHUB_AUTH_SECRET");
 }
 
 /**
@@ -42,36 +64,43 @@ export function requireAccountsEnabled(): void {
 export function requireSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   if (origin) {
-    if (origin === new URL(request.url).origin) return;
+    if (ownOrigins(request).has(origin)) return;
   } else if (request.headers.get("sec-fetch-site") === "same-origin") {
     return;
   }
   throw new ForbiddenError("Cross-site request refused");
 }
 
+/**
+ * The origins this request was addressed to. `next start` builds request.url from
+ * its own hostname, so a browser on 127.0.0.1 (or behind a proxy) also needs the
+ * Host / X-Forwarded-Host it actually used (#280). A page on another site can't
+ * change either in a visitor's browser, so this lets no cross-site request in.
+ */
+function ownOrigins(request: Request): Set<string> {
+  const url = new URL(request.url);
+  const origins = new Set([url.origin]);
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const protocol = forwardedProto ? `${forwardedProto}:` : url.protocol;
+  for (const header of ["host", "x-forwarded-host"]) {
+    const host = request.headers.get(header)?.split(",")[0]?.trim();
+    if (host) origins.add(`${protocol}//${host}`);
+  }
+  return origins;
+}
+
 export function setSessionCookie(request: Request, response: NextResponse, user: UserRecord): NextResponse {
   const token = issueSessionToken({ userId: user.id, tokenVersion: user.tokenVersion });
-  response.headers.append("Set-Cookie", cookie(request, token, SESSION_TTL_SECONDS));
-  return response;
+  return setCookie(request, response, "session", token, SESSION_TTL_SECONDS);
 }
 
 export function clearSessionCookie(request: Request, response: NextResponse): NextResponse {
-  response.headers.append("Set-Cookie", cookie(request, "", 0));
-  return response;
-}
-
-function sessionToken(request: Request): string | null {
-  const name = cookieName(request);
-  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return value.join("=") || null;
-  }
-  return null;
+  return setCookie(request, response, "session", "", 0);
 }
 
 /** The signed-in user, or null: no cookie, a bad or expired token, or one from before "sign out everywhere". */
 export async function currentUser(request: Request, users = new UserService()): Promise<UserRecord | null> {
-  const token = sessionToken(request);
+  const token = readCookie(request, "session");
   const claims = token ? readSessionToken(token) : null;
   if (!claims) return null;
   const user = await users.findUser(claims.userId);

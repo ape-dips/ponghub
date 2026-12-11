@@ -16,7 +16,10 @@ type GroupStageProps = {
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const num = "px-2 text-right font-stats tabular-nums";
 
-/** A group's table: rank, player, played, won, lost, difference. `compact` keeps rank, player, won and difference. */
+/**
+ * A group's table: rank, player, played, won, lost, game difference, point difference (the tie-breaks
+ * after wins, docs/how-it-works.md). `compact` drops played and lost.
+ */
 export function GroupTable({ tournament, group, names, compact = false }: { tournament: Tournament; group: TournamentGroup; names: Map<number, string>; compact?: boolean }) {
   const copy = useTournamentCopy();
   const t = copy.table;
@@ -37,7 +40,8 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
           <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.played[1]} className="no-underline">{t.played[0]}</abbr></th>
           <th scope="col" className={`${num} w-10 font-medium`}><abbr title={t.won[1]} className="no-underline">{t.won[0]}</abbr></th>
           <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.lost[1]} className="no-underline">{t.lost[0]}</abbr></th>
-          <th scope="col" className={`${num} w-14 pr-3 font-medium`}><abbr title={t.difference} className="no-underline">±</abbr></th>
+          <th scope="col" className={`${num} w-12 font-medium`}><abbr title={t.games[1]} className="no-underline">{t.games[0]}</abbr></th>
+          <th scope="col" className={`${num} w-14 pr-3 font-medium`}><abbr title={t.points[1]} className="no-underline">{t.points[0]}</abbr></th>
         </tr>
       </thead>
       <tbody>
@@ -54,7 +58,8 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
               <td className={`${num} ${full} text-muted-foreground`}>{row.played}</td>
               <td className={`${num} text-foreground`}>{row.won}</td>
               <td className={`${num} ${full} text-muted-foreground`}>{row.lost}</td>
-              <td className={`${num} pr-3 text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
+              <td className={`${num} text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
+              <td className={`${num} pr-3 text-muted-foreground`}>{signed(row.pointsWon - row.pointsLost)}</td>
             </tr>
           );
         })}

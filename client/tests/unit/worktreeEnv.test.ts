@@ -10,7 +10,13 @@ const wt = (name: string) => ({
 
 describe("resolveWorktreeEnv", () => {
   it("keeps port 3000 and unprefixed keys in the main checkout", () => {
-    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, e2ePort: 4000, visualPort: 5000, keyPrefix: "" });
+    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, e2ePort: 4000, visualPort: 5000, accountsPort: 7000, keyPrefix: "" });
+  });
+
+  it("keeps every worktree's accounts server off Redis's port", () => {
+    for (let port = 3100; port < 3900; port++) {
+      expect(resolveWorktreeEnv(wt("x"), { PORT: String(port) }).accountsPort).not.toBe(6379);
+    }
   });
 
   it("gives a linked worktree its own port and key prefix", () => {
@@ -34,6 +40,7 @@ describe("resolveWorktreeEnv", () => {
       port: 4321,
       e2ePort: 5321,
       visualPort: 6321,
+      accountsPort: 8321,
       keyPrefix: "x:",
     });
   });

@@ -1,7 +1,7 @@
 // The group stage of a "groups" tournament: who goes in which group, who plays
 // whom, and the group tables. Pure and client-importable, so the server uses it
 // to fill the knockout and the UI uses it to show the tables.
-import { groupKnockoutOrder } from "@/lib/tournamentKnockout";
+import { buildKnockout, groupKnockoutOrder, knockoutStarted } from "@/lib/tournamentKnockout";
 import type { GroupStanding, Tournament, TournamentGroup, TournamentMatch } from "@/lib/types";
 
 export const MIN_GROUP_SIZE = 3;
@@ -185,19 +185,40 @@ export function isGroupStageComplete(tournament: Tournament): boolean {
   return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
 }
 
+/** True once every match in the group has a result. */
+export function isGroupComplete(tournament: Tournament, groupId: string): boolean {
+  const matches = groupMatches(tournament, groupId);
+  return matches.length > 0 && matches.every((m) => m.winnerId !== undefined);
+}
+
 /**
  * The knockout seeds, best first: the group winners in group order, then the
- * runners-up in group order (A1, B1, ..., A2, B2, ...).
+ * runners-up in group order (A1, B1, ..., A2, B2, ...). A group still playing
+ * leaves its places null.
  */
-export function groupQualifiers(tournament: Tournament): number[] {
+export function groupQualifiers(tournament: Tournament): (number | null)[] {
   const groups = tournament.groups ?? [];
-  const tables = groups.map((g) => groupStandings(tournament, g.id));
+  const tables = groups.map((g) => (isGroupComplete(tournament, g.id) ? groupStandings(tournament, g.id) : []));
   const places = tournament.advancePerGroup ?? 2;
-  const seeds: number[] = [];
+  const seeds: (number | null)[] = [];
   for (let place = 0; place < places; place++) {
-    for (const table of tables) if (table[place]) seeds.push(table[place].playerId);
+    for (const table of tables) seeds.push(table[place]?.playerId ?? null);
   }
   return seeds;
+}
+
+/**
+ * (Re)builds the knockout from the group tables, in place: every finished
+ * group's qualifiers take their places, a group still playing leaves its slots
+ * empty, and the stage moves to "knockout" once every group is done. Does
+ * nothing to a knockout that has a result in, or to a knockout tournament.
+ */
+export function placeQualifiers(tournament: Tournament): void {
+  const groups = tournament.groups ?? [];
+  if (groups.length === 0 || knockoutStarted(tournament)) return;
+  tournament.stage = isGroupStageComplete(tournament) ? "knockout" : "group";
+  const order = groupKnockoutOrder(groups.length, tournament.advancePerGroup ?? 2);
+  tournament.matches = [...tournament.matches.filter(isGroupMatch), ...buildKnockout(groupQualifiers(tournament), order)];
 }
 
 /**
