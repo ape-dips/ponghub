@@ -10,7 +10,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { ForbiddenError, UnauthorizedError } from "@/lib/server/errors";
 
 // Who may change what (#257, #263). Every write route calls requireRole() first:
-//   1. authenticate (401), 2. the caller resolves the group (404),
+//   1. authenticate (401), 2. resolve the group (404, requireGroupRole),
 //   3. authorize (403), then the route parses its body and takes the write lock.
 // With the accounts toggle off it is exactly requireAuthToken(): the shared-code
 // token or nothing, so production behaves as it did before accounts.
@@ -76,8 +76,24 @@ function refuse(needed: Level): never {
  * cookie on an unsafe method, from another site.
  */
 export async function requireRole(request: Request, group: GroupRef, action: Action): Promise<Principal> {
+  return (await requireGroupRole(request, async () => group, action)).principal;
+}
+
+/** Finds the group a request is about: a fixed one, or the slug in the URL (#265). Throws 404 when there is none. */
+export type GroupResolver = () => Promise<GroupRef>;
+
+/**
+ * As requireRole(), for a group found from the request: authenticates first
+ * (401), then resolves the group (404, so nobody learns which groups exist
+ * without credentials), then authorizes in that group (403).
+ */
+export async function requireGroupRole(
+  request: Request,
+  resolve: GroupResolver,
+  action: Action,
+): Promise<{ principal: Principal; group: GroupRef }> {
   // The backup token works whatever the toggle: it only adds a way to read the export.
-  if (action === "admin.export" && isBackupToken(request)) return { kind: "backup" };
+  if (action === "admin.export" && isBackupToken(request)) return { principal: { kind: "backup" }, group: await resolve() };
 
   // With the toggle off, or with no secret to sign sessions, there are no accounts:
   // the shared-code token or nothing, exactly as before accounts. Writes are open
@@ -85,14 +101,15 @@ export async function requireRole(request: Request, group: GroupRef, action: Act
   // PONGHUB_AUTH_SECRET was unset, shared code or not).
   if (!isFeatureEnabled("accounts") || !tokenSecret()) {
     requireAuthToken(request);
-    return authEnabled() ? { kind: "sharedCode" } : { kind: "open" };
+    return { principal: authEnabled() ? { kind: "sharedCode" } : { kind: "open" }, group: await resolve() };
   }
 
   const needed = PERMISSIONS[action];
   if (authEnabled() && hasValidAuthToken(request)) {
+    const group = await resolve();
     const allowed = group.id === LEGACY_GROUP_ID && (needed !== "siteAdmin" || SHARED_CODE_EXTRAS.has(action));
     if (!allowed) refuse(needed);
-    return { kind: "sharedCode" };
+    return { principal: { kind: "sharedCode" }, group };
   }
 
   const user = await currentUser(request);
@@ -100,9 +117,10 @@ export async function requireRole(request: Request, group: GroupRef, action: Act
   // A header token can't be sent by another site; a cookie can.
   if (!SAFE_METHODS.has(request.method)) requireSameOrigin(request);
 
+  const group = await resolve();
   const siteAdmin = isSiteAdmin(user);
   const role = user.memberships.find((m) => m.groupId === group.id)?.role ?? null;
   const level: Level | null = siteAdmin ? "siteAdmin" : role;
   if (!level || RANK[level] < RANK[needed]) refuse(needed);
-  return { kind: "user", user, role, siteAdmin };
+  return { principal: { kind: "user", user, role, siteAdmin }, group };
 }
