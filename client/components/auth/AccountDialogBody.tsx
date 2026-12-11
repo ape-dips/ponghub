@@ -51,10 +51,11 @@ export default function AccountDialogBody() {
               Access code
             </Tabs.Trigger>
           </Tabs.List>
-          <Tabs.Content value="account" className="outline-none">
+          {/* tabIndex -1: each panel starts with a field, so the panel itself is no tab stop (#298). */}
+          <Tabs.Content value="account" tabIndex={-1} className="outline-none">
             {account}
           </Tabs.Content>
-          <Tabs.Content value="code" className="outline-none">
+          <Tabs.Content value="code" tabIndex={-1} className="outline-none">
             <AccessCodeForm stacked />
           </Tabs.Content>
         </Tabs.Root>

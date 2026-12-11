@@ -2,6 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
 import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
+import { ownNetwork } from "./network";
 
 // The account UI (#267), with the `accounts` toggle on: playwright.accounts.config.ts
 // runs this folder against its own toggle-on build and Redis namespace. Every test
@@ -51,11 +52,12 @@ async function openAccountMenu(page: Page, account: Account) {
 }
 
 const freshPage = async (browser: Browser) => {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await browser.newContext({ extraHTTPHeaders: ownNetwork() })).newPage();
   await watchToasts(page);
   return page;
 };
 
+test.use({ extraHTTPHeaders: async ({}, provide) => provide(ownNetwork()) });
 test.beforeEach(({ page }) => watchToasts(page));
 
 test.describe("accounts", () => {
@@ -85,7 +87,7 @@ test.describe("accounts", () => {
     await other.context().close();
 
     await signIn(page, account, "not-the-password");
-    await expectToast(page, "Could not sign in", "Wrong email or password");
+    await expect(dialog(page).getByRole("alert")).toHaveText("Wrong email or password");
     await expect(dialog(page)).toBeVisible();
 
     await dialog(page).getByLabel("Password").fill(account.password);
@@ -107,7 +109,7 @@ test.describe("accounts", () => {
     await form.getByLabel("Email").fill(account.email);
     await form.getByLabel("Password").fill(PASSWORD);
     await form.getByRole("button", { name: "Create account", exact: true }).click();
-    await expectToast(page, "Could not create account");
+    await expect(form.getByRole("alert")).toHaveText("An account with that email already exists");
     await expect(form).toBeVisible();
   });
 
