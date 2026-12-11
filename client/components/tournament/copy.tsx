@@ -13,6 +13,8 @@ export type TournamentCopy = {
   lang: string;
   roundName: (index: number, total: number) => string;
   roundShortName: (index: number, total: number) => string;
+  /** The match between the semifinal losers: [name, short name]. */
+  thirdPlace: [string, string];
   groupName: (group: TournamentGroup) => string;
   bye: string;
   champion: string;
@@ -23,6 +25,7 @@ export const EN: TournamentCopy = {
   lang: "en",
   roundName,
   roundShortName,
+  thirdPlace: ["Third place", "3rd"],
   groupName: (group) => group.name,
   bye: "Bye",
   champion: "Champion",
@@ -45,6 +48,7 @@ export const NB: TournamentCopy = {
   lang: "nb",
   roundName: (index, total) => ["Finale", "Semifinale", "Kvartfinale"][fromEnd(index, total)] ?? `Runde ${index + 1}`,
   roundShortName: (index, total) => ["Finale", "SF", "KF"][fromEnd(index, total)] ?? `R${index + 1}`,
+  thirdPlace: ["Bronsefinale", "Bronse"],
   groupName: (group) => `Gruppe ${group.id}`,
   bye: "Står over",
   champion: "Vinner",

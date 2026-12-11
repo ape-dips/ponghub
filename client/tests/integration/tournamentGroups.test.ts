@@ -12,6 +12,7 @@ import {
   pairings,
   playGroupStage,
   playMatch,
+  thirdPlace,
 } from "./harness/tournament";
 import type { Match, Tournament } from "@/lib/types";
 
@@ -62,7 +63,7 @@ describe("creating a groups tournament", () => {
     }
     // 6 qualifiers: a bracket of 8 with byes for the top two seeds, nobody placed yet.
     const knockout = t.matches.filter((m) => m.stage === "knockout");
-    expect(knockout).toHaveLength(7);
+    expect(knockout).toHaveLength(8); // 4 + 2 + 1, and third place
     expect(knockout.every((m) => m.playerOneId === null && m.playerTwoId === null && m.winnerId === undefined)).toBe(true);
     expect(knockoutRound(t, 0).map((m) => m.isBye)).toEqual([true, false, true, false]);
   });
@@ -294,8 +295,13 @@ describe("the group stage", () => {
     // Both runners-up won their semi-finals.
     expect([final.playerOneId, final.playerTwoId]).toEqual([at(t, "B", 2), at(t, "A", 2)]);
     t = (await playMatch(api, t, final, at(t, "A", 2))).body;
+    expect(t).toMatchObject({ status: "active", winnerId: at(t, "A", 2) });
+    // The group winners lost their semi-finals, so they play for third.
+    const third = thirdPlace(t)!;
+    expect([third.playerOneId, third.playerTwoId]).toEqual([at(t, "A", 1), at(t, "B", 1)]);
+    t = (await playMatch(api, t, third, at(t, "B", 1))).body;
     expect(t).toMatchObject({ status: "completed", winnerId: at(t, "A", 2) });
-    expect(await listMatches()).toHaveLength(12 + 3);
+    expect(await listMatches()).toHaveLength(12 + 4);
   });
 });
 

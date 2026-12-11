@@ -20,10 +20,14 @@ export function playMatch(api: Client, t: Tournament, match: TournamentMatch, wi
 export const groupMatches = (t: Tournament, groupId?: string) =>
   t.matches.filter((m) => m.stage === "group" && (groupId === undefined || m.groupId === groupId));
 
+/** One round of the bracket, in bracket order. The third-place match is left out (see `thirdPlace`). */
 export const knockoutRound = (t: Tournament, round: number) =>
   t.matches
-    .filter((m) => m.stage !== "group" && m.round === round)
+    .filter((m) => m.stage !== "group" && !m.thirdPlace && m.round === round)
     .sort((a, b) => a.position - b.position);
+
+/** The match between the semifinal losers, if the tournament has one. */
+export const thirdPlace = (t: Tournament) => t.matches.find((m) => m.thirdPlace);
 
 /**
  * Plays every undecided group match, the winner picked by `pick` (default:

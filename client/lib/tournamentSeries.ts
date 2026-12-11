@@ -16,9 +16,9 @@ export const bestOf = (format: TournamentFormat): number => Number(format.slice(
 /** "Best of 3". */
 export const formatLabel = (format: TournamentFormat) => `Best of ${bestOf(format)}`;
 
-/** The final: the knockout match in the last round. */
+/** The final: the knockout match in the last round that isn't for third place. Third place plays at the knockout's length. */
 export function isFinal(tournament: Tournament, match: TournamentMatch): boolean {
-  if (match.stage === "group") return false;
+  if (match.stage === "group" || match.thirdPlace) return false;
   const last = Math.max(...tournament.matches.filter((m) => m.stage !== "group").map((m) => m.round));
   return match.round === last;
 }

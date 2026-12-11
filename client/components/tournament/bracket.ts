@@ -2,16 +2,17 @@
 // and the group-stage preview in the create dialog. No React, so they are
 // unit tested directly (tests/unit/tournamentBracket.test.ts).
 import { isGroupMatch, maxGroupCount, MIN_GROUP_SIZE } from "@/lib/tournamentGroups";
+import { isThirdPlaceMatch, thirdPlaceMatch } from "@/lib/tournamentKnockout";
 import type { Tournament, TournamentMatch } from "@/lib/types";
 
-export { isGroupMatch };
+export { isGroupMatch, thirdPlaceMatch };
 export const isDecided = (m: TournamentMatch) => m.winnerId !== undefined;
 /** Both players known, not a bye. */
 export const hasPlayers = (m: TournamentMatch) => !m.isBye && m.playerOneId !== null && m.playerTwoId !== null;
 
-/** Knockout matches by round, each round in bracket order. */
+/** Knockout matches by round, each round in bracket order. The third-place match is apart (thirdPlaceMatch). */
 export function knockoutRounds(tournament: Tournament): TournamentMatch[][] {
-  const knockout = tournament.matches.filter((m) => !isGroupMatch(m));
+  const knockout = tournament.matches.filter((m) => !isGroupMatch(m) && !isThirdPlaceMatch(m));
   if (knockout.length === 0) return [];
   const last = Math.max(...knockout.map((m) => m.round));
   return Array.from({ length: last + 1 }, (_, r) =>
@@ -65,9 +66,10 @@ export function upNext(tournament: Tournament, limit = 4): TournamentMatch[] {
   for (let i = 0; groups.some((g) => i < g.length); i++) {
     for (const g of groups) if (g[i]) interleaved.push(g[i]);
   }
+  // Third place is played before the final, as at the big tournaments.
   const knockout = open
     .filter((m) => !isGroupMatch(m) && tournament.stage !== "group")
-    .sort((a, b) => a.round - b.round || a.position - b.position);
+    .sort((a, b) => a.round - b.round || Number(isThirdPlaceMatch(b)) - Number(isThirdPlaceMatch(a)) || a.position - b.position);
 
   const busy = new Set<number>();
   const next: TournamentMatch[] = [];

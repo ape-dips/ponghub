@@ -114,6 +114,12 @@ test.describe("tournament bracket", () => {
       await expect(page.getByRole("region", { name: "Champion" })).toHaveCount(0);
     });
 
+    await test.step("third place: the semifinal losers, apart from the bracket's lines", async () => {
+      const third = page.getByTestId("third-place");
+      await expect(third.getByRole("heading", { name: "Third place" })).toBeVisible();
+      await expectPlayable(card(page, s4, s2, third));
+    });
+
     await test.step("final, best of 3: the champion is shown", async () => {
       await recordSeries(page, card(page, s1, s6), [s1, s6], { format: "Best of 3", games: [[11, 6], [11, 8]], checkRatings: true });
       await finishRecording(page);
@@ -124,13 +130,22 @@ test.describe("tournament bracket", () => {
       await winnerCard.getByRole("button", { name: "Close", exact: true }).click();
       await expect(page.getByRole("region", { name: "Champion" })).toContainText(s1.name);
       expect(await cardScores(card(page, s1, s6))).toEqual(["11", "11", "6", "8"]);
+      // Third place is still to play, so it isn't over yet.
+      await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    });
+
+    await test.step("third place after the final: the 2 seed takes it and the tournament is over", async () => {
+      await recordSeries(page, card(page, s4, s2), [s4, s2], { games: [[9, 11]] });
+      await finishRecording(page);
+      await expect(page.getByRole("dialog")).toHaveCount(0); // the champion was already named
+      await expect(page.getByText("Completed", { exact: true })).toBeVisible();
     });
 
     await test.step("results show up in the games recorded, ratings and history", async () => {
       const tournament = (await getTournament(request, id))!;
       expect(tournament).toMatchObject({ status: "completed", winnerId: s1.id });
       const recorded = tournament.matches.flatMap((m) => m.matchRecordIds ?? []);
-      expect(recorded).toHaveLength(1 + 3 + 1 + 1 + 2);
+      expect(recorded).toHaveLength(1 + 3 + 1 + 1 + 2 + 1);
       // Stored scores follow the match's own player order, so read them per player.
       const stored = await storedMatches(request);
       const upsetIds = tournament.matches.find((m) => m.id === "r0m3")?.matchRecordIds ?? [];
@@ -187,6 +202,8 @@ test.describe("tournament bracket", () => {
     await finishRecording(page);
     await recordSeries(page, card(page, s2, s3), [s2, s3]);
     await finishRecording(page);
+    await recordSeries(page, card(page, s4, s3), [s4, s3]);
+    await finishRecording(page);
     await recordSeries(page, card(page, s1, s2), [s1, s2]);
     await finishRecording(page);
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
@@ -199,6 +216,7 @@ test.describe("tournament bracket", () => {
         (m) => m.playerIds.includes(a.id) && m.playerIds.includes(b.id),
       ).length;
     const finalGamesBefore = await gamesBetween(s1, s2);
+    const thirdGamesBefore = await gamesBetween(s4, s3);
     const upsetGamesBefore = await gamesBetween(s1, s4);
 
     // The 4 seed beat the 1 seed after all: 5-11.
@@ -221,6 +239,9 @@ test.describe("tournament bracket", () => {
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     // The stale final game was deleted; the replaced 1v4 game was swapped for the new one.
     expect(await gamesBetween(s1, s2)).toBe(finalGamesBefore - 1);
+    // Third place now has the 1 seed in it, so its old result is gone too.
+    expect(await gamesBetween(s4, s3)).toBe(thirdGamesBefore - 1);
+    await expectPlayable(card(page, s1, s3, page.getByTestId("third-place")));
     expect(await gamesBetween(s1, s4)).toBe(upsetGamesBefore);
     const newest = (await storedMatches(request))
       .filter((m) => m.playerIds.includes(s1.id) && m.playerIds.includes(s4.id))

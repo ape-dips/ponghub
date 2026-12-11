@@ -26,6 +26,9 @@ const makeRequest = (body: unknown): Request =>
     body: JSON.stringify(body),
   });
 
+// What Next passes for a route without dynamic segments.
+const noParams = { params: Promise.resolve({}) };
+
 describe("POST /backend/players name validation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -33,7 +36,7 @@ describe("POST /backend/players name validation", () => {
 
   it("returns 400 when name exceeds 100 characters", async () => {
     const longName = "a".repeat(101);
-    const response = await POST(makeRequest({ name: longName }));
+    const response = await POST(makeRequest({ name: longName }), noParams);
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: string };
     expect(body.error).toBe("Player name must be 100 characters or less");
@@ -41,21 +44,21 @@ describe("POST /backend/players name validation", () => {
 
   it("returns 400 when trimmed name exceeds 100 characters", async () => {
     const longName = "  " + "a".repeat(101) + "  ";
-    const response = await POST(makeRequest({ name: longName }));
+    const response = await POST(makeRequest({ name: longName }), noParams);
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: string };
     expect(body.error).toBe("Player name must be 100 characters or less");
   });
 
   it("returns 400 when name is empty", async () => {
-    const response = await POST(makeRequest({ name: "" }));
+    const response = await POST(makeRequest({ name: "" }), noParams);
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: string };
     expect(body.error).toBe("Name must be provided");
   });
 
   it("returns 400 when name is missing", async () => {
-    const response = await POST(makeRequest({}));
+    const response = await POST(makeRequest({}), noParams);
     expect(response.status).toBe(400);
   });
 
@@ -67,7 +70,7 @@ describe("POST /backend/players name validation", () => {
     };
     vi.mocked(withWriteLock).mockImplementation((write) => write(services as never));
 
-    const response = await POST(makeRequest({ name: "a".repeat(100) }));
+    const response = await POST(makeRequest({ name: "a".repeat(100) }), noParams);
     expect(response.status).toBe(201);
   });
 });

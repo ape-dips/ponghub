@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { login } from "./harness/api";
 import { addPlayers } from "./harness/scenario";
 import { seedSeasons } from "./harness/seed";
-import { createTournament, groupMatches, knockoutRound, playGroupStage, playMatch } from "./harness/tournament";
+import { createTournament, groupMatches, knockoutRound, playGroupStage, playMatch, thirdPlace } from "./harness/tournament";
 import type { Tournament } from "@/lib/types";
 
 let api: Awaited<ReturnType<typeof login>>;
@@ -83,6 +83,7 @@ describe("recording with series lengths set", () => {
       status: 400,
       body: { error: "This tournament plays the final as best of 7" },
     });
+    t = (await playMatch(api, t, thirdPlace(t)!, thirdPlace(t)!.playerOneId!, "bo5")).body;
     const res = await playMatch(api, t, final, final.playerOneId!, "bo7");
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: "completed", winnerId: final.playerOneId });

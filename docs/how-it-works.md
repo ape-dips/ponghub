@@ -67,6 +67,16 @@ Code: [`client/lib/tournamentKnockout.ts`](../client/lib/tournamentKnockout.ts).
   meet in the final.
 - When the player count isn't a power of two (8, 16, ...), the best seeds get
   the byes and go straight to round 2.
+- The two semifinal losers play for third place. A tournament with only one
+  semifinal match (2 or 3 players) has no third-place match.
+- The final decides the champion. The tournament is finished once the final
+  and the third-place match have both been played, in either order.
+- Correcting a semifinal so the other player wins also changes who plays for
+  third. A third-place result that was already in is removed, along with the
+  final's.
+- Tournaments that were still running when third-place matches arrived got
+  one, with the semifinal losers already known put in. Finished tournaments
+  were left as they were.
 
 ### Groups + knockout tournaments: the draw
 
@@ -181,7 +191,8 @@ Code: `requiredFormat` in [`client/lib/tournamentSeries.ts`](../client/lib/tourn
 
 - A tournament either lets each match's length (best of 1, 3, 5 or 7) be
   picked when its result is recorded, or sets one length per stage: group
-  matches, knockout matches and the final.
+  matches, knockout matches and the final. The third-place match is played
+  at the knockout matches' length.
 - With set lengths, a result recorded at any other length is refused. The
   record form shows the length and offers no choice.
 - The lengths can be changed while the tournament runs. They apply to the

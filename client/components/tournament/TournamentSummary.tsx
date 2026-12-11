@@ -70,8 +70,9 @@ type UpNextProps = {
 };
 
 function UpNextRow({ match, names, totalRounds }: Omit<UpNextProps, "matches" | "canRecord" | "onOpen"> & { match: TournamentMatch }) {
+  const { thirdPlace } = useTournamentCopy();
   const [one, two] = [match.playerOneId, match.playerTwoId].map((id) => (id === null ? "TBD" : (names.get(id) ?? "Unknown")));
-  const where = match.groupId ? `Group ${match.groupId}` : roundShortName(match.round, totalRounds);
+  const where = match.groupId ? `Group ${match.groupId}` : match.thirdPlace ? thirdPlace[1] : roundShortName(match.round, totalRounds);
   return (
     <>
       <span title={one} className="min-w-0 truncate text-right text-foreground">{one}</span>

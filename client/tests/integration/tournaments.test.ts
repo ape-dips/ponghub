@@ -19,8 +19,10 @@ async function create(participantIds: number[], name = "Office Cup") {
   return res.body;
 }
 
+/** One round of the bracket; the third-place match is `third(t)`. */
 const round = (t: Tournament, r: number) =>
-  t.matches.filter((m) => m.round === r).sort((a, b) => a.position - b.position);
+  t.matches.filter((m) => m.round === r && !m.thirdPlace).sort((a, b) => a.position - b.position);
+const third = (t: Tournament) => t.matches.find((m) => m.thirdPlace)!;
 
 async function play(t: Tournament, match: TournamentMatch, winnerId: number, format = "bo1") {
   const winnerIsOne = winnerId === match.playerOneId;
@@ -79,7 +81,7 @@ describe("creating a tournament", () => {
 });
 
 describe("playing a tournament", () => {
-  it("advances winners and completes with a champion", async () => {
+  it("advances winners and completes with a champion once third place is played too", async () => {
     let t = await create([ids.Marius, ids.Jørgen, ids.Aksel, ids.Ida]);
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
@@ -88,6 +90,7 @@ describe("playing a tournament", () => {
     expect(final).toMatchObject({ playerOneId: semiA.playerOneId, playerTwoId: semiB.playerTwoId });
     expect(t.status).toBe("active");
 
+    t = (await play(t, third(t), third(t).playerOneId!)).body;
     const res = await play(t, final, final.playerTwoId!);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: "completed", winnerId: semiB.playerTwoId });
@@ -118,16 +121,18 @@ describe("playing a tournament", () => {
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
     t = (await play(t, semiB, semiB.playerOneId!)).body;
+    t = (await play(t, third(t), third(t).playerOneId!)).body;
     t = (await play(t, round(t, 1)[0], semiA.playerOneId!)).body;
     expect(t.status).toBe("completed");
-    expect(await listMatches()).toHaveLength(3);
+    expect(await listMatches()).toHaveLength(4);
 
     t = (await play(t, semiA, semiA.playerTwoId!)).body;
     expect(t.status).toBe("active");
     expect(t.winnerId).toBeUndefined();
     expect(round(t, 1)[0].playerOneId).toBe(semiA.playerTwoId);
     expect(round(t, 1)[0].winnerId).toBeUndefined();
-    // The old semi game and the final's game are gone; the new semi game is in.
+    expect(third(t).winnerId).toBeUndefined();
+    // The old semi game, the final's and third place's games are gone; the new semi game is in.
     expect(await listMatches()).toHaveLength(2);
   });
 
@@ -212,6 +217,7 @@ describe("correcting a knockout result", () => {
     const [semiA, semiB] = round(t, 0);
     t = (await play(t, semiA, semiA.playerOneId!)).body;
     t = (await play(t, semiB, semiB.playerOneId!)).body;
+    t = (await play(t, third(t), third(t).playerOneId!)).body;
     t = (await play(t, round(t, 1)[0], semiA.playerOneId!)).body;
 
     const res = await api.put<Tournament>(`/backend/tournaments/${t.id}/matches/${semiA.id}`, {
@@ -223,7 +229,8 @@ describe("correcting a knockout result", () => {
     expect(res.body).toMatchObject({ status: "completed", winnerId: semiA.playerOneId });
     expect(round(res.body, 0)[0].scores).toEqual([[13, 11]]);
     expect(round(res.body, 1)[0]).toMatchObject({ winnerId: semiA.playerOneId, scores: [[11, 5]] });
-    expect(await listMatches()).toHaveLength(3);
+    expect(third(res.body)).toMatchObject({ winnerId: semiA.playerTwoId, scores: [[11, 5]] });
+    expect(await listMatches()).toHaveLength(4);
   });
 });
 
