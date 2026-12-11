@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useAuthGate } from "@/components/auth/useAuthGate";
 import { useGroupApi } from "@/components/group/useGroup";
 import { TOURNAMENT_FORMATS, bestOf, formatLabel } from "@/lib/tournamentSeries";
 import type { Tournament, TournamentFormat, TournamentFormats, TournamentKind } from "@/lib/types";
@@ -62,19 +63,21 @@ export function SeriesLengthsFields({ kind, value, onChange }: { kind: Tournamen
 }
 
 /** The tournament page's button and dialog for changing a running tournament's series lengths. */
-export function EditSeriesLengths({ tournament, token, onSaved }: { tournament: Tournament; token: string | null; onSaved: (t: Tournament) => void }) {
+export function EditSeriesLengths({ tournament, onSaved }: { tournament: Tournament; onSaved: (t: Tournament) => void }) {
   const api = useGroupApi();
+  const { ensureAllowed, authHeaders } = useAuthGate();
   const kind = tournament.kind ?? "knockout";
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<TournamentFormats | null>(tournament.formats ?? null);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    if (!ensureAllowed("tournament.update")) return;
     setSaving(true);
     try {
       const response = await fetch(`${api}/tournaments/${tournament.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", ...(token ? { "X-Ponghub-Token": token } : {}) },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ formats: value }),
       });
       const data = (await response.json().catch(() => ({}))) as Tournament & { error?: string };

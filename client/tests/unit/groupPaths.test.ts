@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupApiBase, groupHref, splitGroupPath } from "@/lib/groupPaths";
+import { groupApiBase, groupHref, splitGroupPath, switchGroupHref } from "@/lib/groupPaths";
 
 // League pages per group (#266): /group/<slug>/... is the group's league, the
 // old URLs are the legacy league. Links and fetches take the group from the URL.
@@ -45,5 +45,28 @@ describe("groupApiBase", () => {
   it("is /backend for the legacy league and the group's routes inside a group", () => {
     expect(groupApiBase(null)).toBe("/backend");
     expect(groupApiBase("scranton")).toBe("/backend/group/scranton");
+  });
+});
+
+describe("switchGroupHref", () => {
+  it("keeps the page when every group has it", () => {
+    expect(switchGroupHref("/history", "scranton")).toBe("/group/scranton/history");
+    expect(switchGroupHref("/players/insights", "scranton")).toBe("/group/scranton/players/insights");
+    expect(switchGroupHref("/", "office")).toBe("/group/office");
+  });
+
+  it("goes to the section's page when the current page is one group's own (a tournament, a player)", () => {
+    expect(switchGroupHref("/tournament/7", "scranton")).toBe("/group/scranton/tournament");
+    expect(switchGroupHref("/tournament/7/display", "scranton")).toBe("/group/scranton/tournament");
+    expect(switchGroupHref("/players/stats", "scranton")).toBe("/group/scranton/players");
+  });
+
+  it("goes to the Leaderboard from a page groups don't have", () => {
+    expect(switchGroupHref("/whats-new", "scranton")).toBe("/group/scranton");
+    expect(switchGroupHref("/standings", "scranton")).toBe("/group/scranton");
+  });
+
+  it("leaves voice recording, which only the legacy group has, for the match page", () => {
+    expect(switchGroupHref("/match/voice", "scranton")).toBe("/group/scranton/match");
   });
 });

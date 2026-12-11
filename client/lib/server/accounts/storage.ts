@@ -3,6 +3,7 @@ import "server-only";
 import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
 import { KvStorage, envKey } from "@/lib/server/storage";
 import { ServerError } from "@/lib/server/errors";
+import type { GroupRole } from "@/lib/permissions";
 
 // Accounts live outside any group (#257): one user can belong to several groups.
 // Keys (after the environment prefix):
@@ -33,7 +34,7 @@ export type UserRecord = {
   memberships: Membership[];
 };
 
-export type GroupRole = "admin" | "member";
+export type { GroupRole };
 export type Membership = { groupId: string; role: GroupRole };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);

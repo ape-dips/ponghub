@@ -8,6 +8,7 @@ import type { GroupRole, UserRecord } from "@/lib/server/accounts/storage";
 import { LEGACY_GROUP_ID, type GroupRef } from "@/lib/server/groups";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { ForbiddenError, UnauthorizedError } from "@/lib/server/errors";
+import { PERMISSIONS, levelAllows, refusalMessage, type Action, type Level } from "@/lib/permissions";
 
 // Who may change what (#257, #263). Every write route calls requireRole() first:
 //   1. authenticate (401), 2. resolve the group (404, requireGroupRole),
@@ -15,24 +16,7 @@ import { ForbiddenError, UnauthorizedError } from "@/lib/server/errors";
 // With the accounts toggle off it is exactly requireAuthToken(): the shared-code
 // token or nothing, so production behaves as it did before accounts.
 
-type Level = "member" | "admin" | "siteAdmin";
-
-/** The least role each action needs in its group. Site admins may do anything anywhere. */
-export const PERMISSIONS = {
-  "match.record": "member",
-  "match.update": "member",
-  "tournamentMatch.record": "member",
-  "match.delete": "admin",
-  "player.create": "admin",
-  "player.update": "admin",
-  "player.delete": "admin",
-  "tournament.create": "admin",
-  "tournament.update": "admin",
-  "tournament.delete": "admin",
-  "admin.export": "siteAdmin",
-} as const satisfies Record<string, Level>;
-
-export type Action = keyof typeof PERMISSIONS;
+export { PERMISSIONS, type Action };
 
 export type Principal =
   /** Auth isn't configured (no PONGHUB_SHARED_SECRET or PONGHUB_AUTH_SECRET): anyone may write, as before accounts. */
@@ -62,12 +46,8 @@ function isBackupToken(request: Request): boolean {
   return crypto.timingSafeEqual(digest(value.trim()), digest(expected));
 }
 
-const RANK: Record<Level, number> = { member: 1, admin: 2, siteAdmin: 3 };
-
-function refuse(needed: Level): never {
-  if (needed === "member") throw new ForbiddenError("Only members of this group can do that");
-  if (needed === "admin") throw new ForbiddenError("Only group admins can do that");
-  throw new ForbiddenError("Only site admins can do that");
+function refuse(action: Action): never {
+  throw new ForbiddenError(refusalMessage(action));
 }
 
 /**
@@ -108,7 +88,7 @@ export async function requireGroupRole(
   if (authEnabled() && hasValidAuthToken(request)) {
     const group = await resolve();
     const allowed = group.id === LEGACY_GROUP_ID && (needed !== "siteAdmin" || SHARED_CODE_EXTRAS.has(action));
-    if (!allowed) refuse(needed);
+    if (!allowed) refuse(action);
     return { principal: { kind: "sharedCode" }, group };
   }
 
@@ -121,6 +101,6 @@ export async function requireGroupRole(
   const siteAdmin = isSiteAdmin(user);
   const role = user.memberships.find((m) => m.groupId === group.id)?.role ?? null;
   const level: Level | null = siteAdmin ? "siteAdmin" : role;
-  if (!level || RANK[level] < RANK[needed]) refuse(needed);
+  if (!levelAllows(level, action)) refuse(action);
   return { principal: { kind: "user", user, role, siteAdmin }, group };
 }

@@ -28,7 +28,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
   const [savingPlayerId, setSavingPlayerId] = useState<number | null>(null);
   const [deletingPlayerId, setDeletingPlayerId] = useState<number | null>(null);
   const authPrompt = "Sign in to manage players";
-  const { ensureAuthenticated, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
+  const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);
 
   const handleAddPlayer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +38,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       return;
     }
 
-    if (!ensureAuthenticated(authPrompt)) {
+    if (!ensureAllowed("player.create", authPrompt)) {
       return;
     }
 
@@ -100,7 +100,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       return;
     }
 
-    if (!ensureAuthenticated(authPrompt)) {
+    if (!ensureAllowed("player.update", authPrompt)) {
       return;
     }
 
@@ -148,7 +148,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       return;
     }
 
-    if (!ensureAuthenticated(authPrompt)) {
+    if (!ensureAllowed("player.delete", authPrompt)) {
       return;
     }
 

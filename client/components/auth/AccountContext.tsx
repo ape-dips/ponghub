@@ -18,11 +18,13 @@ type AccountContextValue = {
   /** Creates the account; a non-empty invite code also joins that group. */
   signUp: (name: string, email: string, password: string, inviteCode?: string) => Promise<void>;
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
-  /** Opens the sign-in dialog on the account tab (the header's Sign in). */
+  /** Opens the sign-in dialog on the account tab (the header's Sign in, a write gate inside a group). */
   openAccountSignIn: () => void;
+  /** A write answered 401 to the session cookie: the session ended elsewhere. Forgets the user and asks to sign in. */
+  sessionEnded: () => void;
   /**
-   * The tab the dialog opens on. A write gate opens it on the access code,
-   * which is what records matches until #263; the header opens it on the account.
+   * The tab the dialog opens on. A write gate in the office group opens it on
+   * the access code, which writes there; anything else opens it on the account.
    */
   dialogTab: SignInTab;
 };
@@ -39,8 +41,9 @@ const toastOptions = { className: "text-base", duration: 2000 };
 
 /**
  * The account session (#267), read from GET /backend/auth/session. The session
- * is an HttpOnly cookie, so the browser keeps nothing for it. Sits inside
- * AuthProvider: the access code still unlocks writes, and Sign out ends both.
+ * is an HttpOnly cookie, so the browser keeps nothing for it, and writes send
+ * it by themselves (useAuthGate). Sits inside AuthProvider: the access code
+ * still writes in the office group, and Sign out ends both.
  */
 export function AccountProvider({ children }: { children: ReactNode }) {
   const enabled = isFeatureEnabled("accounts");
@@ -104,9 +107,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     openLogin();
   }, [openLogin]);
 
+  const sessionEnded = useCallback(() => {
+    setUser(null);
+    openAccountSignIn();
+  }, [openAccountSignIn]);
+
   const value = useMemo(
-    () => ({ enabled, status, user, signIn, signUp, signOut, openAccountSignIn, dialogTab: requestedTab ?? "code" }),
-    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, requestedTab],
+    () => ({ enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, dialogTab: requestedTab ?? "code" }),
+    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, requestedTab],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;

@@ -192,20 +192,24 @@ test.describe("group pages", () => {
     await expect(page).toHaveURL(base);
   });
 
-  test("a write from a group page goes to that group's API, never the legacy league", async ({ page, loggedIn }) => {
-    // Signed in with the shared code, which is an admin only in the legacy league:
-    // the group refuses it, and the legacy league doesn't get the player either.
+  test("the access code doesn't write from a group's pages: they ask for an account and send nothing", async ({ page, loggedIn }) => {
+    // Signed in with the shared code, which is an admin only in the legacy league
+    // (the API refuses it in the group). The gate asks for an account instead (#267).
     const before = names(await getJson<Player[]>(`/backend/group/${group.slug}/players`));
+    const writes: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") writes.push(new URL(r.url()).pathname);
+    });
     await loggedIn();
     await page.goto(`/group/${group.slug}/players`, { waitUntil: "networkidle" });
     const name = `E2E Group Write ${unique()}`;
-    const write = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.endsWith("/players"));
     await page.getByLabel("Add a new player").fill(name);
     await page.getByRole("button", { name: "Add player" }).click();
-    const response = await write;
 
-    expect(new URL(response.url()).pathname).toBe(`/backend/group/${group.slug}/players`);
-    expect(response.status()).toBe(403);
+    const dialog = page.getByRole("dialog", { name: "Sign in" });
+    await expect(dialog.getByLabel("Email")).toBeVisible();
+    await expect(dialog.getByRole("tab", { name: "Access code" })).toHaveCount(0);
+    expect(writes.filter((path) => path.endsWith("/players"))).toEqual([]);
     expect(names(await getJson<Player[]>(`/backend/group/${group.slug}/players`))).toEqual(before);
     expect((await getJson<Player[]>("/backend/players")).map((p) => p.name)).not.toContain(name);
   });

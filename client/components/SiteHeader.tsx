@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroupHref, useLeaguePath } from "@/components/group/useGroup";
 import AuthControls from "./AuthControls";
+import GroupSwitcher from "./group/GroupSwitcher";
 import PongHubLogo from "./PongHubLogo";
 import DesktopNav from "./shell/DesktopNav";
 import { isActive, record } from "./shell/navItems";
@@ -12,6 +13,7 @@ import { isActive, record } from "./shell/navItems";
 /**
  * Below `lg`: a 56px top bar with the logo and sign-in (the tab bar has the
  * nav). From `lg`: logo, the top nav, Record match and sign-in in one row.
+ * With the `accounts` toggle on, the group switcher sits next to sign-in.
  * Gutters match PageWrapper so the logo lines up with the page heading.
  */
 export default function SiteHeader() {
@@ -38,6 +40,7 @@ export default function SiteHeader() {
             <RecordIcon className="size-4" aria-hidden="true" strokeWidth={2.5} />
             {record.name}
           </Link>
+          <GroupSwitcher />
           <AuthControls />
         </div>
       </div>
