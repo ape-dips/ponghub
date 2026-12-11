@@ -4,7 +4,7 @@ import { PAM, browser } from "./harness/accounts";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Email accounts (#261): sign-up, sign-in, the session cookie and sign-out.
-// Accounts don't unlock writes yet; that comes with roles (#263).
+// What an account may write depends on its role in the group (#263, roles.test.ts).
 
 const WEEK = 604800;
 
@@ -99,10 +99,11 @@ describe("sign-up", () => {
     expect(res.status).toBe(400);
   });
 
-  it("doesn't let an account change anything yet", async () => {
+  it("doesn't let an account in no group change anything (roles: roles.test.ts)", async () => {
     const pam = browser();
     await pam.signUp();
-    expect((await pam.post("/backend/players", { name: "Pam" })).status).toBe(401);
+    expect((await pam.post("/backend/players", { name: "Pam" })).status).toBe(403);
+    expect((await pam.get<unknown[]>("/backend/players")).body).toEqual([]);
   });
 });
 

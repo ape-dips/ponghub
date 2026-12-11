@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { playerNameError } from "@/features/players/domain/playerName";
 import { withWriteLock } from "@/lib/server/services/factory";
 import { applyNoStore, handleApiError, jsonError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 
 export async function PUT(
   request: Request,
   { params }: { params: { playerId: string } | Promise<{ playerId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "player.update");
     const resolvedParams = await Promise.resolve(params);
     const playerId = Number(resolvedParams.playerId);
     if (!Number.isInteger(playerId)) {
@@ -35,7 +36,7 @@ export async function DELETE(
   { params }: { params: { playerId: string } | Promise<{ playerId: string }> },
 ) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "player.delete");
     const resolvedParams = await Promise.resolve(params);
     const playerId = Number(resolvedParams.playerId);
     if (!Number.isInteger(playerId)) {

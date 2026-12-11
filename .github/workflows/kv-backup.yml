@@ -20,28 +20,36 @@ jobs:
         with:
           ssh-key: ${{ secrets.BACKUP_DEPLOY_KEY }}
 
+      # Authenticates with PONGHUB_BACKUP_TOKEN when the secret exists (the same
+      # value as in Vercel, accepted only by /backend/admin/export). Until the
+      # owner creates it, it logs in with the shared code as before.
       - name: Fetch KV export
         env:
           PONGHUB_PROD_BASE_URL: ${{ vars.PONGHUB_PROD_BASE_URL }}
+          PONGHUB_BACKUP_TOKEN: ${{ secrets.PONGHUB_BACKUP_TOKEN }}
           PONGHUB_SHARED_SECRET: ${{ secrets.PONGHUB_SHARED_SECRET }}
         run: |
           if [ -z "$PONGHUB_PROD_BASE_URL" ]; then
             echo "PONGHUB_PROD_BASE_URL is missing" >&2
             exit 1
           fi
-          if [ -z "$PONGHUB_SHARED_SECRET" ]; then
-            echo "PONGHUB_SHARED_SECRET is missing" >&2
-            exit 1
-          fi
 
-          TOKEN=$(curl -s -X POST "$PONGHUB_PROD_BASE_URL/backend/auth/login" \
-            -H "Content-Type: application/json" \
-            -d "{\"code\":\"$PONGHUB_SHARED_SECRET\"}" | jq -r '.token')
-
-          if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
-            echo "Failed to obtain auth token" >&2
-            exit 1
+          if [ -n "$PONGHUB_BACKUP_TOKEN" ]; then
+            TOKEN="$PONGHUB_BACKUP_TOKEN"
+          else
+            if [ -z "$PONGHUB_SHARED_SECRET" ]; then
+              echo "Neither PONGHUB_BACKUP_TOKEN nor PONGHUB_SHARED_SECRET is set" >&2
+              exit 1
+            fi
+            TOKEN=$(curl -s -X POST "$PONGHUB_PROD_BASE_URL/backend/auth/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"code\":\"$PONGHUB_SHARED_SECRET\"}" | jq -r '.token')
+            if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
+              echo "Failed to obtain auth token" >&2
+              exit 1
+            fi
           fi
+          echo "::add-mask::$TOKEN"
 
           SEASON_JSON=$(curl -s "$PONGHUB_PROD_BASE_URL/backend/seasons/current")
           SEASON_NAME=$(echo "$SEASON_JSON" | jq -r '.name // empty')
@@ -60,7 +68,9 @@ jobs:
             SEASON_SLUG="season-unknown"
           fi
 
-          curl -s -H "Authorization: Bearer $TOKEN" \
+          # --fail: a 401 (say, the token isn't set in Vercel yet) stops here
+          # instead of overwriting the archive with an error body.
+          curl -sS --fail -H "Authorization: Bearer $TOKEN" \
             "$PONGHUB_PROD_BASE_URL/backend/admin/export" > /tmp/kv_export.json
 
           BACKUP_DIR="data_archive/${SEASON_SLUG}"

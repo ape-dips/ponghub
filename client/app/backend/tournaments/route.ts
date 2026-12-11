@@ -1,6 +1,7 @@
 import { getServices, withWriteLock } from "@/lib/server/services/factory";
 import { handleApiError, jsonNoStore } from "@/lib/server/http";
-import { requireAuthToken } from "@/lib/server/auth";
+import { requireRole } from "@/lib/server/accounts/permissions";
+import { LEGACY_GROUP } from "@/lib/server/groups";
 import type { CreateTournamentRequest } from "@/lib/types";
 
 export async function GET() {
@@ -14,7 +15,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    requireAuthToken(request);
+    await requireRole(request, LEGACY_GROUP, "tournament.create");
     const payload = (await request.json().catch(() => ({}))) as Partial<CreateTournamentRequest>;
     const tournament = await withWriteLock(({ tournamentService }) =>
       tournamentService.createTournament(

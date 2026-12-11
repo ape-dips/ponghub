@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HTTP_METHODS, SHARED_SECRET, anonymous, authedClient, login, request, routes } from "./harness/api";
+import { legacyAdmin, legacyMember, outsider, siteAdminOnly } from "./harness/roles";
+import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Every route x method the app exports, with dynamic segments filled in.
 const endpoints = routes.flatMap((route) =>
@@ -20,16 +22,50 @@ const PUBLIC_WRITES = new Set([
   "POST /backend/auth/signin",
   "POST /backend/auth/signout",
 ]);
-// Reads that need a token, or (#264) a session: invite codes and member lists are admin-only.
-const PRIVATE_READS = new Set([
-  "GET /backend/admin/export",
-  "GET /backend/groups/[slug]/invite",
-  "GET /backend/groups/[slug]/members",
+// Reads that need a token.
+const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
+// Reads that need a session (#264): a group's invite code and member list are for
+// its admins. They answer 404 while the toggle is off, and check their own rules
+// (groupInvite.test.ts, groupMembers.test.ts).
+const GROUP_ADMIN_READS = new Set(["GET /backend/groups/[slug]/invite", "GET /backend/groups/[slug]/members"]);
+
+// Every other write is classified by the least role that may make it in a group
+// (#263, lib/server/accounts/permissions.ts). A new write route fails the
+// sweep until it is put in exactly one of these, deliberately.
+const MEMBER_WRITES = new Set([
+  "POST /backend/matches",
+  "PUT /backend/matches/[matchId]",
+  "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
+]);
+const ADMIN_WRITES = new Set([
+  "DELETE /backend/matches/[matchId]",
+  "POST /backend/players",
+  "PUT /backend/players/[playerId]",
+  "DELETE /backend/players/[playerId]",
+  "POST /backend/tournaments",
+  "PATCH /backend/tournaments/[tournamentId]",
+  "DELETE /backend/tournaments/[tournamentId]",
+]);
+// Writes about accounts and the group registry rather than one group's data.
+// They need a session and check their own rules (groups.test.ts, groupJoin.test.ts,
+// and for managing a group, groupInvite.test.ts and groupMembers.test.ts, #264).
+const ACCOUNT_WRITES = new Set([
+  "POST /backend/groups",
+  "POST /backend/groups/join",
+  "POST /backend/groups/[slug]/invite",
+  "PUT /backend/groups/[slug]/members/[userId]",
+  "DELETE /backend/groups/[slug]/members/[userId]",
 ]);
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
-const publicReads = endpoints.filter((e) => e.method === "GET" && !PRIVATE_READS.has(e.label));
+const groupAdminReads = endpoints.filter((e) => GROUP_ADMIN_READS.has(e.label));
+const publicReads = endpoints.filter(
+  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !GROUP_ADMIN_READS.has(e.label),
+);
+const memberWrites = writes.filter((e) => MEMBER_WRITES.has(e.label));
+const adminWrites = writes.filter((e) => ADMIN_WRITES.has(e.label));
+const groupWrites = [...memberWrites, ...adminWrites];
 
 describe("auth sweep over every route", () => {
   it("discovers the routes", () => {
@@ -37,14 +73,25 @@ describe("auth sweep over every route", () => {
     expect(publicReads.length).toBeGreaterThanOrEqual(8);
   });
 
-  it.each([...writes, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
     const res = await request(method, path, { body: {} });
     expect(res.status).toBe(401);
   });
 
-  it.each([...writes, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects a forged token", async ({ method, path }) => {
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
+  });
+
+  it.each(writes)("$label is classified as exactly one of member, admin or account writes", ({ label }) => {
+    const sets = [MEMBER_WRITES, ADMIN_WRITES, ACCOUNT_WRITES].filter((set) => set.has(label));
+    expect(sets).toHaveLength(1);
+  });
+
+  it("classifies only routes that exist", () => {
+    const labels = new Set(endpoints.map((e) => e.label));
+    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...GROUP_ADMIN_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
+    expect(listed.filter((label) => !labels.has(label))).toEqual([]);
   });
 
   it.each(publicReads)("$label is readable without a token", async ({ method, path }) => {
@@ -56,6 +103,74 @@ describe("auth sweep over every route", () => {
     const api = await login();
     const res = await request(method, path, { body: {}, token: api.token });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
+// Session cookies with the accounts toggle on (setup.ts turns it on). A
+// "let through" write may still fail validation or find nothing (400/404).
+describe("roles on every group write", () => {
+  it.each(adminWrites)("$label refuses a member with 403", async ({ method, path }) => {
+    const res = await (await legacyMember()).send(method, path, {});
+    expect(res.status).toBe(403);
+  });
+
+  it.each(memberWrites)("$label lets a member through", async ({ method, path }) => {
+    const res = await (await legacyMember()).send(method, path, {});
+    expect([401, 403]).not.toContain(res.status);
+  });
+
+  it.each(groupWrites)("$label lets a group admin through", async ({ method, path }) => {
+    const res = await (await legacyAdmin()).send(method, path, {});
+    expect([401, 403]).not.toContain(res.status);
+  });
+
+  it.each(groupWrites)("$label lets a site admin through without a membership", async ({ method, path }) => {
+    const res = await (await siteAdminOnly()).send(method, path, {});
+    expect([401, 403]).not.toContain(res.status);
+  });
+
+  it.each(groupWrites)("$label refuses a signed-in user in no group with 403", async ({ method, path }) => {
+    const res = await (await outsider()).send(method, path, {});
+    expect(res.status).toBe(403);
+  });
+
+  it.each(privateReads)("$label is for site admins only", async ({ method, path }) => {
+    expect((await (await legacyMember()).send(method, path)).status).toBe(403);
+    expect((await (await legacyAdmin()).send(method, path)).status).toBe(403);
+    expect((await (await siteAdminOnly()).send(method, path)).status).toBe(200);
+  });
+});
+
+// Production today: the toggle off must leave auth exactly as it was before
+// accounts. The account writes don't exist then (404, accounts.test.ts).
+describe("with the accounts toggle off", () => {
+  const toggleOff = () => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
+    resetFeatureToggleCache();
+  };
+
+  it.each([...groupWrites, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
+    toggleOff();
+    expect((await request(method, path, { body: {} })).status).toBe(401);
+  });
+
+  it.each([...groupWrites, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
+    toggleOff();
+    const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
+    expect(res.status).toBe(401);
+  });
+
+  it.each([...groupWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
+    const jan = await siteAdminOnly();
+    toggleOff();
+    expect((await jan.send(method, path, {})).status).toBe(401);
+  });
+
+  it.each([...groupWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
+    const api = await login();
+    toggleOff();
+    const res = await request(method, path, { body: {}, token: api.token, headers: { Origin: "https://evil.test" } });
+    expect([401, 403]).not.toContain(res.status);
   });
 });
 
@@ -99,8 +214,15 @@ describe("login", () => {
   });
 
   it("allows anonymous writes and refuses login when auth is disabled", async () => {
+    // Disabled means neither the shared code nor PONGHUB_AUTH_SECRET (which accounts need) is set.
     vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    vi.stubEnv("PONGHUB_AUTH_SECRET", "");
     expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(201);
     expect((await request("POST", "/backend/auth/login", { body: { code: "x" } })).status).toBe(503);
+  });
+
+  it("needs a session for writes when accounts are on and only PONGHUB_AUTH_SECRET is set (#263)", async () => {
+    vi.stubEnv("PONGHUB_SHARED_SECRET", "");
+    expect((await anonymous.post("/backend/players", { name: "Pam" })).status).toBe(401);
   });
 });

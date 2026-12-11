@@ -58,3 +58,16 @@ export function dropMemberships(userId: string) {
   delete user.memberships;
   fakeRedisStore.setRaw(`auth:user:${userId}`, user);
 }
+
+/**
+ * Gives a user `role` in a group, replacing any membership they had there, and
+ * lists them in the group's member index like saveUser() does. Prefer the member
+ * API (#264) where a test only needs a role; this is for tests that don't go through it.
+ */
+export function setMembership(userId: string, groupId: string, role: "admin" | "member") {
+  const user = fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: { groupId: string }[] };
+  const others = (user.memberships ?? []).filter((m) => m.groupId !== groupId);
+  fakeRedisStore.setRaw(`auth:user:${userId}`, { ...user, memberships: [...others, { groupId, role }] });
+  const index = (fakeRedisStore.getRaw(`auth:group-members:${groupId}`) as string[] | undefined) ?? [];
+  if (!index.includes(userId)) fakeRedisStore.setRaw(`auth:group-members:${groupId}`, [...index, userId]);
+}
