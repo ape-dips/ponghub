@@ -33,7 +33,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
   if (matches.length === 0) return null;
 
   return (
-    <CollapsiblePanel title="Recent activity">
+    <CollapsiblePanel title="Recent activity" defaultOpen>
       <ul className="divide-y divide-border border-t border-border">
         {matches.map((match) => {
           const [p1id, p2id] = match.playerIds;

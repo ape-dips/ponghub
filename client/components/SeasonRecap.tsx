@@ -28,12 +28,12 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
   if (!biggestClimber && !biggestFaller && !mostActive && !biggestUpset) return null;
 
   const label = title ?? (seasonName ?? `Season ${seasonNumber}`) + " so far";
-  const rankMove = (from: number, to: number) => (
-    <span className="text-muted-foreground"> · #{from} → #{to}</span>
+  const rankMove = (from: number | null, to: number) => (
+    <span className="text-muted-foreground"> · {from === null ? `#${to}` : `#${from} → #${to}`}</span>
   );
 
   return (
-    <CollapsiblePanel title={label}>
+    <CollapsiblePanel title={label} defaultOpen>
       <dl className="divide-y divide-border border-t border-border">
         {biggestClimber && (
           <RecapItem

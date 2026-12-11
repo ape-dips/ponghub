@@ -147,4 +147,29 @@ describe("computeSeasonRecap", () => {
     expect(result.biggestClimber?.toRank).toBe(1);
     expect(result.biggestFaller?.toRank).toBeGreaterThan(1);
   });
+
+  it("ranks the same players as the Leaderboard: only those with a match", () => {
+    // Charlie has no match, so the table has two rows and Trond is last at #2, not #3.
+    const matches: Match[] = [
+      baseMatch(1, 1, 2, 1, "2024-06-01T10:00:00Z"),
+      baseMatch(2, 1, 2, 1, "2024-06-02T10:00:00Z"),
+    ];
+    const result = computeSeasonRecap(players, matches, null);
+    expect(result.biggestClimber).toMatchObject({ name: "Alice", toRank: 1 });
+    expect(result.biggestFaller).toMatchObject({ name: "Trond", toRank: 2 });
+  });
+
+  it("ranks before the window among the players who had played by then", () => {
+    // Before June, only Alice and Trond had played: Trond was #2 of 2. Charlie
+    // arrives in June and climbs past him.
+    const matches: Match[] = [
+      baseMatch(1, 1, 2, 1, "2024-05-01T10:00:00Z"),
+      baseMatch(2, 3, 2, 3, "2024-06-01T10:00:00Z", [11, 0]),
+      baseMatch(3, 3, 2, 3, "2024-06-02T10:00:00Z", [11, 0]),
+    ];
+    const result = computeSeasonRecap(players, matches, "2024-06-01T00:00:00Z");
+    expect(result.biggestFaller).toMatchObject({ name: "Trond", fromRank: 2, toRank: 3 });
+    // Charlie had no rank before the window.
+    expect(result.biggestClimber).toMatchObject({ name: "Charlie", fromRank: null, toRank: 1 });
+  });
 });
