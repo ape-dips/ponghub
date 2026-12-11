@@ -117,6 +117,17 @@ describe("with the accounts toggle on", () => {
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
+  it("shows a GitHub account, which has no email, as signed in (#268)", async () => {
+    serve({
+      "/backend/auth/status": () => json({ enabled: true }),
+      "/backend/auth/session": () => json({ user: { id: "u2", name: "Michael Scott", email: null } }),
+    });
+    renderShell();
+
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Michael Scott" })).toHaveLength(2));
+    expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
   it("signs in with email and password", async () => {
     const fetch = serve({
       "/backend/auth/status": () => json({ enabled: true }),

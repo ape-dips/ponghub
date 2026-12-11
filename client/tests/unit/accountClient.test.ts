@@ -26,6 +26,11 @@ describe("readUser", () => {
     expect(readUser({ user: jim })).toEqual(jim);
   });
 
+  it("reads an account made with GitHub, which has no email (#268)", () => {
+    const michael = { id: "u2", name: "Michael Scott", email: null };
+    expect(readUser({ user: { ...michael, siteAdmin: false, memberships: [] } })).toMatchObject(michael);
+  });
+
   it.each([[{ user: null }], [{}], [null], ["text"], [{ user: { id: "u1", name: "Jim" } }]])("is null for %j", (body) => {
     expect(readUser(body)).toBeNull();
   });

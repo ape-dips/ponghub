@@ -50,9 +50,11 @@ function Identity({ state, className }: { state: AccountMenuState; className: st
       <p className="truncate text-sm font-semibold text-foreground" title={state.user.name}>
         {state.user.name}
       </p>
-      <p className="truncate text-sm text-muted-foreground" title={state.user.email}>
-        {state.user.email}
-      </p>
+      {state.user.email && (
+        <p className="truncate text-sm text-muted-foreground" title={state.user.email}>
+          {state.user.email}
+        </p>
+      )}
     </div>
   );
 }
