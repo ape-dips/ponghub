@@ -43,6 +43,14 @@ for (const { name, size } of VIEWPORTS) {
       await expectNoA11yViolations(page);
     });
 
+    test("skip link focused", async ({ page }) => {
+      await open(page, "/");
+      await waitForHydration(page);
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+      await expectNoA11yViolations(page);
+    });
+
     test("info toast", async ({ page, players }) => {
       await open(page, `/match?p1=${players[0].id}&p2=${players[1].id}`);
       await waitForHydration(page);

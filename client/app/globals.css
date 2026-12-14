@@ -81,16 +81,20 @@ html {
   }
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+/*
+ * Keyboard focus scrolls clear of the fixed bars (#310): the browser keeps a
+ * focused element out of the scroll padding, so Tab never lands under the
+ * sticky header (SiteHeader: h-14, lg:h-16, a 1px border and the notch) or,
+ * below lg, the bottom tab bar (MobileTabBar). Every page, not only the Leaderboard.
+ */
+html {
+  scroll-padding-top: calc(var(--header-height) + 1px + env(safe-area-inset-top));
+  scroll-padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
+}
+@media (width >= 64rem) {
+  html {
+    scroll-padding-bottom: 0;
+  }
 }
 
 /*
@@ -101,6 +105,13 @@ html {
   --radius: 0.625rem;
   /* The bottom tab bar below lg (components/shell/MobileTabBar.tsx); AppShell pads the page by it. */
   --tab-bar-height: 4rem;
+  /* The sticky header's bar (components/SiteHeader.tsx), without its border and the safe-area inset. */
+  --header-height: 3.5rem;
+}
+@media (width >= 64rem) {
+  :root {
+    --header-height: 4rem;
+  }
 }
 
 

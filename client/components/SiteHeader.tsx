@@ -22,7 +22,8 @@ export default function SiteHeader() {
   const RecordIcon = record.icon;
   return (
     <header className="sticky top-0 z-40 w-full border-b border-primary/40 bg-background pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6 lg:h-16 lg:gap-6 lg:px-8">
+      {/* --header-height (globals.css): 56px, 64px from lg. The scroll padding that keeps focus clear of the header uses it too. */}
+      <div className="mx-auto flex h-(--header-height) w-full max-w-6xl items-center gap-4 px-4 sm:px-6 lg:gap-6 lg:px-8">
         <Link
           href={toHref("/")}
           aria-label="PongHub home"

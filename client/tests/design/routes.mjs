@@ -6,7 +6,7 @@
 
 /** @type {Route[]} */
 export const routes = [
-  { name: "standings", path: "/", page: "app/page.tsx" },
+  { name: "standings", path: "/", page: "app/(leaderboard)/page.tsx" },
   { name: "players", path: "/players", page: "app/players/page.tsx" },
   { name: "insights", path: "/players/insights?player=3", page: "app/players/insights/page.tsx" },
   { name: "compare", path: "/players/compare", page: "app/players/compare/page.tsx" },

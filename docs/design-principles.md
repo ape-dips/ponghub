@@ -179,6 +179,12 @@ browser tabbing, and `tests/e2e/keyboard-*.spec.ts` drive them with keys only.
 6. **Focus is visible:** buttons and links get `focus-visible:ring-2 ring-ring`,
    fields `focus:border-ring focus:ring-1 focus:ring-ring`. Never a border
    colour change alone.
+7. **Focus is never hidden** under the sticky header or the phone's tab bar.
+   `html` has `scroll-padding` for both (`app/globals.css`), so the browser
+   scrolls a focused element clear of them. A fixed or sticky bar that's added
+   later updates those values (#310).
+8. **Skip to content** is the first Tab stop on every page (`components/shell/SkipLink.tsx`).
+   It shows on focus and moves focus to the page, past the header and its nav (#310).
 
 ## Reading the measurements
 
