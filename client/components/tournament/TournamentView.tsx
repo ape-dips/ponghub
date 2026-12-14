@@ -41,16 +41,15 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
   const [showChampion, setShowChampion] = useState(false);
   const [pickedStage, setPickedStage] = useState<Stage | null>(null);
   const cardFocus = useCardFocus();
-  const openMatch = (match: TournamentMatch) => {
-    cardFocus.remember();
-    setActiveMatch(match);
-  };
 
   // Auth comes from localStorage and the session, so it waits for hydration (server and first render match).
   const canRecord = mounted && gate.signedIn;
   // Signed in without the role: the gate says which role it takes instead of opening the result.
   const openMatch = (match: TournamentMatch) => {
-    if (gate.ensureAllowed("tournamentMatch.record")) setActiveMatch(match);
+    if (!gate.ensureAllowed("tournamentMatch.record")) return;
+    // Remember the card, so closing the result puts focus back on it (#306).
+    cardFocus.remember();
+    setActiveMatch(match);
   };
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   const rounds = useMemo(() => knockoutRounds(tournament), [tournament]);
