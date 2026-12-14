@@ -18,7 +18,11 @@ Before adding any color, font, or design token to a component, read **`client/TH
 
 Before writing UI or user-visible copy, read **`docs/design-rubric.md`**: layout, typography, terminology, tone of voice, empty/loading/error copy and the banned AI-slop patterns, each backed by an owner correction. The copy rules marked [lint] are enforced by `ponghub/ui-copy` (`client/eslint-rules/ui-copy.mjs`) in `pnpm lint` and the post-edit hook.
 
-**`docs/design-principles.md`** adds what good looks like: the owner's decisions on density, numbers, phone tables, tap targets and wide screens, and what each layout measurement means. To see a UI change on several displays, use the `design-review` skill (`pnpm design:shots`, below).
+**`docs/design-principles.md`** adds what good looks like: the owner's decisions on density, numbers, phone tables, tap targets and wide screens, and what each layout measurement means.
+
+## Design Reviews (Impeccable)
+
+Design work and reviews use **Impeccable** (`.claude/skills/impeccable/`, https://impeccable.style), the standard since #320. `/impeccable critique <page>` scores a page against Nielsen's heuristics, runs its detector in the browser and lists findings with fixes (it saved the Leaderboard critique that became #309); `/impeccable audit`, `polish`, `layout`, `typeset`, `clarify` and the rest are its other commands (`/impeccable` with no argument lists them). It reads **`PRODUCT.md`** (users, purpose, principles) for product context, together with the files above. The owner's decisions in `docs/design-principles.md` win over its suggestions. Its hooks run the detector after edits to UI files and a deeper pass when Claude finishes (see Agent Hooks). Critique snapshots go to `.impeccable/critique/` on your machine (Impeccable gitignores them), so later runs there show a trend. Pin the version when updating: `npx impeccable@<version> install --providers=claude --scope=project`.
 
 ## Project Overview
 
@@ -44,7 +48,7 @@ pnpm test:a11y              # pa11y-ci WCAG AA checks against a running app (nee
 pnpm theme:preview          # Screenshot every theme → test-results/theme-previews/index.html
 pnpm test:visual            # Visual regression vs the committed Linux baselines (skips on Windows/macOS, see Testing)
 pnpm test:layout            # Layout checks: every route × 5 viewports × 3 datasets, nothing off-screen/clipped/overlapping (any OS)
-pnpm design:shots           # Screenshots + layout measurements for a design review → client/design-shots/ (--routes affected --before for a PR)
+pnpm design:shots           # Screenshots + layout measurements with the stress and empty datasets → client/design-shots/ (optional; reviews use Impeccable)
 pnpm voice:eval             # Score Azure speech set-ups on recorded clips in client/voice-clips/ (see docs/voice-recording.md)
 pnpm voice:review           # Listen to the clips voice:eval got wrong and fix, keep or delete them (local page)
 pnpm build:prod             # The production build e2e and visual share, if its inputs changed (scripts/prod-build.mjs)
@@ -244,6 +248,7 @@ These run automatically in every Claude Code session on this repo:
 | Before every Bash/PowerShell command | `guard-main.mjs` blocks merging PRs (`gh pr merge`, merge API calls), pushing to `main`, and `gh pr create/edit` with a title that isn't a conventional commit | The command is denied with what to do instead: push the branch, open a PR, leave merging to the owner |
 | After each Edit/Write in `client/`, in the background (debounced 3s) | ESLint on the files edited since the last run | Claude is woken with the problems; a clean run is silent |
 | Before Claude finishes a turn that changed `client/` | Typecheck, lint of changed files, and the full Vitest suite (~15–20s) | Claude keeps working. After 3 failed attempts it stops and tells the user |
+| After each Edit/Write, and at session start and stop | Impeccable's design detector (`.claude/skills/impeccable/scripts/impeccable hook`): quick checks on edited UI files, a full pass on Stop, at most 5 findings (`.impeccable/config.json`) | Claude is shown the findings; per-machine consent and overrides go in `.impeccable/config.local.json` (gitignored) |
 | After each edit, **opt-in** | Full Vitest suite in the background (debounced) | Claude is woken only if tests fail |
 
 The opt-in per-edit tests are for cost-optimized models, which benefit from continuous feedback. Frontier models do fine with the final gate alone. Enable them per machine with `"env": { "PONGHUB_HOOK_TESTS_ON_EDIT": "1" }` in `.claude/settings.local.json`. Scripts live in `.claude/hooks/`. e2e isn't part of the hooks (it needs a server); `pnpm verify` and CI run it.
