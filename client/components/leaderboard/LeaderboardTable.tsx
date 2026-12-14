@@ -1,7 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import type { MmrConfig } from "@/lib/types";
+import { DEFAULT_SORT, nextSort, sortRows, type SortKey } from "@/lib/leaderboardSort";
+import { cn } from "@/lib/utils";
 import LeaderboardRow from "./LeaderboardRow";
+import SortHeader from "./SortHeader";
 import type { LeaderboardRowData } from "./types";
 
 type LeaderboardTableProps = {
@@ -13,11 +17,16 @@ type LeaderboardTableProps = {
   mmrConfig?: MmrConfig;
 };
 
+/** Phones show this many rows until "Show all", so recent matches sit near the top. */
+export const PHONE_TOP = 10;
+
 const headClass = "font-stats text-xs uppercase tracking-widest text-muted-foreground [&>th]:py-2 [&>th]:font-medium";
 
 /**
- * Phones get rank, player and ELO (with the week's trend under it). Wider
- * screens add win rate, the 7-day change, recent form and, when enabled, totals.
+ * Phones get rank, player and ELO (with the 7-day trend under it), the top 10
+ * first. Wider screens add win rate and the 7-day change; from `xl`, beside
+ * the side column, recent form and, when enabled, totals. From `lg` the
+ * headers sort the table.
  */
 export default function LeaderboardTable({
   rows,
@@ -27,51 +36,70 @@ export default function LeaderboardTable({
   seasonWinsByPlayerId,
   mmrConfig,
 }: LeaderboardTableProps) {
-  if (rows.length === 0) {
-    return <p className="py-6 text-sm text-muted-foreground">No matches recorded yet.</p>;
-  }
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const [expanded, setExpanded] = useState(false);
+  const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
+  const sorted = sortRows(rows, sort);
+  const header = { sort, onSort };
 
   return (
-    <table className="w-full table-fixed" id="leaderboard-rankings">
-      <thead className="border-b border-border">
-        <tr className={headClass}>
-          <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-16 sm:px-3">
-            <span aria-hidden="true">#</span>
-            <span className="sr-only">Rank</span>
-          </th>
-          <th scope="col" className="pr-2 text-left sm:px-3">Player</th>
-          <th scope="col" className="hidden w-32 px-3 text-left lg:table-cell">Form</th>
-          {totalsVisible ? (
-            <>
-              <th scope="col" className="hidden w-20 px-3 text-right lg:table-cell">Played</th>
-              <th scope="col" className="hidden w-16 px-3 text-right lg:table-cell">Won</th>
-              <th scope="col" className="hidden w-16 px-3 text-right lg:table-cell">Lost</th>
-            </>
-          ) : null}
-          <th scope="col" className="hidden w-28 px-3 text-right sm:table-cell">Win rate</th>
-          <th scope="col" className="hidden w-20 px-3 text-right md:table-cell">
-            <abbr title="ELO change over the last 7 days" className="no-underline">7d</abbr>
-          </th>
-          <th scope="col" className="w-20 pl-2 pr-1 text-right sm:w-24 sm:px-3">ELO</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
-        {rows.map((row, index) => {
-          const lastPlayed = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
-          const recentlyActive = lastPlayed !== null && lastPlayed >= lastPlayedCutoff;
-          return (
-            <LeaderboardRow
-              key={row.id}
-              row={row}
-              rank={index + 1}
-              onHotStreak={row.currentWinStreak >= streakThreshold && recentlyActive}
-              seasonWins={seasonWinsByPlayerId[row.id] ?? []}
-              totalsVisible={totalsVisible}
-              mmrConfig={mmrConfig}
+    <>
+      <table className="w-full table-fixed" id="leaderboard-rankings">
+        <thead className="border-b border-border">
+          <tr className={headClass}>
+            <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-14 sm:px-3">
+              <span aria-hidden="true">#</span>
+              <span className="sr-only">Rank</span>
+            </th>
+            <SortHeader {...header} label="Player" sortKey="name" align="left" className="pr-2 sm:px-3" />
+            <th scope="col" className="hidden w-32 px-3 text-left xl:table-cell">Form</th>
+            {totalsVisible ? (
+              <>
+                <SortHeader {...header} label="Played" sortKey="played" className="hidden w-20 px-3 xl:table-cell" />
+                <SortHeader {...header} label="Won" sortKey="wins" className="hidden w-16 px-3 xl:table-cell" />
+                <SortHeader {...header} label="Lost" sortKey="losses" className="hidden w-16 px-3 xl:table-cell" />
+              </>
+            ) : null}
+            <SortHeader {...header} label="Win rate" sortKey="winRate" className="hidden w-28 px-3 sm:table-cell" />
+            <SortHeader
+              {...header}
+              label="7 days"
+              sortKey="eloDelta7d"
+              title="ELO change over the last 7 days"
+              className="hidden w-24 px-3 md:table-cell"
             />
-          );
-        })}
-      </tbody>
-    </table>
+            <SortHeader {...header} label="ELO" sortKey="rating" className="w-20 pl-2 pr-1 sm:w-24 sm:px-3" />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {sorted.map((row, index) => {
+            const lastPlayed = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
+            const recentlyActive = lastPlayed !== null && lastPlayed >= lastPlayedCutoff;
+            return (
+              <LeaderboardRow
+                key={row.id}
+                row={row}
+                className={cn(index >= PHONE_TOP && !expanded && "max-sm:hidden")}
+                onHotStreak={row.currentWinStreak >= streakThreshold && recentlyActive}
+                seasonWins={seasonWinsByPlayerId[row.id] ?? []}
+                totalsVisible={totalsVisible}
+                mmrConfig={mmrConfig}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+      {rows.length > PHONE_TOP ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="leaderboard-rankings"
+          onClick={() => setExpanded((open) => !open)}
+          className="flex min-h-11 w-full items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+        >
+          {expanded ? `Show top ${PHONE_TOP}` : `Show all ${rows.length} players`}
+        </button>
+      ) : null}
+    </>
   );
 }

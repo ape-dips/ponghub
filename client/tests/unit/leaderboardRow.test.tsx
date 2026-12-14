@@ -16,6 +16,7 @@ afterEach(cleanup);
 
 const row = (overrides: Partial<LeaderboardRowData> = {}): LeaderboardRowData => ({
   id: 7,
+  rank: 1,
   name: "Aksel",
   played: 5,
   wins: 3,
@@ -35,7 +36,7 @@ const renderRow = (data: LeaderboardRowData, onHotStreak = false) =>
   render(
     <table>
       <tbody>
-        <LeaderboardRow row={data} rank={1} onHotStreak={onHotStreak} seasonWins={[]} totalsVisible />
+        <LeaderboardRow row={data} onHotStreak={onHotStreak} seasonWins={[]} totalsVisible />
       </tbody>
     </table>,
   );
