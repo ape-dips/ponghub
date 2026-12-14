@@ -60,3 +60,8 @@
 
 # git worktrees created by Claude Code agents
 .worktrees/
+
+# Impeccable (design tool): per-machine consent, hook cache and live-mode files
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+**/.impeccable/live/

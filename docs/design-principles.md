@@ -7,8 +7,9 @@ research says an AI reviewer can judge reliably, and it records the owner's
 decisions of 2026-11-30. When the two files disagree, the rubric wins.
 Tokens, fonts and colours are in [`client/THEME.md`](../client/THEME.md).
 
-The designer agent applies this file with the `design-review` skill
-(`.claude/skills/design-review/SKILL.md`).
+The designer agent applies this file with Impeccable (`/impeccable critique`,
+`.claude/skills/impeccable/`), which also reads [`PRODUCT.md`](../PRODUCT.md).
+The owner's decisions here win over its suggestions.
 
 ## How an agent looks at the UI
 
@@ -24,6 +25,7 @@ therefore looks at its UI in three layers, cheapest and most certain first:
 | Layout checks | `pnpm test:layout` (`tests/design/layout.spec.ts`) | Things that are wrong at any taste: content past the screen edge, clipped or spilling text, overlapping text, tap targets under 24px | Yes (CI and `pnpm verify`) |
 | Measurements | `pnpm design:shots` → `summary.md` and per-shot `.json` | Things that are usually wrong: proportional digits in numbers, needless decimals, off-grid spacing, too many text styles, unlabelled icons | No: advisories for judgment |
 | Screenshots | `pnpm design:shots` → PNGs and `index.html` | Hierarchy, rhythm, balance, whether the page answers its question | No: designer findings |
+| Design critique | `/impeccable critique <page>` (and `audit`, `polish`) | Heuristic score out of 40, the detector's anti-patterns in the browser, persona red flags, findings with fixes | No: designer findings, the standard review since #320 |
 
 Every check runs on five displays (320, 390, 768, 1280 and 1920px wide) and
 three datasets (`scripts/seed-data.mjs`):
