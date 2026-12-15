@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ import { LAST_ADMIN_MESSAGE } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { ConfirmRow, Reason, Row, RowActions, RowText, Status } from "../parts";
 import type { LeagueMember } from "../settingsApi";
+import { playerDetail } from "./PlayerLinkPanel";
 
 // One person in League settings > Members (#326): their role as a menu button,
 // and Remove with an inline confirm. A menu rather than a native select, so the
@@ -51,6 +52,9 @@ export function MemberRow({
   onRemove,
   onDemote,
   onCancel,
+  onAskLink,
+  linking,
+  children,
 }: {
   member: LeagueMember;
   you: boolean;
@@ -70,6 +74,11 @@ export function MemberRow({
   onRemove: () => void;
   onDemote: () => void;
   onCancel: () => void;
+  /** Opens the panel that links the member to a player (#332). */
+  onAskLink: () => void;
+  /** The link panel is open, below the row (`children`). */
+  linking: boolean;
+  children?: ReactNode;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const focusMoves = useRef(false);
@@ -85,9 +94,26 @@ export function MemberRow({
             {you && <span className="font-normal text-muted-foreground"> (you)</span>}
           </>
         }
-        detail={member.email ?? "Signs in with GitHub"}
+        detail={
+          <>
+            {member.email ?? "Signs in with GitHub"}
+            <br />
+            {playerDetail(member)}
+          </>
+        }
       />
       <RowActions>
+        <Button
+          data-link-for={member.userId}
+          size="sm"
+          variant="ghost"
+          aria-label={`Link a player to ${you ? "yourself" : member.name}`}
+          aria-expanded={linking}
+          className="max-lg:h-11"
+          onClick={onAskLink}
+        >
+          Link player
+        </Button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
@@ -167,6 +193,7 @@ export function MemberRow({
           </Button>
         )}
       </div>
+      {children}
       {confirming === "remove" && (
         <ConfirmRow action="Remove" busyAction="Removing…" onConfirm={onRemove} onCancel={onCancel} busy={busy}>
           Remove {member.name} from {leagueName}? Their matches stay, and they can rejoin with the invite code.

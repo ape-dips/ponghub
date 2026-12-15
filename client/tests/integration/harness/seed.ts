@@ -83,9 +83,12 @@ export function dropMemberships(userId: string) {
  * API (#264) where a test only needs a role; this is for tests that don't go through it.
  */
 export function setMembership(userId: string, groupId: string, role: "admin" | "member") {
-  const user = fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: { groupId: string }[] };
+  const user = fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: { groupId: string; playerId?: number }[] };
   const others = (user.memberships ?? []).filter((m) => m.groupId !== groupId);
-  fakeRedisStore.setRaw(`auth:user:${userId}`, { ...user, memberships: [...others, { groupId, role }] });
+  // Keeps the player the account is linked to there (#332).
+  const playerId = user.memberships?.find((m) => m.groupId === groupId)?.playerId;
+  const membership = playerId === undefined ? { groupId, role } : { groupId, role, playerId };
+  fakeRedisStore.setRaw(`auth:user:${userId}`, { ...user, memberships: [...others, membership] });
   const index = (fakeRedisStore.getRaw(`auth:group-members:${groupId}`) as string[] | undefined) ?? [];
   if (!index.includes(userId)) fakeRedisStore.setRaw(`auth:group-members:${groupId}`, [...index, userId]);
 }

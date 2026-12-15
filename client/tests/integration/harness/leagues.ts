@@ -40,7 +40,7 @@ export async function signedUp(account: { email: string; name: string; inviteCod
 export const userId = async (who: Browser) => (await who.session()).body.user!.id;
 
 // The admin routes for one league (#264), by its id (#323).
-export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member" };
+export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member"; player: { id: number; name: string } | null };
 type InviteBody = { inviteCode?: string | null; sharedCode?: boolean; error?: string };
 
 export const invite = (who: Browser, leagueId: string) => who.get<InviteBody>(`/backend/leagues/${leagueId}/invite`);
@@ -48,6 +48,9 @@ export const rotateInvite = (who: Browser, leagueId: string) => who.post<InviteB
 export const members = (who: Browser, leagueId: string) => who.get<{ members?: Member[]; error?: string }>(`/backend/leagues/${leagueId}/members`);
 export const setRole = (who: Browser, leagueId: string, id: string, role: unknown) =>
   who.send<{ member?: Member; error?: string }>("PUT", `/backend/leagues/${leagueId}/members/${id}`, { role });
+/** Links a member to one of the league's players (#332). */
+export const linkPlayer = (who: Browser, leagueId: string, id: string, playerId: unknown) =>
+  who.send<{ member?: Member; error?: string }>("PUT", `/backend/leagues/${leagueId}/members/${id}/player`, { playerId });
 export const removeMember = (who: Browser, leagueId: string, id: string) =>
   who.send<{ removed?: string; error?: string }>("DELETE", `/backend/leagues/${leagueId}/members/${id}`);
 

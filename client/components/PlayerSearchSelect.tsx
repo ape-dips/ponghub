@@ -61,10 +61,11 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     );
 
     const options = useMemo<PlayerOption[]>(() => {
-      const available = (playerId: number) =>
-        !excludedIds.includes(playerId) || (typeof value === "number" && value === playerId);
-
       const byId = new Map(sortedPlayers.map((player) => [player.id, player]));
+      // Hidden players (their account left the league, #332) aren't offered, unless already picked.
+      const available = (playerId: number) =>
+        (typeof value === "number" && value === playerId) || (!excludedIds.includes(playerId) && !byId.get(playerId)?.hidden);
+
       const recent = recentIds
         .filter((id, index) => recentIds.indexOf(id) === index && byId.has(id) && available(id))
         .map((id) => byId.get(id)!);

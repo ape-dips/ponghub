@@ -4,6 +4,7 @@ import { DEFAULT_MMR_CONFIG } from "@/lib/config";
 import { GroupRegistry, inviteCodeOf, leagueNamed, newGroupId, newInviteCode, type GroupRecord } from "@/lib/server/groupRegistry";
 import { LEGACY_GROUP_ID, groupRef } from "@/lib/server/groups";
 import { MemberService } from "@/lib/server/accounts/members";
+import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 import { withWriteLock } from "@/lib/server/services/factory";
 import { UserService } from "@/lib/server/accounts/users";
 import { InviteAttempts } from "@/lib/server/accounts/limits";
@@ -152,9 +153,13 @@ export class GroupService {
     await new MemberService().removeAll(group.id);
   }
 
-  /** Makes the user a member of league `group`, or keeps the role they already have there. */
+  /**
+   * Makes the user a member of league `group`, or keeps the role they already
+   * have there. A member without a player there gets one, named after them (#332).
+   */
   async join(user: UserRecord, group: GroupRecord): Promise<MembershipView> {
     const { role } = await this.users.addMembership(user.id, group.id, "member");
+    await new PlayerLinkService().provide(user.id, group.id);
     return view(group, role);
   }
 }

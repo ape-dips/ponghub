@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { AccountStorage, type GroupRole, type Membership, type UserRecord } from "@/lib/server/accounts/storage";
 import { MAX_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/server/accounts/passwords";
 import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
+import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 
 // What the API shows of a user is GroupService.sessionUser() (lib/server/groupService.ts).
 
@@ -109,11 +110,12 @@ export class UserService {
     });
   }
 
-  /** Changes the account's name (#324). */
+  /** Changes the account's name (#324), and its linked players' in every league (#332). */
   rename(userId: string, name: string): Promise<UserRecord> {
     return this.change(userId, async (user) => {
       const renamed = { ...user, name };
       await this.storage.saveUser(renamed);
+      await new PlayerLinkService(this.storage).rename(renamed);
       return renamed;
     });
   }

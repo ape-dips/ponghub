@@ -42,7 +42,8 @@ export type UserRecord = {
 export type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };
 
 export type { GroupRole };
-export type Membership = { groupId: string; role: GroupRole };
+/** `playerId` is the league's player linked to the account (#332, lib/server/accounts/playerLinks.ts). */
+export type Membership = { groupId: string; role: GroupRole; playerId?: number };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);

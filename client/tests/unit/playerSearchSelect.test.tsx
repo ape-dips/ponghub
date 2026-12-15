@@ -84,4 +84,17 @@ describe("PlayerSearchSelect recent players", () => {
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual(["JørgenRecent", "Ida"]);
   });
+
+  it("doesn't offer a hidden player (#332), unless it's the one already picked", async () => {
+    const user = userEvent.setup();
+    const withHidden = players.map((p) => (p.name === "Aksel" ? { ...p, hidden: true as const } : p));
+
+    const { unmount } = render(<PlayerSearchSelect players={withHidden} value={""} onChange={() => undefined} />);
+    await user.click(screen.getByRole("combobox"));
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ida", "Jørgen"]);
+    unmount();
+
+    render(<PlayerSearchSelect players={withHidden} value={2} onChange={() => undefined} />);
+    expect(screen.getByRole("combobox")).toHaveValue("Aksel");
+  });
 });

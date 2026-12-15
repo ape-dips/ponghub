@@ -1,4 +1,5 @@
 import { rankByRating } from "./leaderboardRanks";
+import { listedPlayers } from "./listedPlayers";
 import type { Match, MmrConfig, Player } from "./types";
 
 /** One player's line on the Leaderboard. */
@@ -78,10 +79,15 @@ function tallyMatches(players: Player[], matches: Match[]): Map<number, Tally> {
   return tallies;
 }
 
-/** Every player with a match this season, ranked by ELO. */
+/**
+ * Every player with a match this season, ranked by ELO. Hidden players (their
+ * account left the league, #332) are left off and the rest ranked without them;
+ * their matches still count in their opponents' records, and the ratings come in
+ * computed from every player, so nobody's ELO changes.
+ */
 export function buildLeaderboardRows(input: LeaderboardInput): LeaderboardRowData[] {
   const tallies = tallyMatches(input.players, input.matches);
-  const rows = input.players.flatMap((player) => {
+  const rows = listedPlayers(input.players).flatMap((player) => {
     const tally = tallies.get(player.id);
     if (!tally || tally.played === 0) return [];
     const rating = input.ratingByPlayer.get(player.id) ?? input.initialRating;

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { Player } from "@/lib/types";
+import { listedPlayers } from "@/lib/listedPlayers";
 
 type ParticipantPickerProps = {
   players: Player[];
@@ -21,7 +22,8 @@ export function ParticipantPicker({ players, selectedIds, rating, onToggle }: Pa
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return [...players]
+    // Hidden players (their account left the league, #332) can't enter.
+    return listedPlayers(players)
       .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
       .filter((p) => !q || p.name.toLowerCase().includes(q));
   }, [players, query]);

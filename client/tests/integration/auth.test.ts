@@ -92,6 +92,8 @@ const ACCOUNT_WRITES = new Set([
   // Renaming a league (#326): its admins and site admins (leagueSettings.test.ts).
   "PATCH /backend/leagues/[league]",
   "PUT /backend/leagues/[league]/members/[userId]",
+  // Linking a member to a player (#332): league admins and site admins (playerLinks.test.ts).
+  "PUT /backend/leagues/[league]/members/[userId]/player",
   "DELETE /backend/leagues/[league]/members/[userId]",
   // Your own account (#324): rename, delete, disconnect GitHub (accountSelfService.test.ts).
   "PATCH /backend/auth/me",

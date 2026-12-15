@@ -43,7 +43,8 @@ describe("tenant isolation", () => {
     expect(names((await inLeague(scrantonId).get<Player[]>("/backend/players")).body)).toEqual(["Dwight", "Jim"]);
     expect((await inLeague(scrantonId).get<Match[]>("/backend/matches")).body).toHaveLength(1);
 
-    expect((await inLeague(stamfordId).get<Player[]>("/backend/players")).body).toEqual([]);
+    // Only the player Karen got by joining Stamford (#332).
+    expect(names((await inLeague(stamfordId).get<Player[]>("/backend/players")).body)).toEqual(["Karen"]);
     expect((await inLeague(stamfordId).get<Match[]>("/backend/matches")).body).toEqual([]);
     expect((await anonymous.get<Player[]>("/backend/players")).body).toEqual([]);
     expect((await anonymous.get<Match[]>("/backend/matches")).body).toEqual([]);

@@ -9,8 +9,10 @@ import { SettingsSection } from "../SettingsFrame";
 import { setFlash } from "../flash";
 import { focusSectionHeading } from "../focus";
 import { HELP, RowList, Status, useConfirm } from "../parts";
-import { fetchMembers, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
+import { fetchLeaguePlayers, fetchMembers, linkMemberPlayer, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
 import { MemberRow, removeButton, roleButton, type Role, type RowMessage } from "./MemberRow";
+import { PlayerLinkPanel, linkButton } from "./PlayerLinkPanel";
+import type { Player } from "@/lib/types";
 import { useLeagueSettings } from "./LeagueSettingsShell";
 
 const focusLater = (selector: string) => setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus());
@@ -22,6 +24,7 @@ const roleName = (role: Role) => (role === "admin" ? "an admin" : "a member");
  * and Remove. A role change says what happened, with Undo; a league always
  * keeps an admin; making yourself a member asks first and, unless you're a site
  * admin, takes you to Your leagues. Removing moves focus to the next row.
+ * Link player (#332) opens a panel under the row to pick the member's player.
  */
 export default function LeagueMembersSection() {
   const { id: leagueId, name: leagueName } = useLeagueSettings();
@@ -35,11 +38,17 @@ export default function LeagueMembersSection() {
   const [pending, setPending] = useState<{ userId: string; role: Role } | null>(null);
   // "remove:<userId>" or "demote".
   const confirm = useConfirm<string>();
+  const [players, setPlayers] = useState<Player[] | null>(null);
+  // The member whose link panel is open, and why the last link was refused.
+  const [linking, setLinking] = useState<{ userId: string; error: string | null } | null>(null);
 
   useEffect(() => {
     let live = true;
     fetchMembers(leagueId)
       .then((list) => live && setMembers(list))
+      .catch((failure: unknown) => live && setStatus({ message: errorMessage(failure), error: true }));
+    fetchLeaguePlayers(leagueId)
+      .then((list) => live && setPlayers(list))
       .catch((failure: unknown) => live && setStatus({ message: errorMessage(failure), error: true }));
     return () => {
       live = false;
@@ -101,6 +110,28 @@ export default function LeagueMembersSection() {
       setBusy(false);
       setRowMessage({ userId: member.userId, message: errorMessage(failure), error: true });
       focusLater(roleButton(member.userId));
+    }
+  };
+
+  const closeLink = (userId: string) => {
+    setLinking(null);
+    focusLater(linkButton(userId));
+  };
+
+  const link = async (member: LeagueMember, player: Player) => {
+    setBusy(true);
+    try {
+      const { member: changed } = await linkMemberPlayer(leagueId, member.userId, player.id);
+      replace(changed);
+      // The player made at join may be gone, and the linked one renamed.
+      setPlayers(await fetchLeaguePlayers(leagueId).catch(() => players));
+      const renamed = changed.player && changed.player.name !== player.name ? `, now named ${changed.player.name}` : "";
+      setRowMessage({ userId: member.userId, message: `Linked to ${player.name}${renamed}.`, error: false });
+      closeLink(member.userId);
+    } catch (failure) {
+      setLinking({ userId: member.userId, error: errorMessage(failure) });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -168,7 +199,28 @@ export default function LeagueMembersSection() {
                 onRemove={() => void remove(member)}
                 onDemote={() => void demote(member)}
                 onCancel={confirm.cancel}
-              />
+                linking={linking?.userId === member.userId}
+                onAskLink={() => {
+                  if (busy) return;
+                  confirm.done();
+                  setStatus(null);
+                  setRowMessage(null);
+                  if (linking?.userId === member.userId) closeLink(member.userId);
+                  else setLinking({ userId: member.userId, error: null });
+                }}
+              >
+                {linking?.userId === member.userId && (
+                  <PlayerLinkPanel
+                    member={member}
+                    members={members}
+                    players={players}
+                    error={linking.error}
+                    busy={busy}
+                    onLink={(player) => void link(member, player)}
+                    onCancel={() => closeLink(member.userId)}
+                  />
+                )}
+              </MemberRow>
             );
           })}
         </RowList>

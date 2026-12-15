@@ -21,6 +21,8 @@ export type PlayerRecord = {
   name: string;
   seasons: Record<string, RawSeasonStats>;
   tournamentWinner?: boolean;
+  /** Off the Leaderboard, player lists and pickers, but kept in history (#332): set when its account leaves the league. Only ever true. */
+  hidden?: true;
   stats?: unknown;
   season_1?: unknown;
   title?: unknown;

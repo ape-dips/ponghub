@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/config";
+import type { Player } from "@/lib/types";
 import { readErrorMessage } from "@/lib/responseError";
 import { readUser, type AccountMembership, type AccountUser } from "@/components/auth/accountApi";
 
@@ -20,7 +21,14 @@ export type LeagueRow = { id: string; name: string; members: number; createdAt: 
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
 export type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
 export type AccountOption = { id: string; name: string; email: string | null };
-export type LeagueMember = { userId: string; name: string; email: string | null; role: "admin" | "member" };
+/** `player` is the league's player linked to the account (#332), or null. */
+export type LeagueMember = {
+  userId: string;
+  name: string;
+  email: string | null;
+  role: "admin" | "member";
+  player: { id: number; name: string } | null;
+};
 export type LeagueInvite = { inviteCode: string | null; sharedCode: boolean };
 
 async function call<T>(method: string, path: string, fallback: string, body?: unknown): Promise<T> {
@@ -117,6 +125,16 @@ export async function fetchMembers(leagueId: string): Promise<LeagueMember[]> {
 
 export const setMemberRole = (leagueId: string, userId: string, role: LeagueMember["role"]) =>
   call<{ member: LeagueMember }>("PUT", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}`), "Could not change the role", { role });
+
+/** Links a member to one of the league's players (#332); the answer is the member with its player. */
+export const linkMemberPlayer = (leagueId: string, userId: string, playerId: number) =>
+  call<{ member: LeagueMember }>("PUT", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}/player`), "Could not link the player", {
+    playerId,
+  });
+
+/** The league's players, hidden ones included (#332): the public league route. */
+export const fetchLeaguePlayers = (leagueId: string) =>
+  call<Player[]>("GET", `/league/${encodeURIComponent(leagueId)}/players`, "Could not load the players");
 
 export const removeMember = (leagueId: string, userId: string) =>
   call<void>("DELETE", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}`), "Could not remove the member");
