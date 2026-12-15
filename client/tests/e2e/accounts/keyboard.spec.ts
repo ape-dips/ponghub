@@ -230,6 +230,8 @@ test.describe("account menu with the keyboard", () => {
       await page.keyboard.press("Enter");
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
+      await expectFocusRing(menu.getByRole("menuitem", { name: "Settings" }));
+      await page.keyboard.press("ArrowDown");
       await expectFocusRing(menu.getByRole("menuitem", { name: "Enter access code" }));
       await page.keyboard.press("ArrowDown");
       await expectFocusRing(menu.getByRole("menuitem", { name: "Sign out", exact: true }));
@@ -238,6 +240,7 @@ test.describe("account menu with the keyboard", () => {
       await expect(accountButton(page, account)).toBeFocused();
 
       await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await expect(page.getByRole("menuitem", { name: "Sign out", exact: true })).toBeFocused();
       await page.keyboard.press("Enter");
