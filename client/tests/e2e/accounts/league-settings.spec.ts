@@ -6,7 +6,7 @@ import { ownNetwork } from "./network";
 
 // League settings (#326), with the `accounts` toggle on: /league/<id>/settings
 // and its sections General, Members and Invite code, the header switcher's
-// League settings and Main pages, focus around confirms, and axe on each
+// League settings and All leagues, focus around confirms, and axe on each
 // section. Accounts are made through the API with the page's own request
 // context, so the browser shares the session cookie; other people in the
 // league sign up in contexts of their own.
@@ -64,17 +64,17 @@ test.use({ extraHTTPHeaders: async ({}, provide) => provide(ownNetwork()) });
 test.describe("league settings, desktop", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("the switcher offers League settings to admins only, Main pages to everyone, and keeps the section when switching", async ({ page, baseURL }) => {
+  test("the switcher offers League settings to admins only, All leagues to everyone, and keeps the section when switching", async ({ page, baseURL }) => {
     const managed = await registerLeague("managed");
     const joined = await registerLeague("joined");
     const account = await signUp(page, baseURL!, "switcher", managed.inviteCode);
     const join = await page.request.post("/backend/leagues/join", { data: { code: joined.inviteCode }, headers: { Origin: baseURL! } });
     expect(join.status(), await join.text()).toBe(200);
 
-    // A member: Main pages, but no League settings, and the page says why.
+    // A member: All leagues (/, every league together, #333), but no League settings, and the page says why.
     await page.goto(`/league/${managed.id}/players`);
     await switcher(page).click();
-    await expect(page.getByRole("menuitem", { name: "Main pages" })).toHaveAttribute("href", "/players");
+    await expect(page.getByRole("menuitem", { name: "All leagues" })).toHaveAttribute("href", "/");
     await expect(page.getByRole("menuitem", { name: "League settings" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.goto(settingsUrl(managed));
@@ -88,12 +88,12 @@ test.describe("league settings, desktop", () => {
     await expect(page).toHaveURL(new RegExp(`${settingsUrl(managed)}$`));
     await expect(page.getByRole("heading", { level: 1, name: `${managed.name} settings` })).toBeVisible();
 
-    // On a settings section, the other league goes to its Leaderboard (only a member there), Main pages to /.
+    // On a settings section, the other league goes to its Leaderboard (only a member there), All leagues to /.
     await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Members" }).click();
     await expect(sectionHeading(page, "Members")).toBeFocused();
     await switcher(page).click();
     await expect(page.getByRole("menuitem", { name: joined.name })).toHaveAttribute("href", `/league/${joined.id}`);
-    await expect(page.getByRole("menuitem", { name: "Main pages" })).toHaveAttribute("href", "/");
+    await expect(page.getByRole("menuitem", { name: "All leagues" })).toHaveAttribute("href", "/");
 
     // ... and to the same section where you're its admin too.
     await makeLeagueAdmin(account.id, joined.id);

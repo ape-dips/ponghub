@@ -149,8 +149,14 @@ test.describe("league pages", () => {
   });
 
   test("the legacy league's pages never show another league's data, and /league/legacy is the legacy league", async ({ page }) => {
-    await page.goto("/");
+    // With accounts on, / is every league together (#333, combined-leaderboard.spec.ts); the legacy league's Leaderboard is /league/legacy.
+    await page.goto("/league/legacy");
     await expect(page.getByText(legacyPlayers[0].name).first()).toBeVisible();
+    for (const player of leaguePlayers) await expect(page.getByText(player.name)).toHaveCount(0);
+
+    await page.goto("/players");
+    await expect(page.getByRole("heading", { level: 1, name: "Players" })).toBeVisible();
+    await expect(page.getByText(legacyPlayers[0].name)).toBeVisible();
     for (const player of leaguePlayers) await expect(page.getByText(player.name)).toHaveCount(0);
 
     await page.goto("/league/legacy/players");

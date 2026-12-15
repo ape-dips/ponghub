@@ -12,6 +12,7 @@ import { rankStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { LeaderboardRowData } from "./types";
 import { useLeagueHref } from "@/components/league/useLeague";
+import { leagueHref } from "@/lib/leaguePaths";
 
 type LeaderboardRowProps = {
   row: LeaderboardRowData;
@@ -20,6 +21,8 @@ type LeaderboardRowProps = {
   seasonWins: number[];
   totalsVisible: boolean;
   mmrConfig?: MmrConfig;
+  /** The combined Leaderboard (#333): a League column from `sm`, the league under the name on phones. */
+  showLeague?: boolean;
 };
 
 const deltaFormatter = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
@@ -59,10 +62,14 @@ export default function LeaderboardRow({
   seasonWins,
   totalsVisible,
   mmrConfig,
+  showLeague = false,
 }: LeaderboardRowProps) {
   const router = useRouter();
   const toHref = useLeagueHref();
-  const href = toHref(`/players/insights?player=${row.id}`);
+  const insights = `/players/insights?player=${row.id}`;
+  // On the combined Leaderboard a player lives in their own league, whatever the URL's.
+  const href = row.league ? leagueHref(row.league.id, insights) : toHref(insights);
+  const league = showLeague ? row.league : undefined;
   const tier = getRatingTier(row.rating, mmrConfig);
   const delta = row.eloDelta7d;
   const deltaClass = delta > 0 ? "text-win" : delta < 0 ? "text-loss" : "text-muted-foreground";
@@ -108,14 +115,30 @@ export default function LeaderboardRow({
           ) : null}
         </div>
         {/* The tier by name where a tooltip can't reach it (touch); from lg the dot's tooltip names it. */}
-        <p className="mt-0.5 text-sm text-muted-foreground lg:hidden">
+        <p className={cn("mt-0.5 text-sm text-muted-foreground lg:hidden", league && "truncate")}>
           <span className="font-stats sm:hidden">
             {row.wins}W {row.losses}L · {formatPercent(row.winRate)} ·{" "}
           </span>
+          {/* Phones have no League column: the league takes the tier's place there. */}
+          {league ? <span className="sm:hidden">{league.name}</span> : null}
           {/* Screen readers hear the tier once, after the name. */}
-          <span aria-hidden="true">{tier.label}</span>
+          <span aria-hidden="true" className={cn(league && "max-sm:hidden")}>
+            {tier.label}
+          </span>
         </p>
       </td>
+      {league ? (
+        <td className="hidden min-w-0 px-3 sm:table-cell">
+          <Link
+            href={leagueHref(league.id, "/")}
+            title={league.name}
+            onClick={stop}
+            className={cn("block truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", linkFocus)}
+          >
+            {league.name}
+          </Link>
+        </td>
+      ) : null}
       <td className="hidden px-3 xl:table-cell">
         <Form results={row.recentForm} />
       </td>

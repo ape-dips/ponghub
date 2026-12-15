@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { MmrConfig } from "@/lib/types";
+import { leaderboardRowKey, type CombinedLeague } from "@/lib/leaderboardRows";
 import { DEFAULT_SORT, nextSort, sortRows, type SortKey } from "@/lib/leaderboardSort";
 import { cn } from "@/lib/utils";
 import LeaderboardRow from "./LeaderboardRow";
@@ -13,8 +14,11 @@ type LeaderboardTableProps = {
   totalsVisible: boolean;
   streakThreshold: number;
   lastPlayedCutoff: number;
-  seasonWinsByPlayerId: Record<number, number[]>;
+  /** Past seasons won, by row key (leaderboardRowKey). */
+  seasonWinsByPlayerId: Record<string, number[]>;
   mmrConfig?: MmrConfig;
+  /** The combined Leaderboard (#333): every league in it, for the League column and each league's tiers. */
+  leagues?: CombinedLeague[];
 };
 
 /** Phones show this many rows until "Show all", so recent matches sit near the top. */
@@ -35,12 +39,14 @@ export default function LeaderboardTable({
   lastPlayedCutoff,
   seasonWinsByPlayerId,
   mmrConfig,
+  leagues,
 }: LeaderboardTableProps) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [expanded, setExpanded] = useState(false);
   const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const sorted = sortRows(rows, sort);
   const header = { sort, onSort };
+  const mmrByLeague = new Map(leagues?.map((league) => [league.id, league.mmrConfig ?? undefined]));
 
   return (
     <>
@@ -52,6 +58,7 @@ export default function LeaderboardTable({
               <span className="sr-only">Rank</span>
             </th>
             <SortHeader {...header} label="Player" sortKey="name" align="left" className="pr-2 sm:px-3" />
+            {leagues ? <th scope="col" className="hidden w-36 px-3 text-left sm:table-cell">League</th> : null}
             <th scope="col" className="hidden w-32 px-3 text-left xl:table-cell">Form</th>
             {totalsVisible ? (
               <>
@@ -77,13 +84,14 @@ export default function LeaderboardTable({
             const recentlyActive = lastPlayed !== null && lastPlayed >= lastPlayedCutoff;
             return (
               <LeaderboardRow
-                key={row.id}
+                key={leaderboardRowKey(row)}
                 row={row}
                 className={cn(index >= PHONE_TOP && !expanded && "max-sm:hidden")}
                 onHotStreak={row.currentWinStreak >= streakThreshold && recentlyActive}
-                seasonWins={seasonWinsByPlayerId[row.id] ?? []}
+                seasonWins={seasonWinsByPlayerId[leaderboardRowKey(row)] ?? []}
                 totalsVisible={totalsVisible}
-                mmrConfig={mmrConfig}
+                mmrConfig={row.league && leagues ? mmrByLeague.get(row.league.id) : mmrConfig}
+                showLeague={leagues !== undefined}
               />
             );
           })}
