@@ -26,6 +26,19 @@ export type AccountExport = {
   leagues: { id: string; name: string; role: GroupRole }[];
 };
 
+/** What the settings pages show of your own account (#325), beyond the session. */
+export type AccountOverview = {
+  signInMethods: AccountExport["signInMethods"];
+  github: { login: string | null } | null;
+  /** The ids of the leagues where you're the only admin, so you can't leave them yet. */
+  soleAdminOf: string[];
+};
+
+const signInMethodsOf = (user: UserRecord): AccountExport["signInMethods"] => [
+  ...(user.passwordHash ? (["password"] as const) : []),
+  ...(user.githubId !== undefined ? (["github"] as const) : []),
+];
+
 /** The signed-in user. Checks run like the other account routes: toggle (404), session (401), same origin for writes (403). */
 export async function requireAccount(request: Request): Promise<UserRecord> {
   requireAccountsEnabled();
@@ -44,9 +57,7 @@ export class SelfService {
   /** The account as data: never a password hash, token version or invite code. */
   async exportOf(user: UserRecord): Promise<AccountExport> {
     const groups = new Map((await this.registry.list()).map((g) => [g.id, g]));
-    const signInMethods: AccountExport["signInMethods"] = [];
-    if (user.passwordHash) signInMethods.push("password");
-    if (user.githubId !== undefined) signInMethods.push("github");
+    const signInMethods = signInMethodsOf(user);
     return {
       exportedAt: new Date().toISOString(),
       account: {
@@ -62,6 +73,14 @@ export class SelfService {
         const group = groups.get(groupId);
         return group ? [{ id: group.id, name: group.name, role }] : [];
       }),
+    };
+  }
+
+  async overview(user: UserRecord): Promise<AccountOverview> {
+    return {
+      signInMethods: signInMethodsOf(user),
+      github: user.githubId === undefined ? null : { login: user.githubLogin ?? null },
+      soleAdminOf: await this.soleAdminOf(user),
     };
   }
 
@@ -85,15 +104,23 @@ export class SelfService {
     });
   }
 
-  /** Throws 409 naming the first league where `user` is the only admin. */
-  private async keepLeagueAdmins(user: UserRecord): Promise<void> {
+  /** The leagues where `user` is an admin and nobody else is. */
+  private async soleAdminOf(user: UserRecord): Promise<string[]> {
     const members = new MemberService(this.storage);
+    const sole: string[] = [];
     for (const { groupId, role } of user.memberships) {
       if (role !== "admin") continue;
       const others = (await members.list(groupId)).filter((m) => m.userId !== user.id && m.role === "admin");
-      if (others.length > 0) continue;
-      const group = await this.registry.findById(groupId);
-      throw new ConflictError(`Make someone else admin of ${group?.name ?? "your league"} first`);
+      if (others.length === 0) sole.push(groupId);
     }
+    return sole;
+  }
+
+  /** Throws 409 naming the first league where `user` is the only admin. */
+  private async keepLeagueAdmins(user: UserRecord): Promise<void> {
+    const [groupId] = await this.soleAdminOf(user);
+    if (groupId === undefined) return;
+    const group = await this.registry.findById(groupId);
+    throw new ConflictError(`Make someone else admin of ${group?.name ?? "your league"} first`);
   }
 }

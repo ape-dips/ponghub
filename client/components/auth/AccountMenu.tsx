@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { KeyRound, LogIn, LogOut, MonitorSmartphone, UserRound, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogIn, LogOut, MonitorSmartphone, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useIsMounted } from "@/lib/useIsMounted";
@@ -27,6 +28,8 @@ const ICONS: Record<AccountAction, LucideIcon> = {
 
 // Outline, not filled: Record match is the one filled action in the top bar.
 const pill = "rounded-full";
+const sheetItem =
+  "flex min-h-14 w-full items-center gap-4 rounded-xl px-3 text-left text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring";
 
 function useRunAction() {
   const { openLogin } = useAuth();
@@ -84,6 +87,14 @@ function DesktopMenu({ state }: { state: AccountMenuState }) {
         <DropdownMenuContent align="end" className="w-64 p-1.5">
           <Identity state={state} className="px-2 py-1.5" />
           <DropdownMenuSeparator />
+          {state.user && (
+            <DropdownMenuItem asChild className="gap-3 py-2">
+              <Link href="/settings/profile">
+                <Settings className="size-4 text-muted-foreground" aria-hidden="true" />
+                Settings
+              </Link>
+            </DropdownMenuItem>
+          )}
           {accountActions(state).map((action) => {
             const Icon = ICONS[action];
             return (
@@ -113,6 +124,14 @@ function PhoneSheet({ state }: { state: AccountMenuState }) {
           <SheetTitle className="px-4 pt-5 pb-2">Account</SheetTitle>
           <Identity state={state} className="min-w-0 px-5 pb-2" />
           <ul className="flex flex-col border-t border-border px-2 pt-2 pb-4">
+            {state.user && (
+              <li>
+                <Link href="/settings" onClick={() => setOpen(false)} className={sheetItem}>
+                  <Settings className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  Settings
+                </Link>
+              </li>
+            )}
             {accountActions(state).map((action) => {
               const Icon = ICONS[action];
               return (
@@ -123,7 +142,7 @@ function PhoneSheet({ state }: { state: AccountMenuState }) {
                       setOpen(false);
                       run(action);
                     }}
-                    className="flex min-h-14 w-full items-center gap-4 rounded-xl px-3 text-left text-base font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    className={sheetItem}
                   >
                     <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     {ACCOUNT_ACTION_LABELS[action]}

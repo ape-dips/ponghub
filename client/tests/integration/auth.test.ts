@@ -37,7 +37,8 @@ const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
 // (leagueInvite.test.ts, leagueMembers.test.ts).
 const LEAGUE_ADMIN_READS = new Set(["GET /backend/leagues/[league]/invite", "GET /backend/leagues/[league]/members"]);
 // Reads about your own account (#324): your data as a download. A session, nothing else.
-const ACCOUNT_READS = new Set(["GET /backend/auth/me/export"]);
+// And what the settings pages show of it (#325).
+const ACCOUNT_READS = new Set(["GET /backend/auth/me/export", "GET /backend/auth/me"]);
 // The site admin pages' routes (#324), reads and writes: the stored site admins and
 // the account picker. They need a session whose user is a site admin, whatever
 // their role in any league, so they're a class of their own rather than league writes
@@ -47,6 +48,8 @@ const SITE_ADMIN_ROUTES = new Set([
   "POST /backend/admin/site-admins",
   "DELETE /backend/admin/site-admins/[userId]",
   "GET /backend/admin/accounts",
+  // Every league, for Site > Leagues (#325).
+  "GET /backend/leagues",
 ]);
 
 // Every other write is classified by the least role that may make it in a league
