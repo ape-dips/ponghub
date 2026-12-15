@@ -239,8 +239,11 @@ test.describe("account menu with the keyboard", () => {
       await expect(menu).toHaveCount(0);
       await expect(accountButton(page, account)).toBeFocused();
 
+      // Wait for each step: a key pressed before the menu has focused its first item can be lost.
       await page.keyboard.press("Enter");
+      await expect(page.getByRole("menuitem", { name: "Settings" })).toBeFocused();
       await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("menuitem", { name: "Enter access code" })).toBeFocused();
       await page.keyboard.press("ArrowDown");
       await expect(page.getByRole("menuitem", { name: "Sign out", exact: true })).toBeFocused();
       await page.keyboard.press("Enter");
