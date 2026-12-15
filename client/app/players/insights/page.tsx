@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PageWrapper from "@/components/PageWrapper";
 import PlayerInsights from "@/components/PlayerInsights";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import type { MmrConfig } from "@/lib/types";
 
 type HeadToHeadSortParam = "games" | "wins" | "losses";
@@ -53,7 +53,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     return { title: "Player Insights | PongHub" };
   }
 
-  const { playerService } = await getServices(await pageGroup(params));
+  const { playerService } = await getServices(await pageLeague(params));
   const players = await playerService.listPlayers();
   const selectedPlayer = players.find((player) => player.id === selectedPlayerId);
   return {
@@ -62,7 +62,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 export default async function PlayerInsightsPage({ params, searchParams }: PageProps) {
-  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
+  const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

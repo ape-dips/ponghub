@@ -4,21 +4,21 @@ import { legacyAdmin, legacyMember, outsider, siteAdminOnly } from "./harness/ro
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Every route x method the app exports, with dynamic segments filled in. The
-// group segment (#265) gets a group that exists, the legacy one ("office"), so
-// the role checks are reached instead of a 404 for an unknown group.
+// league segment (#265, #323) gets a league that exists, the legacy one (id
+// "legacy"), so the role checks are reached instead of a 404 for an unknown league.
 const endpoints = routes.flatMap((route) =>
   HTTP_METHODS.filter((method) => route.module[method]).map((method) => ({
     method,
-    path: route.pattern.replace("[group]", "office").replace(/\[[^\]]+\]/g, "1"),
+    path: route.pattern.replace("[league]", "legacy").replace(/\[[^\]]+\]/g, "1"),
     label: `${method} ${route.pattern}`,
   })),
 );
 
-// A league route's twin in the group-scoped tree: /backend/x -> /backend/group/[group]/x.
-const GROUP_TREE = "/backend/group/[group]/";
-const groupTwin = (label: string) => label.replace(" /backend/", ` ${GROUP_TREE}`);
-const withGroupTwins = (labels: string[]) => [...labels, ...labels.map(groupTwin)];
-const inGroupTree = (label: string) => label.includes(` ${GROUP_TREE}`);
+// A league route's twin in the league-scoped tree: /backend/x -> /backend/league/[league]/x.
+const LEAGUE_TREE = "/backend/league/[league]/";
+const leagueTwin = (label: string) => label.replace(" /backend/", ` ${LEAGUE_TREE}`);
+const withLeagueTwins = (labels: string[]) => [...labels, ...labels.map(leagueTwin)];
+const inLeagueTree = (label: string) => label.includes(` ${LEAGUE_TREE}`);
 
 // Writes that are reachable without a token. Keep this list short and
 // justified; anything not here must reject anonymous callers.
@@ -32,30 +32,30 @@ const PUBLIC_WRITES = new Set([
 ]);
 // Reads that need a token.
 const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
-// Reads that need a session (#264): a group's invite code and member list are for
+// Reads that need a session (#264): a league's invite code and member list are for
 // its admins. They answer 404 while the toggle is off, and check their own rules
-// (groupInvite.test.ts, groupMembers.test.ts).
-const GROUP_ADMIN_READS = new Set(["GET /backend/groups/[slug]/invite", "GET /backend/groups/[slug]/members"]);
+// (leagueInvite.test.ts, leagueMembers.test.ts).
+const LEAGUE_ADMIN_READS = new Set(["GET /backend/leagues/[league]/invite", "GET /backend/leagues/[league]/members"]);
 
-// Every other write is classified by the least role that may make it in a group
+// Every other write is classified by the least role that may make it in a league
 // (#263, lib/server/accounts/permissions.ts). A new write route fails the
 // sweep until it is put in exactly one of these, deliberately.
-// Each league write exists twice, at /backend/... (the legacy group) and at
-// /backend/group/[group]/... (#265), with the same level in both.
+// Each league write exists twice, at /backend/... (the legacy league) and at
+// /backend/league/[league]/... (#265), with the same level in both.
 const MEMBER_WRITES = new Set([
-  ...withGroupTwins([
+  ...withLeagueTwins([
     "POST /backend/matches",
     "PUT /backend/matches/[matchId]",
     "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
   ]),
   // Recording by voice proposes a match (saving is POST /backend/matches), and costs an Azure call.
-  // Legacy group only for now: no group-tree twin yet.
+  // Legacy league only for now: no league-tree twin yet (#301).
   "POST /backend/voice",
   "POST /backend/voice/interpret",
   "POST /backend/voice/collect",
 ]);
 const ADMIN_WRITES = new Set(
-  withGroupTwins([
+  withLeagueTwins([
     "DELETE /backend/matches/[matchId]",
     "POST /backend/players",
     "PUT /backend/players/[playerId]",
@@ -65,31 +65,31 @@ const ADMIN_WRITES = new Set(
     "DELETE /backend/tournaments/[tournamentId]",
   ]),
 );
-// Writes about accounts and the group registry rather than one group's data.
-// They need a session and check their own rules (groups.test.ts, groupJoin.test.ts,
-// and for managing a group, groupInvite.test.ts and groupMembers.test.ts, #264).
+// Writes about accounts and the league registry rather than one league's data.
+// They need a session and check their own rules (leagues.test.ts, leagueJoin.test.ts,
+// and for managing a league, leagueInvite.test.ts and leagueMembers.test.ts, #264).
 const ACCOUNT_WRITES = new Set([
-  "POST /backend/groups",
-  "POST /backend/groups/join",
-  "POST /backend/groups/[slug]/invite",
-  "PUT /backend/groups/[slug]/members/[userId]",
-  "DELETE /backend/groups/[slug]/members/[userId]",
+  "POST /backend/leagues",
+  "POST /backend/leagues/join",
+  "POST /backend/leagues/[league]/invite",
+  "PUT /backend/leagues/[league]/members/[userId]",
+  "DELETE /backend/leagues/[league]/members/[userId]",
 ]);
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
-const groupAdminReads = endpoints.filter((e) => GROUP_ADMIN_READS.has(e.label));
+const leagueAdminReads = endpoints.filter((e) => LEAGUE_ADMIN_READS.has(e.label));
 const publicReads = endpoints.filter(
-  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !GROUP_ADMIN_READS.has(e.label),
+  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !LEAGUE_ADMIN_READS.has(e.label),
 );
 const memberWrites = writes.filter((e) => MEMBER_WRITES.has(e.label));
 const adminWrites = writes.filter((e) => ADMIN_WRITES.has(e.label));
-const groupWrites = [...memberWrites, ...adminWrites];
-const legacyGroupWrites = groupWrites.filter((e) => !inGroupTree(e.label));
-const groupTree = endpoints.filter((e) => inGroupTree(e.label));
-// The league routes: everything at /backend/... with a twin in the group tree.
+const leagueWrites = [...memberWrites, ...adminWrites];
+const legacyLeagueWrites = leagueWrites.filter((e) => !inLeagueTree(e.label));
+const leagueTree = endpoints.filter((e) => inLeagueTree(e.label));
+// The league routes: everything at /backend/... with a twin in the league tree.
 const allLabels = new Set(endpoints.map((e) => e.label));
-const leagueRoutes = endpoints.filter((e) => !inGroupTree(e.label) && allLabels.has(groupTwin(e.label)));
+const leagueRoutes = endpoints.filter((e) => !inLeagueTree(e.label) && allLabels.has(leagueTwin(e.label)));
 
 describe("auth sweep over every route", () => {
   it("discovers the routes", () => {
@@ -97,8 +97,8 @@ describe("auth sweep over every route", () => {
     expect(publicReads.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("mirrors every league route, read or write, in the group tree", () => {
-    expect(groupTree.map((e) => e.label).sort()).toEqual(leagueRoutes.map((e) => groupTwin(e.label)).sort());
+  it("mirrors every league route, read or write, in the league tree", () => {
+    expect(leagueTree.map((e) => e.label).sort()).toEqual(leagueRoutes.map((e) => leagueTwin(e.label)).sort());
     expect(leagueRoutes.map((e) => e.label).sort()).toEqual(
       [
         "GET /backend/matches",
@@ -124,12 +124,12 @@ describe("auth sweep over every route", () => {
     );
   });
 
-  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...leagueAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
     const res = await request(method, path, { body: {} });
     expect(res.status).toBe(401);
   });
 
-  it.each([...writes, ...privateReads, ...groupAdminReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...leagueAdminReads])("$label rejects a forged token", async ({ method, path }) => {
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
   });
@@ -141,7 +141,7 @@ describe("auth sweep over every route", () => {
 
   it("classifies only routes that exist", () => {
     const labels = new Set(endpoints.map((e) => e.label));
-    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...GROUP_ADMIN_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
+    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...LEAGUE_ADMIN_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
     expect(listed.filter((label) => !labels.has(label))).toEqual([]);
   });
 
@@ -159,7 +159,7 @@ describe("auth sweep over every route", () => {
 
 // Session cookies with the accounts toggle on (setup.ts turns it on). A
 // "let through" write may still fail validation or find nothing (400/404).
-describe("roles on every group write", () => {
+describe("roles on every league write", () => {
   it.each(adminWrites)("$label refuses a member with 403", async ({ method, path }) => {
     const res = await (await legacyMember()).send(method, path, {});
     expect(res.status).toBe(403);
@@ -170,17 +170,17 @@ describe("roles on every group write", () => {
     expect([401, 403]).not.toContain(res.status);
   });
 
-  it.each(groupWrites)("$label lets a group admin through", async ({ method, path }) => {
+  it.each(leagueWrites)("$label lets a league admin through", async ({ method, path }) => {
     const res = await (await legacyAdmin()).send(method, path, {});
     expect([401, 403]).not.toContain(res.status);
   });
 
-  it.each(groupWrites)("$label lets a site admin through without a membership", async ({ method, path }) => {
+  it.each(leagueWrites)("$label lets a site admin through without a membership", async ({ method, path }) => {
     const res = await (await siteAdminOnly()).send(method, path, {});
     expect([401, 403]).not.toContain(res.status);
   });
 
-  it.each(groupWrites)("$label refuses a signed-in user in no group with 403", async ({ method, path }) => {
+  it.each(leagueWrites)("$label refuses a signed-in user in no league with 403", async ({ method, path }) => {
     const res = await (await outsider()).send(method, path, {});
     expect(res.status).toBe(403);
   });
@@ -193,7 +193,7 @@ describe("roles on every group write", () => {
 });
 
 // Production today: the toggle off must leave auth exactly as it was before
-// accounts. The account writes and the group tree (#265) don't exist then
+// accounts. The account writes and the league tree (#265) don't exist then
 // (404, accounts.test.ts and below), so the checks after that are for /backend/....
 describe("with the accounts toggle off", () => {
   const toggleOff = () => {
@@ -201,31 +201,31 @@ describe("with the accounts toggle off", () => {
     resetFeatureToggleCache();
   };
 
-  it.each(groupTree)("$label answers 404, with or without the shared-code token", async ({ method, path }) => {
+  it.each(leagueTree)("$label answers 404, with or without the shared-code token", async ({ method, path }) => {
     const api = await login();
     toggleOff();
     expect((await request(method, path, { body: {} })).status).toBe(404);
     expect((await request(method, path, { body: {}, token: api.token })).status).toBe(404);
   });
 
-  it.each([...legacyGroupWrites, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each([...legacyLeagueWrites, ...privateReads])("$label rejects requests without a token", async ({ method, path }) => {
     toggleOff();
     expect((await request(method, path, { body: {} })).status).toBe(401);
   });
 
-  it.each([...legacyGroupWrites, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...legacyLeagueWrites, ...privateReads])("$label rejects a forged token", async ({ method, path }) => {
     toggleOff();
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
   });
 
-  it.each([...legacyGroupWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
+  it.each([...legacyLeagueWrites, ...privateReads])("$label ignores a site admin's session cookie: 401", async ({ method, path }) => {
     const hilde = await siteAdminOnly();
     toggleOff();
     expect((await hilde.send(method, path, {})).status).toBe(401);
   });
 
-  it.each([...legacyGroupWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
+  it.each([...legacyLeagueWrites, ...privateReads])("$label accepts the shared-code token, never with 403", async ({ method, path }) => {
     const api = await login();
     toggleOff();
     const res = await request(method, path, { body: {}, token: api.token, headers: { Origin: "https://evil.test" } });

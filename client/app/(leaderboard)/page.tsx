@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { INACTIVE_THRESHOLD_DAYS, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { cookies } from "next/headers";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { MmrConfig } from "@/lib/types";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
@@ -38,7 +38,7 @@ export default async function LeaderboardPage({
   searchParams?: Promise<SearchParams>;
 }) {
   const { playerService, matchService, seasonsService, tournamentService } =
-    await getServices(await pageGroup(params));
+    await getServices(await pageLeague(params));
   const [players, matches, season, seasons, tournaments] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

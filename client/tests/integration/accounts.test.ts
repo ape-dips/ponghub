@@ -4,7 +4,7 @@ import { NORA, browser } from "./harness/accounts";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Email accounts (#261): sign-up, sign-in, the session cookie and sign-out.
-// What an account may write depends on its role in the group (#263, roles.test.ts).
+// What an account may write depends on its role in the league (#263, roles.test.ts).
 
 const WEEK = 604800;
 
@@ -99,7 +99,7 @@ describe("sign-up", () => {
     expect(res.status).toBe(400);
   });
 
-  it("doesn't let an account in no group change anything (roles: roles.test.ts)", async () => {
+  it("doesn't let an account in no league change anything (roles: roles.test.ts)", async () => {
     const nora = browser();
     await nora.signUp();
     expect((await nora.post("/backend/players", { name: "Nora" })).status).toBe(403);

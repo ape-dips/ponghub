@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useGroupHref, useGroupSlug, useLeaguePath } from "@/components/group/useGroup";
+import { useLeagueHref, useLeagueId, useLeaguePath } from "@/components/league/useLeague";
 import { history, isActive, isMoreActive, leaderboard, moreItemsFor, tournaments } from "./navItems";
 
 const link =
@@ -11,10 +11,10 @@ const link =
 
 /** The top nav from `lg`: the same pages as the tab bar, in the same order, with no descriptions. */
 export default function DesktopNav() {
-  // Inside a group (/group/<slug>/...) the links stay in it and "active" ignores the prefix (#266).
+  // Inside a league (/league/<id>/...) the links stay in it and "active" ignores the prefix (#266).
   const pathname = useLeaguePath();
-  const toHref = useGroupHref();
-  const slug = useGroupSlug();
+  const toHref = useLeagueHref();
+  const leagueId = useLeagueId();
   return (
     <nav aria-label="Main" className="hidden lg:block">
       <ul className="flex items-center gap-1">
@@ -33,7 +33,7 @@ export default function DesktopNav() {
               <ChevronDown className="size-4" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52 p-1.5">
-              {moreItemsFor(slug).map((item) => {
+              {moreItemsFor(leagueId).map((item) => {
                 const Icon = item.icon;
                 return (
                   <DropdownMenuItem key={item.href} asChild>

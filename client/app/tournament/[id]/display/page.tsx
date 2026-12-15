@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TournamentDisplay } from "@/components/tournament/display/TournamentDisplay";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup } from "@/lib/server/pageGroup";
+import { pageLeague } from "@/lib/server/pageLeague";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ id: string; group?: string }> };
+type Params = { params: Promise<{ id: string; league?: string }> };
 
 async function load(params: Params["params"]) {
   const { id } = await params;
-  const { tournamentService, playerService } = await getServices(await pageGroup(params));
+  const { tournamentService, playerService } = await getServices(await pageLeague(params));
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   return { tournament, players: tournament ? await playerService.listPlayers() : [] };

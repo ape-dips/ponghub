@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 import type { Action } from "@/lib/permissions";
-import { useGroupSlug } from "@/components/group/useGroup";
+import { useLeagueId } from "@/components/league/useLeague";
 import { useAuth } from "./AuthContext";
 import { useAccount } from "./AccountContext";
 import { isTokenExpired } from "./tokenExpiry";
@@ -28,15 +28,15 @@ export type AuthGate = {
 /**
  * The write gate (#267). With the `accounts` toggle off it is the access code,
  * as it always was. With it on, a signed-in user writes with their account in
- * the group of the page (the URL), and the access code only in the office group
+ * the league of the page (the URL), and the access code only in the legacy league
  * (writeAccess.ts has the rules).
  */
 export function useAuthGate(defaultMessage?: string): AuthGate {
   const { token, openLogin, logout, isAuthEnabled } = useAuth();
   const account = useAccount();
-  const slug = useGroupSlug();
+  const leagueId = useLeagueId();
   const validToken = token && isAuthEnabled && !isTokenExpired(token) ? token : null;
-  const state: WriteState = { accounts: account.enabled, codeRequired: isAuthEnabled, token: validToken, user: account.user, slug };
+  const state: WriteState = { accounts: account.enabled, codeRequired: isAuthEnabled, token: validToken, user: account.user, leagueId };
 
   const ensureAllowed = (action: Action, message?: string): boolean => {
     // A token past its expiry can't write: forget it, so the header shows Sign in.

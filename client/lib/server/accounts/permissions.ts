@@ -59,7 +59,7 @@ export async function requireRole(request: Request, group: GroupRef, action: Act
   return (await requireGroupRole(request, async () => group, action)).principal;
 }
 
-/** Finds the group a request is about: a fixed one, or the slug in the URL (#265). Throws 404 when there is none. */
+/** Finds the group a request is about: a fixed one, or the league id in the URL (#265). Throws 404 when there is none. */
 export type GroupResolver = () => Promise<GroupRef>;
 
 /**

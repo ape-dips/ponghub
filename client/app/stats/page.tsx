@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { LucideIcon } from "lucide-react";
 import { Activity, Flame, Repeat, Swords, TrendingUp, Trophy, Zap } from "lucide-react";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import { computeGlobalStats } from "@/lib/globalStats";
 import type { GlobalStats } from "@/lib/globalStats";
 import { tileStyle } from "@/lib/theme";
@@ -107,7 +107,7 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
 }
 
 export default async function StatsPage({ params }: { params?: PageParams }) {
-  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
+  const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const players = playerService.listPlayers();
   const matches = matchService.listMatches();
   const mmrConfig = seasonsService.getMmrConfig();

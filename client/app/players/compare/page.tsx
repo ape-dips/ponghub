@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import { buildHeadToHead } from "@/lib/playerStats";
 import type { MmrConfig } from "@/lib/types";
 import PageWrapper from "@/components/PageWrapper";
@@ -27,7 +27,7 @@ type PageProps = {
 };
 
 export default async function PlayerComparePage({ params, searchParams }: PageProps) {
-  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
+  const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

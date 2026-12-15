@@ -62,7 +62,11 @@ _Avoid_: RatingTier, rank, division
 
 **Season**:
 A bounded time period (~4 months) with its own Rating configuration. Ratings reset implicitly at the start of a new Season because Match History is cleared. Each Season records a champion via `seasonWinnerId`. Season rotation is a manual multi-step process: archive → create new Season in Redis → swap `isActive` → set champion → clear Match History.
-_Avoid_: League, period
+_Avoid_: Period
+
+**League**:
+A set of Players who record Matches together, with its own Seasons, Ratings and Tournaments, kept apart from every other League. Players join with the League's invite code; its admins manage it. The original league (id `legacy`) keeps PongHub's old URLs. Behind the `accounts` toggle. Code and storage below the routes still call it a group (`GroupRef`, `g:<id>:` keys).
+_Avoid_: Group (only a Tournament has groups), team, club
 
 **Season Rotation**:
 The manual process of ending the active Season and starting a new one. Steps must happen in order: archive → create Season → swap `isActive` → set champion → clear Match History. Match History can be recovered from the git-committed archive, but any matches recorded since the last backup would be lost. Running backup out of order causes the archive to capture the wrong season's matches. Automation is a known gap.

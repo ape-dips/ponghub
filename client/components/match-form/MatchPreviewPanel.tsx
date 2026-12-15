@@ -9,7 +9,7 @@ import { getRatingTier } from "@/lib/ratingTiers";
 import type { MatchPreview, MmrConfig } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { Ratings } from "./useMatchData";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 const MATCH_TOTALS_VISIBLE = isFeatureEnabled("leaderboardMatchTotals");
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
@@ -49,7 +49,7 @@ function seasonValue(stats: MatchPreview["playerOne"]["currentSeason"]) {
  * each, with the label in the middle so every number sits under its player.
  */
 export default function MatchPreviewPanel(props: MatchPreviewPanelProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const { hasPair, preview, isLoading, error, onRetry, ratings, mmrConfig, isNemesisOf } = props;
 
   let body: ReactNode;

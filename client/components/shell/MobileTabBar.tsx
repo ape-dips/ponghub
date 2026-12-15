@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useKeyboardOpen } from "./useKeyboardOpen";
-import { useGroupHref, useGroupSlug, useLeaguePath } from "@/components/group/useGroup";
+import { useLeagueHref, useLeagueId, useLeaguePath } from "@/components/league/useLeague";
 import { history, isActive, isMoreActive, leaderboard, moreItemsFor, record, tournaments, type NavItem } from "./navItems";
 
 const tab =
@@ -17,7 +17,7 @@ const label = "max-w-full truncate leading-4 tracking-tight";
 function Tab({ item, pathname }: { item: NavItem; pathname: string }) {
   const Icon = item.icon;
   const current = isActive(item, pathname);
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   return (
     <Link href={toHref(item.href)} aria-label={item.name} aria-current={current ? "page" : undefined} className={tab}>
       <span className={pill}>
@@ -32,7 +32,7 @@ function Tab({ item, pathname }: { item: NavItem; pathname: string }) {
 function RecordTab({ pathname }: { pathname: string }) {
   const Icon = record.icon;
   const current = isActive(record, pathname);
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   return (
     <Link href={toHref(record.href)} aria-label={record.name} aria-current={current ? "page" : undefined} className={tab}>
       <span className="flex h-8 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform group-active:scale-95">
@@ -45,8 +45,8 @@ function RecordTab({ pathname }: { pathname: string }) {
 
 function MoreTab({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
-  const toHref = useGroupHref();
-  const slug = useGroupSlug();
+  const toHref = useLeagueHref();
+  const leagueId = useLeagueId();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className={tab} data-active={isMoreActive(pathname) || open}>
@@ -58,7 +58,7 @@ function MoreTab({ pathname }: { pathname: string }) {
       <SheetContent aria-describedby={undefined}>
         <SheetTitle className="px-4 pt-5 pb-2">More</SheetTitle>
         <ul className="flex flex-col px-2 pb-4">
-          {moreItemsFor(slug).map((item) => {
+          {moreItemsFor(leagueId).map((item) => {
             const Icon = item.icon;
             const current = isActive(item, pathname);
             return (
@@ -89,7 +89,7 @@ function MoreTab({ pathname }: { pathname: string }) {
  * and cover the field being typed in.
  */
 export default function MobileTabBar() {
-  // Inside a group (/group/<slug>/...) the tabs stay in it and "active" ignores the prefix (#266).
+  // Inside a league (/league/<id>/...) the tabs stay in it and "active" ignores the prefix (#266).
   const pathname = useLeaguePath();
   const keyboardOpen = useKeyboardOpen();
   return (

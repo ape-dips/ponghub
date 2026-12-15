@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import type { MatchPreview } from "@/lib/types";
 
 const LOAD_ERROR = "Could not load head-to-head stats.";
@@ -12,7 +12,7 @@ const LOAD_ERROR = "Could not load head-to-head stats.";
  * never shown, without resetting state from the effect.
  */
 export function useMatchPreview(playerOneId: number | "", playerTwoId: number | "") {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [reloadKey, setReloadKey] = useState(0);
   const key =
     typeof playerOneId === "number" && typeof playerTwoId === "number" && playerOneId !== playerTwoId

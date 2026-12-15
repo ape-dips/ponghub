@@ -7,14 +7,14 @@ import MobileTabBar from "./shell/MobileTabBar";
 import SiteFooter from "./shell/SiteFooter";
 import SkipLink, { CONTENT_ID } from "./shell/SkipLink";
 import AuthLayer from "./auth/AuthLayer";
-import { useLeaguePath } from "./group/useGroup";
+import { useLeaguePath } from "./league/useLeague";
 
 /** Radix modals (dialogs, sheets, modal menus) set this on <body> while open. */
 const MODAL_OPEN = "data-scroll-locked";
 
 /**
  * Full-screen pages for screens on the office wall: the tournament on a TV (/tournament/<id>/display) and the
- * voice-recording tablet (/match/voice), also inside a group (#266). No header, nav, footer or screensaver.
+ * voice-recording tablet (/match/voice), also inside a league (#266). No header, nav, footer or screensaver.
  */
 const FULL_SCREEN = /^\/(tournament\/[^/]+\/display|match\/voice(\/collect)?)\/?$/;
 

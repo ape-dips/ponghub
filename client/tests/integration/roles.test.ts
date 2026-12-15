@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { anonymous, login, request } from "./harness/api";
-import { createGroup, siteAdmin } from "./harness/groups";
+import { createLeague, siteAdmin } from "./harness/leagues";
 import { legacyAdmin, legacyMember } from "./harness/roles";
 import { addPlayers } from "./harness/scenario";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
@@ -18,7 +18,7 @@ const toggleOff = () => {
 const players = async () => (await anonymous.get<{ name: string }[]>("/backend/players")).body.map((p) => p.name);
 
 describe("session cookies on writes", () => {
-  it("lets a group admin add a player, and the player is stored", async () => {
+  it("lets a league admin add a player, and the player is stored", async () => {
     const angela = await legacyAdmin();
     const res = await angela.send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(201);
@@ -36,7 +36,7 @@ describe("session cookies on writes", () => {
   it("tells a member what role a write needs, and changes nothing", async () => {
     const res = await (await legacyMember()).send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(403);
-    expect(res.body).toEqual({ error: "Only group admins can do that" });
+    expect(res.body).toEqual({ error: "Only league admins can do that" });
     expect(await players()).toEqual([]);
   });
 
@@ -53,9 +53,9 @@ describe("session cookies on writes", () => {
     expect(await players()).toEqual([]);
   });
 
-  it("refuses an admin of another group with 403 in today's league", async () => {
+  it("refuses an admin of another league with 403 in the legacy league", async () => {
     const lars = await siteAdmin();
-    await createGroup(lars);
+    await createLeague(lars);
     vi.stubEnv("PONGHUB_SITE_ADMINS", "");
 
     const res = await lars.send("POST", "/backend/players", { name: "Sindre" });

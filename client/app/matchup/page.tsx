@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import { buildHeadToHead, computePlayerInsights } from "@/lib/playerStats";
 import MatchupClient from "@/components/MatchupClient";
 import PageWrapper from "@/components/PageWrapper";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     return { title: "Head-to-Head | PongHub" };
   }
 
-  const { playerService } = await getServices(await pageGroup(params));
+  const { playerService } = await getServices(await pageLeague(params));
   const players = await playerService.listPlayers();
   const playerA = players.find((p) => p.id === idA);
   const playerB = players.find((p) => p.id === idB);
@@ -53,7 +53,7 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
     );
   }
 
-  const { playerService, matchService, seasonsService } = await getServices(await pageGroup(params));
+  const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const [players, allMatches, season] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),

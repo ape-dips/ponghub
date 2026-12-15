@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "./Segmented";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { calculateEloRatings } from "@/lib/elo";
 import { normalizeScores } from "@/lib/tournamentUtils";
 import { TOURNAMENT_FORMATS, bestOf as lengthOf, formatLabel, requiredFormat } from "@/lib/tournamentSeries";
@@ -40,7 +40,7 @@ export function RecordMatchDialog({
   onSaved,
   onCloseAutoFocus,
 }: RecordMatchDialogProps) {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const { authHeaders } = useAuthGate();
   const playerMap = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
 

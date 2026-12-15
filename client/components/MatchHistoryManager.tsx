@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { Match, Player, UpdateMatchRequest } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
@@ -29,7 +29,7 @@ export default function MatchHistoryManager({
   initialMatches,
   players,
 }: MatchHistoryManagerProps) {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [matches, setMatches] = useState<Match[]>(initialMatches);
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
   const [draft, setDraft] = useState<MatchDraft | null>(null);

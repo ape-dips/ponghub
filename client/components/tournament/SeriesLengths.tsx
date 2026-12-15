@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { TOURNAMENT_FORMATS, bestOf, formatLabel } from "@/lib/tournamentSeries";
 import type { Tournament, TournamentFormat, TournamentFormats, TournamentKind } from "@/lib/types";
 import { Segmented } from "./Segmented";
@@ -64,7 +64,7 @@ export function SeriesLengthsFields({ kind, value, onChange }: { kind: Tournamen
 
 /** The tournament page's button and dialog for changing a running tournament's series lengths. */
 export function EditSeriesLengths({ tournament, onSaved }: { tournament: Tournament; onSaved: (t: Tournament) => void }) {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const { ensureAllowed, authHeaders } = useAuthGate();
   const kind = tournament.kind ?? "knockout";
   const [open, setOpen] = useState(false);

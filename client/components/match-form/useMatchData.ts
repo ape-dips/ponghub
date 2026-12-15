@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { calculateEloRatings } from "@/lib/elo";
 import { recentOpponents, recentPlayers } from "@/lib/recentPlayers";
 import type { Match, MmrConfig, Player } from "@/lib/types";
@@ -25,7 +25,7 @@ async function fetchRatings(api: string, players: Player[], mmrConfig?: MmrConfi
  * lately (recent players first in the pickers) and nemesis streaks.
  */
 export function useMatchData(players: Player[], mmrConfig: MmrConfig | undefined, playerOneId: number | "") {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [ratings, setRatings] = useState<Ratings>({});
   const [matches, setMatches] = useState<Match[]>([]);
 

@@ -1,9 +1,11 @@
 import "server-only";
-import { LEGACY_SLUG } from "@/lib/groupPaths";
+import { LEGACY_LEAGUE_ID } from "@/lib/leaguePaths";
 
 /**
- * A group is its own league: its own players, matches, seasons and tournaments,
- * stored under its own key namespace with its own write lock (#257).
+ * A league (#257, #323): its own players, matches, seasons and tournaments,
+ * stored under its own key namespace with its own write lock. Server code and
+ * storage still call it a group (GroupRef, the `groups` registry, `g:<id>:`);
+ * users and URLs see a league, addressed by this id.
  */
 export type GroupRef = {
   id: string;
@@ -11,17 +13,13 @@ export type GroupRef = {
   keyPrefix: string;
 };
 
-export const LEGACY_GROUP_ID = "legacy";
+/** The legacy league's id, also its URL: /league/legacy/... is the same league as the old URLs. */
+export const LEGACY_GROUP_ID = LEGACY_LEAGUE_ID;
 
 /** The league that existed before groups. It keeps today's unprefixed keys, so its data never moves. */
 export const LEGACY_GROUP: GroupRef = Object.freeze({ id: LEGACY_GROUP_ID, keyPrefix: "" });
 
-/**
- * The legacy group's URL slug (/group/office/...) and name, while it has no stored
- * record. Slugs end up in links people share, so this one is permanent once
- * the group pages ship (#266).
- */
-export { LEGACY_SLUG };
+/** The legacy league's name while it has no stored record. */
 export const LEGACY_NAME = "Office";
 
 // Lowercase letters, digits and inner dashes only: no ":" or "*", so an id can't reach another key.

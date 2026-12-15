@@ -4,7 +4,7 @@ import { expectFieldError, expectFocusRing, retype, tabTo } from "../support/aut
 import { watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
 
-// Sign in, create an account, the account menu and joining a group with the
+// Sign in, create an account, the account menu and joining a league with the
 // keyboard only (#298), toggle on: no click(), only keys. Each test makes its
 // own account, so they run in parallel.
 
@@ -143,7 +143,7 @@ test.describe("sign-in dialog with the keyboard", () => {
     await expectFocusRing(accountButton(page, account));
   });
 
-  test("create account with the group's invite code joins that group", async ({ page }) => {
+  test("create account with a league's invite code joins that league", async ({ page }) => {
     const account = newAccount("join");
     await page.goto("/");
     await openSignInFromHeader(page);
@@ -155,14 +155,14 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type(account.password);
     await page.keyboard.press("Tab");
-    // Until the office group rotates its invite code, the shared access code is it.
+    // Until the legacy league rotates its invite code, the shared access code is it.
     await page.keyboard.type(process.env.PONGHUB_SHARED_SECRET!);
     await page.keyboard.press("Enter");
     await expect(dialog(page, "Create account")).toHaveCount(0);
     await expect(accountButton(page, account)).toBeFocused();
 
     const session = await page.evaluate(async () => (await fetch("/backend/auth/session")).json());
-    expect(session.user.memberships).toEqual([expect.objectContaining({ slug: "office", role: "member" })]);
+    expect(session.user.memberships).toEqual([expect.objectContaining({ leagueId: "legacy", role: "member" })]);
   });
 
   test("a taken email focuses the email field", async ({ page }) => {

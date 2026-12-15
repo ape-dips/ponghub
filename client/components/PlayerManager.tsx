@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import type { Player } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import PlayerAddForm from "@/components/player-manager/PlayerAddForm";
@@ -19,7 +19,7 @@ function sortPlayersByName(players: Player[]): Player[] {
 }
 
 export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [players, setPlayers] = useState<Player[]>(sortPlayersByName(initialPlayers));
   const [newPlayerName, setNewPlayerName] = useState("");
   const [isAdding, setIsAdding] = useState(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import type { Match, PlayerMatchup } from "@/lib/types";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 
@@ -16,7 +16,7 @@ export function usePlayerMatchups(
   selectedPlayerId: number | "",
   matches: Match[],
 ): MatchupsState {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [matchupsByPlayer, setMatchupsByPlayer] = useState<Record<number, PlayerMatchup[]>>({});
 
   useEffect(() => {

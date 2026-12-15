@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronLeft, Tv } from "lucide-react";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { knockoutSlotLabels } from "@/lib/tournamentGroups";
 import type { PlayerIdentity, Tournament, TournamentMatch } from "@/lib/types";
 import { useIsMounted } from "@/lib/useIsMounted";
@@ -19,7 +19,7 @@ import { Segmented } from "./Segmented";
 import { EditSeriesLengths, formatsSummary } from "./SeriesLengths";
 import { useCardFocus } from "./useCardFocus";
 import { ChampionBanner, ChampionDialog, DeleteTournament, StatusBadge, UpNext } from "./TournamentSummary";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type TournamentViewProps = {
   initialTournament: Tournament;
@@ -31,8 +31,8 @@ type TournamentViewProps = {
 type Stage = "group" | "knockout";
 
 export function TournamentView({ initialTournament, players, createdLabel }: TournamentViewProps) {
-  const api = useGroupApi();
-  const toHref = useGroupHref();
+  const api = useLeagueApi();
+  const toHref = useLeagueHref();
   const gate = useAuthGate("Sign in to record results");
   const mounted = useIsMounted();
   const router = useRouter();

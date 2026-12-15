@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import type { Tournament } from "@/lib/types";
 
 /** How often the screen asks for new results. Reads are cheap and uncached. */
@@ -18,7 +18,7 @@ const newestRecord = (t: Tournament) => Math.max(0, ...t.matches.flatMap((m) => 
  * A failed reload keeps showing the last state: a wall screen shows no errors.
  */
 export function useLiveTournament(initial: Tournament) {
-  const api = useGroupApi();
+  const api = useLeagueApi();
   const [tournament, setTournament] = useState(initial);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
 

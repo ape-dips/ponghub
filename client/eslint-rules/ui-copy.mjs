@@ -23,6 +23,9 @@ const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const EMOJI_MESSAGE = "No emoji in UI copy. Use a lucide-react icon if a visual is needed.";
 
 const NORWEGIAN = "UI copy is English. Norwegian belongs in chat, not in the app.";
+// A set of players with its own Leaderboard is a league (#323). Tournament files
+// ({ tournament: true }) may say "group": a tournament's groups stage.
+const GROUP = 'Use "league", not "group". Only a tournament has groups.';
 
 // [pattern, message]. Messages say what to write instead; see the rubric for why.
 export const RULES = [
@@ -49,7 +52,7 @@ export const RULES = [
   [/\bhead to head\b/i, 'Hyphenate "head-to-head".'],
   [/\b(log ?in|log ?out|logged (in|out)|login|logout)\b/i, 'Use "Sign in" / "Sign out".'],
   [/\b(provisional|calibrat\w*)\b/i, 'Use "placement" for new players hidden from the Leaderboard.'],
-  [/\bleague\b/i, 'Use "season", not "league".'],
+  [/\bgroups?\b/i, GROUP],
   [/\bgames?\b/i, 'Use "match", not "game".'],
   [/\blog(s|ged|ging)?\b(?!\s?(in|out)\b)/i, 'Matches are "recorded", not "logged".'],
 ];
@@ -66,8 +69,11 @@ function check(context, node, text) {
   if (typeof text !== "string" || !/[\p{L}!]/u.test(text)) return;
   // { norwegian: true }: the TV display, the one Norwegian screen (rubric §4.1).
   const norwegian = context.options[0]?.norwegian === true;
+  // { tournament: true }: tournament screens, where groups are part of the format.
+  const tournament = context.options[0]?.tournament === true;
   for (const [pattern, message] of RULES) {
     if (norwegian && message === NORWEGIAN) continue;
+    if (tournament && message === GROUP) continue;
     if (pattern.test(text)) report(context, node, message, text);
   }
 }
@@ -96,7 +102,9 @@ const uiCopy = {
   meta: {
     type: "suggestion",
     docs: { description: "User-visible copy follows docs/design-rubric.md" },
-    schema: [{ type: "object", properties: { norwegian: { type: "boolean" } }, additionalProperties: false }],
+    schema: [
+      { type: "object", properties: { norwegian: { type: "boolean" }, tournament: { type: "boolean" } }, additionalProperties: false },
+    ],
   },
   create(context) {
     return {
