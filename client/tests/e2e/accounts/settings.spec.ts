@@ -122,7 +122,9 @@ test.describe("settings, desktop", () => {
 
     const remove = privacy.getByRole("button", { name: "Delete account" });
     await expect(remove).toHaveAttribute("aria-disabled", "true");
-    await remove.click();
+    // Playwright won't click an aria-disabled button; a keyboard user can still press it.
+    await remove.focus();
+    await page.keyboard.press("Enter");
     const confirm = privacy.getByLabel(`Type ${account.name} to confirm`);
     await expect(confirm).toBeFocused();
     await confirm.fill(account.name);
