@@ -1,4 +1,4 @@
-// Signed-in users with a role in today's league (the legacy group), for the
+// Signed-in users with a role in the legacy league, for the
 // role checks on writes (#263). HTTP only, except the role itself (seed.ts).
 import { vi } from "vitest";
 import { SHARED_SECRET } from "./api";
@@ -14,7 +14,7 @@ async function signedUp(email: string, ip: string, inviteCode?: string): Promise
   return { who, id: res.body.user!.id };
 }
 
-/** Signed in, in no group. */
+/** Signed in, in no league. */
 export const outsider = async () => (await signedUp("ola@nordlys.test", "203.0.113.31")).who;
 
 /** A member of today's league, joined with its invite code (the shared code). */
@@ -27,7 +27,7 @@ export async function legacyAdmin(): Promise<Browser> {
   return who;
 }
 
-/** A site admin (PONGHUB_SITE_ADMINS) in no group. */
+/** A site admin (PONGHUB_SITE_ADMINS) in no league. */
 export async function siteAdminOnly(): Promise<Browser> {
   const { who, id } = await signedUp("hilde@nordlys.test", "203.0.113.34");
   vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${id}`);

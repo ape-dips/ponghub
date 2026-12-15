@@ -3,7 +3,7 @@ import { currentUser, requireAccountsEnabled } from "@/lib/server/accounts/sessi
 import { GroupService } from "@/lib/server/groupService";
 
 // Who is signed in, from the session cookie: { user } or { user: null } (#261),
-// with whether they're a site admin and their groups and roles (#262).
+// with whether they're a site admin and their leagues and roles (#262).
 // Behind the accounts toggle.
 export async function GET(request: Request) {
   try {

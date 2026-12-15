@@ -13,7 +13,7 @@ describe("levelAllows", () => {
     expect(levelAllows("member", "tournament.create")).toBe(false);
   });
 
-  it("lets admins do everything in their group but the export, and site admins everything", () => {
+  it("lets admins do everything in their league but the export, and site admins everything", () => {
     for (const action of Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]) {
       expect(levelAllows("admin", action)).toBe(action !== "admin.export");
       expect(levelAllows("siteAdmin", action)).toBe(true);
@@ -27,8 +27,8 @@ describe("levelAllows", () => {
 
 describe("refusalMessage", () => {
   it("names the role the action needs", () => {
-    expect(refusalMessage("match.record")).toBe("Only members of this group can do that");
-    expect(refusalMessage("player.create")).toBe("Only group admins can do that");
+    expect(refusalMessage("match.record")).toBe("Only members of this league can do that");
+    expect(refusalMessage("player.create")).toBe("Only league admins can do that");
     expect(refusalMessage("admin.export")).toBe("Only site admins can do that");
   });
 });

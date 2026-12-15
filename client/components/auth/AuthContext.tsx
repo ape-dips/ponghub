@@ -61,7 +61,7 @@ function readStoredToken(): string | null {
 /**
  * The access-code session and the sign-in dialog's open state. The dialog is
  * AuthDialog (AuthLayer renders both). With the `accounts` toggle on the code
- * only writes in the office group; accounts write everywhere (useAuthGate).
+ * only writes in the legacy league; accounts write everywhere (useAuthGate).
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(readStoredToken);

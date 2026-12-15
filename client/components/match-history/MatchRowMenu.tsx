@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Match } from "@/lib/types";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 const ITEM = "min-h-11 px-3 text-base lg:min-h-9 lg:text-sm";
 
@@ -35,7 +35,7 @@ export default function MatchRowMenu({
   onEdit,
   onDelete,
 }: MatchRowMenuProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   // Edit and Delete run once the menu has closed and put focus back on this
   // button: the edit form can then take focus, and a confirmation or sign-in
   // dialog returns focus here, not to <body> (#297).

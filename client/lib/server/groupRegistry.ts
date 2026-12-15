@@ -3,17 +3,18 @@ import "server-only";
 import crypto from "node:crypto";
 import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client";
 import { KvStorage, envKey } from "@/lib/server/storage";
-import { LEGACY_GROUP_ID, LEGACY_NAME, LEGACY_SLUG, groupRef, type GroupRef } from "@/lib/server/groups";
+import { LEGACY_GROUP_ID, LEGACY_NAME, groupRef, type GroupRef } from "@/lib/server/groups";
 import { BadRequestError, ServerError } from "@/lib/server/errors";
 
-// The group registry (#257): one global list of every group, at the key
-// "groups" (after the environment prefix). The legacy group (today's league)
+// The league registry (#257): one global list of every league, at the key
+// "groups" (after the environment prefix). A league is addressed by its id and
+// has only a display name (#323); records stored with a `slug` still load and
+// drop it. The legacy group (today's league)
 // exists even when the list doesn't mention it, so deploying this writes
 // nothing to production. Its record is stored only once something about it
 // changes, such as its own invite code (#264).
 
 export type GroupRecord = GroupRef & {
-  slug: string;
   name: string;
   /** Null for the legacy group until it gets its own: PONGHUB_SHARED_SECRET is its code until then. */
   inviteCode: string | null;
@@ -22,8 +23,7 @@ export type GroupRecord = GroupRef & {
 };
 
 const GROUPS = "groups";
-const MAX_NAME_LENGTH = 60;
-const SLUG = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
+export const MAX_NAME_LENGTH = 60;
 // No 0/o, 1/l/i: the code is read out loud and typed from a screen.
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_LENGTH = 10;
@@ -31,22 +31,23 @@ const CODE_LENGTH = 10;
 export const LEGACY_RECORD: GroupRecord = Object.freeze({
   id: LEGACY_GROUP_ID,
   keyPrefix: "",
-  slug: LEGACY_SLUG,
   name: LEGACY_NAME,
   inviteCode: null,
   createdAt: null,
 });
 
-export function parseGroupInput(body: unknown): { name: string; slug: string } {
-  const { name: rawName, slug } = (body ?? {}) as Record<string, unknown>;
+/** A new league's name from `POST /backend/leagues`: trimmed, 1 to MAX_NAME_LENGTH characters. */
+export function parseLeagueInput(body: unknown): { name: string } {
+  const { name: rawName } = (body ?? {}) as Record<string, unknown>;
   const name = typeof rawName === "string" ? rawName.trim() : "";
-  if (!name) throw new BadRequestError("Enter the group's name");
-  if (name.length > MAX_NAME_LENGTH) throw new BadRequestError(`Group names can be at most ${MAX_NAME_LENGTH} characters`);
-  if (typeof slug !== "string" || !SLUG.test(slug)) {
-    throw new BadRequestError("Slugs use lowercase letters, digits and dashes, 2 to 40 characters");
-  }
-  return { name, slug };
+  if (!name) throw new BadRequestError("Enter the league's name");
+  if (name.length > MAX_NAME_LENGTH) throw new BadRequestError(`League names can be at most ${MAX_NAME_LENGTH} characters`);
+  return { name };
 }
+
+/** The league already called `name`, ignoring case, or undefined. */
+export const leagueNamed = (groups: GroupRecord[], name: string): GroupRecord | undefined =>
+  groups.find((g) => g.name.toLocaleLowerCase("en") === name.toLocaleLowerCase("en"));
 
 const randomString = (alphabet: string, length: number) =>
   Array.from({ length }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
@@ -68,10 +69,13 @@ const digest = (value: string) => crypto.createHash("sha256").update(value).dige
 /** Constant time, so response times don't leak how much of a code was right. */
 const sameCode = (a: string, b: string) => crypto.timingSafeEqual(digest(a), digest(b));
 
-/** A stored record, checked so a corrupt or planted one can't point a group at another group's keys. */
+/**
+ * A stored record, checked so a corrupt or planted one can't point a group at
+ * another group's keys. A `slug` from before #323 is ignored and not saved again.
+ */
 function validate(raw: unknown): GroupRecord {
   const record = (raw ?? {}) as Record<string, unknown>;
-  const { id, keyPrefix, slug, name, inviteCode, createdAt } = record;
+  const { id, keyPrefix, name, inviteCode, createdAt } = record;
   let ref: GroupRef | null = null;
   try {
     ref = typeof id === "string" ? groupRef(id) : null;
@@ -81,13 +85,11 @@ function validate(raw: unknown): GroupRecord {
   const valid =
     ref !== null &&
     keyPrefix === ref.keyPrefix &&
-    typeof slug === "string" &&
-    SLUG.test(slug) &&
     typeof name === "string" &&
     (inviteCode === null || inviteCode === undefined || typeof inviteCode === "string") &&
     (createdAt === null || createdAt === undefined || typeof createdAt === "string");
   if (!valid) throw new ServerError(`The group registry has an invalid group: ${JSON.stringify(id)}`);
-  return { id: ref!.id, keyPrefix: ref!.keyPrefix, slug, name, inviteCode: inviteCode ?? null, createdAt: createdAt ?? null };
+  return { id: ref!.id, keyPrefix: ref!.keyPrefix, name, inviteCode: inviteCode ?? null, createdAt: createdAt ?? null };
 }
 
 export class GroupRegistry {
@@ -119,10 +121,6 @@ export class GroupRegistry {
     return (await this.list()).find((g) => g.id === id) ?? null;
   }
 
-  async findBySlug(slug: string): Promise<GroupRecord | null> {
-    return (await this.list()).find((g) => g.slug === slug) ?? null;
-  }
-
   /** The group `code` joins, or null. Checks every group, so the time taken doesn't depend on which one matched. */
   async findByInviteCode(code: string): Promise<GroupRecord | null> {
     let found: GroupRecord | null = null;
@@ -133,7 +131,7 @@ export class GroupRegistry {
     return found;
   }
 
-  /** Adds a group. Only inside withWriteLock(), after checking its slug and code are free. */
+  /** Adds a group. Only inside withWriteLock(), after checking its name and code are free. */
   async add(group: GroupRecord): Promise<void> {
     if (!this.lock.holdsWriteLock()) {
       throw new ServerError("Refusing to save the group registry outside withWriteLock(): a concurrent change could be lost");

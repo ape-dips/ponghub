@@ -3,7 +3,7 @@
 // rest of the harness.
 import { request, type ApiResponse, type HttpMethod } from "./api";
 
-export type Membership = { groupId: string; slug: string; name: string; role: "admin" | "member" };
+export type Membership = { leagueId: string; name: string; role: "admin" | "member" };
 export type AccountUser = { id: string; name: string; email: string | null; siteAdmin: boolean; memberships: Membership[] };
 export type AccountBody = { user?: AccountUser | null; error?: string };
 

@@ -11,7 +11,7 @@ import { formatPercent } from "@/lib/formatters";
 import { rankStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { LeaderboardRowData } from "./types";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type LeaderboardRowProps = {
   row: LeaderboardRowData;
@@ -61,7 +61,7 @@ export default function LeaderboardRow({
   mmrConfig,
 }: LeaderboardRowProps) {
   const router = useRouter();
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const href = toHref(`/players/insights?player=${row.id}`);
   const tier = getRatingTier(row.rating, mmrConfig);
   const delta = row.eloDelta7d;

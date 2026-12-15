@@ -12,7 +12,7 @@ import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/erro
 export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
-const LAST_ADMIN = "A group needs at least one admin. Make someone else an admin first.";
+const LAST_ADMIN = "A league needs at least one admin. Make someone else an admin first.";
 
 export function parseRole(body: unknown): GroupRole {
   const { role } = (body ?? {}) as Record<string, unknown>;

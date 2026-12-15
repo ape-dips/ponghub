@@ -7,7 +7,7 @@ import { clientIp } from "@/lib/server/services/loginAttempts";
 import { BadRequestError, TooManyRequestsError } from "@/lib/server/errors";
 
 // Creates an email account and signs the browser in (#261). An invite code, if
-// given, joins that group as a member; a wrong one creates nothing (#262).
+// given, joins that league as a member; a wrong one creates nothing (#262).
 // Each IP gets 10 sign-ups an hour, since each costs an Argon2 hash.
 // Behind the accounts toggle.
 export async function POST(request: Request) {

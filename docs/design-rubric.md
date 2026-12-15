@@ -74,7 +74,8 @@ design shots measure them.
    | match, record a match | game, log a match, "matches logged" | [lint] |
    | head-to-head (hyphenated) | matchup, head to head | [lint] |
    | ELO (the number, all caps), rating (in prose) | MMR, Elo | [lint] |
-   | season | league | [lint] |
+   | season (a time period with its own ratings) | period | review |
+   | league (a set of players who record matches together, behind the accounts toggle) | group (only a tournament has groups) | [lint] |
    | placement | provisional, calibration | [lint] |
    | Sign in / Sign out | log in, login, log out | [lint] |
    | Insights (a player's analytics page) | Stats, analytics, profile | review |
@@ -83,6 +84,7 @@ design shots measure them.
    - "Stats" → "Insights" in the nav, so the label matches the page (#44 → 3976737).
    - This PR: "Most Played Matchup" → "Most Played Head-to-Head", "Matches logged" → "Matches played",
      "sorted by games played" → "sorted by matches played", "Login failed" → "Could not sign in".
+   - #323: groups became leagues ("Switch group" → "switch league", "Only group admins can do that" → "Only league admins can do that"). Tournament files may still say group, for the groups stage.
 3. **Page titles are `<Page> | PongHub`.** **[lint]** for the separator. This PR fixed "Hall of Fame — PongHub" and "Leaderboard | Ponghub".
 4. **Casing.** Page names (nav items, the `<h1>`, `<title>`) are Title Case because they are names:
    "Match History", "Record Match". Everything else is sentence case: section headings, card and dialog titles, buttons, labels.

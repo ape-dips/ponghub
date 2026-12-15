@@ -4,17 +4,17 @@ import { notFound } from "next/navigation";
 import PageWrapper from "@/components/PageWrapper";
 import { TournamentView } from "@/components/tournament/TournamentView";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup } from "@/lib/server/pageGroup";
+import { pageLeague } from "@/lib/server/pageLeague";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ id: string; group?: string }>;
+  params: Promise<{ id: string; league?: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const { tournamentService } = await getServices(await pageGroup(params));
+  const { tournamentService } = await getServices(await pageLeague(params));
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   return {
@@ -25,10 +25,10 @@ export async function generateMetadata({
 export default async function TournamentDetailPage({
   params,
 }: {
-  params: Promise<{ id: string; group?: string }>;
+  params: Promise<{ id: string; league?: string }>;
 }) {
   const { id } = await params;
-  const { tournamentService, playerService } = await getServices(await pageGroup(params));
+  const { tournamentService, playerService } = await getServices(await pageLeague(params));
   let tournament = null;
   try { tournament = tournamentService.getTournament(id); } catch { /* not found */ }
   const players = await playerService.listPlayers();

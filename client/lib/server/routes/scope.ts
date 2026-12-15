@@ -5,8 +5,8 @@ import { LEGACY_GROUP, type GroupRef } from "@/lib/server/groups";
 
 // How a league route finds its group (#265). Every league route exists twice:
 // at /backend/... for the legacy group (unchanged, whatever the accounts
-// toggle) and at /backend/group/[group]/... for the group whose slug is in the URL
-// (404 while the toggle is off, groupScope.ts). Both are built from one handler
+// toggle) and at /backend/league/[league]/... for the league whose id is in the URL
+// (404 while the toggle is off, leagueScope.ts). Both are built from one handler
 // in lib/server/routes/<area>.ts, given a scope.
 
 /** The dynamic segments of a route, as Next passes them. */

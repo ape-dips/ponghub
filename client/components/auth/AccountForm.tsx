@@ -111,7 +111,7 @@ export default function AccountForm({ mode, onModeChange }: { mode: AccountFormM
         {...field("password")}
       />
       {creating ? (
-        <Field label="Invite code" autoComplete="off" spellCheck={false} hint="Optional. From your group's admin." {...field("inviteCode")} />
+        <Field label="Invite code" autoComplete="off" spellCheck={false} hint="Optional. From your league's admin." {...field("inviteCode")} />
       ) : null}
       <FieldError id={formErrorId} message={error && !error.field ? error.message : null} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">

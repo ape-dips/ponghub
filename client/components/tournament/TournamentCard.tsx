@@ -3,7 +3,7 @@ import { formatDate } from "@/lib/dates";
 import { ChevronRight, Trophy } from "lucide-react";
 import type { PlayerIdentity, Tournament } from "@/lib/types";
 import { StatusBadge } from "./TournamentSummary";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type TournamentCardProps = {
   tournament: Tournament;
@@ -12,7 +12,7 @@ type TournamentCardProps = {
 
 /** One tournament in the list. Long names wrap; the arrow keeps its place (#216). */
 export function TournamentCard({ tournament, players }: TournamentCardProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const winner = tournament.winnerId !== undefined ? players.find((p) => p.id === tournament.winnerId)?.name : undefined;
   const playable = tournament.matches.filter((m) => !m.isBye);
   const played = playable.filter((m) => m.winnerId !== undefined).length;

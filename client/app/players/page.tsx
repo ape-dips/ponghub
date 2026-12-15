@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PlayerManager from "@/components/PlayerManager";
 import PageWrapper from "@/components/PageWrapper";
 import { getServices } from "@/lib/server/services/factory";
-import { pageGroup, type PageParams } from "@/lib/server/pageGroup";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlayersPage({ params }: { params?: PageParams }) {
-  const { playerService } = await getServices(await pageGroup(params));
+  const { playerService } = await getServices(await pageLeague(params));
   const players = await playerService.listPlayers();
 
   return (

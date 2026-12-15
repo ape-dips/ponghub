@@ -108,9 +108,14 @@ const eslintConfig = defineConfig([
     rules: { "ponghub/ui-copy": "error" },
   },
   {
+    // A tournament's groups stage is the one place "group" is the right word; elsewhere it's a league (#323).
+    files: ["components/tournament/**/*.tsx"],
+    rules: { "ponghub/ui-copy": ["error", { tournament: true }] },
+  },
+  {
     // The TV display hangs on the office wall and is in Norwegian, by the owner's choice (rubric §4.1).
     files: ["components/tournament/display/**/*.tsx", "components/tournament/copy.tsx"],
-    rules: { "ponghub/ui-copy": ["error", { norwegian: true }] },
+    rules: { "ponghub/ui-copy": ["error", { norwegian: true, tournament: true }] },
   },
   ...Object.entries(OVERSIZED).map(([file, max]) => ({ files: [file], rules: { "max-lines": maxLines(max) } })),
   // Override default ignores of eslint-config-next.

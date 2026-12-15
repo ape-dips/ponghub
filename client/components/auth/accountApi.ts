@@ -2,8 +2,8 @@ import { API_BASE_URL } from "@/lib/config";
 import { readErrorMessage } from "@/lib/responseError";
 import type { GroupRole } from "@/lib/permissions";
 
-/** A group the user belongs to, and their role in it. */
-export type AccountMembership = { groupId: string; slug: string; name: string; role: GroupRole };
+/** A league the user belongs to, and their role in it. */
+export type AccountMembership = { leagueId: string; name: string; role: GroupRole };
 
 /** What the account routes show of a user. `email` is null for accounts made with GitHub (#268). */
 export type AccountUser = {
@@ -23,11 +23,11 @@ export type AccountUser = {
 
 const isMembership = (value: unknown): value is AccountMembership => {
   if (!value || typeof value !== "object") return false;
-  const { groupId, slug, name, role } = value as Record<string, unknown>;
-  return typeof groupId === "string" && typeof slug === "string" && typeof name === "string" && (role === "admin" || role === "member");
+  const { leagueId, name, role } = value as Record<string, unknown>;
+  return typeof leagueId === "string" && typeof name === "string" && (role === "admin" || role === "member");
 };
 
-/** The user from a `{ user }` body, or null when it holds none. Malformed groups are left out. */
+/** The user from a `{ user }` body, or null when it holds none. Malformed memberships are left out. */
 export function readUser(body: unknown): AccountUser | null {
   const user = body && typeof body === "object" ? (body as { user?: unknown }).user : null;
   if (!user || typeof user !== "object") return null;
@@ -68,7 +68,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
   return userFrom(await post("signin", { email, password }), "Check your email and password");
 }
 
-/** A blank invite code is left out, so the account joins no group. */
+/** A blank invite code is left out, so the account joins no league. */
 export async function createAccount(name: string, email: string, password: string, inviteCode = ""): Promise<AccountUser> {
   const code = inviteCode.trim();
   const body = code ? { name, email, password, inviteCode: code } : { name, email, password };

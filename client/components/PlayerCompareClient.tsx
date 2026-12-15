@@ -10,7 +10,7 @@ import type { HeadToHeadStats, Match, MmrConfig, Player } from "@/lib/types";
 import { computePlayerInsights } from "@/lib/playerStats";
 import { panelStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type PlayerCompareClientProps = {
   players: Player[];
@@ -29,7 +29,7 @@ export default function PlayerCompareClient({
   initialPlayerBId: playerBId,
   headToHead,
 }: PlayerCompareClientProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isMounted = useIsMounted();

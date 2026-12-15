@@ -15,15 +15,15 @@ type AccountContextValue = {
   status: "loading" | "ready";
   user: AccountUser | null;
   signIn: (email: string, password: string) => Promise<void>;
-  /** Creates the account; a non-empty invite code also joins that group. */
+  /** Creates the account; a non-empty invite code also joins that league. */
   signUp: (name: string, email: string, password: string, inviteCode?: string) => Promise<void>;
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
-  /** Opens the sign-in dialog on the account tab (the header's Sign in, a write gate inside a group). */
+  /** Opens the sign-in dialog on the account tab (the header's Sign in, a write gate inside another league). */
   openAccountSignIn: () => void;
   /** A write answered 401 to the session cookie: the session ended elsewhere. Forgets the user and asks to sign in. */
   sessionEnded: () => void;
   /**
-   * The tab the dialog opens on. A write gate in the office group opens it on
+   * The tab the dialog opens on. A write gate in the legacy league opens it on
    * the access code, which writes there; anything else opens it on the account.
    */
   dialogTab: SignInTab;
@@ -43,7 +43,7 @@ const toastOptions = { className: "text-base", duration: 2000 };
  * The account session (#267), read from GET /backend/auth/session. The session
  * is an HttpOnly cookie, so the browser keeps nothing for it, and writes send
  * it by themselves (useAuthGate). Sits inside AuthProvider: the access code
- * still writes in the office group, and Sign out ends both.
+ * still writes in the legacy league, and Sign out ends both.
  */
 export function AccountProvider({ children }: { children: ReactNode }) {
   const enabled = isFeatureEnabled("accounts");

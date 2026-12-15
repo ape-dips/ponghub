@@ -16,8 +16,8 @@ test.describe("navigation", () => {
     await expect(page.locator('[data-name="match-form"]')).toBeVisible();
   });
 
-  test("group pages (/group/<slug>/...) don't exist while the accounts toggle is off", async ({ page }) => {
-    for (const path of ["/group/office", "/group/office/players", "/group/office/tournament"]) {
+  test("league pages (/league/<id>/...) don't exist while the accounts toggle is off", async ({ page }) => {
+    for (const path of ["/league/legacy", "/league/legacy/players", "/league/legacy/tournament", "/group/office/players"]) {
       const response = await page.goto(path, { waitUntil: "domcontentloaded" });
       expect(response?.status(), path).toBe(404);
     }

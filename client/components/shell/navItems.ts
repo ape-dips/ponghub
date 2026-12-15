@@ -10,7 +10,7 @@ export type NavItem = {
   icon: LucideIcon;
   /** Extra path prefixes that count as this page. */
   also?: string[];
-  /** Only in the legacy league: its API has no group-scoped twin yet (#301). */
+  /** Only in the legacy league: its API has no league-scoped twin yet (#301). */
   legacyOnly?: boolean;
 };
 
@@ -30,9 +30,9 @@ export const moreItems: NavItem[] = [
   { label: "Record by Voice", href: "/match/voice", icon: Mic, legacyOnly: true },
 ];
 
-/** The More items on a page of group `slug` (null: the legacy league, which has them all). */
-export const moreItemsFor = (slug: string | null) =>
-  slug === null ? moreItems : moreItems.filter((item) => !item.legacyOnly);
+/** The More items on a page of league `leagueId` (null: the legacy league's old URLs, which have them all). */
+export const moreItemsFor = (leagueId: string | null) =>
+  leagueId === null ? moreItems : moreItems.filter((item) => !item.legacyOnly);
 
 /** Whether `pathname` is on `item`'s page or below it. "/" only matches itself. */
 export function isActive(item: NavItem, pathname: string): boolean {

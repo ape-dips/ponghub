@@ -6,7 +6,7 @@ import type { HeadToHeadEntry } from "@/lib/playerStats";
 import { formatPercent } from "@/lib/formatters";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 export type HeadToHeadSortKey = "games" | "wins" | "losses" | "winRate";
 type Row = HeadToHeadEntry & { winRate: number };
@@ -38,7 +38,7 @@ type HeadToHeadLedgerProps = {
 
 /** Every opponent the player has met. On phones: opponent, the number, and a link to the full head-to-head. */
 export default function HeadToHeadLedger({ playerId, entries, initialSort, totalsVisible, isLoading }: HeadToHeadLedgerProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const [sort, setSort] = useState<{ key: HeadToHeadSortKey; direction: Direction }>({ key: initialSort, direction: "desc" });
   const rows = useMemo(() => sortHeadToHead(entries, sort.key, sort.direction), [entries, sort]);
 

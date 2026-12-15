@@ -16,8 +16,10 @@ const config = [
   },
 ];
 
-function copyErrors(source: string, options?: { norwegian: boolean }): string[] {
-  const configured = options ? [{ ...config[0], rules: { "ponghub/ui-copy": ["error", options] as ["error", { norwegian: boolean }] } }] : config;
+type CopyOptions = { norwegian?: boolean; tournament?: boolean };
+
+function copyErrors(source: string, options?: CopyOptions): string[] {
+  const configured = options ? [{ ...config[0], rules: { "ponghub/ui-copy": ["error", options] as ["error", CopyOptions] } }] : config;
   return linter.verify(source, configured, "Example.jsx").map((m) => {
     if (m.fatal) throw new Error(m.message);
     return m.message.replace(/ \(docs\/design-rubric\.md\).*$/, "");
@@ -31,6 +33,7 @@ const EXCLAMATION = "No exclamation marks in UI copy. State the fact calmly.";
 const ELLIPSIS = 'Use the ellipsis character "…", not three dots.';
 const MARKETING = "No marketing tone. Describe what the thing does.";
 const SIGN_IN = 'Use "Sign in" / "Sign out".';
+const GROUP = 'Use "league", not "group". Only a tournament has groups.';
 
 describe("ponghub/ui-copy", () => {
   it("accepts calm, factual copy", () => {
@@ -38,6 +41,16 @@ describe("ponghub/ui-copy", () => {
       `<section aria-label="Match history"><h2>No matches recorded yet</h2><p>Sign in to record matches.</p><button title="Record a match">Saving…</button></section>`,
     );
     expect(copyErrors(source)).toEqual([]);
+  });
+
+  it("accepts league as the term for a set of players with its own Leaderboard (#323)", () => {
+    expect(copyErrors(component(`<p>Only league admins can do that. Switch league.</p>`))).toEqual([]);
+  });
+
+  it("allows tournament groups in tournament files only", () => {
+    const source = component(`<p>Advance per group. Groups + knockout.</p>`);
+    expect(copyErrors(source, { tournament: true })).toEqual([]);
+    expect(copyErrors(source)).toEqual([GROUP]);
   });
 
   it.each([
@@ -63,7 +76,9 @@ describe("ponghub/ui-copy", () => {
     ["<p>Login failed</p>", [SIGN_IN]],
     ["<p>Log in to continue</p>", [SIGN_IN]],
     ["<p>Provisional rating</p>", ['Use "placement" for new players hidden from the Leaderboard.']],
-    ["<p>League table</p>", ['Use "season", not "league".']],
+    ["<p>Switch group</p>", [GROUP]],
+    ["<p>From your group's admin</p>", [GROUP]],
+    ["<p>Groups</p>", [GROUP]],
     ["<p>Games played</p>", ['Use "match", not "game".']],
     ["<p>Matches logged</p>", ['Matches are "recorded", not "logged".']],
   ])("flags %s", (jsx, expected) => {

@@ -13,7 +13,7 @@ import { ChampionBanner } from "../TournamentSummary";
 import { FitToScreen } from "./FitToScreen";
 import { GroupResults } from "./GroupResults";
 import { useLiveTournament, useWakeLock } from "./useLiveTournament";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type DisplayProps = { initialTournament: Tournament; players: PlayerIdentity[] };
 
@@ -86,7 +86,7 @@ function FollowAlong({ name }: { name: string }) {
  * scaled to fill the screen. It follows new results by itself (useLiveTournament).
  */
 export function TournamentDisplay({ initialTournament, players }: DisplayProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   const router = useRouter();
   const { tournament, fresh } = useLiveTournament(initialTournament);
   useWakeLock();

@@ -51,12 +51,12 @@ const account = (overrides: Partial<ReturnType<typeof AccountContextModule.useAc
   return value;
 };
 
-const member = (slug: string, role: "member" | "admin" = "member"): AccountUser => ({
+const member = (leagueId: string, role: "member" | "admin" = "member"): AccountUser => ({
   id: "u1",
   name: "Ada",
   email: "ada@example.com",
   siteAdmin: false,
-  memberships: [{ groupId: `id-${slug}`, slug, name: slug, role }],
+  memberships: [{ leagueId, name: `League ${leagueId}`, role }],
 });
 
 beforeEach(() => {
@@ -115,10 +115,10 @@ describe("useAuthGate with the accounts toggle off", () => {
 });
 
 describe("useAuthGate with the accounts toggle on", () => {
-  it("writes with a member's session inside their group, with no code and no dialog", () => {
-    pathname.current = "/group/scranton/match";
+  it("writes with a member's session inside their league, with no code and no dialog", () => {
+    pathname.current = "/league/k7f2/match";
     const { openLogin } = auth({ token: TOKEN, status: "authenticated" });
-    const { openAccountSignIn } = account({ enabled: true, user: member("scranton") });
+    const { openAccountSignIn } = account({ enabled: true, user: member("k7f2") });
     const { result } = renderHook(() => useAuthGate());
     expect(result.current.ensureAllowed("match.record")).toBe(true);
     expect(result.current.authHeaders).toEqual({});
@@ -127,18 +127,18 @@ describe("useAuthGate with the accounts toggle on", () => {
   });
 
   it("says which role a write needs instead of opening a dialog", () => {
-    pathname.current = "/group/scranton/players";
+    pathname.current = "/league/k7f2/players";
     const { openLogin } = auth();
-    const { openAccountSignIn } = account({ enabled: true, user: member("scranton") });
+    const { openAccountSignIn } = account({ enabled: true, user: member("k7f2") });
     const { result } = renderHook(() => useAuthGate("Sign in to manage players"));
     expect(result.current.ensureAllowed("player.create")).toBe(false);
-    expect(toast.info).toHaveBeenCalledWith("Only group admins can do that", expect.anything());
+    expect(toast.info).toHaveBeenCalledWith("Only league admins can do that", expect.anything());
     expect(openLogin).not.toHaveBeenCalled();
     expect(openAccountSignIn).not.toHaveBeenCalled();
   });
 
-  it("opens account sign-in inside a group, and the access code in the office group", () => {
-    pathname.current = "/group/scranton/match";
+  it("opens account sign-in inside another league, and the access code in the legacy league", () => {
+    pathname.current = "/league/k7f2/match";
     const { openLogin } = auth();
     const { openAccountSignIn } = account({ enabled: true });
     const { result, rerender } = renderHook(() => useAuthGate());
@@ -154,18 +154,18 @@ describe("useAuthGate with the accounts toggle on", () => {
   });
 
   it("ends the account session on a 401 to the cookie, and keeps the code", () => {
-    pathname.current = "/group/scranton/match";
+    pathname.current = "/league/k7f2/match";
     const { logout } = auth({ token: TOKEN, status: "authenticated" });
-    const { sessionEnded } = account({ enabled: true, user: member("scranton") });
+    const { sessionEnded } = account({ enabled: true, user: member("k7f2") });
     const { result } = renderHook(() => useAuthGate());
     result.current.handleUnauthorized();
     expect(sessionEnded).toHaveBeenCalledOnce();
     expect(logout).not.toHaveBeenCalled();
   });
 
-  it("drops the code on a 401 when the code was the credential (office group)", () => {
+  it("drops the code on a 401 when the code was the credential (legacy league)", () => {
     const { logout } = auth({ token: TOKEN, status: "authenticated" });
-    const { sessionEnded } = account({ enabled: true, user: member("office") });
+    const { sessionEnded } = account({ enabled: true, user: member("legacy") });
     const { result } = renderHook(() => useAuthGate());
     expect(result.current.authHeaders).toEqual({ "X-Ponghub-Token": TOKEN });
     result.current.handleUnauthorized();

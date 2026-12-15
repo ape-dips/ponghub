@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
-import { useGroupApi } from "@/components/group/useGroup";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { defaultGroupCount, maxGroupCount } from "@/lib/tournamentGroups";
 import type { CreateTournamentRequest, Player, Tournament, TournamentFormats, TournamentKind } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
@@ -16,7 +16,7 @@ import { CreatePreview, GroupOptions } from "./CreatePreview";
 import { ParticipantPicker } from "./ParticipantPicker";
 import { Segmented } from "./Segmented";
 import { STANDARD_FORMATS, SeriesLengthsFields } from "./SeriesLengths";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type CreateTournamentDialogProps = {
   players: Player[];
@@ -36,8 +36,8 @@ function getPlayerRating(player: Player, currentSeasonId: string): number {
 const sectionLabel = "text-sm font-medium text-foreground";
 
 export function CreateTournamentDialog({ players, currentSeasonId, onCreated }: CreateTournamentDialogProps) {
-  const api = useGroupApi();
-  const toHref = useGroupHref();
+  const api = useLeagueApi();
+  const toHref = useLeagueHref();
   const router = useRouter();
   const authPrompt = "Sign in to create tournaments";
   const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate(authPrompt);

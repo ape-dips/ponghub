@@ -3,7 +3,7 @@ import { readErrorMessage } from "@/lib/responseError";
 
 /**
  * Trades the shared access code for a token (POST /backend/auth/login). The
- * token writes in the office group only (#263, #267). Throws an Error with
+ * token writes in the legacy league only (#263, #267). Throws an Error with
  * the server's reason, for the dialog to show.
  */
 export async function requestCodeToken(code: string): Promise<string> {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import CollapsiblePanel from "@/components/CollapsiblePanel";
 import type { Match } from "@/lib/types";
-import { useGroupHref } from "@/components/group/useGroup";
+import { useLeagueHref } from "@/components/league/useLeague";
 
 type ActivityFeedProps = {
   matches: Match[];
@@ -29,7 +29,7 @@ function formatRelativeTime(iso: string): string {
 }
 
 export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps) {
-  const toHref = useGroupHref();
+  const toHref = useLeagueHref();
   if (matches.length === 0) return null;
 
   return (

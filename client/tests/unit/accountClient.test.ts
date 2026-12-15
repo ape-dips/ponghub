@@ -31,9 +31,10 @@ describe("readUser", () => {
     expect(readUser({ user: { ...lars, siteAdmin: false, memberships: [] } })).toMatchObject(lars);
   });
 
-  it("reads the user's groups and whether they're a site admin (#267)", () => {
-    const office = { groupId: "legacy", slug: "office", name: "Office", role: "admin" };
-    const body = { user: { ...henrik, siteAdmin: true, memberships: [office, { groupId: "x", slug: 3, role: "owner" }] } };
+  it("reads the user's leagues, by id, and whether they're a site admin (#267, #323)", () => {
+    const office = { leagueId: "legacy", name: "Office", role: "admin" };
+    const malformed = [{ leagueId: "x", name: "X", role: "owner" }, { leagueId: 3, name: "Y", role: "member" }, { groupId: "z", name: "Z", role: "member" }];
+    const body = { user: { ...henrik, siteAdmin: true, memberships: [office, ...malformed] } };
     expect(readUser(body)).toEqual({ ...henrik, siteAdmin: true, memberships: [office] });
   });
 
