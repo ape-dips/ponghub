@@ -2,6 +2,9 @@
 // through the API in tests, so they keep working when the storage format
 // changes. This and fakeRedis.ts are the only files that know key names.
 import { makeMmrConfig } from "../../fixtures/builders";
+import { buildDataset } from "../../../scripts/seed-data.mjs";
+import { SEED_PASSWORD, buildAccounts } from "../../../scripts/seed-accounts.mjs";
+import { hashSeedPassword, writeAccounts } from "../../../scripts/seed-writer.mjs";
 import { fakeRedisStore } from "./fakeRedis";
 import type { MmrConfig } from "@/lib/types";
 
@@ -70,4 +73,23 @@ export function setMembership(userId: string, groupId: string, role: "admin" | "
   fakeRedisStore.setRaw(`auth:user:${userId}`, { ...user, memberships: [...others, { groupId, role }] });
   const index = (fakeRedisStore.getRaw(`auth:group-members:${groupId}`) as string[] | undefined) ?? [];
   if (!index.includes(userId)) fakeRedisStore.setRaw(`auth:group-members:${groupId}`, [...index, userId]);
+}
+
+/**
+ * What `pnpm redis:seed -- --dataset <name>` writes (#327): the legacy league's
+ * players, matches and seasons, then the accounts and leagues, through the seed
+ * scripts themselves. The password is hashed cheaply, like the routes here (setup.ts).
+ */
+export async function seedSampleData(dataset: "office" | "stress" | "empty", now = Date.now()) {
+  const { players, matches, seasons } = buildDataset(dataset, { now });
+  fakeRedisStore.setRaw("players", players);
+  fakeRedisStore.setRaw("matches", matches);
+  fakeRedisStore.setRaw("seasons", seasons);
+  const kv = {
+    get: async (key: string) => fakeRedisStore.getRaw(key) ?? null,
+    set: async (key: string, value: unknown) => fakeRedisStore.setRaw(key, value),
+    del: async (key: string) => fakeRedisStore.deleteRaw(key),
+  };
+  const hash = await hashSeedPassword(SEED_PASSWORD, { memory: 256, passes: 2, parallelism: 1 });
+  await writeAccounts(kv, "", buildAccounts(dataset, { now }), hash);
 }
