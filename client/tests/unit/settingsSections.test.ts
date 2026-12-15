@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE_SETTINGS_READY, SETTINGS_HOME, currentItem, leagueHome, leagueSettingsHref, personalSettingsGroups } from "@/components/settings/sections";
+import { SETTINGS_HOME, currentItem, leagueHome, leagueSettingsGroups, leagueSettingsHref, personalSettingsGroups } from "@/components/settings/sections";
 
 const shape = (siteAdmin: boolean) =>
   personalSettingsGroups(siteAdmin).map((g) => ({ label: g.label, items: g.items.map((i) => [i.label, i.href]) }));
@@ -39,7 +39,24 @@ describe("personal settings sections (#325)", () => {
     expect(leagueHome("k7f2")).toBe("/league/k7f2");
   });
 
-  it("links to no league settings page until #326 adds it", () => {
-    expect(leagueSettingsHref("k7f2")).toBe(LEAGUE_SETTINGS_READY ? "/league/k7f2/settings" : null);
+  it("puts a league's settings on the league, the legacy one too, since /settings is your own (#326)", () => {
+    expect(leagueSettingsHref("k7f2")).toBe("/league/k7f2/settings");
+    expect(leagueSettingsHref("legacy")).toBe("/league/legacy/settings");
+  });
+
+  it("gives a league's settings General, Members and Invite code, General shown on the home URL from lg", () => {
+    const groups = leagueSettingsGroups("k7f2");
+    expect(groups.map((g) => ({ label: g.label, items: g.items.map((i) => [i.label, i.href]) }))).toEqual([
+      {
+        label: null,
+        items: [
+          ["General", "/league/k7f2/settings/general"],
+          ["Members", "/league/k7f2/settings/members"],
+          ["Invite code", "/league/k7f2/settings/invite"],
+        ],
+      },
+    ]);
+    expect(currentItem(groups, "/league/k7f2/settings", "/league/k7f2/settings")?.label).toBe("General");
+    expect(currentItem(groups, "/league/k7f2/settings", "/league/k7f2/settings/invite")?.label).toBe("Invite code");
   });
 });

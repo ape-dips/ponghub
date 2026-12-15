@@ -88,6 +88,7 @@ export const fakeRedisStore = {
     return raw === undefined ? undefined : JSON.parse(raw);
   },
   setRaw: (key: string, value: unknown) => store.set(key, JSON.stringify(value)),
+  keys: (): string[] => [...store.keys()],
   deleteRaw: (key: string) => {
     store.delete(key);
     expiresAt.delete(key);

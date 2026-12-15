@@ -30,6 +30,9 @@ export function levelAllows(level: Level | null, action: Action): boolean {
   return level !== null && RANK[level] >= RANK[PERMISSIONS[action]];
 }
 
+/** Why a league's last admin can't become a member or be removed (#264): the server's 409 and the settings page say the same. */
+export const LAST_ADMIN_MESSAGE = "A league needs at least one admin. Make someone else an admin first.";
+
 /** What a refused write says: the role it needs. The server's 403 says the same. */
 export function refusalMessage(action: Action): string {
   const needed = PERMISSIONS[action];

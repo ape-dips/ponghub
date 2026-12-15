@@ -55,6 +55,21 @@ export function groupData(groupId: string) {
   return { seasons: read("seasons"), players: read("players"), matches: read("matches"), tournaments: read("tournaments") };
 }
 
+/** The keys under a group's namespace (`g:<id>:`) that are still stored, sorted. */
+export function groupKeys(groupId: string): string[] {
+  return fakeRedisStore.keys().filter((key) => key.startsWith(`g:${groupId}:`)).sort();
+}
+
+/** A group's member index (`auth:group-members:<id>`), or undefined when it isn't stored. */
+export function memberIndex(groupId: string): unknown {
+  return fakeRedisStore.getRaw(`auth:group-members:${groupId}`);
+}
+
+/** A user's memberships as stored on their record. */
+export function storedMemberships(userId: string): unknown {
+  return (fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: unknown } | undefined)?.memberships;
+}
+
 /** Makes a user record look like one saved before groups (#261): no memberships field. */
 export function dropMemberships(userId: string) {
   const user = { ...(fakeRedisStore.getRaw(`auth:user:${userId}`) as Record<string, unknown>) };

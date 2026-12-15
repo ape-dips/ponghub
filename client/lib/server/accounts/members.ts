@@ -2,6 +2,7 @@ import "server-only";
 
 import { AccountStorage, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
+import { LAST_ADMIN_MESSAGE as LAST_ADMIN } from "@/lib/permissions";
 
 // A group's members and their roles (#264). Every change holds the account
 // lock, so the "at least one admin" check and the save after it can't
@@ -12,7 +13,6 @@ import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/erro
 export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
-const LAST_ADMIN = "A league needs at least one admin. Make someone else an admin first.";
 
 export function parseRole(body: unknown): GroupRole {
   const { role } = (body ?? {}) as Record<string, unknown>;
@@ -48,6 +48,17 @@ export class MemberService {
       const user = await this.member(groupId, userId);
       if (roleIn(user, groupId) === "admin") await this.keepAnAdmin(groupId, userId);
       await this.storage.saveUser({ ...user, memberships: user.memberships.filter((m) => m.groupId !== groupId) });
+    });
+  }
+
+  /** Takes every member out of the group and deletes its member index (#326), when the league is deleted. */
+  async removeAll(groupId: string): Promise<void> {
+    await this.storage.withWriteLock(async () => {
+      for (const id of await this.storage.groupMemberIds(groupId)) {
+        const user = await this.storage.findUser(id);
+        if (user) await this.storage.saveUser({ ...user, memberships: user.memberships.filter((m) => m.groupId !== groupId) });
+      }
+      await this.storage.deleteGroupMemberIndex(groupId);
     });
   }
 

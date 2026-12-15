@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { createClient } from "redis";
+import { createClient, WatchError } from "redis";
 import { currentWorktreeEnv } from "../../../scripts/worktree-env.mjs";
 
 // Leagues for the toggle-on e2e (tests/e2e/accounts/). Only a site admin can
@@ -46,7 +46,8 @@ const updateJson = async <T>(key: string, change: (value: T | null) => T) => {
       const result = await client.multi().set(key, JSON.stringify(next)).exec();
       if (result !== null) return;
     } catch (error) {
-      if (!(error instanceof Error && error.name === "WatchError")) throw error;
+      // WatchError keeps the name "Error", so check the class.
+      if (!(error instanceof WatchError)) throw error;
     } finally {
       await client.quit();
     }

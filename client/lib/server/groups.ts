@@ -20,7 +20,7 @@ export const LEGACY_GROUP_ID = LEGACY_LEAGUE_ID;
 export const LEGACY_GROUP: GroupRef = Object.freeze({ id: LEGACY_GROUP_ID, keyPrefix: "" });
 
 /** The legacy league's name while it has no stored record. */
-export const LEGACY_NAME = "Office";
+export const LEGACY_NAME = "Tromsø";
 
 // Lowercase letters, digits and inner dashes only: no ":" or "*", so an id can't reach another key.
 const GROUP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;

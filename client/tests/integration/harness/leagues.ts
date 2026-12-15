@@ -50,3 +50,10 @@ export const setRole = (who: Browser, leagueId: string, id: string, role: unknow
   who.send<{ member?: Member; error?: string }>("PUT", `/backend/leagues/${leagueId}/members/${id}`, { role });
 export const removeMember = (who: Browser, leagueId: string, id: string) =>
   who.send<{ removed?: string; error?: string }>("DELETE", `/backend/leagues/${leagueId}/members/${id}`);
+
+// A league itself (#326): rename it (its admins and site admins), delete it (site admins).
+type LeagueBody = { league?: { id: string; name: string }; error?: string };
+export const renameLeague = (who: Browser, leagueId: string, name: unknown) =>
+  who.send<LeagueBody>("PATCH", `/backend/leagues/${leagueId}`, { name });
+export const deleteLeague = (who: Browser, leagueId: string, confirm: unknown) =>
+  who.send<{ error?: string }>("DELETE", `/backend/leagues/${leagueId}`, { confirm });

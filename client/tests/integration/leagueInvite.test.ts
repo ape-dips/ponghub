@@ -134,14 +134,14 @@ describe("the legacy league", () => {
     expect(code).toMatch(/^[a-z2-9]{10}$/);
     expect(res.body).toEqual({ inviteCode: code, sharedCode: false });
     expect(storedGroups()).toEqual([
-      { id: "legacy", keyPrefix: "", name: "Office", inviteCode: code, createdAt: null },
+      { id: "legacy", keyPrefix: "", name: "Tromsø", inviteCode: code, createdAt: null },
     ]);
     expect((await invite(lars, "legacy")).body).toEqual({ inviteCode: code, sharedCode: false });
 
     const nora = await signedUp(NORA);
     expect((await join(nora, SHARED_SECRET)).status).toBe(400);
     expect((await browser({ ip: "203.0.113.40" }).signUp({ ...HENRIK, inviteCode: SHARED_SECRET })).status).toBe(400);
-    expect((await join(nora, code)).body).toMatchObject({ league: { leagueId: "legacy", name: "Office" } });
+    expect((await join(nora, code)).body).toMatchObject({ league: { leagueId: "legacy", name: "Tromsø" } });
   });
 
   it("keeps stored leagues when it is saved for the first time", async () => {
@@ -150,7 +150,7 @@ describe("the legacy league", () => {
     await rotateInvite(lars, "legacy");
 
     expect(storedGroups()).toEqual([
-      expect.objectContaining({ id: "legacy", name: "Office" }),
+      expect.objectContaining({ id: "legacy", name: "Tromsø" }),
       expect.objectContaining({ id: harstad.id, inviteCode: harstad.inviteCode }),
     ]);
     expect((await invite(lars, harstad.id)).body.inviteCode).toBe(harstad.inviteCode);

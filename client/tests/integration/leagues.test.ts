@@ -114,8 +114,8 @@ describe("creating a league", () => {
     [{ name: "  " }, 400, "Enter the league's name"],
     [{ name: 42 }, 400, "Enter the league's name"],
     [{ name: "n".repeat(61) }, 400, "League names can be at most 60 characters"],
-    [{ name: "office" }, 400, "There's already a league called Office"],
-    [{ name: " OFFICE " }, 400, "There's already a league called Office"],
+    [{ name: "tromsø" }, 400, "There's already a league called Tromsø"],
+    [{ name: " TROMSØ " }, 400, "There's already a league called Tromsø"],
   ])("rejects %j", async (body, status, error) => {
     const res = await (await siteAdmin()).post("/backend/leagues", body);
     expect(res.status).toBe(status);

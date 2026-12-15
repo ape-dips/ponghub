@@ -42,9 +42,9 @@ describe("GET /backend/auth/me", () => {
   it("shows how you sign in and the leagues where you're the only admin", async () => {
     const lars = await siteAdmin();
     const harstad = await createLeague(lars);
-    const tromso = await createLeague(lars, { name: "Tromsø" });
-    const nora = await signedUp({ ...NORA, inviteCode: tromso.inviteCode });
-    await setRole(lars, tromso.id, await userId(nora), "admin");
+    const bodo = await createLeague(lars, { name: "Bodø" });
+    const nora = await signedUp({ ...NORA, inviteCode: bodo.inviteCode });
+    await setRole(lars, bodo.id, await userId(nora), "admin");
 
     const res = await me(lars);
 

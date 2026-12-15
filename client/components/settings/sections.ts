@@ -1,9 +1,9 @@
-import { Contrast, Lock, Shield, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Contrast, KeyRound, Lock, Shield, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { LEGACY_LEAGUE_ID, leagueHref } from "@/lib/leaguePaths";
 
 // The settings pages' navigation model (#325): groups of sections, each its own
 // URL. The frame (SettingsFrame) shows them as a side menu from `lg` and as a
-// list you tap into below it. League settings (#326) build their own groups.
+// list you tap into below it. A league's settings (#326) have their own group.
 
 export type SettingsItem = { href: string; label: string; icon: LucideIcon };
 /** A group of sections. `label` is null when there's only one group. */
@@ -41,12 +41,20 @@ export function currentItem(groups: SettingsGroup[], home: string, pathname: str
 /** A league's Leaderboard: the old URL (`/`) for the legacy league. */
 export const leagueHome = (leagueId: string) => leagueHref(leagueId === LEGACY_LEAGUE_ID ? null : leagueId, "/");
 
-/**
- * Whether `/league/<id>/settings` exists. It comes with #326; until then
- * nothing links to it, so no link on these pages ends on a 404.
- */
-export const LEAGUE_SETTINGS_READY = false;
+/** A league's settings page (#326): /league/<id>/settings, also for the legacy league (/settings is your own). */
+export const leagueSettingsHref = (leagueId: string): string => `/league/${encodeURIComponent(leagueId)}/settings`;
 
-/** A league's settings page, or null while it doesn't exist yet. */
-export const leagueSettingsHref = (leagueId: string): string | null =>
-  LEAGUE_SETTINGS_READY ? `/league/${encodeURIComponent(leagueId)}/settings` : null;
+/** A league's settings sections (#326), for its admins and site admins: one group without a label. */
+export function leagueSettingsGroups(leagueId: string): SettingsGroup[] {
+  const home = leagueSettingsHref(leagueId);
+  return [
+    {
+      label: null,
+      items: [
+        { href: `${home}/general`, label: "General", icon: SlidersHorizontal },
+        { href: `${home}/members`, label: "Members", icon: UsersRound },
+        { href: `${home}/invite`, label: "Invite code", icon: KeyRound },
+      ],
+    },
+  ];
+}
