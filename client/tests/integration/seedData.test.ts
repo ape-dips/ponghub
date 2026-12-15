@@ -29,11 +29,11 @@ const roles = (memberships: Membership[]) => memberships.map(({ name, role }) =>
 
 describe("office", () => {
   it.each([
-    ["siteadmin@example.com", "Marius", true, ["Office: admin"]],
-    ["admin@example.com", "Ida", false, ["Office: admin", "Lunsjligaen: member"]],
-    ["lunsj-admin@example.com", "Jørgen", false, ["Lunsjligaen: admin", "Office: member"]],
-    ["member@example.com", "Siri", false, ["Office: member", "Lunsjligaen: member"]],
-    ["aase@example.com", "Åse", false, ["Office: member"]],
+    ["siteadmin@example.com", "Marius", true, ["Tromsø: admin"]],
+    ["admin@example.com", "Ida", false, ["Tromsø: admin", "Lunsjligaen: member"]],
+    ["lunsj-admin@example.com", "Jørgen", false, ["Lunsjligaen: admin", "Tromsø: member"]],
+    ["member@example.com", "Siri", false, ["Tromsø: member", "Lunsjligaen: member"]],
+    ["aase@example.com", "Åse", false, ["Tromsø: member"]],
     ["stian@example.com", "Stian", false, ["Lunsjligaen: member"]],
     ["noleague@example.com", "Kaja", false, []],
   ])("%s signs in with the seed password as %s", async (email, name, siteAdmin, leagues) => {
@@ -81,7 +81,7 @@ describe("office", () => {
     ]);
   });
 
-  it("gives Lunsjligaen its own players, matches and active season, apart from Office's", async () => {
+  it("gives Lunsjligaen its own players, matches and active season, apart from Tromsø's", async () => {
     await seedSampleData("office");
 
     const players = (await inLeague(LUNSJ).get<Player[]>("/backend/players")).body;
@@ -106,7 +106,7 @@ describe("office", () => {
 });
 
 describe("stress", () => {
-  it("puts 40 more members with awkward names in Office, and names the second league at length", async () => {
+  it("puts 40 more members with awkward names in Tromsø, and names the second league at length", async () => {
     await seedSampleData("stress");
     const marius = await signedIn("siteadmin@example.com");
 
@@ -117,7 +117,7 @@ describe("stress", () => {
     expect(office.map((m) => m.name)).toContain("Maximilian Alexander von Habsburg-Kristoffersen");
     expect(office.at(-1)).toMatchObject({ name: "Live Sæther", email: "stress-40@example.com", role: "member" });
     expect((await sessionOf(await signedIn("stress-40@example.com"))).name).toBe("Live Sæther");
-    expect(roles(ida.memberships)).toEqual(["Office: admin", "Torsdagsligaen for spesielt interesserte bordtennisspillere: member"]);
+    expect(roles(ida.memberships)).toEqual(["Tromsø: admin", "Torsdagsligaen for spesielt interesserte bordtennisspillere: member"]);
   });
 });
 
@@ -151,7 +151,7 @@ describe("seeding again", () => {
 
     await seedSampleData("office");
 
-    expect(roles((await sessionOf(nora)).memberships)).toEqual(["Office: member", "Lunsjligaen: member"]);
+    expect(roles((await sessionOf(nora)).memberships)).toEqual(["Tromsø: member", "Lunsjligaen: member"]);
     const office = (await members(nora, OFFICE)).body.members!;
     expect(office.map((m) => m.name)).toEqual(["Nora", "Marius", "Ida", "Jørgen", "Siri", "Åse", "Kristoffer"]);
     const lunsj = (await members(nora, LUNSJ)).body.members!;

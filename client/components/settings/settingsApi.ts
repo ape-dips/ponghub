@@ -20,6 +20,8 @@ export type LeagueRow = { id: string; name: string; members: number; createdAt: 
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
 export type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
 export type AccountOption = { id: string; name: string; email: string | null };
+export type LeagueMember = { userId: string; name: string; email: string | null; role: "admin" | "member" };
+export type LeagueInvite = { inviteCode: string | null; sharedCode: boolean };
 
 async function call<T>(method: string, path: string, fallback: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -96,3 +98,29 @@ export async function fetchAccounts(query = ""): Promise<AccountOption[]> {
   const path = `/admin/accounts?q=${encodeURIComponent(query.trim())}`;
   return (await call<{ accounts?: AccountOption[] }>("GET", path, "Could not load the accounts")).accounts ?? [];
 }
+
+// One league's settings (#326), for its admins and site admins.
+const leaguePath = (leagueId: string, rest = "") => `/leagues/${encodeURIComponent(leagueId)}${rest}`;
+
+export async function renameLeague(leagueId: string, name: string): Promise<{ id: string; name: string }> {
+  const body = await call<{ league?: { id: string; name: string } }>("PATCH", leaguePath(leagueId), "Could not rename the league", { name });
+  if (!body.league) throw new Error("Received an invalid response from the server");
+  return body.league;
+}
+
+export const deleteLeague = (leagueId: string, confirm: string) =>
+  call<void>("DELETE", leaguePath(leagueId), "Could not delete the league", { confirm });
+
+export async function fetchMembers(leagueId: string): Promise<LeagueMember[]> {
+  return (await call<{ members?: LeagueMember[] }>("GET", leaguePath(leagueId, "/members"), "Could not load the members")).members ?? [];
+}
+
+export const setMemberRole = (leagueId: string, userId: string, role: LeagueMember["role"]) =>
+  call<{ member: LeagueMember }>("PUT", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}`), "Could not change the role", { role });
+
+export const removeMember = (leagueId: string, userId: string) =>
+  call<void>("DELETE", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}`), "Could not remove the member");
+
+export const fetchInvite = (leagueId: string) => call<LeagueInvite>("GET", leaguePath(leagueId, "/invite"), "Could not load the invite code");
+
+export const rotateInvite = (leagueId: string) => call<LeagueInvite>("POST", leaguePath(leagueId, "/invite"), "Could not get a new code");

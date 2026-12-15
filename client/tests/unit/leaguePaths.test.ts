@@ -73,4 +73,27 @@ describe("switchLeagueHref", () => {
   it("leaves voice recording, which only the legacy league has, for the match page", () => {
     expect(switchLeagueHref("/match/voice", "k7f2x9")).toBe("/league/k7f2x9/match");
   });
+
+  it("takes the league out of the URL from inside a league", () => {
+    expect(switchLeagueHref("/league/k7f2x9/history", "p8v3hn")).toBe("/league/p8v3hn/history");
+    expect(switchLeagueHref("/league/k7f2x9/players/12", "legacy")).toBe("/league/legacy/players");
+  });
+
+  it("goes back to the old URLs for league null: the same page where it exists, else /", () => {
+    expect(switchLeagueHref("/league/k7f2x9/players", null)).toBe("/players");
+    expect(switchLeagueHref("/league/k7f2x9/tournament/3", null)).toBe("/tournament");
+    expect(switchLeagueHref("/league/k7f2x9", null)).toBe("/");
+    expect(switchLeagueHref("/league/k7f2x9/settings/members", null, true)).toBe("/");
+  });
+
+  it("keeps a league's settings section for a league you manage, else goes to its Leaderboard (#326)", () => {
+    expect(switchLeagueHref("/league/k7f2x9/settings/members", "p8v3hn", true)).toBe("/league/p8v3hn/settings/members");
+    expect(switchLeagueHref("/league/k7f2x9/settings", "legacy", true)).toBe("/league/legacy/settings");
+    expect(switchLeagueHref("/league/k7f2x9/settings/invite", "p8v3hn", false)).toBe("/league/p8v3hn");
+  });
+
+  it("treats your own settings, outside any league, as a page leagues don't have", () => {
+    expect(switchLeagueHref("/settings/members", "p8v3hn", true)).toBe("/league/p8v3hn");
+    expect(switchLeagueHref("/settings/profile", "p8v3hn", true)).toBe("/league/p8v3hn");
+  });
 });

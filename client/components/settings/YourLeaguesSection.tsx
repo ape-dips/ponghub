@@ -10,6 +10,7 @@ import { errorMessage } from "@/components/auth/formErrors";
 import type { AccountMembership, AccountUser } from "@/components/auth/accountApi";
 import { cn } from "@/lib/utils";
 import { SettingsSection } from "./SettingsFrame";
+import { useFlash } from "./flash";
 import { focusSectionHeading } from "./focus";
 import { leagueHome, leagueSettingsHref } from "./sections";
 import { Badge, ConfirmRow, Reason, Row, RowActions, RowList, RowText, Status, SubHeading, useConfirm } from "./parts";
@@ -23,14 +24,23 @@ import { fetchAccountDetails, joinLeague, leaveLeague } from "./settingsApi";
  */
 export default function YourLeaguesSection() {
   const { user, refresh } = useAccount();
+  // "You're now a member of Harstad." after making yourself a member in its settings (#326).
+  const flash = useFlash("your-leagues");
   const [soleAdminOf, setSoleAdminOf] = useState<string[]>([]);
-  const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
+  const [status, setStatus] = useState<{ message: string; error: boolean } | null>(flash ? { message: flash, error: false } : null);
   const [joined, setJoined] = useState<string | null>(null);
 
   const loadDetails = useCallback(async () => {
     const details = await fetchAccountDetails().catch(() => null);
     if (details) setSoleAdminOf(details.soleAdminOf);
   }, []);
+
+  useEffect(() => {
+    if (!flash) return;
+    focusSectionHeading();
+    // Your role changed on another page: show it here and in the header.
+    void refresh();
+  }, [flash, refresh]);
 
   useEffect(() => {
     let live = true;

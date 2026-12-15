@@ -32,7 +32,7 @@ describe("readUser", () => {
   });
 
   it("reads the user's leagues, by id, and whether they're a site admin (#267, #323)", () => {
-    const office = { leagueId: "legacy", name: "Office", role: "admin" };
+    const office = { leagueId: "legacy", name: "Tromsø", role: "admin" };
     const malformed = [{ leagueId: "x", name: "X", role: "owner" }, { leagueId: 3, name: "Y", role: "member" }, { groupId: "z", name: "Z", role: "member" }];
     const body = { user: { ...henrik, siteAdmin: true, memberships: [office, ...malformed] } };
     expect(readUser(body)).toEqual({ ...henrik, siteAdmin: true, memberships: [office] });

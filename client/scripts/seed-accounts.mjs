@@ -9,9 +9,9 @@
 // finds and replaces the previous seed's accounts and leagues and leaves
 // everything else alone.
 //
-//   office  the accounts in SEED_ACCOUNTS, the legacy league (Office) and
+//   office  the accounts in SEED_ACCOUNTS, the legacy league (Tromsø) and
 //           Lunsjligaen with its own players and matches
-//   stress  the same, plus 40 members with awkward names in Office, and a
+//   stress  the same, plus 40 members with awkward names in Tromsø, and a
 //           second league with a 59-character name
 //   empty   one account (a site admin) in no league
 

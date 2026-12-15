@@ -36,13 +36,22 @@ export function leagueApiBase(leagueId: string | null): string {
 /** League pages without a dynamic part: every league has them. */
 const LEAGUE_PAGES = ["/", "/history", "/match", "/matchup", "/players", "/players/compare", "/players/insights", "/stats", "/tournament"];
 
+/** A league's settings sections (#326), under /league/<id>/settings. */
+export const LEAGUE_SETTINGS_PAGES = ["/settings", "/settings/general", "/settings/members", "/settings/invite"];
+
 /**
- * Where switching to league `leagueId` goes from league page `path` (#267): the
+ * Where switching to league `leagueId` goes from `pathname` (#267, #326): the
  * same page where every league has it, else its section (a tournament →
- * Tournaments), else the Leaderboard. Queries are dropped: player and
- * tournament ids are per league.
+ * Tournaments), else the Leaderboard. From a league's settings, the same
+ * section in the other league when `canManage` it, else its Leaderboard.
+ * `leagueId` null leaves the leagues for the old URLs (/, /players, ...).
+ * Queries are dropped: player and tournament ids are per league.
  */
-export function switchLeagueHref(path: string, leagueId: string): string {
+export function switchLeagueHref(pathname: string, leagueId: string | null, canManage = false): string {
+  const { leagueId: from, path } = splitLeaguePath(pathname);
+  if (from !== null && LEAGUE_SETTINGS_PAGES.includes(path)) {
+    return leagueHref(leagueId, leagueId !== null && canManage ? path : "/");
+  }
   const page =
     LEAGUE_PAGES.find((p) => p === path) ??
     LEAGUE_PAGES.filter((p) => p !== "/" && path.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0] ??

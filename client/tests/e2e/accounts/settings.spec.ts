@@ -150,8 +150,7 @@ test.describe("settings, desktop", () => {
     await leagues.getByLabel("Name").fill(name);
     await leagues.getByRole("button", { name: "Create league" }).click();
     await expect(leagues.getByRole("status").filter({ hasText: `Created ${name}. You're its admin. Invite code:` })).toBeVisible();
-    // Until #326 adds league settings, the notice links to the new league's Leaderboard.
-    await expect(leagues.getByRole("link", { name: `Go to ${name}` })).toBeFocused();
+    await expect(leagues.getByRole("link", { name: "Open its settings" })).toBeFocused();
     await expect(leagues.getByRole("table")).toContainText(name);
     await expectNoA11yViolations(page);
 

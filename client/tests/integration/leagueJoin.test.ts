@@ -47,7 +47,7 @@ describe("joining a league", () => {
     const nora = await signedIn();
     const res = await join(nora, SHARED_SECRET);
 
-    expect(res.body).toEqual({ league: { leagueId: "legacy", name: "Office", role: "member" } });
+    expect(res.body).toEqual({ league: { leagueId: "legacy", name: "Tromsø", role: "member" } });
     expect(storedGroups()).toBeUndefined();
   });
 
@@ -60,7 +60,7 @@ describe("joining a league", () => {
   });
 
   it("uses today's league's own code once it has one, instead of the shared code", async () => {
-    seedGroups([{ id: "legacy", name: "Office", keyPrefix: "", inviteCode: "new-office-code", createdAt: null }]);
+    seedGroups([{ id: "legacy", name: "Tromsø", keyPrefix: "", inviteCode: "new-office-code", createdAt: null }]);
     const nora = await signedIn();
 
     expect((await join(nora, SHARED_SECRET)).status).toBe(400);
@@ -74,7 +74,7 @@ describe("joining a league", () => {
     for (const code of ["nope", "", 42, undefined]) {
       const res = await join(nora, code);
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body)).not.toMatch(/Harstad|harstad|Office/);
+      expect(JSON.stringify(res.body)).not.toMatch(/Harstad|harstad|Tromsø/);
     }
     expect((await join(nora, "nope")).body).toEqual({ error: "Wrong invite code" });
     expect(await memberships(nora)).toEqual([]);

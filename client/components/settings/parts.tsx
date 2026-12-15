@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -111,6 +112,7 @@ export function ConfirmRow({
   onConfirm,
   onCancel,
   busy = false,
+  busyAction,
   danger = true,
 }: {
   children: ReactNode;
@@ -118,6 +120,8 @@ export function ConfirmRow({
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
+  /** The action button's label while it runs, e.g. "Removing…". */
+  busyAction?: string;
   danger?: boolean;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -137,12 +141,40 @@ export function ConfirmRow({
       <p className="min-w-0 flex-1 basis-56">{children}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={danger ? "destructive" : "default"} onClick={busy ? undefined : onConfirm} aria-disabled={busy || undefined}>
-          {action}
+          {busy && busyAction ? busyAction : action}
         </Button>
         <Button ref={cancelRef} size="sm" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Copies `text` to the clipboard; the button says Copied once it has. */
+export function CopyButton({
+  text,
+  label,
+  id,
+  variant = "ghost",
+  size = "sm",
+}: {
+  text: string;
+  label: string;
+  id?: string;
+  variant?: "ghost" | "outline";
+  size?: "sm" | "default";
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    void navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  return (
+    <Button id={id} size={size} variant={variant} onClick={copy} aria-label={copied ? `${label}: copied` : label}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {copied ? "Copied" : "Copy"}
+    </Button>
   );
 }

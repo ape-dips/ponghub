@@ -50,7 +50,7 @@ describe("while the accounts toggle is off (production)", () => {
     vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
     resetFeatureToggleCache();
 
-    const res = await lars.send(method, `/backend/leagues/${harstad.id}`, { name: "Tromsø", confirm: "Harstad" });
+    const res = await lars.send(method, `/backend/leagues/${harstad.id}`, { name: "Bodø", confirm: "Harstad" });
 
     expect(res.status).toBe(404);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -62,22 +62,22 @@ describe("renaming a league", () => {
   it("needs a session, and refuses a rename from another site", async () => {
     const lars = await siteAdmin();
     const harstad = await createLeague(lars);
-    expect((await renameLeague(browser(), harstad.id, "Tromsø")).status).toBe(401);
-    const res = await lars.send("PATCH", `/backend/leagues/${harstad.id}`, { name: "Tromsø" }, { Origin: "https://evil.test" });
+    expect((await renameLeague(browser(), harstad.id, "Bodø")).status).toBe(401);
+    const res = await lars.send("PATCH", `/backend/leagues/${harstad.id}`, { name: "Bodø" }, { Origin: "https://evil.test" });
     expect(res.status).toBe(403);
     expect(storedGroups()).toEqual([expect.objectContaining({ name: "Harstad" })]);
   });
 
   it("answers 404 for a league that doesn't exist", async () => {
     const lars = await siteAdmin();
-    expect((await renameLeague(lars, "nowhere", "Tromsø")).status).toBe(404);
+    expect((await renameLeague(lars, "nowhere", "Bodø")).status).toBe(404);
   });
 
   it("is for the league's admins and site admins, not its members or other leagues' admins", async () => {
     const { lars, harstad, narvik, nora, henrik } = await twoLeagues();
 
     for (const who of [nora, henrik]) {
-      const res = await renameLeague(who, harstad.id, "Tromsø");
+      const res = await renameLeague(who, harstad.id, "Bodø");
       expect(res.status).toBe(403);
       expect(res.body.error).toBe("Only the league's admins can do that");
     }
@@ -86,7 +86,7 @@ describe("renaming a league", () => {
     vi.stubEnv("PONGHUB_SITE_ADMINS", "");
     const eirik = await signedUp({ email: "eirik@nordlys.test", name: "Eirik" }, "203.0.113.32");
     vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${await userId(eirik)}`);
-    expect((await renameLeague(eirik, harstad.id, "Tromsø")).body).toEqual({ league: { id: harstad.id, name: "Tromsø" } });
+    expect((await renameLeague(eirik, harstad.id, "Bodø")).body).toEqual({ league: { id: harstad.id, name: "Bodø" } });
     expect((await renameLeague(lars, harstad.id, "Harstad")).status).toBe(200);
   });
 
@@ -115,8 +115,8 @@ describe("renaming a league", () => {
     const taken = await renameLeague(lars, harstad.id, "narvik");
     expect(taken.status).toBe(400);
     expect(taken.body.error).toBe("There's already a league called Narvik");
-    const legacy = await renameLeague(lars, harstad.id, "OFFICE");
-    expect(legacy.body.error).toBe("There's already a league called Office");
+    const legacy = await renameLeague(lars, harstad.id, "TROMSØ");
+    expect(legacy.body.error).toBe("There's already a league called Tromsø");
     expect(storedGroups()).toEqual([expect.objectContaining({ name: "Harstad" }), expect.objectContaining({ name: "Narvik" })]);
   });
 
@@ -162,9 +162,9 @@ describe("deleting a league", () => {
 
   it("never deletes the legacy league", async () => {
     const lars = await siteAdmin();
-    const res = await deleteLeague(lars, "legacy", "Office");
+    const res = await deleteLeague(lars, "legacy", "Tromsø");
     expect(res.status).toBe(409);
-    expect(res.body.error).toBe("Office can't be deleted");
+    expect(res.body.error).toBe("Tromsø can't be deleted");
     expect(storedGroups()).toBeUndefined();
   });
 

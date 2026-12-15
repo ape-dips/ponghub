@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Copy, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/auth/AccountContext";
@@ -11,17 +11,18 @@ import { errorMessage } from "@/components/auth/formErrors";
 import { formatDate } from "@/lib/dates";
 import { SiteAdminsOnly } from "./PersonalSettingsShell";
 import { SettingsSection } from "./SettingsFrame";
-import { leagueHome, leagueSettingsHref } from "./sections";
-import { HELP, Status, SubHeading } from "./parts";
+import { leagueSettingsHref } from "./sections";
+import { useFlash } from "./flash";
+import { focusSectionHeading } from "./focus";
+import { CopyButton, HELP, Status, SubHeading } from "./parts";
 import { createLeague, fetchLeagues, type CreatedLeague, type LeagueRow } from "./settingsApi";
 
-/** Where a league's row goes: its settings once #326 adds them, its Leaderboard until then. */
-const leagueLink = (league: { id: string; name: string }) => {
-  const settings = leagueSettingsHref(league.id);
-  return settings
-    ? { href: settings, label: `Settings for ${league.name}`, text: "Settings" }
-    : { href: leagueHome(league.id), label: `Open ${league.name}`, text: "Open" };
-};
+/** Where a league's row goes: its settings (#326). */
+const leagueLink = (league: { id: string; name: string }) => ({
+  href: leagueSettingsHref(league.id),
+  label: `Settings for ${league.name}`,
+  text: "Settings",
+});
 // The legacy league predates the registry, so it has no date: an en dash in the table, nothing on phones.
 const created = (league: LeagueRow) => (league.createdAt ? formatDate(league.createdAt) : null);
 const members = (count: number) => (count === 1 ? "1 member" : `${count} members`);
@@ -38,8 +39,18 @@ export default function SiteLeaguesSection() {
 }
 
 function Leagues() {
+  const { refresh } = useAccount();
+  // "Deleted Harstad." after deleting a league in its settings (#326).
+  const flash = useFlash("site-leagues");
   const [leagues, setLeagues] = useState<LeagueRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!flash) return;
+    focusSectionHeading();
+    // The league is gone from your memberships too, and so from the header.
+    void refresh();
+  }, [flash, refresh]);
 
   const load = useCallback(async () => {
     try {
@@ -62,7 +73,7 @@ function Leagues() {
 
   return (
     <>
-      <Status message={loadError} error />
+      <Status message={loadError ?? flash} error={!!loadError} />
       {!leagues && !loadError && <p className={HELP}>Loading…</p>}
       {leagues && <LeagueList leagues={leagues} />}
       <CreateLeague onCreated={load} />
@@ -200,27 +211,12 @@ function CreateLeague({ onCreated }: { onCreated: () => Promise<void> }) {
           </p>
           <CopyButton text={made.inviteCode} label="Copy invite code" />
           <Button asChild size="sm" variant="outline">
-            <Link ref={open} href={leagueSettingsHref(made.id) ?? leagueHome(made.id)}>
-              {leagueSettingsHref(made.id) ? "Open its settings" : `Go to ${made.name}`}
+            <Link ref={open} href={leagueSettingsHref(made.id)}>
+              Open its settings
             </Link>
           </Button>
         </div>
       )}
     </>
-  );
-}
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () =>
-    void navigator.clipboard.writeText(text).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
-  return (
-    <Button size="sm" variant="ghost" onClick={copy} aria-label={copied ? `${label}: copied` : label}>
-      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      {copied ? "Copied" : "Copy"}
-    </Button>
   );
 }
