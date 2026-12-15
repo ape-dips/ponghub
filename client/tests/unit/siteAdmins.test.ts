@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isSiteAdmin, parseSiteAdmins } from "@/lib/server/accounts/siteAdmins";
+import { isEnvSiteAdmin, parseSiteAdmins } from "@/lib/server/accounts/siteAdmins";
+
+// siteAdmins.ts reads the stored site admins (#324) through AccountStorage; these tests don't reach Redis.
+vi.mock("@/lib/server/redis", () => ({ kvDebug: vi.fn(), kvDebugEnabled: () => false }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -17,10 +20,10 @@ describe("PONGHUB_SITE_ADMINS", () => {
 
   it("matches a user by account id or by GitHub id", () => {
     vi.stubEnv("PONGHUB_SITE_ADMINS", "user:u1,github:583231");
-    expect(isSiteAdmin({ id: "u1" })).toBe(true);
-    expect(isSiteAdmin({ id: "u2", githubId: 583231 })).toBe(true);
-    expect(isSiteAdmin({ id: "u2", githubId: 1 })).toBe(false);
-    expect(isSiteAdmin({ id: "u2", githubId: null })).toBe(false);
-    expect(isSiteAdmin({ id: "u2" })).toBe(false);
+    expect(isEnvSiteAdmin({ id: "u1" })).toBe(true);
+    expect(isEnvSiteAdmin({ id: "u2", githubId: 583231 })).toBe(true);
+    expect(isEnvSiteAdmin({ id: "u2", githubId: 1 })).toBe(false);
+    expect(isEnvSiteAdmin({ id: "u2", githubId: null })).toBe(false);
+    expect(isEnvSiteAdmin({ id: "u2" })).toBe(false);
   });
 });

@@ -29,10 +29,15 @@ export function parseSignUp(body: unknown): { email: string; password: string; n
   if (password.length > MAX_PASSWORD_LENGTH) {
     throw new BadRequestError(`Passwords can be at most ${MAX_PASSWORD_LENGTH} characters`);
   }
-  const name = typeof rawName === "string" ? rawName.trim() : "";
+  return { email, password, name: parseName(rawName) };
+}
+
+/** An account name, trimmed, or a 400 saying what to fix. */
+export function parseName(raw: unknown): string {
+  const name = typeof raw === "string" ? raw.trim() : "";
   if (!name) throw new BadRequestError("Enter your name");
   if (name.length > MAX_NAME_LENGTH) throw new BadRequestError(`Names can be at most ${MAX_NAME_LENGTH} characters`);
-  return { email, password, name };
+  return name;
 }
 
 // Hashed once, lazily: sign-in checks an unknown email against it, so a wrong
@@ -101,6 +106,32 @@ export class UserService {
       const membership = { groupId, role };
       await this.storage.saveUser({ ...user, memberships: [...user.memberships, membership] });
       return membership;
+    });
+  }
+
+  /** Changes the account's name (#324). */
+  rename(userId: string, name: string): Promise<UserRecord> {
+    return this.change(userId, async (user) => {
+      const renamed = { ...user, name };
+      await this.storage.saveUser(renamed);
+      return renamed;
+    });
+  }
+
+  /** Disconnects GitHub (#324), unless it's the only way to sign in: an account without a password. */
+  disconnectGitHub(userId: string): Promise<UserRecord> {
+    return this.change(userId, async (user) => {
+      if (user.githubId === undefined) throw new NotFoundError("No GitHub account is connected");
+      if (!user.passwordHash) throw new ConflictError("GitHub is the only way to sign in to this account");
+      return this.storage.removeGitHub(user);
+    });
+  }
+
+  private change(userId: string, apply: (user: UserRecord) => Promise<UserRecord>): Promise<UserRecord> {
+    return this.storage.withWriteLock(async () => {
+      const user = await this.storage.findUser(userId);
+      if (!user) throw new NotFoundError("Account not found");
+      return apply(user);
     });
   }
 

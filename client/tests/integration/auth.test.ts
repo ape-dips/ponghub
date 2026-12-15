@@ -36,6 +36,18 @@ const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
 // its admins. They answer 404 while the toggle is off, and check their own rules
 // (leagueInvite.test.ts, leagueMembers.test.ts).
 const LEAGUE_ADMIN_READS = new Set(["GET /backend/leagues/[league]/invite", "GET /backend/leagues/[league]/members"]);
+// Reads about your own account (#324): your data as a download. A session, nothing else.
+const ACCOUNT_READS = new Set(["GET /backend/auth/me/export"]);
+// The site admin pages' routes (#324), reads and writes: the stored site admins and
+// the account picker. They need a session whose user is a site admin, whatever
+// their role in any league, so they're a class of their own rather than league writes
+// (siteAdmins.test.ts checks the rest: env admins, 404s, 409s).
+const SITE_ADMIN_ROUTES = new Set([
+  "GET /backend/admin/site-admins",
+  "POST /backend/admin/site-admins",
+  "DELETE /backend/admin/site-admins/[userId]",
+  "GET /backend/admin/accounts",
+]);
 
 // Every other write is classified by the least role that may make it in a league
 // (#263, lib/server/accounts/permissions.ts). A new write route fails the
@@ -74,13 +86,20 @@ const ACCOUNT_WRITES = new Set([
   "POST /backend/leagues/[league]/invite",
   "PUT /backend/leagues/[league]/members/[userId]",
   "DELETE /backend/leagues/[league]/members/[userId]",
+  // Your own account (#324): rename, delete, disconnect GitHub (accountSelfService.test.ts).
+  "PATCH /backend/auth/me",
+  "DELETE /backend/auth/me",
+  "DELETE /backend/auth/github",
 ]);
+const SITE_ADMIN_WRITES = new Set([...SITE_ADMIN_ROUTES].filter((label) => !label.startsWith("GET ")));
 
 const writes = endpoints.filter((e) => e.method !== "GET" && !PUBLIC_WRITES.has(e.label));
 const privateReads = endpoints.filter((e) => PRIVATE_READS.has(e.label));
-const leagueAdminReads = endpoints.filter((e) => LEAGUE_ADMIN_READS.has(e.label));
+const sessionReadLabels = new Set([...LEAGUE_ADMIN_READS, ...ACCOUNT_READS, ...SITE_ADMIN_ROUTES]);
+const sessionReads = endpoints.filter((e) => e.method === "GET" && sessionReadLabels.has(e.label));
+const siteAdminRoutes = endpoints.filter((e) => SITE_ADMIN_ROUTES.has(e.label));
 const publicReads = endpoints.filter(
-  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !LEAGUE_ADMIN_READS.has(e.label),
+  (e) => e.method === "GET" && !PRIVATE_READS.has(e.label) && !sessionReadLabels.has(e.label),
 );
 const memberWrites = writes.filter((e) => MEMBER_WRITES.has(e.label));
 const adminWrites = writes.filter((e) => ADMIN_WRITES.has(e.label));
@@ -124,24 +143,33 @@ describe("auth sweep over every route", () => {
     );
   });
 
-  it.each([...writes, ...privateReads, ...leagueAdminReads])("$label rejects requests without a token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...sessionReads])("$label rejects requests without a token", async ({ method, path }) => {
     const res = await request(method, path, { body: {} });
     expect(res.status).toBe(401);
   });
 
-  it.each([...writes, ...privateReads, ...leagueAdminReads])("$label rejects a forged token", async ({ method, path }) => {
+  it.each([...writes, ...privateReads, ...sessionReads])("$label rejects a forged token", async ({ method, path }) => {
     const res = await request(method, path, { body: {}, token: "eyJ0eXBlIjoic2Vzc2lvbiJ9.forged" });
     expect(res.status).toBe(401);
   });
 
-  it.each(writes)("$label is classified as exactly one of member, admin or account writes", ({ label }) => {
-    const sets = [MEMBER_WRITES, ADMIN_WRITES, ACCOUNT_WRITES].filter((set) => set.has(label));
+  it.each(writes)("$label is classified as exactly one of member, admin, account or site admin writes", ({ label }) => {
+    const sets = [MEMBER_WRITES, ADMIN_WRITES, ACCOUNT_WRITES, SITE_ADMIN_WRITES].filter((set) => set.has(label));
     expect(sets).toHaveLength(1);
   });
 
   it("classifies only routes that exist", () => {
     const labels = new Set(endpoints.map((e) => e.label));
-    const listed = [...PUBLIC_WRITES, ...PRIVATE_READS, ...LEAGUE_ADMIN_READS, ...MEMBER_WRITES, ...ADMIN_WRITES, ...ACCOUNT_WRITES];
+    const listed = [
+      ...PUBLIC_WRITES,
+      ...PRIVATE_READS,
+      ...LEAGUE_ADMIN_READS,
+      ...ACCOUNT_READS,
+      ...SITE_ADMIN_ROUTES,
+      ...MEMBER_WRITES,
+      ...ADMIN_WRITES,
+      ...ACCOUNT_WRITES,
+    ];
     expect(listed.filter((label) => !labels.has(label))).toEqual([]);
   });
 
@@ -189,6 +217,14 @@ describe("roles on every league write", () => {
     expect((await (await legacyMember()).send(method, path)).status).toBe(403);
     expect((await (await legacyAdmin()).send(method, path)).status).toBe(403);
     expect((await (await siteAdminOnly()).send(method, path)).status).toBe(200);
+  });
+
+  // A site admin's POST {} is a 400 and DELETE .../1 a 404: past the role check.
+  it.each(siteAdminRoutes)("$label is for site admins only, never a league role", async ({ method, path }) => {
+    expect((await (await legacyMember()).send(method, path, {})).status).toBe(403);
+    expect((await (await legacyAdmin()).send(method, path, {})).status).toBe(403);
+    expect((await (await outsider()).send(method, path, {})).status).toBe(403);
+    expect([401, 403]).not.toContain((await (await siteAdminOnly()).send(method, path, {})).status);
   });
 });
 

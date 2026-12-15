@@ -48,7 +48,7 @@ export class GroupService {
       const group = groups.get(groupId);
       return group ? [view(group, role)] : [];
     });
-    return { id: user.id, name: user.name, email: user.email ?? null, siteAdmin: isSiteAdmin(user), memberships };
+    return { id: user.id, name: user.name, email: user.email ?? null, siteAdmin: await isSiteAdmin(user), memberships };
   }
 
   /**
@@ -57,7 +57,7 @@ export class GroupService {
    * (ignoring case), and the new league's own lock while starting its season.
    */
   async create(creator: UserRecord, { name }: { name: string }): Promise<CreatedLeague> {
-    if (!isSiteAdmin(creator)) throw new ForbiddenError("Only site admins can create leagues");
+    if (!(await isSiteAdmin(creator))) throw new ForbiddenError("Only site admins can create leagues");
     const group = await this.registry.withWriteLock(async () => {
       const groups = await this.registry.list();
       const taken = leagueNamed(groups, name);

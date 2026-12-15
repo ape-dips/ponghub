@@ -98,7 +98,7 @@ export async function requireGroupRole(
   if (!SAFE_METHODS.has(request.method)) requireSameOrigin(request);
 
   const group = await resolve();
-  const siteAdmin = isSiteAdmin(user);
+  const siteAdmin = await isSiteAdmin(user);
   const role = user.memberships.find((m) => m.groupId === group.id)?.role ?? null;
   const level: Level | null = siteAdmin ? "siteAdmin" : role;
   if (!levelAllows(level, action)) refuse(action);
