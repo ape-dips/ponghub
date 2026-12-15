@@ -1,4 +1,5 @@
-import { Contrast, Layers, Lock, Shield, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { Contrast, Lock, Shield, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { LEGACY_LEAGUE_ID, leagueHref } from "@/lib/leaguePaths";
 
 // The settings pages' navigation model (#325): groups of sections, each its own
 // URL. The frame (SettingsFrame) shows them as a side menu from `lg` and as a
@@ -13,12 +14,12 @@ export const SETTINGS_HOME = "/settings";
 const YOU: SettingsItem[] = [
   { href: "/settings/profile", label: "Profile", icon: UserRound },
   { href: "/settings/appearance", label: "Appearance", icon: Contrast },
-  { href: "/settings/leagues", label: "Your leagues", icon: Layers },
+  { href: "/settings/leagues", label: "Your leagues", icon: UsersRound },
   { href: "/settings/privacy", label: "Privacy", icon: Lock },
 ];
 
 const SITE: SettingsItem[] = [
-  { href: "/settings/site/leagues", label: "Leagues", icon: Trophy },
+  { href: "/settings/site/leagues", label: "Leagues", icon: UsersRound },
   { href: "/settings/site/admins", label: "Site admins", icon: Shield },
 ];
 
@@ -36,3 +37,16 @@ export function currentItem(groups: SettingsGroup[], home: string, pathname: str
   if (pathname === home || pathname === `${home}/`) return items[0] ?? null;
   return items.find((item) => item.href === pathname) ?? null;
 }
+
+/** A league's Leaderboard: the old URL (`/`) for the legacy league. */
+export const leagueHome = (leagueId: string) => leagueHref(leagueId === LEGACY_LEAGUE_ID ? null : leagueId, "/");
+
+/**
+ * Whether `/league/<id>/settings` exists. It comes with #326; until then
+ * nothing links to it, so no link on these pages ends on a 404.
+ */
+export const LEAGUE_SETTINGS_READY = false;
+
+/** A league's settings page, or null while it doesn't exist yet. */
+export const leagueSettingsHref = (leagueId: string): string | null =>
+  LEAGUE_SETTINGS_READY ? `/league/${encodeURIComponent(leagueId)}/settings` : null;

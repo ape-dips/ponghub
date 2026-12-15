@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETTINGS_HOME, currentItem, personalSettingsGroups } from "@/components/settings/sections";
+import { LEAGUE_SETTINGS_READY, SETTINGS_HOME, currentItem, leagueHome, leagueSettingsHref, personalSettingsGroups } from "@/components/settings/sections";
 
 const shape = (siteAdmin: boolean) =>
   personalSettingsGroups(siteAdmin).map((g) => ({ label: g.label, items: g.items.map((i) => [i.label, i.href]) }));
@@ -32,5 +32,14 @@ describe("personal settings sections (#325)", () => {
     expect(currentItem(groups, SETTINGS_HOME, "/settings")?.label).toBe("Profile");
     expect(currentItem(groups, SETTINGS_HOME, "/settings/site/admins")?.label).toBe("Site admins");
     expect(currentItem(personalSettingsGroups(false), SETTINGS_HOME, "/settings/site/admins")).toBeNull();
+  });
+
+  it("links a league to its Leaderboard, the old URL for the legacy league", () => {
+    expect(leagueHome("legacy")).toBe("/");
+    expect(leagueHome("k7f2")).toBe("/league/k7f2");
+  });
+
+  it("links to no league settings page until #326 adds it", () => {
+    expect(leagueSettingsHref("k7f2")).toBe(LEAGUE_SETTINGS_READY ? "/league/k7f2/settings" : null);
   });
 });

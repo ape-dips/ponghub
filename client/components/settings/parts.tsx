@@ -61,12 +61,15 @@ export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?
   );
 }
 
-/** What just happened, read out by screen readers. */
+/**
+ * What just happened, read out by screen readers. The live region stays
+ * mounted (out of the layout while empty) and only its text changes: many
+ * screen readers skip a region that arrives with its text already in it.
+ */
 export function Status({ message, error = false, className }: { message: string | null; error?: boolean; className?: string }) {
-  if (!message) return null;
   return (
-    <p role={error ? "alert" : "status"} className={cn("text-sm", error ? "text-destructive" : "text-win", className)}>
-      {message}
+    <p role="status" className={cn("text-sm empty:sr-only", error ? "text-destructive" : "text-win", className)}>
+      {message ?? ""}
     </p>
   );
 }

@@ -54,7 +54,7 @@ test.describe("settings, desktop", () => {
     const renamed = `${account.name} R`;
     await profile.getByLabel("Name").fill(renamed);
     await profile.getByRole("button", { name: "Save" }).click();
-    await expect(profile.getByRole("status")).toHaveText("Saved");
+    await expect(profile.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
     await expect(page.getByRole("banner").getByRole("button", { name: renamed })).toBeVisible();
 
     const menu = page.getByRole("navigation", { name: "Settings" });
@@ -94,7 +94,7 @@ test.describe("settings, desktop", () => {
 
     await code.fill(league.inviteCode);
     await leagues.getByRole("button", { name: "Join" }).click();
-    await expect(leagues.getByRole("status")).toHaveText(`Joined ${league.name}.`);
+    await expect(leagues.getByRole("status").filter({ hasText: `Joined ${league.name}.` })).toBeVisible();
     await expect(leagues.getByRole("link", { name: `Go to ${league.name}` })).toBeFocused();
     await expect(leagues.getByRole("listitem").filter({ hasText: league.name })).toContainText("Member");
 
@@ -111,7 +111,6 @@ test.describe("settings, desktop", () => {
     await page.reload();
     await expect(leave).toHaveAttribute("aria-disabled", "true");
     await expect(leave).toHaveAccessibleDescription("You're its only admin. Make someone else admin before you leave.");
-    await expect(leagues.getByRole("link", { name: `Settings for ${league.name}` })).toBeVisible();
   });
 
   test("privacy: delete account needs the name typed, then signs out", async ({ page, baseURL }) => {
@@ -144,14 +143,15 @@ test.describe("settings, desktop", () => {
 
     await page.goto("/settings/site/leagues");
     const leagues = section(page, "Leagues");
-    await expect(leagues.getByRole("table")).toContainText("Before leagues");
+    await expect(leagues.getByRole("table")).toContainText("Not recorded");
     await leagues.getByRole("button", { name: "Create league" }).click();
-    await expect(leagues.getByText("Give the league a name.")).toBeVisible();
+    await expect(leagues.getByText("Enter a name for the league")).toBeVisible();
     const name = `E2E Created ${unique()}`;
     await leagues.getByLabel("Name").fill(name);
     await leagues.getByRole("button", { name: "Create league" }).click();
-    await expect(leagues.getByRole("status")).toContainText(`Created ${name}. You're its admin. Invite code:`);
-    await expect(leagues.getByRole("link", { name: "Open its settings" })).toBeFocused();
+    await expect(leagues.getByRole("status").filter({ hasText: `Created ${name}. You're its admin. Invite code:` })).toBeVisible();
+    // Until #326 adds league settings, the notice links to the new league's Leaderboard.
+    await expect(leagues.getByRole("link", { name: `Go to ${name}` })).toBeFocused();
     await expect(leagues.getByRole("table")).toContainText(name);
     await expectNoA11yViolations(page);
 
@@ -167,12 +167,12 @@ test.describe("settings, desktop", () => {
     await expect(make.getByRole("button", { name: "Cancel" })).toBeFocused();
     await expectNoA11yViolations(page);
     await make.getByRole("button", { name: "Make site admin" }).click();
-    await expect(admins.getByRole("status")).toHaveText(`${other.name} is now a site admin.`);
+    await expect(admins.getByRole("status").filter({ hasText: `${other.name} is now a site admin.` })).toBeVisible();
     await expect(admins.getByLabel("Find an account")).toBeFocused();
 
     await admins.getByRole("button", { name: `Remove ${other.name}` }).click();
     await admins.getByRole("group", { name: "Remove" }).getByRole("button", { name: "Remove" }).click();
-    await expect(admins.getByRole("status")).toHaveText(`${other.name} is no longer a site admin.`);
+    await expect(admins.getByRole("status").filter({ hasText: `${other.name} is no longer a site admin.` })).toBeVisible();
     await expect(sectionHeading(page, "Site admins")).toBeFocused();
   });
 });

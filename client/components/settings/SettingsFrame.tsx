@@ -100,7 +100,7 @@ export function SettingsFrame({ title, home, groups, children }: Frame & { group
         aria-labelledby={headingId}
         className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6 sm:pt-8 lg:gap-8 lg:px-8 lg:pt-12 lg:pb-16"
       >
-        <h1 id={headingId} tabIndex={-1} data-frame-heading className={cn(PAGE_HEADING, !isHome && "max-lg:hidden")}>
+        <h1 id={headingId} tabIndex={-1} data-frame-heading className={cn(PAGE_HEADING, !isHome && "max-lg:sr-only")}>
           {title}
         </h1>
         {isHome && <SectionList groups={groups} title={title} />}
@@ -114,8 +114,10 @@ export function SettingsFrame({ title, home, groups, children }: Frame & { group
 }
 
 /**
- * One section. Below `lg` it has the page's back link and its own page heading;
- * from `lg` its heading sits under the page's, beside the side menu.
+ * One section. Below `lg` it has the page's back link, and its heading is styled
+ * as the page heading (the page's own h1 is only for screen readers there, so
+ * the outline stays h1, h2, h3); from `lg` it sits under the page's, beside
+ * the side menu.
  */
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   const frame = useContext(FrameContext);
@@ -123,7 +125,7 @@ export function SettingsSection({ title, children }: { title: string; children: 
   const heading = { tabIndex: -1, [SECTION_HEADING]: "" };
   return (
     <>
-      <div className="mb-4 flex flex-col items-start gap-1 lg:hidden">
+      <div className="mb-1 lg:hidden">
         <Link
           href={frame.home}
           className={cn("-ml-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-base text-muted-foreground hover:text-foreground", ring)}
@@ -131,12 +133,9 @@ export function SettingsSection({ title, children }: { title: string; children: 
           <ChevronLeft className="size-5" aria-hidden="true" />
           {frame.title}
         </Link>
-        <h1 {...heading} className={PAGE_HEADING}>
-          {title}
-        </h1>
       </div>
       <section aria-labelledby={id} className="flex flex-col gap-4">
-        <h2 id={id} {...heading} className="text-xl font-semibold text-foreground outline-none max-lg:hidden">
+        <h2 id={id} {...heading} className={cn(PAGE_HEADING, "lg:font-sans lg:text-xl lg:font-semibold lg:tracking-normal lg:normal-case")}>
           {title}
         </h2>
         {children}

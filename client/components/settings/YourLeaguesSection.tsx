@@ -8,16 +8,13 @@ import { useAccount } from "@/components/auth/AccountContext";
 import { FieldError } from "@/components/auth/FieldError";
 import { errorMessage } from "@/components/auth/formErrors";
 import type { AccountMembership, AccountUser } from "@/components/auth/accountApi";
-import { LEGACY_LEAGUE_ID, leagueHref } from "@/lib/leaguePaths";
 import { cn } from "@/lib/utils";
 import { SettingsSection } from "./SettingsFrame";
 import { focusSectionHeading } from "./focus";
+import { leagueHome, leagueSettingsHref } from "./sections";
 import { Badge, ConfirmRow, Reason, Row, RowActions, RowList, RowText, Status, SubHeading, useConfirm } from "./parts";
 import { fetchAccountDetails, joinLeague, leaveLeague } from "./settingsApi";
 
-/** A league's Leaderboard: the old URL for the legacy league. */
-const leagueHome = (leagueId: string) => leagueHref(leagueId === LEGACY_LEAGUE_ID ? null : leagueId, "/");
-const leagueSettings = (leagueId: string) => `/league/${encodeURIComponent(leagueId)}/settings`;
 
 /**
  * Settings > Your leagues (#325): your leagues with your role, a way to their
@@ -109,6 +106,7 @@ function LeagueRow({
   const confirm = useConfirm<"leave">();
   const reasonId = `sole-admin-${league.leagueId}`;
   const isAdmin = league.role === "admin";
+  const settingsHref = isAdmin || user.siteAdmin ? leagueSettingsHref(league.leagueId) : null;
 
   const leave = async () => {
     try {
@@ -125,9 +123,9 @@ function LeagueRow({
     <Row className={cn(highlighted && "bg-primary/10")}>
       <RowText title={league.name} badge={<Badge tone={isAdmin ? "primary" : "muted"}>{isAdmin ? "Admin" : "Member"}</Badge>} />
       <RowActions>
-        {(isAdmin || user.siteAdmin) && (
+        {settingsHref && (
           <Button asChild size="sm" variant="outline">
-            <Link href={leagueSettings(league.leagueId)} aria-label={`Settings for ${league.name}`}>
+            <Link href={settingsHref} aria-label={`Settings for ${league.name}`}>
               Settings
             </Link>
           </Button>

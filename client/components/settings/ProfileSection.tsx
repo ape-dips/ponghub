@@ -47,10 +47,20 @@ function NameForm({ user }: { user: AccountUser }) {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Enter your name");
+      input.current?.focus();
+      return;
+    }
+    if (trimmed === user.name) {
+      setName(trimmed);
+      return;
+    }
     setSaving(true);
     setSaved(null);
     try {
-      const updated = await renameAccount(name);
+      const updated = await renameAccount(trimmed);
       replaceUser(updated);
       setName(updated.name);
       setError(null);
@@ -74,14 +84,19 @@ function NameForm({ user }: { user: AccountUser }) {
           id="profile-name"
           value={name}
           autoComplete="name"
-          onChange={(event) => setName(event.target.value)}
+          maxLength={60}
+          onChange={(event) => {
+            setName(event.target.value);
+            setError(null);
+            setSaved(null);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "profile-name-error profile-name-help" : "profile-name-help"}
           className="lg:h-10 lg:text-sm"
         />
         <FieldError id="profile-name-error" message={error} />
         <p id="profile-name-help" className={HELP}>
-          Shown on members lists in your leagues.
+          Shown on members lists in your leagues. Your player name on the Leaderboard doesn&apos;t change.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -142,6 +157,7 @@ function SignInMethods() {
           <Row>
             <RowText title="Password" detail={hasPassword ? "Set" : "Not set"} />
           </Row>
+          {(details.github || githubOffered) && (
           <Row>
             <RowText title="GitHub" detail={details.github ? `Connected as ${details.github.login ?? "your GitHub account"}` : "Not connected"} />
             <RowActions>
@@ -164,13 +180,14 @@ function SignInMethods() {
                 )
               )}
             </RowActions>
-            {onlyGitHub && <Reason id="github-only">It&apos;s your only way to sign in.</Reason>}
+            {onlyGitHub && <Reason id="github-only">GitHub is your only way to sign in, so it stays connected.</Reason>}
             {confirm.open === "github" && (
               <ConfirmRow action="Disconnect" danger={false} onConfirm={() => void disconnect()} onCancel={confirm.cancel}>
                 Disconnect GitHub? You&apos;ll sign in with your email and password.
               </ConfirmRow>
             )}
           </Row>
+          )}
         </RowList>
       )}
       <Status message={status?.message ?? null} error={status?.error} />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronRight, Copy, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/auth/AccountContext";
@@ -11,11 +11,19 @@ import { errorMessage } from "@/components/auth/formErrors";
 import { formatDate } from "@/lib/dates";
 import { SiteAdminsOnly } from "./PersonalSettingsShell";
 import { SettingsSection } from "./SettingsFrame";
+import { leagueHome, leagueSettingsHref } from "./sections";
 import { HELP, Status, SubHeading } from "./parts";
 import { createLeague, fetchLeagues, type CreatedLeague, type LeagueRow } from "./settingsApi";
 
-const leagueSettings = (leagueId: string) => `/league/${encodeURIComponent(leagueId)}/settings`;
-const created = (league: LeagueRow) => (league.createdAt ? formatDate(league.createdAt) : "Before leagues");
+/** Where a league's row goes: its settings once #326 adds them, its Leaderboard until then. */
+const leagueLink = (league: { id: string; name: string }) => {
+  const settings = leagueSettingsHref(league.id);
+  return settings
+    ? { href: settings, label: `Settings for ${league.name}`, text: "Settings" }
+    : { href: leagueHome(league.id), label: `Open ${league.name}`, text: "Open" };
+};
+// The legacy league predates the registry, so it has no date: an en dash in the table, nothing on phones.
+const created = (league: LeagueRow) => (league.createdAt ? formatDate(league.createdAt) : null);
 const members = (count: number) => (count === 1 ? "1 member" : `${count} members`);
 
 /** Settings > Site > Leagues (#325): every league on the site, and creating one. */
@@ -71,7 +79,7 @@ function LeagueList({ leagues }: { leagues: LeagueRow[] }) {
             <th scope="col" className="px-4 py-2.5 font-medium">League</th>
             <th scope="col" className="px-4 py-2.5 text-right font-medium">Members</th>
             <th scope="col" className="px-4 py-2.5 font-medium">Created</th>
-            <th scope="col" className="px-4 py-2.5"><span className="sr-only">Settings</span></th>
+            <th scope="col" className="px-4 py-2.5"><span className="sr-only">Open</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -79,11 +87,18 @@ function LeagueList({ leagues }: { leagues: LeagueRow[] }) {
             <tr key={league.id}>
               <th scope="row" className="px-4 py-2.5 text-left font-medium break-words">{league.name}</th>
               <td className="px-4 py-2.5 text-right font-stats tabular-nums">{league.members}</td>
-              <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{created(league)}</td>
+              <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
+                {created(league) ?? (
+                  <>
+                    <span aria-hidden="true">–</span>
+                    <span className="sr-only">Not recorded</span>
+                  </>
+                )}
+              </td>
               <td className="px-4 py-2.5 text-right">
                 <Button asChild size="sm" variant="outline">
-                  <Link href={leagueSettings(league.id)} aria-label={`Settings for ${league.name}`}>
-                    Settings
+                  <Link href={leagueLink(league).href} aria-label={leagueLink(league).label}>
+                    {leagueLink(league).text}
                   </Link>
                 </Button>
               </td>
@@ -95,13 +110,12 @@ function LeagueList({ leagues }: { leagues: LeagueRow[] }) {
         {leagues.map((league) => (
           <li key={league.id}>
             <Link
-              href={leagueSettings(league.id)}
-              aria-label={`Settings for ${league.name}`}
+              href={leagueLink(league).href}
               className="flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-medium break-words">{league.name}</span>
-                <span className="block text-sm text-muted-foreground">Created {created(league)}</span>
+                {league.createdAt && <span className="block text-sm text-muted-foreground">Created {created(league)}</span>}
               </span>
               <span className="text-sm whitespace-nowrap text-muted-foreground">{members(league.members)}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -130,7 +144,7 @@ function CreateLeague({ onCreated }: { onCreated: () => Promise<void> }) {
     event.preventDefault();
     if (busy) return;
     if (!name.trim()) {
-      setError("Give the league a name.");
+      setError("Enter a name for the league");
       input.current?.focus();
       return;
     }
@@ -184,13 +198,29 @@ function CreateLeague({ onCreated }: { onCreated: () => Promise<void> }) {
           <p role="status" className="min-w-0 flex-1 basis-56">
             Created {made.name}. You&apos;re its admin. Invite code: <span className="font-stats">{made.inviteCode}</span>
           </p>
+          <CopyButton text={made.inviteCode} label="Copy invite code" />
           <Button asChild size="sm" variant="outline">
-            <Link ref={open} href={leagueSettings(made.id)}>
-              Open its settings
+            <Link ref={open} href={leagueSettingsHref(made.id) ?? leagueHome(made.id)}>
+              {leagueSettingsHref(made.id) ? "Open its settings" : `Go to ${made.name}`}
             </Link>
           </Button>
         </div>
       )}
     </>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () =>
+    void navigator.clipboard.writeText(text).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  return (
+    <Button size="sm" variant="ghost" onClick={copy} aria-label={copied ? `${label}: copied` : label}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {copied ? "Copied" : "Copy"}
+    </Button>
   );
 }
