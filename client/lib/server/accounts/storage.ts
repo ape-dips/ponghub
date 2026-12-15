@@ -13,6 +13,10 @@ import type { GroupRole } from "@/lib/permissions";
 //   auth:group-members:<groupId>
 //                       the ids of the group's members, in the order they joined (#264);
 //                       saveUser() keeps it in step with the users' memberships
+//   auth:users          the ids of every account, oldest first (#324), for the
+//                       site admins' account picker; saveUser() adds to it
+//   auth:site-admins    the site admins made in the UI (#324), as StoredSiteAdmin;
+//                       PONGHUB_SITE_ADMINS lists the ones that always exist
 //   auth:lock:writes    every account write holds it, so a uniqueness check and
 //                       the save after it can't interleave with another sign-up
 
@@ -34,6 +38,9 @@ export type UserRecord = {
   memberships: Membership[];
 };
 
+/** A site admin made from the UI (#324): who made them one, and when. */
+export type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };
+
 export type { GroupRole };
 export type Membership = { groupId: string; role: GroupRole };
 
@@ -41,6 +48,8 @@ const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
 const githubKey = (githubId: number) => envKey(`auth:github:${githubId}`);
 const groupMembersKey = (groupId: string) => envKey(`auth:group-members:${groupId}`);
+const USERS = envKey("auth:users");
+const SITE_ADMINS = envKey("auth:site-admins");
 const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
 
 export class AccountStorage {
@@ -73,19 +82,36 @@ export class AccountStorage {
     return Array.isArray(ids) ? ids : [];
   }
 
+  /** Every account's id, oldest first. Accounts saved before the index (#324) join it with their next save. */
+  async userIds(): Promise<string[]> {
+    const ids = await this.client.getValue<string[]>(USERS);
+    return Array.isArray(ids) ? ids : [];
+  }
+
+  async storedSiteAdmins(): Promise<StoredSiteAdmin[]> {
+    const admins = await this.client.getValue<StoredSiteAdmin[]>(SITE_ADMINS);
+    return Array.isArray(admins) ? admins : [];
+  }
+
+  /** Only inside withWriteLock(). */
+  async saveStoredSiteAdmins(admins: StoredSiteAdmin[]): Promise<void> {
+    this.requireLock();
+    await this.client.setValue(SITE_ADMINS, admins);
+  }
+
   /**
    * Saves the user, its email index and the member index of every group it
    * joined or left since it was last saved. Only inside withWriteLock().
    */
   async saveUser(user: UserRecord): Promise<void> {
-    if (!this.lock.holdsWriteLock()) {
-      throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
-    }
+    this.requireLock();
     const before = new Set((await this.findUser(user.id))?.memberships.map((m) => m.groupId) ?? []);
     const after = new Set(user.memberships.map((m) => m.groupId));
     await this.client.setValue(userKey(user.id), user);
     if (user.email) await this.client.setValue(emailKey(user.email), user.id);
     if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
+    const ids = await this.userIds();
+    if (!ids.includes(user.id)) await this.client.setValue(USERS, [...ids, user.id]);
     for (const groupId of after) {
       if (before.has(groupId)) continue;
       const ids = await this.groupMemberIds(groupId);
@@ -95,6 +121,44 @@ export class AccountStorage {
       if (after.has(groupId)) continue;
       const ids = await this.groupMemberIds(groupId);
       await this.client.setValue(groupMembersKey(groupId), ids.filter((id) => id !== user.id));
+    }
+  }
+
+  /**
+   * Deletes the account: its record, email and GitHub indexes, its place in
+   * every group's member index, the account index and the stored site admins.
+   * Only inside withWriteLock().
+   */
+  async deleteUser(user: UserRecord): Promise<void> {
+    await this.saveUser({ ...user, memberships: [] });
+    await this.removeGitHubIndex(user);
+    if (user.email) await this.client.deleteKey(emailKey(user.email));
+    await this.client.setValue(USERS, (await this.userIds()).filter((id) => id !== user.id));
+    const admins = await this.storedSiteAdmins();
+    if (admins.some((a) => a.userId === user.id)) await this.saveStoredSiteAdmins(admins.filter((a) => a.userId !== user.id));
+    await this.client.deleteKey(userKey(user.id));
+  }
+
+  /** Disconnects GitHub (#324): the user without it, and no index pointing at them. Only inside withWriteLock(). */
+  async removeGitHub(user: UserRecord): Promise<UserRecord> {
+    const rest = { ...user };
+    delete rest.githubId;
+    delete rest.githubLogin;
+    await this.saveUser(rest);
+    await this.removeGitHubIndex(user);
+    return rest;
+  }
+
+  private async removeGitHubIndex(user: UserRecord): Promise<void> {
+    this.requireLock();
+    if (user.githubId === undefined) return;
+    // Only if it still points here: the index is how GitHub sign-in finds the account.
+    if ((await this.client.getValue<string>(githubKey(user.githubId))) === user.id) await this.client.deleteKey(githubKey(user.githubId));
+  }
+
+  private requireLock(): void {
+    if (!this.lock.holdsWriteLock()) {
+      throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
     }
   }
 

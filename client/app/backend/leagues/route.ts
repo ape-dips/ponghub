@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     const user = await currentUser(request);
     if (!user) throw new UnauthorizedError("Sign in to create a league");
     requireSameOrigin(request);
-    if (!isSiteAdmin(user)) throw new ForbiddenError("Only site admins can create leagues");
+    if (!(await isSiteAdmin(user))) throw new ForbiddenError("Only site admins can create leagues");
     const body = await request.json().catch(() => {
       throw new BadRequestError("Send the league as JSON");
     });

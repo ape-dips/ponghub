@@ -10,8 +10,8 @@ import { ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/server/e
 // The checks run in a fixed order: accounts toggle (404), session (401), same
 // origin for writes (403), the league exists (404), the caller's role (403).
 
-const isGroupAdmin = (user: UserRecord, group: GroupRecord) =>
-  isSiteAdmin(user) || user.memberships.some((m) => m.groupId === group.id && m.role === "admin");
+const isGroupAdmin = async (user: UserRecord, group: GroupRecord) =>
+  user.memberships.some((m) => m.groupId === group.id && m.role === "admin") || (await isSiteAdmin(user));
 
 export type GroupRequest = { user: UserRecord; group: GroupRecord; isAdmin: boolean };
 
@@ -23,7 +23,7 @@ export async function groupRequest(request: Request, leagueId: string): Promise<
   if (request.method !== "GET" && request.method !== "HEAD") requireSameOrigin(request);
   const group = await new GroupRegistry().findById(leagueId);
   if (!group) throw new NotFoundError("League not found");
-  return { user, group, isAdmin: isGroupAdmin(user, group) };
+  return { user, group, isAdmin: await isGroupAdmin(user, group) };
 }
 
 /** As groupRequest(), for the league's admins and site admins only. */
