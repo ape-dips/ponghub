@@ -12,7 +12,7 @@ export const DATASETS = ["office", "stress", "empty"];
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 const toIso = (date) => new Date(date).toISOString();
-const MMR = { baseCoefficient: 32, minMargin: 2, maxMargin: 11 };
+export const MMR = { baseCoefficient: 32, minMargin: 2, maxMargin: 11 };
 
 // Norwegian names, since the office records matches by Norwegian voice.
 const OFFICE_PLAYERS = [
@@ -36,7 +36,7 @@ const OFFICE_PLAYERS = [
 ];
 
 // Order matters for nothing but the ids. Index 0 never plays, index 1 plays once.
-const STRESS_NAMES = [
+export const STRESS_NAMES = [
   "Nils Ingen Kamper",
   "Una Enkeltkamp",
   "Maximilian Alexander von Habsburg-Kristoffersen",

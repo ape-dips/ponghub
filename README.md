@@ -69,6 +69,27 @@ Minimum required variables:
 
 Visit `http://localhost:3000` for the UI. Requests from the browser go through `/backend/*` and are handled by Next.js route handlers.
 
+### Sample accounts (local and preview only)
+
+`pnpm --dir client redis:seed` (and `pnpm dev` on an empty namespace) also creates accounts and leagues, so the account and settings pages have something to show with `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`. Previews have the toggle on and get the same accounts from `pnpm redis:seed:preview`. Every account signs in with the password **`ponghub-seed`**. It's public, so use it only on local and preview data.
+
+| Email | Name | Site admin | Office (the legacy league) | Lunsjligaen |
+|-------|------|------------|----------------------------|-------------|
+| `siteadmin@example.com` | Marius | yes (stored, removable in the UI) | admin | |
+| `admin@example.com` | Ida | | admin | member |
+| `lunsj-admin@example.com` | Jørgen | | member | admin (its only one) |
+| `member@example.com` | Siri | | member | member |
+| `aase@example.com` | Åse | | member | |
+| `stian@example.com` | Stian | | | member |
+| `noleague@example.com` | Kaja | | | |
+| _(GitHub, no email)_ | Kristoffer | | member | |
+
+- Lunsjligaen is at `/league/seed-lunsj` with 6 players and 30 matches. Its invite code is `smashserve`. Office's code is the shared access code (`ponghub-local` unless `client/.env.local` sets `PONGHUB_SHARED_SECRET`).
+- Kristoffer was made with GitHub, so he has no email or password and can't sign in. He shows how member lists look for GitHub accounts.
+- To see a site admin "Set on the server", add `PONGHUB_SITE_ADMINS=user:seed-ida` to `client/.env.local`.
+- `--dataset stress` has the same accounts plus 40 members with awkward names in Office (`stress-01@example.com` to `stress-40@example.com`), and its second league is called "Torsdagsligaen for spesielt interesserte bordtennisspillere" (`/league/seed-torsdag`, invite code `servexyz23`). `--dataset empty` has only Marius, a site admin in no league.
+- Reseeding replaces only the seed's own accounts and leagues (ids starting with `seed-`). Accounts you made yourself stay.
+
 ## Notes
 
 - Shared types live in `client/lib/types.ts`.

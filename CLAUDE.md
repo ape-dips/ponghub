@@ -35,7 +35,7 @@ All commands run from the `client/` directory using `pnpm`:
 ```bash
 pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
-pnpm redis:seed             # Seed sample data into local Redis (a sample league with Norwegian names, local only; -- --dataset stress|empty for awkward or no data)
+pnpm redis:seed             # Seed sample data into local Redis (a sample league with Norwegian names, plus accounts and a second league, password ponghub-seed, see README; local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
@@ -127,7 +127,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `features/` | Domain logic: `matches/` (payload/rules), `players/` (record utils) |
 | `components/ui/` | shadcn/ui component library (new-york style, neutral base) |
 | `eslint-rules/` | Local ESLint rules (`ui-copy.mjs`, see docs/design-rubric.md) |
-| `scripts/` | Standalone seed scripts (`seed-local-redis.mjs` with the datasets in `seed-data.mjs`, `seed-preview-upstash.mjs`) and test/build tooling |
+| `scripts/` | Standalone seed scripts (`seed-local-redis.mjs` with the datasets in `seed-data.mjs`, `seed-preview-upstash.mjs`; accounts and leagues in `seed-accounts.mjs`, stored by `seed-writer.mjs`) and test/build tooling |
 | `tests/unit/` | Vitest unit tests: pure logic, components, the rating oracle, toolchain checks |
 | `tests/integration/` | Every API route over an in-memory Redis (see Testing below) |
 | `tests/fixtures/` | Shared test-data builders (`makePlayer`, `makeSeason`, ...) |
@@ -332,6 +332,8 @@ rm .env.production.local
 ```
 The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons).
 Never commit `.env.production.local` — it contains production secrets.
+
+**Seeded accounts (#327).** Both seeds also write accounts (`example.com` addresses, password `ponghub-seed`, public, so local and preview data only), a second league (Lunsjligaen, `/league/seed-lunsj`), memberships and a stored site admin, listed in the README (Sample accounts). They are built in `scripts/seed-accounts.mjs` and written by `scripts/seed-writer.mjs` in the keys `lib/server/accounts/storage.ts` and `lib/server/groupRegistry.ts` read. `tests/integration/seedData.test.ts` signs in with them over HTTP, so a storage change that breaks them fails there. Their ids start with `seed-`: a reseed replaces those and keeps every other account, league and site admin.
 
 ## Important Patterns
 
