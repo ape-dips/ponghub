@@ -2,13 +2,14 @@ import "server-only";
 
 import { DEFAULT_MMR_CONFIG } from "@/lib/config";
 import { GroupRegistry, inviteCodeOf, leagueNamed, newGroupId, newInviteCode, type GroupRecord } from "@/lib/server/groupRegistry";
-import { groupRef } from "@/lib/server/groups";
+import { LEGACY_GROUP_ID, groupRef } from "@/lib/server/groups";
+import { MemberService } from "@/lib/server/accounts/members";
 import { withWriteLock } from "@/lib/server/services/factory";
 import { UserService } from "@/lib/server/accounts/users";
 import { InviteAttempts } from "@/lib/server/accounts/limits";
 import { isSiteAdmin } from "@/lib/server/accounts/siteAdmins";
 import type { GroupRole, UserRecord } from "@/lib/server/accounts/storage";
-import { BadRequestError, ForbiddenError, NotFoundError, TooManyRequestsError } from "@/lib/server/errors";
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError } from "@/lib/server/errors";
 import type { Season } from "@/lib/types";
 
 // Creating and joining leagues (#262, #323), and what a session shows of them.
@@ -115,6 +116,40 @@ export class GroupService {
       await this.registry.update(updated);
       return this.inviteOf(updated);
     });
+  }
+
+  /**
+   * Renames a league (#326). Its id, invite code and data stay. Another league
+   * can't have the name (ignoring case); the league's own name may change case.
+   */
+  async rename(groupId: string, { name }: { name: string }): Promise<{ id: string; name: string }> {
+    return this.registry.withWriteLock(async () => {
+      const groups = await this.registry.list();
+      const group = groups.find((g) => g.id === groupId);
+      if (!group) throw new NotFoundError("League not found");
+      const taken = leagueNamed(groups.filter((g) => g.id !== groupId), name);
+      if (taken) throw new BadRequestError(`There's already a league called ${taken.name}`);
+      await this.registry.update({ ...group, name });
+      return { id: group.id, name };
+    });
+  }
+
+  /**
+   * Deletes a league for good (#326) once `confirm` is its name: its record,
+   * then its seasons, matches, players and tournaments, then every membership.
+   * Never the legacy league. The caller checks the user is a site admin.
+   */
+  async delete(groupId: string, confirm: unknown): Promise<void> {
+    const group = await this.registry.withWriteLock(async () => {
+      const found = await this.registry.findById(groupId);
+      if (!found) throw new NotFoundError("League not found");
+      if (found.id === LEGACY_GROUP_ID) throw new ConflictError(`${found.name} can't be deleted`);
+      if (typeof confirm !== "string" || confirm.trim() !== found.name) throw new BadRequestError("Type the league's name to confirm");
+      await this.registry.remove(found.id);
+      return found;
+    });
+    await withWriteLock(({ storage }) => storage.deleteGroupData(), groupRef(group.id));
+    await new MemberService().removeAll(group.id);
   }
 
   /** Makes the user a member of league `group`, or keeps the role they already have there. */

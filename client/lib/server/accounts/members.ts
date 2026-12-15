@@ -51,6 +51,17 @@ export class MemberService {
     });
   }
 
+  /** Takes every member out of the group and deletes its member index (#326), when the league is deleted. */
+  async removeAll(groupId: string): Promise<void> {
+    await this.storage.withWriteLock(async () => {
+      for (const id of await this.storage.groupMemberIds(groupId)) {
+        const user = await this.storage.findUser(id);
+        if (user) await this.storage.saveUser({ ...user, memberships: user.memberships.filter((m) => m.groupId !== groupId) });
+      }
+      await this.storage.deleteGroupMemberIndex(groupId);
+    });
+  }
+
   private async member(groupId: string, userId: string): Promise<UserRecord> {
     // Account ids are UUIDs; anything else in the URL never reaches a key.
     const user = USER_ID.test(userId) ? await this.storage.findUser(userId) : null;

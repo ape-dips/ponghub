@@ -185,5 +185,7 @@ export class InMemoryRedisClient implements RedisClient {
 
   async deleteKey(key: string): Promise<void> {
     this.counters.delete(key);
+    this.store.delete(key);
+    this.values.delete(key);
   }
 }

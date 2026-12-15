@@ -160,4 +160,14 @@ export class GroupRegistry {
       throw new ServerError(`Group ${JSON.stringify(record.id)} isn't in the registry`);
     }
   }
+
+  /** Takes a group out of the registry (#326). Only inside withWriteLock(); never the legacy group. */
+  async remove(id: string): Promise<void> {
+    if (!this.lock.holdsWriteLock()) {
+      throw new ServerError("Refusing to save the group registry outside withWriteLock(): a concurrent change could be lost");
+    }
+    if (id === LEGACY_GROUP_ID) throw new ServerError("The legacy group can't be removed");
+    const stored = await this.loadStored();
+    await this.client.set(envKey(GROUPS), stored.filter((g) => g.id !== id));
+  }
 }

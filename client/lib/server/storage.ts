@@ -203,6 +203,16 @@ export class KvStorage {
     await this.saveList(this.key(SEASONS), seasons);
   }
 
+  /**
+   * Deletes every key the group owns (#326), for deleting a league. Only inside
+   * withWriteLock(), and never for the legacy group, whose keys are unprefixed.
+   */
+  async deleteGroupData(): Promise<void> {
+    if (!this.lockToken) throw new ServerError("Refusing to delete a group's data outside withWriteLock()");
+    if (!this.namespace) throw new ServerError("Refusing to delete the legacy group's data");
+    for (const name of [PLAYERS, MATCHES, LAST_MATCH_ID, SEASONS, TOURNAMENTS]) await this.client.deleteKey(this.key(name));
+  }
+
   async loadTournaments(): Promise<Tournament[]> {
     return this.loadList<Tournament>(this.key(TOURNAMENTS));
   }

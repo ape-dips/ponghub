@@ -139,6 +139,12 @@ export class AccountStorage {
     await this.client.deleteKey(userKey(user.id));
   }
 
+  /** Deletes a group's member index (#326), once none of its members has it any more. Only inside withWriteLock(). */
+  async deleteGroupMemberIndex(groupId: string): Promise<void> {
+    this.requireLock();
+    await this.client.deleteKey(groupMembersKey(groupId));
+  }
+
   /** Disconnects GitHub (#324): the user without it, and no index pointing at them. Only inside withWriteLock(). */
   async removeGitHub(user: UserRecord): Promise<UserRecord> {
     const rest = { ...user };

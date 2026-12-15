@@ -50,6 +50,8 @@ const SITE_ADMIN_ROUTES = new Set([
   "GET /backend/admin/accounts",
   // Every league, for Site > Leagues (#325).
   "GET /backend/leagues",
+  // Deleting a league (#326): never its own admins (leagueSettings.test.ts).
+  "DELETE /backend/leagues/[league]",
 ]);
 
 // Every other write is classified by the least role that may make it in a league
@@ -87,6 +89,8 @@ const ACCOUNT_WRITES = new Set([
   "POST /backend/leagues",
   "POST /backend/leagues/join",
   "POST /backend/leagues/[league]/invite",
+  // Renaming a league (#326): its admins and site admins (leagueSettings.test.ts).
+  "PATCH /backend/leagues/[league]",
   "PUT /backend/leagues/[league]/members/[userId]",
   "DELETE /backend/leagues/[league]/members/[userId]",
   // Your own account (#324): rename, delete, disconnect GitHub (accountSelfService.test.ts).

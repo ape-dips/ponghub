@@ -17,9 +17,20 @@ export const routes: Route[] = Object.entries(modules).map(([file, module]) => {
 
 export const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
+// Like Next, a static segment wins over a dynamic one at the same place:
+// /backend/leagues/join is the join route, not /backend/leagues/[league].
+const isDynamic = (segment: string) => segment.startsWith("[");
+const bySpecificity = [...routes].sort((a, b) => {
+  for (let i = 0; i < Math.min(a.segments.length, b.segments.length); i++) {
+    const order = Number(isDynamic(a.segments[i])) - Number(isDynamic(b.segments[i]));
+    if (order !== 0) return order;
+  }
+  return 0;
+});
+
 function resolve(pathname: string): { route: Route; params: Record<string, string> } {
   const parts = pathname.split("/").filter(Boolean);
-  for (const route of routes) {
+  for (const route of bySpecificity) {
     if (route.segments.length !== parts.length) continue;
     const params: Record<string, string> = {};
     const matches = route.segments.every((segment, i) => {
