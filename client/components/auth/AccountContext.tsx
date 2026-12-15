@@ -22,6 +22,10 @@ type AccountContextValue = {
   openAccountSignIn: () => void;
   /** A write answered 401 to the session cookie: the session ended elsewhere. Forgets the user and asks to sign in. */
   sessionEnded: () => void;
+  /** Re-reads the session, after a change elsewhere (joining or leaving a league, a new league). */
+  refresh: () => Promise<void>;
+  /** Shows a user the server just sent back (a rename), or null once the account is deleted. */
+  replaceUser: (user: AccountUser | null) => void;
   /**
    * The tab the dialog opens on. A write gate in the legacy league opens it on
    * the access code, which writes there; anything else opens it on the account.
@@ -112,9 +116,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     openAccountSignIn();
   }, [openAccountSignIn]);
 
+  const refresh = useCallback(async () => {
+    setUser(await fetchSession().catch(() => null));
+  }, []);
+
   const value = useMemo(
-    () => ({ enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, dialogTab: requestedTab ?? "code" }),
-    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, requestedTab],
+    () => ({
+      enabled,
+      status,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      openAccountSignIn,
+      sessionEnded,
+      refresh,
+      replaceUser: setUser,
+      dialogTab: requestedTab ?? "code",
+    }),
+    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, requestedTab],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;

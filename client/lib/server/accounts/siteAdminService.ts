@@ -3,6 +3,7 @@ import "server-only";
 import { currentUser, requireAccountsEnabled, requireSameOrigin } from "@/lib/server/accounts/session";
 import { envEntriesOf, isEnvSiteAdmin, isSiteAdmin, parseSiteAdmins } from "@/lib/server/accounts/siteAdmins";
 import { AccountStorage, type UserRecord } from "@/lib/server/accounts/storage";
+import { MemberService } from "@/lib/server/accounts/members";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from "@/lib/server/errors";
 
@@ -12,6 +13,8 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, Unauthor
 
 /** A site admin as the site admins see them. `email` is null for accounts made with GitHub. */
 export type SiteAdminView = { userId: string; name: string; email: string | null; fromEnv: boolean };
+/** A league in Site > Leagues (#325). `createdAt` is null for the legacy league, older than the registry. */
+export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
 /** An account in the picker. */
 export type AccountView = { id: string; name: string; email: string | null };
 
@@ -103,6 +106,19 @@ export class SiteAdminService {
     if ((await this.storage.storedSiteAdmins()).some((a) => a.userId !== user.id)) return false;
     const own = new Set(envEntriesOf(user));
     return [...parseSiteAdmins(process.env.PONGHUB_SITE_ADMINS)].every((entry) => own.has(entry));
+  }
+
+  /** Every league, the legacy one first, with how many accounts are in it. */
+  async leagues(): Promise<LeagueRow[]> {
+    const members = new MemberService(this.storage);
+    return Promise.all(
+      (await this.registry.list()).map(async (group) => ({
+        id: group.id,
+        name: group.name,
+        members: (await members.list(group.id)).length,
+        createdAt: group.createdAt,
+      })),
+    );
   }
 
   /** Accounts whose name or email contains `query` (any case), by name, at most 20. */
