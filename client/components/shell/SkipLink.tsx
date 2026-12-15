@@ -1,6 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
+import { focusSectionHeading } from "@/components/settings/focus";
 
 /** The id of the shell's content wrapper (AppShell), where the skip link sends focus. */
 export const CONTENT_ID = "content";
@@ -9,9 +10,14 @@ export const CONTENT_ID = "content";
  * The first Tab stop on every page (#310): jumps past the header and its nav
  * to the page. Hidden (sr-only) until it has focus, then shown over the header's
  * top-left corner. It moves focus itself so the URL keeps no #content.
+ * On a page with a side menu (settings, #325) it skips that too, to the section's heading.
  */
 export default function SkipLink() {
   const skip = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (focusSectionHeading()) {
+      event.preventDefault();
+      return;
+    }
     const target = document.getElementById(CONTENT_ID);
     if (!target) return;
     event.preventDefault();

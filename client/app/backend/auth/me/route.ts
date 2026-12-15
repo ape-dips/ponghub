@@ -6,7 +6,8 @@ import { clearSessionCookie } from "@/lib/server/accounts/session";
 import { GroupService } from "@/lib/server/groupService";
 import { BadRequestError } from "@/lib/server/errors";
 
-// Your own account (#324). PATCH {name} renames it; DELETE {confirm} deletes it
+// Your own account (#324). GET shows what the settings pages need beyond the
+// session (#325): how you sign in and where you're the only admin. PATCH {name} renames it; DELETE {confirm} deletes it
 // once `confirm` is its name, unless it's the only admin of a league or the
 // last site admin (409), and ends the session. Behind the accounts toggle.
 
@@ -14,6 +15,16 @@ const readJson = (request: Request) =>
   request.json().catch(() => {
     throw new BadRequestError("Send the change as JSON");
   });
+
+export async function GET(request: Request) {
+  try {
+    const user = await requireAccount(request);
+    const overview = await new SelfService().overview(user);
+    return jsonNoStore({ user: await new GroupService().sessionUser(user), ...overview });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 export async function PATCH(request: Request) {
   try {
