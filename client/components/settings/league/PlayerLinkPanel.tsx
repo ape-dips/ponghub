@@ -146,8 +146,11 @@ export function PlayerLinkPanel({
 /** What linking the picked player does, in words: the exact name it ends up with, and what happens to the member's current player. */
 function linkHelp(member: LeagueMember, target: Player | undefined, players: Player[]): string {
   const current = member.player;
-  // The current player is deleted before the rename, so its name is free.
-  const result = target && freePlayerName(players.filter((p) => p.id !== current?.id), member.name, target.id);
+  // Before the rename, the current player is deleted (made for the account) or unlinked, back to its name from before the link (#343).
+  const after = players.flatMap((p) =>
+    p.id !== current?.id ? [p] : current.createdForAccount ? [] : [{ ...p, name: current.nameBeforeLink ?? p.name }],
+  );
+  const result = target && freePlayerName(after, member.name, target.id);
   const renamed = target && target.id !== current?.id ? (target.name === result ? `${target.name} keeps its name.` : `${target.name} is renamed ${result}.`) : "";
   if (!current) return `If ${member.name} played before, pick that player. If not, create a player named ${member.name}. ${renamed}`.trim();
   if (!renamed) return `Pick another player for ${member.name}.`;
