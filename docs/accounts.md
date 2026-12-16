@@ -1,6 +1,6 @@
 # Accounts and leagues
 
-The detail behind CLAUDE.md's summary of leagues, user accounts and roles (#257, behind the `accounts` toggle, off in production). CLAUDE.md, Architecture and Authentication, has the short version.
+The detail behind CLAUDE.md's summary of leagues, user accounts and roles (#257, behind the `accounts` toggle, off in production). CLAUDE.md, Architecture and Authentication, has the short version. The hand-written sign-in, sessions and GitHub sign-in described here are being replaced by Better Auth: see `docs/auth-decision.md` (#348).
 
 ## League-scoped routes
 
