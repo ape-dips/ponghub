@@ -114,21 +114,30 @@ export default function LeaderboardRow({
             </Indicator>
           ) : null}
         </div>
-        {/* The tier by name where a tooltip can't reach it (touch); from lg the dot's tooltip names it. */}
-        <p className={cn("mt-0.5 text-sm text-muted-foreground lg:hidden", league && "truncate")}>
-          <span className="font-stats sm:hidden">
-            {row.wins}W {row.losses}L · {formatPercent(row.winRate)} ·{" "}
-          </span>
-          {/* Phones have no League column: the league takes the tier's place there. */}
-          {league ? <span className="sm:hidden">{league.name}</span> : null}
-          {/* Screen readers hear the tier once, after the name. */}
-          <span aria-hidden="true" className={cn(league && "max-sm:hidden")}>
-            {tier.label}
-          </span>
-        </p>
+        {league ? (
+          // Below lg there is no League column: the league takes the tier's place, first,
+          // since it tells apart players with the same name. The record gives way to it.
+          <p className="mt-0.5 flex min-w-0 gap-1 text-sm text-muted-foreground lg:hidden">
+            <span title={league.name} className="max-w-full shrink-0 truncate">
+              {league.name}
+            </span>
+            <span className="min-w-0 truncate font-stats sm:hidden">
+              · {row.wins}W {row.losses}L · {formatPercent(row.winRate)}
+            </span>
+          </p>
+        ) : (
+          // The tier by name where a tooltip can't reach it (touch); from lg the dot's tooltip names it.
+          <p className="mt-0.5 text-sm text-muted-foreground lg:hidden">
+            <span className="font-stats sm:hidden">
+              {row.wins}W {row.losses}L · {formatPercent(row.winRate)} ·{" "}
+            </span>
+            {/* Screen readers hear the tier once, after the name. */}
+            <span aria-hidden="true">{tier.label}</span>
+          </p>
+        )}
       </td>
       {league ? (
-        <td className="hidden min-w-0 px-3 sm:table-cell">
+        <td className="hidden min-w-0 px-3 lg:table-cell">
           <Link
             href={leagueHref(league.id, "/")}
             title={league.name}

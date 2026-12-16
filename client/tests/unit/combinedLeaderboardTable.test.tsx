@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
+import { getRatingTier } from "@/lib/ratingTiers";
 import { leaderboardRowKey, type CombinedLeague, type LeaderboardRowData } from "@/lib/leaderboardRows";
 
 // The combined Leaderboard's table (#333): the league's table with a League
@@ -74,12 +75,19 @@ describe("combined Leaderboard table", () => {
     expect(within(bo).getByRole("link", { name: "Bo" })).toHaveAttribute("href", "/league/legacy/players/insights?player=1");
   });
 
-  it("names the league under the player for phones, in place of the tier", () => {
+  it("names the league first under the player until the League column shows, in place of the tier", () => {
     renderBoard([row(1, "Ada", 1, 800, HARSTAD)], { leagues: LEAGUES });
     const [ada] = bodyRows();
-    const phoneLine = within(ada).getByText("Harstad", { selector: "span" });
-    expect(phoneLine).toHaveClass("sm:hidden");
-    expect(phoneLine.parentElement?.textContent).toMatch(/^7W 3L · 70% · Harstad/);
+    // A long league name truncates before the record does, and keeps its full name in a tooltip.
+    const league = within(ada).getByText("Harstad", { selector: "span" });
+    expect(league).toHaveAttribute("title", "Harstad");
+    expect(league).toHaveClass("shrink-0", "truncate");
+    expect(league.parentElement).toHaveClass("lg:hidden");
+    expect(league.parentElement?.textContent).toBe("Harstad· 7W 3L · 70%");
+    expect(screen.getByRole("columnheader", { name: "League" })).toHaveClass("hidden", "lg:table-cell");
+    // The tier stays for screen readers only ("<tier> tier"), no longer as visible text.
+    expect(within(ada).queryByText(getRatingTier(800).label, { exact: true })).not.toBeInTheDocument();
+    expect(within(ada).getByText(`${getRatingTier(800).label} tier`)).toHaveClass("sr-only");
   });
 
   it("gives season wins to the right league's player when ids repeat across leagues", () => {

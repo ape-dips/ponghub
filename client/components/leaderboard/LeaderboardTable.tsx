@@ -58,7 +58,7 @@ export default function LeaderboardTable({
               <span className="sr-only">Rank</span>
             </th>
             <SortHeader {...header} label="Player" sortKey="name" align="left" className="pr-2 sm:px-3" />
-            {leagues ? <th scope="col" className="hidden w-36 px-3 text-left sm:table-cell">League</th> : null}
+            {leagues ? <th scope="col" className="hidden w-36 px-3 text-left lg:table-cell xl:w-48">League</th> : null}
             <th scope="col" className="hidden w-32 px-3 text-left xl:table-cell">Form</th>
             {totalsVisible ? (
               <>

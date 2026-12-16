@@ -16,7 +16,8 @@ export default function JoinLeaguePrompt() {
   return (
     <section
       aria-labelledby="join-league-heading"
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 xl:p-6"
+      // No card on phones, like the table below it (design-principles, Mobile first §3): a rule divides them.
+      className="flex flex-col gap-3 border-b border-border pb-6 md:rounded-2xl md:border md:bg-card md:p-4 xl:p-6"
     >
       <div className="flex flex-col gap-1">
         <h2 id="join-league-heading" className="text-base font-semibold text-foreground">
