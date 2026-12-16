@@ -3,7 +3,7 @@ import "server-only";
 import { AccountStorage, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
 import { LAST_ADMIN_MESSAGE as LAST_ADMIN } from "@/lib/permissions";
-import { PlayerLinkService, membershipIn, playersById } from "@/lib/server/accounts/playerLinks";
+import { PlayerLinkService, membershipIn, playersById, type LinkedPlayer } from "@/lib/server/accounts/playerLinks";
 import type { PlayerIdentity } from "@/lib/types";
 
 // A group's members and their roles (#264). Every change holds the account
@@ -13,9 +13,12 @@ import type { PlayerIdentity } from "@/lib/types";
 /**
  * A member as the group's admins see it, email included. `email` is null for
  * accounts made with GitHub (#268); `player` is the league's player linked to
- * the account (#332), or null.
+ * the account (#332), or null: whether it was made for the account (changing
+ * player deletes it) and the name it had before the link (unlinking gives it
+ * back, #343).
  */
-export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole; player: PlayerIdentity | null };
+export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole; player: MemberPlayer | null };
+export type MemberPlayer = PlayerIdentity & { createdForAccount: boolean; nameBeforeLink: string | null };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
 
@@ -27,10 +30,11 @@ export function parseRole(body: unknown): GroupRole {
 
 const roleIn = (user: UserRecord, groupId: string) => membershipIn(user, groupId)?.role ?? null;
 
-function viewOf(user: UserRecord, groupId: string, players: Map<number, PlayerIdentity>): MemberView | null {
+function viewOf(user: UserRecord, groupId: string, players: Map<number, LinkedPlayer>): MemberView | null {
   const membership = membershipIn(user, groupId);
   if (!membership) return null;
-  const player = membership.playerId === undefined ? null : (players.get(membership.playerId) ?? null);
+  const linked = membership.playerId === undefined ? undefined : players.get(membership.playerId);
+  const player = linked ? { ...linked, createdForAccount: !!membership.createdForAccount } : null;
   return { userId: user.id, name: user.name, email: user.email ?? null, role: membership.role, player };
 }
 
@@ -69,16 +73,24 @@ export class MemberService {
       const players = await playersById(groupId);
       const existing = current === undefined ? undefined : players.get(current);
       if (existing) throw new ConflictError(`${user.name} already plays as ${existing.name}`);
-      const { user: linked, player } = await new PlayerLinkService(this.storage).create(user, groupId);
-      return { ...viewOf(linked, groupId, new Map())!, player };
+      const { user: linked } = await new PlayerLinkService(this.storage).create(user, groupId);
+      return viewOf(linked, groupId, await playersById(groupId))!;
     });
   }
 
   /** Links a member to one of the league's players (#332); see PlayerLinkService.link() for the rules. */
   async linkPlayer(groupId: string, userId: string, playerId: number): Promise<MemberView> {
     return this.storage.withWriteLock(async () => {
-      const { user, player } = await new PlayerLinkService(this.storage).link(await this.member(groupId, userId), groupId, playerId);
-      return { ...viewOf(user, groupId, new Map())!, player };
+      const { user } = await new PlayerLinkService(this.storage).link(await this.member(groupId, userId), groupId, playerId);
+      return viewOf(user, groupId, await playersById(groupId))!;
+    });
+  }
+
+  /** Unlinks a member's player (#343); see PlayerLinkService.unlink() for the rules. */
+  async unlinkPlayer(groupId: string, userId: string): Promise<MemberView> {
+    return this.storage.withWriteLock(async () => {
+      const user = await new PlayerLinkService(this.storage).unlink(await this.member(groupId, userId), groupId);
+      return viewOf(user, groupId, new Map())!;
     });
   }
 

@@ -151,5 +151,8 @@ function linkHelp(member: LeagueMember, target: Player | undefined, players: Pla
   const renamed = target && target.id !== current?.id ? (target.name === result ? `${target.name} keeps its name.` : `${target.name} is renamed ${result}.`) : "";
   if (!current) return `If ${member.name} played before, pick that player. If not, create a player named ${member.name}. ${renamed}`.trim();
   if (!renamed) return `Pick another player for ${member.name}.`;
-  return `${renamed} ${current.name} is deleted, which only works while it has no matches.`;
+  if (current.createdForAccount) return `${renamed} ${current.name} is deleted, which only works while it has no matches.`;
+  // An older player is unlinked (#343): it keeps its matches and gets its name from before back.
+  const back = current.nameBeforeLink && current.nameBeforeLink !== current.name ? ` and goes back to the name ${current.nameBeforeLink}` : "";
+  return `${renamed} ${current.name} is unlinked${back}, keeping its matches.`;
 }

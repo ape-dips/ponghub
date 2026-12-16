@@ -23,6 +23,8 @@ export type PlayerRecord = {
   tournamentWinner?: boolean;
   /** Off the Leaderboard, player lists and pickers, but kept in history (#332): set when its account leaves the league. Only ever true. */
   hidden?: true;
+  /** The name it had before it was linked to an account (#343), given back when it is unlinked. Players linked before #343 have none. */
+  nameBeforeLink?: string;
   stats?: unknown;
   season_1?: unknown;
   title?: unknown;
