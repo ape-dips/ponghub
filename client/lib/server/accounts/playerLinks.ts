@@ -47,11 +47,16 @@ export class PlayerLinkService {
       const user = await this.storage.findUser(userId);
       const membership = user && membershipIn(user, groupId);
       if (!user || !membership || membership.playerId !== undefined) return user;
-      const player = await withWriteLock(({ playerService }) => playerService.createLinkedPlayer(user.name), groupRef(groupId));
-      const linked = withPlayer(user, groupId, player.id);
-      await this.storage.saveUser(linked);
-      return linked;
+      return (await this.create(user, groupId)).user;
     });
+  }
+
+  /** Creates a player named after the account and links it. The caller holds the account lock and has checked `user` is a member. */
+  async create(user: UserRecord, groupId: string): Promise<{ user: UserRecord; player: PlayerIdentity }> {
+    const player = await withWriteLock(({ playerService }) => playerService.createLinkedPlayer(user.name), groupRef(groupId));
+    const linked = withPlayer(user, groupId, player.id);
+    await this.storage.saveUser(linked);
+    return { user: linked, player: { id: player.id, name: player.name } };
   }
 
   /**

@@ -4,6 +4,7 @@ import { browser } from "./harness/accounts";
 import { inLeague } from "./harness/leagueRoutes";
 import {
   createLeague,
+  createPlayer,
   join,
   linkPlayer,
   members,
@@ -178,6 +179,50 @@ describe("linking a member to an older player", () => {
     resetFeatureToggleCache();
 
     expect((await linkPlayer(lars, harstad.id, noraId, old.id)).status).toBe(404);
+  });
+});
+
+describe("creating a player for a member who has none", () => {
+  it("gives the league's creator a player named after the account, linked to it", async () => {
+    const lars = await siteAdmin();
+    const harstad = await createLeague(lars);
+    await inLeague(harstad.id, lars).post("/backend/players", { name: "Lars" });
+    const larsId = await userId(lars);
+
+    const res = await createPlayer(lars, harstad.id, larsId);
+
+    expect(res.status).toBe(201);
+    const player = (await named(harstad.id, "Lars 2"))!;
+    expect(res.body).toEqual({ member: { userId: larsId, name: "Lars", email: expect.any(String), role: "admin", player: { id: player.id, name: "Lars 2" } } });
+    expect((await members(lars, harstad.id)).body.members).toEqual([expect.objectContaining({ player: { id: player.id, name: "Lars 2" } })]);
+  });
+
+  it("refuses (409) a member who already has a player, and creates nothing", async () => {
+    const lars = await siteAdmin();
+    const harstad = await createLeague(lars);
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+
+    const res = await createPlayer(lars, harstad.id, await userId(nora));
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: "Nora already plays as Nora" });
+    expect((await players(harstad.id)).map((p) => p.name)).toEqual(["Nora"]);
+  });
+
+  it("is for the league's admins and site admins, behind the toggle", async () => {
+    const lars = await siteAdmin();
+    const harstad = await createLeague(lars);
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const larsId = await userId(lars);
+
+    expect((await createPlayer(browser(), harstad.id, larsId)).status).toBe(401);
+    expect((await createPlayer(nora, harstad.id, larsId)).status).toBe(403);
+    expect((await lars.send("POST", `/backend/leagues/${harstad.id}/members/${larsId}/player`, undefined, { Origin: "https://evil.test" })).status).toBe(403);
+    expect((await createPlayer(lars, harstad.id, "nobody")).status).toBe(404);
+    expect((await players(harstad.id)).map((p) => p.name)).toEqual(["Nora"]);
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
+    resetFeatureToggleCache();
+    expect((await createPlayer(lars, harstad.id, larsId)).status).toBe(404);
   });
 });
 

@@ -58,6 +58,22 @@ export class MemberService {
     });
   }
 
+  /**
+   * Gives a member with no player a new one, named after the account (#332):
+   * how a league's creator, who gets none, can play there. Already has one: 409.
+   */
+  async createPlayer(groupId: string, userId: string): Promise<MemberView> {
+    return this.storage.withWriteLock(async () => {
+      const user = await this.member(groupId, userId);
+      const current = membershipIn(user, groupId)?.playerId;
+      const players = await playersById(groupId);
+      const existing = current === undefined ? undefined : players.get(current);
+      if (existing) throw new ConflictError(`${user.name} already plays as ${existing.name}`);
+      const { user: linked, player } = await new PlayerLinkService(this.storage).create(user, groupId);
+      return { ...viewOf(linked, groupId, new Map())!, player };
+    });
+  }
+
   /** Links a member to one of the league's players (#332); see PlayerLinkService.link() for the rules. */
   async linkPlayer(groupId: string, userId: string, playerId: number): Promise<MemberView> {
     return this.storage.withWriteLock(async () => {

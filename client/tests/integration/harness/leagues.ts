@@ -51,6 +51,9 @@ export const setRole = (who: Browser, leagueId: string, id: string, role: unknow
 /** Links a member to one of the league's players (#332). */
 export const linkPlayer = (who: Browser, leagueId: string, id: string, playerId: unknown) =>
   who.send<{ member?: Member; error?: string }>("PUT", `/backend/leagues/${leagueId}/members/${id}/player`, { playerId });
+/** Gives a member with no player a new one, named after the account (#332). */
+export const createPlayer = (who: Browser, leagueId: string, id: string) =>
+  who.send<{ member?: Member; error?: string }>("POST", `/backend/leagues/${leagueId}/members/${id}/player`);
 export const removeMember = (who: Browser, leagueId: string, id: string) =>
   who.send<{ removed?: string; error?: string }>("DELETE", `/backend/leagues/${leagueId}/members/${id}`);
 

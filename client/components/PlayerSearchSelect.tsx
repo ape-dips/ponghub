@@ -28,6 +28,8 @@ type PlayerSearchSelectProps = {
   autoFocus?: boolean;
   /** Accessible name, for call sites without an associated <label> */
   ariaLabel?: string;
+  /** Ids of help or error text for the field. */
+  ariaDescribedBy?: string;
   className?: string;
 };
 
@@ -53,6 +55,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     recentIds = NO_IDS,
     autoFocus = false,
     ariaLabel,
+    ariaDescribedBy,
     className,
   }: PlayerSearchSelectProps, ref) {
     const sortedPlayers = useMemo(
@@ -109,6 +112,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           )}
           autoFocus={autoFocus}
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
         />
         <ComboboxContent>
           <ComboboxEmpty>No players found.</ComboboxEmpty>

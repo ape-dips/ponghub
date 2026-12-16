@@ -132,6 +132,10 @@ export const linkMemberPlayer = (leagueId: string, userId: string, playerId: num
     playerId,
   });
 
+/** Gives a member with no player a new one, named after the account (#332). */
+export const createMemberPlayer = (leagueId: string, userId: string) =>
+  call<{ member: LeagueMember }>("POST", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}/player`), "Could not create the player");
+
 /** The league's players, hidden ones included (#332): the public league route. */
 export const fetchLeaguePlayers = (leagueId: string) =>
   call<Player[]>("GET", `/league/${encodeURIComponent(leagueId)}/players`, "Could not load the players");

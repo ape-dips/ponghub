@@ -87,33 +87,34 @@ export function MemberRow({
   const shown = pending ?? member.role;
   return (
     <Row>
-      <RowText
-        title={
-          <>
-            {member.name}
-            {you && <span className="font-normal text-muted-foreground"> (you)</span>}
-          </>
-        }
-        detail={
-          <>
-            {member.email ?? "Signs in with GitHub"}
-            <br />
-            {playerDetail(member)}
-          </>
-        }
-      />
+      <div className="min-w-40 flex-1">
+        <RowText
+          title={
+            <>
+              {member.name}
+              {you && <span className="font-normal text-muted-foreground"> (you)</span>}
+            </>
+          }
+          detail={member.email ?? "Signs in with GitHub"}
+        />
+        {/* The member's player (#332) and its action, together on one line. */}
+        <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          <span>{playerDetail(member)}</span>
+          <Button
+            data-link-for={member.userId}
+            size="sm"
+            variant="link"
+            aria-label={`${member.player ? "Change player" : "Link player"} for ${you ? "yourself" : member.name}`}
+            aria-expanded={linking}
+            // Highlighted only where a player is missing, so the names stay the loudest thing.
+            className={cn("h-8 px-1 underline max-lg:h-11", member.player && "text-muted-foreground hover:text-foreground")}
+            onClick={onAskLink}
+          >
+            {member.player ? "Change player" : "Link player"}
+          </Button>
+        </div>
+      </div>
       <RowActions>
-        <Button
-          data-link-for={member.userId}
-          size="sm"
-          variant="ghost"
-          aria-label={`Link a player to ${you ? "yourself" : member.name}`}
-          aria-expanded={linking}
-          className="max-lg:h-11"
-          onClick={onAskLink}
-        >
-          Link player
-        </Button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button

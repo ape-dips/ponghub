@@ -9,7 +9,7 @@ import { SettingsSection } from "../SettingsFrame";
 import { setFlash } from "../flash";
 import { focusSectionHeading } from "../focus";
 import { HELP, RowList, Status, useConfirm } from "../parts";
-import { fetchLeaguePlayers, fetchMembers, linkMemberPlayer, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
+import { createMemberPlayer, fetchLeaguePlayers, fetchMembers, linkMemberPlayer, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
 import { MemberRow, removeButton, roleButton, type Role, type RowMessage } from "./MemberRow";
 import { PlayerLinkPanel, linkButton } from "./PlayerLinkPanel";
 import type { Player } from "@/lib/types";
@@ -39,8 +39,8 @@ export default function LeagueMembersSection() {
   // "remove:<userId>" or "demote".
   const confirm = useConfirm<string>();
   const [players, setPlayers] = useState<Player[] | null>(null);
-  // The member whose link panel is open, and why the last link was refused.
-  const [linking, setLinking] = useState<{ userId: string; error: string | null } | null>(null);
+  // The member whose link panel is open, what it's saving, and why the last try was refused.
+  const [linking, setLinking] = useState<{ userId: string; error: string | null; saving?: "link" | "create" } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -118,15 +118,20 @@ export default function LeagueMembersSection() {
     focusLater(linkButton(userId));
   };
 
-  const link = async (member: LeagueMember, player: Player) => {
+  /** Links the member to `player`, or with none gives them a new player. */
+  const savePlayer = async (member: LeagueMember, player?: Player) => {
     setBusy(true);
+    setLinking({ userId: member.userId, error: null, saving: player ? "link" : "create" });
     try {
-      const { member: changed } = await linkMemberPlayer(leagueId, member.userId, player.id);
+      const { member: changed } = player
+        ? await linkMemberPlayer(leagueId, member.userId, player.id)
+        : await createMemberPlayer(leagueId, member.userId);
       replace(changed);
-      // The player made at join may be gone, and the linked one renamed.
+      // The player made at join may be gone, the linked one renamed, or a new one made.
       setPlayers(await fetchLeaguePlayers(leagueId).catch(() => players));
-      const renamed = changed.player && changed.player.name !== player.name ? `, now named ${changed.player.name}` : "";
-      setRowMessage({ userId: member.userId, message: `Linked to ${player.name}${renamed}.`, error: false });
+      const name = changed.player?.name ?? member.name;
+      const renamed = player && player.name !== name ? `, now named ${name}` : "";
+      setRowMessage({ userId: member.userId, message: player ? `Linked to ${player.name}${renamed}.` : `Created the player ${name}.`, error: false });
       closeLink(member.userId);
     } catch (failure) {
       setLinking({ userId: member.userId, error: errorMessage(failure) });
@@ -162,7 +167,7 @@ export default function LeagueMembersSection() {
       {members && (
         <p className={HELP}>
           <span className="font-stats">{members.length}</span> {people(members.length)}. Admins change players, tournaments and these settings. Members record
-          matches.
+          matches. Each person plays as one of the league&apos;s players.
         </p>
       )}
       <Status message={status?.message ?? null} error={status?.error} />
@@ -215,8 +220,9 @@ export default function LeagueMembersSection() {
                     members={members}
                     players={players}
                     error={linking.error}
-                    busy={busy}
-                    onLink={(player) => void link(member, player)}
+                    busy={linking.saving ?? null}
+                    onLink={(player) => void savePlayer(member, player)}
+                    onCreate={() => void savePlayer(member)}
                     onCancel={() => closeLink(member.userId)}
                   />
                 )}
@@ -225,7 +231,7 @@ export default function LeagueMembersSection() {
           })}
         </RowList>
       )}
-      <p className={HELP}>
+      <p className={`${HELP} text-pretty`}>
         New people join with the{" "}
         <Link href={`/league/${encodeURIComponent(leagueId)}/settings/invite`} className="underline underline-offset-2 hover:text-foreground">
           invite code

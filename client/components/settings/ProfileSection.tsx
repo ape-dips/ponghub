@@ -96,7 +96,7 @@ function NameForm({ user }: { user: AccountUser }) {
         />
         <FieldError id="profile-name-error" message={error} />
         <p id="profile-name-help" className={HELP}>
-          Shown on members lists in your leagues. Your player name on the Leaderboard doesn&apos;t change.
+          Shown on members lists in your leagues, and on the Leaderboard as your player&apos;s name.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
