@@ -279,6 +279,24 @@ describe("leaving a league", () => {
     ]);
   });
 
+  it("drops the hidden player off the combined Leaderboard, keeping its league-mates and their ratings", async () => {
+    const { lars, harstad, old, rival } = await harstadWithHistory();
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const noraId = await userId(nora);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    type Row = { id: number; name: string; rank: number; rating: number; league: { id: string } };
+    const harstadRows = async () =>
+      ((await anonymous.get<{ rows: Row[] }>("/backend/leaderboard")).body.rows ?? []).filter((r) => r.league.id === harstad.id);
+    const before = await harstadRows();
+    expect(before.map((r) => r.name).sort()).toEqual(["Kari", "Nora"]);
+
+    expect((await removeMember(nora, harstad.id, noraId)).status).toBe(200);
+
+    const after = await harstadRows();
+    expect(after.map((r) => [r.id, r.name])).toEqual([[rival.id, "Kari"]]);
+    expect(after[0].rating).toBe(before.find((r) => r.id === rival.id)!.rating);
+  });
+
   it("hides the player when an admin removes the member, or the account is deleted", async () => {
     const lars = await siteAdmin();
     const harstad = await createLeague(lars);
