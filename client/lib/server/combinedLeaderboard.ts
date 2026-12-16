@@ -1,0 +1,53 @@
+import "server-only";
+
+import { GroupRegistry } from "@/lib/server/groupRegistry";
+import { groupRef } from "@/lib/server/groups";
+import { getServices } from "@/lib/server/services/factory";
+import { rankByRating } from "@/lib/leaderboardRanks";
+import { leagueLeaderboard, seasonWinsByPlayer } from "@/lib/leaderboardSeason";
+import { leaderboardRowKey, type CombinedLeague, type LeaderboardRowData } from "@/lib/leaderboardRows";
+
+export type CombinedLeaderboard = {
+  /** Every league's players, each ranked against everyone by their own league's ELO. */
+  rows: LeaderboardRowData[];
+  /** Each league's id, name and active season settings (its rating tiers depend on them). */
+  leagues: CombinedLeague[];
+  /** Past seasons won, by row key (leaderboardRowKey). */
+  seasonWins: Record<string, number[]>;
+};
+
+/**
+ * The combined Leaderboard (#333): every league in the registry, the legacy one
+ * included. Each league's rows are built exactly as on its own Leaderboard
+ * (leagueLeaderboard), from its own namespace, then tagged with the league and
+ * ranked together. Leagues don't play each other, so the combined order is only
+ * for fun; ratings are never mixed.
+ */
+export async function combinedLeaderboard(now = Date.now()): Promise<CombinedLeaderboard> {
+  const records = await new GroupRegistry().list();
+  const perLeague = await Promise.all(
+    records.map(async (record) => {
+      const { playerService, matchService, seasonsService, tournamentService } = await getServices(groupRef(record.id));
+      const season = seasonsService.getActiveSeason();
+      const { rows, mmrConfig } = leagueLeaderboard({
+        players: playerService.listPlayers(),
+        matches: matchService.listMatches(),
+        season,
+        tournaments: tournamentService.listTournaments(),
+        now,
+      });
+      const wins = seasonWinsByPlayer(seasonsService.listSeasons(), season?.id ?? null);
+      const league = { id: record.id, name: record.name };
+      return {
+        league: { ...league, mmrConfig: mmrConfig ?? null },
+        rows: rows.map((row) => ({ ...row, league })),
+        wins: rows.flatMap((row) => (wins[row.id] ? [[leaderboardRowKey({ id: row.id, league }), wins[row.id]] as const] : [])),
+      };
+    }),
+  );
+  return {
+    rows: rankByRating(perLeague.flatMap((l) => l.rows)),
+    leagues: perLeague.map((l) => l.league),
+    seasonWins: Object.fromEntries(perLeague.flatMap((l) => l.wins)),
+  };
+}

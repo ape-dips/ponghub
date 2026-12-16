@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, ChevronsUpDown, House, Settings, UsersRound } from "lucide-react";
+import { Check, ChevronsUpDown, Settings, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +25,9 @@ const ITEM = "min-h-11 gap-3 py-2 lg:min-h-0";
 const canManage = (user: AccountUser, leagueId: string) =>
   user.siteAdmin || user.memberships.some((m) => m.leagueId === leagueId && m.role === "admin");
 
+/** `/`, the combined Leaderboard (#333). */
+const ALL_LEAGUES = "All leagues";
+
 const isAccountPage = (pathname: string) => pathname === "/settings" || pathname.startsWith("/settings/");
 
 /** A league's settings page. Kept here, not imported from components/settings, so the header doesn't load the settings pages. */
@@ -35,8 +38,8 @@ const settingsHref = (leagueId: string) => `/league/${encodeURIComponent(leagueI
  * signed-in user in at least one league. Lists the user's leagues and goes to the
  * same page in the picked one (switchLeagueHref), marking the current league;
  * on a league's settings, to the same section where you manage the other one
- * (#326). Inside a league it also offers Main pages, the same page at the old
- * URLs (/, /players, ...), and League settings for its admins and site admins.
+ * (#326). Under them, All leagues goes to `/`, the combined Leaderboard (#333),
+ * and inside a league League settings is there for its admins and site admins.
  * A Radix menu, so it's keyboard first: Enter or the arrows open it, the arrows
  * move, Enter picks, Escape closes, and focus goes back to the trigger.
  * Below `sm`, and from `lg` until `xl` (next to the top nav), the trigger is the
@@ -48,9 +51,10 @@ export default function LeagueSwitcher() {
   const pathname = usePathname() ?? "/";
   if (!enabled || !user || user.memberships.length === 0) return null;
 
-  // Your own settings belong to no league, so nothing is checked there; the other old URLs are the legacy league's.
-  const current = urlLeague ?? (isAccountPage(pathname) ? null : LEGACY_LEAGUE_ID);
-  const label = user.memberships.find((m) => m.leagueId === current)?.name ?? "Leagues";
+  // `/` is every league (#333) and your own settings belong to none; the other old URLs are the legacy league's.
+  const allLeagues = pathname === "/";
+  const current = urlLeague ?? (allLeagues || isAccountPage(pathname) ? null : LEGACY_LEAGUE_ID);
+  const label = allLeagues ? ALL_LEAGUES : (user.memberships.find((m) => m.leagueId === current)?.name ?? "Leagues");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -87,24 +91,20 @@ export default function LeagueSwitcher() {
             </DropdownMenuItem>
           );
         })}
-        {urlLeague !== null && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href={switchLeagueHref(pathname, null)} className={ITEM}>
-                <House className="size-4" aria-hidden="true" />
-                Main pages
-              </Link>
-            </DropdownMenuItem>
-            {canManage(user, urlLeague) && (
-              <DropdownMenuItem asChild>
-                <Link href={settingsHref(urlLeague)} className={ITEM}>
-                  <Settings className="size-4" aria-hidden="true" />
-                  League settings
-                </Link>
-              </DropdownMenuItem>
-            )}
-          </>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/" aria-current={allLeagues ? "page" : undefined} className={`${ITEM} aria-[current=page]:text-highlight`}>
+            <Check className={allLeagues ? "size-4" : "invisible size-4"} aria-hidden="true" />
+            {ALL_LEAGUES}
+          </Link>
+        </DropdownMenuItem>
+        {urlLeague !== null && canManage(user, urlLeague) && (
+          <DropdownMenuItem asChild>
+            <Link href={settingsHref(urlLeague)} className={ITEM}>
+              <Settings className="size-4" aria-hidden="true" />
+              League settings
+            </Link>
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

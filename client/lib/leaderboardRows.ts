@@ -1,5 +1,5 @@
 import { rankByRating } from "./leaderboardRanks";
-import type { Match, Player } from "./types";
+import type { Match, MmrConfig, Player } from "./types";
 
 /** One player's line on the Leaderboard. */
 export type LeaderboardRowData = {
@@ -20,7 +20,16 @@ export type LeaderboardRowData = {
   eloDelta7d: number;
   /** Last five results, oldest first. */
   recentForm: boolean[];
+  /** On the combined Leaderboard (#333): the player's league. Absent on a league's own. */
+  league?: { id: string; name: string };
 };
+
+/** A league on the combined Leaderboard, with its active season's settings (null: the defaults). */
+export type CombinedLeague = { id: string; name: string; mmrConfig: MmrConfig | null };
+
+/** A row's key: player ids are per league, so the combined Leaderboard adds the league's. */
+export const leaderboardRowKey = (row: Pick<LeaderboardRowData, "id" | "league">): string =>
+  row.league ? `${row.league.id}/${row.id}` : String(row.id);
 
 type LeaderboardInput = {
   players: Player[];
