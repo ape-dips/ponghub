@@ -196,7 +196,7 @@ describe("deleting a league", () => {
     expect(memberIndex(harstad.id)).toBeUndefined();
     expect(await memberships(nora)).toEqual([{ leagueId: narvik.id, name: "Narvik", role: "member" }]);
     expect((await memberships(lars))?.map((m) => m.leagueId)).toEqual([narvik.id]);
-    expect(storedMemberships(await userId(nora))).toEqual([{ groupId: narvik.id, role: "member", playerId: expect.any(Number) }]);
+    expect(storedMemberships(await userId(nora))).toEqual([{ groupId: narvik.id, role: "member", playerId: expect.any(Number), createdForAccount: true }]);
 
     expect((await harstadApi.get("/backend/players")).status).toBe(404);
     expect((await members(lars, harstad.id)).status).toBe(404);

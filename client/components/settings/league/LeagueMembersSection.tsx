@@ -9,7 +9,16 @@ import { SettingsSection } from "../SettingsFrame";
 import { setFlash } from "../flash";
 import { focusSectionHeading } from "../focus";
 import { HELP, RowList, Status, useConfirm } from "../parts";
-import { createMemberPlayer, fetchLeaguePlayers, fetchMembers, linkMemberPlayer, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
+import {
+  createMemberPlayer,
+  fetchLeaguePlayers,
+  fetchMembers,
+  linkMemberPlayer,
+  removeMember,
+  setMemberRole,
+  unlinkMemberPlayer,
+  type LeagueMember,
+} from "../settingsApi";
 import { MemberRow, removeButton, roleButton, type Role, type RowMessage } from "./MemberRow";
 import { PlayerLinkPanel, linkButton } from "./PlayerLinkPanel";
 import type { Player } from "@/lib/types";
@@ -24,7 +33,8 @@ const roleName = (role: Role) => (role === "admin" ? "an admin" : "a member");
  * and Remove. A role change says what happened, with Undo; a league always
  * keeps an admin; making yourself a member asks first and, unless you're a site
  * admin, takes you to Your leagues. Removing moves focus to the next row.
- * Link player (#332) opens a panel under the row to pick the member's player.
+ * Link player (#332) opens a panel under the row to pick the member's player;
+ * Unlink (#343) asks, then leaves the member with no player and focus on Link player.
  */
 export default function LeagueMembersSection() {
   const { id: leagueId, name: leagueName } = useLeagueSettings();
@@ -36,7 +46,7 @@ export default function LeagueMembersSection() {
   const [busy, setBusy] = useState(false);
   // The role being saved, shown in its row until the server answers; other changes wait for it.
   const [pending, setPending] = useState<{ userId: string; role: Role } | null>(null);
-  // "remove:<userId>" or "demote".
+  // "remove:<userId>", "unlink:<userId>" or "demote".
   const confirm = useConfirm<string>();
   const [players, setPlayers] = useState<Player[] | null>(null);
   // The member whose link panel is open, what it's saving, and why the last try was refused.
@@ -140,6 +150,26 @@ export default function LeagueMembersSection() {
     }
   };
 
+  const unlink = async (member: LeagueMember) => {
+    setBusy(true);
+    try {
+      const { member: changed } = await unlinkMemberPlayer(leagueId, member.userId);
+      confirm.done();
+      replace(changed);
+      // The player is renamed back to its name from before the link.
+      const list = await fetchLeaguePlayers(leagueId).catch(() => players);
+      setPlayers(list);
+      const restored = list?.find((p) => p.id === member.player?.id)?.name ?? member.player?.name;
+      setRowMessage({ userId: member.userId, message: `Unlinked ${restored}.`, error: false });
+      focusLater(linkButton(member.userId));
+    } catch (failure) {
+      confirm.cancel();
+      setRowMessage({ userId: member.userId, message: errorMessage(failure), error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (member: LeagueMember) => {
     if (!members) return;
     setBusy(true);
@@ -177,7 +207,14 @@ export default function LeagueMembersSection() {
         <RowList>
           {members.map((member) => {
             const you = member.userId === user.id;
-            const open = confirm.open === `remove:${member.userId}` ? "remove" : you && confirm.open === "demote" ? "demote" : null;
+            const open =
+              confirm.open === `remove:${member.userId}`
+                ? "remove"
+                : confirm.open === `unlink:${member.userId}`
+                  ? "unlink"
+                  : you && confirm.open === "demote"
+                    ? "demote"
+                    : null;
             return (
               <MemberRow
                 key={member.userId}
@@ -202,6 +239,14 @@ export default function LeagueMembersSection() {
                   confirm.ask(`remove:${member.userId}`, button);
                 }}
                 onRemove={() => void remove(member)}
+                onAskUnlink={(button) => {
+                  if (busy) return;
+                  setLinking(null);
+                  setStatus(null);
+                  setRowMessage(null);
+                  confirm.ask(`unlink:${member.userId}`, button);
+                }}
+                onUnlink={() => void unlink(member)}
                 onDemote={() => void demote(member)}
                 onCancel={confirm.cancel}
                 linking={linking?.userId === member.userId}

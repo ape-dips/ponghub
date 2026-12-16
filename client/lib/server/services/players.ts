@@ -5,6 +5,7 @@ import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerRecord, RawSeasonStats } from "@/lib/server/types";
 import type { Match, Player, PlayerIdentity, PlayerMatchup, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
 import { freePlayerName } from "@/lib/listedPlayers";
+import { hideRecord, linkRecord, unlinkRecord } from "@/lib/server/services/playerLinkRecords";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
 import { calculateEloRatings } from "@/lib/elo";
 import {
@@ -83,6 +84,7 @@ export class PlayerService {
       normalized.tournamentWinner = false;
     }
     if ((normalized.hidden as unknown) !== true) delete normalized.hidden;
+    if (typeof normalized.nameBeforeLink !== "string") delete normalized.nameBeforeLink;
 
     for (const field of ["title", "achievements", "achievement_unlocked"]) {
       if (field in normalized) {
@@ -248,22 +250,21 @@ export class PlayerService {
     return this.createPlayer(freePlayerName(this.players, name));
   }
 
-  /** Links the player to an account (#332): its name (numbered when taken), and shown again. */
-  async linkTo(playerId: number, name: string): Promise<PlayerIdentity> {
-    const player = this.getPlayer(playerId);
-    if (!player) throw new NotFoundError("Player not found");
-    player.name = freePlayerName(this.players, name, playerId);
-    delete player.hidden;
+  /** Links the player to an account (#332; see linkRecord), and saves. */
+  async linkTo(playerId: number, name: string, { rename = false } = {}): Promise<PlayerIdentity> {
+    const linked = linkRecord(this.players, playerId, name, rename);
     await this.savePlayers();
-    return { id: player.id, name: player.name };
+    return linked;
+  }
+
+  /** Unlinks the player from its account (#343): its name from before the link back. Gone already: nothing to do. */
+  async unlink(playerId: number): Promise<void> {
+    if (unlinkRecord(this.players, playerId)) await this.savePlayers();
   }
 
   /** Hides the player when its account leaves the league (#332). Gone already: nothing to do. */
   async hide(playerId: number): Promise<void> {
-    const player = this.getPlayer(playerId);
-    if (!player || player.hidden) return;
-    player.hidden = true;
-    await this.savePlayers();
+    if (hideRecord(this.players, playerId)) await this.savePlayers();
   }
 
   private nextPlayerId(): number {

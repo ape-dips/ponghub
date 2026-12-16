@@ -54,7 +54,7 @@ describe("members who signed in with GitHub (#268)", () => {
       name: GITHUB_LARS.name,
       email: null,
       role: "member",
-      player: { id: expect.any(Number), name: GITHUB_LARS.name },
+      player: { id: expect.any(Number), name: GITHUB_LARS.name, createdForAccount: true, nameBeforeLink: null },
     });
   });
 });
@@ -147,8 +147,8 @@ describe("listing members", () => {
       members: [
         // The league's creator has no player there; joining gives one (#332).
         { userId: larsId, name: LARS.name, email: LARS.email, role: "admin", player: null },
-        { userId: noraId, name: NORA.name, email: NORA.email, role: "member", player: { id: expect.any(Number), name: NORA.name } },
-        { userId: await userId(henrik), name: HENRIK.name, email: HENRIK.email, role: "member", player: { id: expect.any(Number), name: HENRIK.name } },
+        { userId: noraId, name: NORA.name, email: NORA.email, role: "member", player: { id: expect.any(Number), name: NORA.name, createdForAccount: true, nameBeforeLink: null } },
+        { userId: await userId(henrik), name: HENRIK.name, email: HENRIK.email, role: "member", player: { id: expect.any(Number), name: HENRIK.name, createdForAccount: true, nameBeforeLink: null } },
       ],
     });
     expect((await members(lars, narvik.id)).body.members).toEqual([expect.objectContaining({ userId: larsId })]);
@@ -159,7 +159,7 @@ describe("listing members", () => {
     const nora = await signedUp({ ...NORA, inviteCode: SHARED_SECRET });
 
     expect((await members(lars, "legacy")).body).toEqual({
-      members: [{ userId: await userId(nora), name: NORA.name, email: NORA.email, role: "member", player: { id: expect.any(Number), name: NORA.name } }],
+      members: [{ userId: await userId(nora), name: NORA.name, email: NORA.email, role: "member", player: { id: expect.any(Number), name: NORA.name, createdForAccount: true, nameBeforeLink: null } }],
     });
   });
 });
@@ -172,7 +172,7 @@ describe("changing roles", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.body).toEqual({
-      member: { userId: noraId, name: NORA.name, email: NORA.email, role: "admin", player: { id: expect.any(Number), name: NORA.name } },
+      member: { userId: noraId, name: NORA.name, email: NORA.email, role: "admin", player: { id: expect.any(Number), name: NORA.name, createdForAccount: true, nameBeforeLink: null } },
     });
     expect(await memberships(nora)).toEqual([expect.objectContaining({ leagueId: harstad.id, role: "admin" })]);
     expect((await members(nora, harstad.id)).status).toBe(200);

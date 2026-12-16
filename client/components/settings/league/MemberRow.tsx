@@ -22,6 +22,7 @@ import { playerDetail } from "./PlayerLinkPanel";
 // changes, and here would save, on every arrow press). Your own row has no Remove
 // (you leave from Your leagues), and making yourself a member asks first. A
 // league's last admin can't become a member or be removed, and both say why.
+// Unlink (#343) undoes a member's link to a player, with the same inline confirm.
 
 export type Role = LeagueMember["role"];
 /** What just happened in a row: a role change with its Undo, or why it was refused. */
@@ -53,6 +54,8 @@ export function MemberRow({
   onDemote,
   onCancel,
   onAskLink,
+  onAskUnlink,
+  onUnlink,
   linking,
   children,
 }: {
@@ -62,7 +65,7 @@ export function MemberRow({
   /** The role being saved, shown until the server answers. */
   pending: Role | null;
   message: RowMessage | null;
-  confirming: "remove" | "demote" | null;
+  confirming: "remove" | "demote" | "unlink" | null;
   leagueName: string;
   /** You're a site admin, so making yourself a member keeps you on this page. */
   youKeepSettings: boolean;
@@ -76,6 +79,9 @@ export function MemberRow({
   onCancel: () => void;
   /** Opens the panel that links the member to a player (#332). */
   onAskLink: () => void;
+  /** Asks before unlinking the member's player (#343). */
+  onAskUnlink: (button: HTMLButtonElement) => void;
+  onUnlink: () => void;
   /** The link panel is open, below the row (`children`). */
   linking: boolean;
   children?: ReactNode;
@@ -112,6 +118,19 @@ export function MemberRow({
           >
             {member.player ? "Change player" : "Link player"}
           </Button>
+          {member.player && (
+            <Button
+              data-unlink-for={member.userId}
+              size="sm"
+              variant="link"
+              aria-label={`Unlink ${you ? "your" : `${member.name}'s`} player`}
+              aria-expanded={confirming === "unlink"}
+              className="h-8 px-1 text-muted-foreground underline hover:text-foreground max-lg:h-11"
+              onClick={(event) => onAskUnlink(event.currentTarget)}
+            >
+              Unlink
+            </Button>
+          )}
         </div>
       </div>
       <RowActions>
@@ -200,6 +219,11 @@ export function MemberRow({
           Remove {member.name} from {leagueName}? Their matches stay, and they can rejoin with the invite code.
         </ConfirmRow>
       )}
+      {confirming === "unlink" && member.player && (
+        <ConfirmRow action="Unlink" busyAction="Unlinking…" onConfirm={onUnlink} onCancel={onCancel} busy={busy} danger={false}>
+          {unlinkQuestion(member, you)}
+        </ConfirmRow>
+      )}
       {confirming === "demote" && (
         <ConfirmRow action="Make me a member" busyAction="Saving…" onConfirm={onDemote} onCancel={onCancel} busy={busy} danger={false}>
           {youKeepSettings
@@ -209,4 +233,12 @@ export function MemberRow({
       )}
     </Row>
   );
+}
+
+/** What Unlink asks (#343): the player's name afterwards, and that its matches stay. */
+function unlinkQuestion(member: LeagueMember, you: boolean): string {
+  const player = member.player!;
+  const back = player.nameBeforeLink && player.nameBeforeLink !== player.name ? player.nameBeforeLink : null;
+  const outcome = back ? `${player.name} goes back to the name ${back} and keeps its matches.` : `${player.name} keeps its name and its matches.`;
+  return `Unlink ${you ? "your" : `${member.name}'s`} player? ${outcome}`;
 }

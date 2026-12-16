@@ -10,7 +10,8 @@ import type { PlayerIdentity } from "@/lib/types";
 // league's players (`playerId`): one player per account per league, one account
 // per player. While linked, the player has the account's name. The owner's rules:
 // joining gives the member a new player; a league admin can link them to an
-// older player instead; leaving hides the player, keeping its history.
+// older player instead, or unlink it again (#343), which gives the older player
+// back the name it had before; leaving hides the player, keeping its history.
 //
 // Account changes hold the account lock and, inside it, the league's own write
 // lock for the players, always in that order.
@@ -18,10 +19,16 @@ import type { PlayerIdentity } from "@/lib/types";
 export const membershipIn = (user: UserRecord, groupId: string): Membership | undefined =>
   user.memberships.find((m) => m.groupId === groupId);
 
-const withPlayer = (user: UserRecord, groupId: string, playerId: number): UserRecord => ({
-  ...user,
-  memberships: user.memberships.map((m) => (m.groupId === groupId ? { ...m, playerId } : m)),
-});
+/** The user with this league's player set (`createdForAccount` when it was just made for them), or none. */
+function withPlayer(user: UserRecord, groupId: string, playerId?: number, createdForAccount = false): UserRecord {
+  const set = ({ groupId: id, role }: Membership): Membership => ({
+    groupId: id,
+    role,
+    ...(playerId === undefined ? {} : { playerId }),
+    ...(createdForAccount ? { createdForAccount: true as const } : {}),
+  });
+  return { ...user, memberships: user.memberships.map((m) => (m.groupId === groupId ? set(m) : m)) };
+}
 
 export function parsePlayerId(body: unknown): number {
   const { playerId } = (body ?? {}) as Record<string, unknown>;
@@ -29,10 +36,13 @@ export function parsePlayerId(body: unknown): number {
   return playerId;
 }
 
+/** A player as its member's row shows it, with the name it had before the link (#343). */
+export type LinkedPlayer = PlayerIdentity & { nameBeforeLink: string | null };
+
 /** A league's players by id, for showing who its members are linked to. */
-export async function playersById(groupId: string): Promise<Map<number, PlayerIdentity>> {
+export async function playersById(groupId: string): Promise<Map<number, LinkedPlayer>> {
   const { playerService } = await getServices(groupRef(groupId));
-  return new Map(playerService.players.map((p) => [p.id, { id: p.id, name: p.name }]));
+  return new Map(playerService.players.map((p) => [p.id, { id: p.id, name: p.name, nameBeforeLink: p.nameBeforeLink ?? null }]));
 }
 
 export class PlayerLinkService {
@@ -54,36 +64,56 @@ export class PlayerLinkService {
   /** Creates a player named after the account and links it. The caller holds the account lock and has checked `user` is a member. */
   async create(user: UserRecord, groupId: string): Promise<{ user: UserRecord; player: PlayerIdentity }> {
     const player = await withWriteLock(({ playerService }) => playerService.createLinkedPlayer(user.name), groupRef(groupId));
-    const linked = withPlayer(user, groupId, player.id);
+    const linked = withPlayer(user, groupId, player.id, true);
     await this.storage.saveUser(linked);
     return { user: linked, player: { id: player.id, name: player.name } };
   }
 
   /**
-   * Links a member to one of the league's players. The player they had (the one
-   * made when they joined) is removed if it has no matches; with matches the
-   * link is refused (409), never merged. A player linked to someone else: 409.
-   * The caller holds the account lock and has checked `user` is a member.
+   * Links a member to one of the league's players. A player made for them (at
+   * join or by Create player) is removed if it has no matches; with matches the
+   * link is refused (409), never merged. An older player they were linked to is
+   * unlinked instead (#343): it keeps its matches and gets its old name back. A
+   * player linked to someone else: 409. The caller holds the account lock and
+   * has checked `user` is a member.
    */
   async link(user: UserRecord, groupId: string, playerId: number): Promise<{ user: UserRecord; player: PlayerIdentity }> {
-    const current = membershipIn(user, groupId)?.playerId;
+    const membership = membershipIn(user, groupId);
+    const current = membership?.playerId;
+    // Linking the same player again keeps it made for the account.
+    const stillMadeForAccount = current === playerId && !!membership?.createdForAccount;
     const holder = await this.holderOf(groupId, playerId, user.id);
     const player = await withWriteLock(async ({ playerService, matchService }) => {
       const target = playerService.getPlayer(playerId);
       if (!target) throw new NotFoundError("Player not found");
       if (holder) throw new ConflictError(`${target.name} is already linked to ${holder.name}`);
       const old = current !== undefined && current !== playerId ? playerService.getPlayer(current) : undefined;
-      if (old) {
+      if (old && !membership?.createdForAccount) await playerService.unlink(old.id);
+      else if (old) {
         if (matchService.getMatches().some((m) => m.playerIds.includes(old.id))) {
           throw new ConflictError(`${old.name} already has matches, so ${user.name} can't be linked to ${target.name}`);
         }
         await playerService.deletePlayer(old.id);
       }
-      return playerService.linkTo(playerId, user.name);
+      return playerService.linkTo(playerId, user.name, { rename: current === playerId });
     }, groupRef(groupId));
-    const linked = withPlayer(user, groupId, player.id);
+    const linked = withPlayer(user, groupId, player.id, stillMadeForAccount);
     await this.storage.saveUser(linked);
     return { user: linked, player };
+  }
+
+  /**
+   * Unlinks the member's player (#343): it stays in the league with its old name
+   * (or its own, when it has none from before) and the member has no player.
+   * No player: nothing changes. The caller holds the account lock and has checked `user` is a member.
+   */
+  async unlink(user: UserRecord, groupId: string): Promise<UserRecord> {
+    const playerId = membershipIn(user, groupId)?.playerId;
+    if (playerId === undefined) return user;
+    await withWriteLock(({ playerService }) => playerService.unlink(playerId), groupRef(groupId));
+    const unlinked = withPlayer(user, groupId);
+    await this.storage.saveUser(unlinked);
+    return unlinked;
   }
 
   /** Hides the user's player in each of these leagues, once they've left it. The caller holds the account lock. */
@@ -99,7 +129,7 @@ export class PlayerLinkService {
     for (const { groupId, playerId } of user.memberships) {
       if (playerId === undefined) continue;
       await withWriteLock(async ({ playerService }) => {
-        if (playerService.getPlayer(playerId)) await playerService.linkTo(playerId, user.name);
+        if (playerService.getPlayer(playerId)) await playerService.linkTo(playerId, user.name, { rename: true });
       }, groupRef(groupId));
     }
   }

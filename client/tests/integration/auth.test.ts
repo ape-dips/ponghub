@@ -95,6 +95,8 @@ const ACCOUNT_WRITES = new Set([
   // Linking a member to a player (#332): league admins and site admins (playerLinks.test.ts).
   "PUT /backend/leagues/[league]/members/[userId]/player",
   "POST /backend/leagues/[league]/members/[userId]/player",
+  // Unlinking it (#343), the same checks.
+  "DELETE /backend/leagues/[league]/members/[userId]/player",
   "DELETE /backend/leagues/[league]/members/[userId]",
   // Your own account (#324): rename, delete, disconnect GitHub (accountSelfService.test.ts).
   "PATCH /backend/auth/me",

@@ -7,7 +7,8 @@ import { ownNetwork } from "./network";
 // Accounts linked to players (#332), with the `accounts` toggle on: in League
 // settings > Members an admin links a member to their player from before, or
 // gives a member with no player (a league's creator) a new one; renaming the
-// account in Profile renames the player on the Leaderboard. Accounts are made
+// account in Profile renames the player on the Leaderboard; Unlink (#343) undoes
+// a wrong link and gives the player its old name back. Accounts are made
 // through the API; other people sign up in browser contexts of their own.
 
 type Account = { id: string; name: string };
@@ -132,6 +133,51 @@ test.describe("linking accounts to players", () => {
     await expect(members(page).getByText(`Plays as ${creator.name}`)).toBeVisible();
     await expect(members(page).getByRole("button", { name: "Change player for yourself" })).toBeFocused();
     expect((await leaguePlayers(page, league)).map((p) => p.name)).toEqual([creator.name]);
+  });
+
+  test("an admin unlinks a wrong link by keyboard, and the player gets its old name back", async ({ page, baseURL, browser }) => {
+    const league = await registerLeague("unlink");
+    const admin = await signUp(page, baseURL!, "admin", league.inviteCode);
+    await makeLeagueAdmin(admin.id, league.id);
+    const { context: memberContext, account: member } = await memberSignsUp(browser, baseURL!, league);
+    try {
+      const older = await post<ApiPlayer>(page, baseURL!, `/backend/league/${league.id}/players`, { name: `Old ${unique()}` });
+      const linked = await page.request.put(`/backend/leagues/${league.id}/members/${member.id}/player`, {
+        data: { playerId: older.id },
+        headers: { Origin: baseURL! },
+      });
+      expect(linked.status(), await linked.text()).toBe(200);
+
+      await page.goto(`/league/${league.id}/settings/members`);
+      await expect(members(page).getByText(`Plays as ${member.name}`)).toBeVisible();
+      const unlink = members(page).getByRole("button", { name: `Unlink ${member.name}'s player` });
+      await unlink.focus();
+      await expect(unlink).toBeFocused();
+      await page.keyboard.press("Enter");
+      const confirm = members(page).getByRole("group", { name: "Unlink" });
+      await expect(confirm).toContainText(`Unlink ${member.name}'s player? ${member.name} goes back to the name ${older.name} and keeps its matches.`);
+      await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await expectNoA11yViolations(page);
+
+      // Escape cancels and returns focus to Unlink.
+      await page.keyboard.press("Escape");
+      await expect(confirm).toHaveCount(0);
+      await expect(unlink).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(confirm.getByRole("button", { name: "Unlink" })).toBeFocused();
+      await page.keyboard.press("Enter");
+
+      await expect(confirm).toHaveCount(0);
+      await expect(members(page).getByRole("status").filter({ hasText: `Unlinked ${older.name}.` })).toBeVisible();
+      await expect(members(page).getByText("No player")).toBeVisible();
+      await expect(members(page).getByRole("button", { name: `Link player for ${member.name}` })).toBeFocused();
+      expect((await leaguePlayers(page, league)).find((p) => p.id === older.id)?.name).toBe(older.name);
+    } finally {
+      await memberContext.close();
+    }
   });
 });
 

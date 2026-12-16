@@ -40,7 +40,9 @@ export async function signedUp(account: { email: string; name: string; inviteCod
 export const userId = async (who: Browser) => (await who.session()).body.user!.id;
 
 // The admin routes for one league (#264), by its id (#323).
-export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member"; player: { id: number; name: string } | null };
+export type Member = { userId: string; name: string; email: string | null; role: "admin" | "member"; player: MemberPlayer | null };
+/** A member's player (#332, #343): made for the account (at join or by Create player), or an older player with the name it had before the link. */
+export type MemberPlayer = { id: number; name: string; createdForAccount: boolean; nameBeforeLink: string | null };
 type InviteBody = { inviteCode?: string | null; sharedCode?: boolean; error?: string };
 
 export const invite = (who: Browser, leagueId: string) => who.get<InviteBody>(`/backend/leagues/${leagueId}/invite`);
@@ -54,6 +56,9 @@ export const linkPlayer = (who: Browser, leagueId: string, id: string, playerId:
 /** Gives a member with no player a new one, named after the account (#332). */
 export const createPlayer = (who: Browser, leagueId: string, id: string) =>
   who.send<{ member?: Member; error?: string }>("POST", `/backend/leagues/${leagueId}/members/${id}/player`);
+/** Unlinks a member's player (#343): it gets its name from before the link back. */
+export const unlinkPlayer = (who: Browser, leagueId: string, id: string) =>
+  who.send<{ member?: Member; error?: string }>("DELETE", `/backend/leagues/${leagueId}/members/${id}/player`);
 export const removeMember = (who: Browser, leagueId: string, id: string) =>
   who.send<{ removed?: string; error?: string }>("DELETE", `/backend/leagues/${leagueId}/members/${id}`);
 

@@ -21,13 +21,16 @@ export type LeagueRow = { id: string; name: string; members: number; createdAt: 
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
 export type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
 export type AccountOption = { id: string; name: string; email: string | null };
-/** `player` is the league's player linked to the account (#332), or null. */
+/**
+ * `player` is the league's player linked to the account (#332), or null: whether it was made for
+ * the account (changing player deletes it) and the name unlinking gives it back (#343).
+ */
 export type LeagueMember = {
   userId: string;
   name: string;
   email: string | null;
   role: "admin" | "member";
-  player: { id: number; name: string } | null;
+  player: { id: number; name: string; createdForAccount: boolean; nameBeforeLink: string | null } | null;
 };
 export type LeagueInvite = { inviteCode: string | null; sharedCode: boolean };
 
@@ -135,6 +138,10 @@ export const linkMemberPlayer = (leagueId: string, userId: string, playerId: num
 /** Gives a member with no player a new one, named after the account (#332). */
 export const createMemberPlayer = (leagueId: string, userId: string) =>
   call<{ member: LeagueMember }>("POST", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}/player`), "Could not create the player");
+
+/** Unlinks a member's player (#343): it gets its old name back and the member has none. */
+export const unlinkMemberPlayer = (leagueId: string, userId: string) =>
+  call<{ member: LeagueMember }>("DELETE", leaguePath(leagueId, `/members/${encodeURIComponent(userId)}/player`), "Could not unlink the player");
 
 /** The league's players, hidden ones included (#332): the public league route. */
 export const fetchLeaguePlayers = (leagueId: string) =>

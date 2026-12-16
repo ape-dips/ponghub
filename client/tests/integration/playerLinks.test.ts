@@ -10,6 +10,7 @@ import {
   members,
   removeMember,
   signedUp,
+  unlinkPlayer,
   siteAdmin,
   userId,
   type Browser,
@@ -67,7 +68,7 @@ describe("joining a league", () => {
       name: "Nora",
       email: NORA.email,
       role: "member",
-      player: { id: player!.id, name: "Nora" },
+      player: { id: player!.id, name: "Nora", createdForAccount: true, nameBeforeLink: null },
     });
   });
 
@@ -113,7 +114,7 @@ describe("linking a member to an older player", () => {
     const res = await linkPlayer(lars, harstad.id, noraId, old.id);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", email: NORA.email, role: "member", player: { id: old.id, name: "Nora" } } });
+    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", email: NORA.email, role: "member", player: { id: old.id, name: "Nora", createdForAccount: false, nameBeforeLink: "Nora B." } } });
     expect((await players(harstad.id)).map((p) => [p.id, p.name])).toEqual([
       [old.id, "Nora"],
       [rival.id, "Kari"],
@@ -134,7 +135,7 @@ describe("linking a member to an older player", () => {
     expect(res.status).toBe(409);
     expect(res.body).toEqual({ error: "Nora already has matches, so Nora can't be linked to Nora B." });
     expect(await players(harstad.id)).toEqual(before);
-    expect((await members(lars, harstad.id)).body.members).toContainEqual(expect.objectContaining({ name: "Nora", player: { id: joined.id, name: "Nora" } }));
+    expect((await members(lars, harstad.id)).body.members).toContainEqual(expect.objectContaining({ name: "Nora", player: { id: joined.id, name: "Nora", createdForAccount: true, nameBeforeLink: null } }));
   });
 
   it("refuses (409) a player another member is linked to", async () => {
@@ -193,8 +194,8 @@ describe("creating a player for a member who has none", () => {
 
     expect(res.status).toBe(201);
     const player = (await named(harstad.id, "Lars 2"))!;
-    expect(res.body).toEqual({ member: { userId: larsId, name: "Lars", email: expect.any(String), role: "admin", player: { id: player.id, name: "Lars 2" } } });
-    expect((await members(lars, harstad.id)).body.members).toEqual([expect.objectContaining({ player: { id: player.id, name: "Lars 2" } })]);
+    expect(res.body).toEqual({ member: { userId: larsId, name: "Lars", email: expect.any(String), role: "admin", player: { id: player.id, name: "Lars 2", createdForAccount: true, nameBeforeLink: null } } });
+    expect((await members(lars, harstad.id)).body.members).toEqual([expect.objectContaining({ player: { id: player.id, name: "Lars 2", createdForAccount: true, nameBeforeLink: null } })]);
   });
 
   it("refuses (409) a member who already has a player, and creates nothing", async () => {
@@ -310,5 +311,141 @@ describe("leaving a league", () => {
       ["Nora", true],
       ["Henrik", true],
     ]);
+  });
+});
+
+// Undoing a link (#343): the player gets back the name it had before the link
+// and the member has no player; Change player is unlink + link.
+describe("unlinking a member's player", () => {
+  it("gives a wrongly linked player its old name back, keeps its matches and every rating, and leaves the member with no player", async () => {
+    const { lars, harstad, old, rival } = await harstadWithHistory();
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const noraId = await userId(nora);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    const before = await ratings(harstad.id);
+
+    const res = await unlinkPlayer(lars, harstad.id, noraId);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", email: NORA.email, role: "member", player: null } });
+    expect((await players(harstad.id)).map((p) => [p.id, p.name, p.hidden])).toEqual([
+      [old.id, "Nora B.", undefined],
+      [rival.id, "Kari", undefined],
+    ]);
+    expect(await ratings(harstad.id)).toEqual(before);
+    expect((await inLeague(harstad.id).get<Match[]>("/backend/matches")).body).toHaveLength(3);
+    expect((await members(lars, harstad.id)).body.members).toContainEqual(expect.objectContaining({ userId: noraId, player: null }));
+
+    // The admin can then give them the right player.
+    expect((await createPlayer(lars, harstad.id, noraId)).body.member?.player).toMatchObject({ name: "Nora", createdForAccount: true });
+  });
+
+  it("numbers the old name when another player took it meanwhile", async () => {
+    const { lars, harstad, old } = await harstadWithHistory();
+    const noraId = await userId(await signedUp({ ...NORA, inviteCode: harstad.inviteCode }));
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    await inLeague(harstad.id, lars).post("/backend/players", { name: "Nora B." });
+
+    expect((await unlinkPlayer(lars, harstad.id, noraId)).status).toBe(200);
+
+    expect((await players(harstad.id)).find((p) => p.id === old.id)?.name).toBe("Nora B. 2");
+  });
+
+  it("keeps the name of the player made at join, which has none from before", async () => {
+    const lars = await siteAdmin();
+    const harstad = await createLeague(lars);
+    const noraId = await userId(await signedUp({ ...NORA, inviteCode: harstad.inviteCode }));
+    const joined = (await named(harstad.id, "Nora"))!;
+
+    expect((await unlinkPlayer(lars, harstad.id, noraId)).body.member?.player).toBeNull();
+
+    expect((await players(harstad.id)).map((p) => [p.id, p.name, p.hidden])).toEqual([[joined.id, "Nora", undefined]]);
+  });
+
+  it("changes nothing for a member with no player", async () => {
+    const lars = await siteAdmin();
+    const harstad = await createLeague(lars);
+    const larsId = await userId(lars);
+
+    const res = await unlinkPlayer(lars, harstad.id, larsId);
+
+    expect(res.status).toBe(200);
+    expect(res.body.member?.player).toBeNull();
+    expect(await players(harstad.id)).toEqual([]);
+  });
+
+  it("stops renaming the old player when the account is renamed", async () => {
+    const { lars, harstad, old } = await harstadWithHistory();
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const noraId = await userId(nora);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    await unlinkPlayer(lars, harstad.id, noraId);
+
+    expect((await rename(nora, "Nora Berg")).status).toBe(200);
+
+    expect((await players(harstad.id)).map((p) => p.name)).toEqual(["Nora B.", "Kari"]);
+  });
+
+  it("is for the league's admins and site admins, with the members routes' checks, behind the toggle", async () => {
+    const { lars, harstad, old } = await harstadWithHistory();
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const noraId = await userId(nora);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+
+    expect((await unlinkPlayer(browser(), harstad.id, noraId)).status).toBe(401);
+    expect((await unlinkPlayer(nora, harstad.id, noraId)).status).toBe(403);
+    expect((await lars.send("DELETE", `/backend/leagues/${harstad.id}/members/${noraId}/player`, undefined, { Origin: "https://evil.test" })).status).toBe(403);
+    expect((await unlinkPlayer(lars, harstad.id, "nobody")).status).toBe(404);
+    expect((await unlinkPlayer(lars, "nowhere", noraId)).status).toBe(404);
+    expect((await named(harstad.id, "Nora"))?.id).toBe(old.id);
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
+    resetFeatureToggleCache();
+    expect((await unlinkPlayer(lars, harstad.id, noraId)).status).toBe(404);
+  });
+});
+
+describe("changing a member's player", () => {
+  it("moves away from an older player with matches: it gets its old name back and keeps its matches", async () => {
+    const { lars, harstad, old, rival } = await harstadWithHistory();
+    const noraId = await userId(await signedUp({ ...NORA, inviteCode: harstad.inviteCode }));
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    const before = await ratings(harstad.id);
+
+    const res = await linkPlayer(lars, harstad.id, noraId, rival.id);
+
+    expect(res.status).toBe(200);
+    expect(res.body.member?.player).toEqual({ id: rival.id, name: "Nora", createdForAccount: false, nameBeforeLink: "Kari" });
+    expect((await players(harstad.id)).map((p) => [p.id, p.name])).toEqual([
+      [old.id, "Nora B."],
+      [rival.id, "Nora"],
+    ]);
+    expect(await ratings(harstad.id)).toEqual(before);
+    expect((await inLeague(harstad.id).get<Match[]>("/backend/matches")).body).toHaveLength(3);
+  });
+
+  it("still refuses (409) when the player made by Create player has matches", async () => {
+    const { lars, harstad, old, rival } = await harstadWithHistory();
+    const larsId = await userId(lars);
+    const made = (await createPlayer(lars, harstad.id, larsId)).body.member!.player!;
+    await record(lars, harstad.id, made.id, rival.id);
+
+    const res = await linkPlayer(lars, harstad.id, larsId, old.id);
+
+    expect(res.status).toBe(409);
+    expect((await named(harstad.id, "Nora B."))?.id).toBe(old.id);
+  });
+
+  it("gives a player linked again after its account left the name it had before the first link", async () => {
+    const { lars, harstad, old } = await harstadWithHistory();
+    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
+    const noraId = await userId(nora);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+    await removeMember(nora, harstad.id, noraId);
+    await join(nora, harstad.inviteCode);
+    await linkPlayer(lars, harstad.id, noraId, old.id);
+
+    expect((await unlinkPlayer(lars, harstad.id, noraId)).status).toBe(200);
+
+    expect((await players(harstad.id)).find((p) => p.id === old.id)?.name).toBe("Nora B.");
   });
 });

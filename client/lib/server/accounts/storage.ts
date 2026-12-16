@@ -42,8 +42,12 @@ export type UserRecord = {
 export type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };
 
 export type { GroupRole };
-/** `playerId` is the league's player linked to the account (#332, lib/server/accounts/playerLinks.ts). */
-export type Membership = { groupId: string; role: GroupRole; playerId?: number };
+/**
+ * `playerId` is the league's player linked to the account (#332, lib/server/accounts/playerLinks.ts).
+ * `createdForAccount` (#343): that player was made for the account, at join or by Create player, so
+ * changing player deletes it; missing for an older player linked to it, and for links from before #343.
+ */
+export type Membership = { groupId: string; role: GroupRole; playerId?: number; createdForAccount?: true };
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);

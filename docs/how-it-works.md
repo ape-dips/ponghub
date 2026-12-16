@@ -230,9 +230,10 @@ Code: `requiredFormat` in [`client/lib/tournamentSeries.ts`](../client/lib/tourn
 - With accounts (coming, #257), each account plays as one player per
   league. Joining a league gives you a player with your name; creating a
   league doesn't. A league admin can link you to your player from before
-  accounts instead, or create one for you. Renaming your account renames
-  your player. Neither changes a rating: ratings follow the player, not the
-  name.
+  accounts instead, or create one for you. A wrong link can be undone: the
+  player gets back the name it had before and keeps its matches. Renaming
+  your account renames your player. None of this changes a rating: ratings
+  follow the player, not the name.
 - PongHub doesn't record who made a change. The daily backup
   ([`.github/workflows/kv-backup.yml`](../.github/workflows/kv-backup.yml))
   commits the season's players, matches and seasons to `data_archive/` every
