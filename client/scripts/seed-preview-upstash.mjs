@@ -39,7 +39,13 @@ async function command(...args) {
 const kv = {
   get: async (key) => {
     const raw = await command("GET", key);
-    return raw === null || raw === undefined ? null : JSON.parse(raw);
+    if (raw === null || raw === undefined) return null;
+    // The auth:email:* and auth:github:* indexes hold the user id as a plain string, not JSON.
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw;
+    }
   },
   set: async (key, value) => {
     const result = await command("SET", key, JSON.stringify(value));
