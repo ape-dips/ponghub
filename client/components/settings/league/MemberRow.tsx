@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ import { LAST_ADMIN_MESSAGE } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { ConfirmRow, Reason, Row, RowActions, RowText, Status } from "../parts";
 import type { LeagueMember } from "../settingsApi";
+import { playerDetail } from "./PlayerLinkPanel";
 
 // One person in League settings > Members (#326): their role as a menu button,
 // and Remove with an inline confirm. A menu rather than a native select, so the
@@ -51,6 +52,9 @@ export function MemberRow({
   onRemove,
   onDemote,
   onCancel,
+  onAskLink,
+  linking,
+  children,
 }: {
   member: LeagueMember;
   you: boolean;
@@ -70,6 +74,11 @@ export function MemberRow({
   onRemove: () => void;
   onDemote: () => void;
   onCancel: () => void;
+  /** Opens the panel that links the member to a player (#332). */
+  onAskLink: () => void;
+  /** The link panel is open, below the row (`children`). */
+  linking: boolean;
+  children?: ReactNode;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const focusMoves = useRef(false);
@@ -78,15 +87,33 @@ export function MemberRow({
   const shown = pending ?? member.role;
   return (
     <Row>
-      <RowText
-        title={
-          <>
-            {member.name}
-            {you && <span className="font-normal text-muted-foreground"> (you)</span>}
-          </>
-        }
-        detail={member.email ?? "Signs in with GitHub"}
-      />
+      <div className="min-w-40 flex-1">
+        <RowText
+          title={
+            <>
+              {member.name}
+              {you && <span className="font-normal text-muted-foreground"> (you)</span>}
+            </>
+          }
+          detail={member.email ?? "Signs in with GitHub"}
+        />
+        {/* The member's player (#332) and its action, together on one line. */}
+        <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          <span>{playerDetail(member)}</span>
+          <Button
+            data-link-for={member.userId}
+            size="sm"
+            variant="link"
+            aria-label={`${member.player ? "Change player" : "Link player"} for ${you ? "yourself" : member.name}`}
+            aria-expanded={linking}
+            // Highlighted only where a player is missing, so the names stay the loudest thing.
+            className={cn("h-8 px-1 underline max-lg:h-11", member.player && "text-muted-foreground hover:text-foreground")}
+            onClick={onAskLink}
+          >
+            {member.player ? "Change player" : "Link player"}
+          </Button>
+        </div>
+      </div>
       <RowActions>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -167,6 +194,7 @@ export function MemberRow({
           </Button>
         )}
       </div>
+      {children}
       {confirming === "remove" && (
         <ConfirmRow action="Remove" busyAction="Removing…" onConfirm={onRemove} onCancel={onCancel} busy={busy}>
           Remove {member.name} from {leagueName}? Their matches stay, and they can rejoin with the invite code.

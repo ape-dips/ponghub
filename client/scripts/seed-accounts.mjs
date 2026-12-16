@@ -100,12 +100,16 @@ function leagueData(league, names, now) {
   };
 }
 
-/** A user record as lib/server/accounts/storage.ts stores it, without its password hash. */
-function userRecord(account, secondLeagueId, createdAt) {
-  const memberships = Object.entries(account.leagues).map(([league, role]) => ({
-    groupId: league === "lunsj" ? secondLeagueId : league,
-    role,
-  }));
+/**
+ * A user record as lib/server/accounts/storage.ts stores it, without its password
+ * hash. In the second league an account is linked to the player with its name
+ * (#332); in Tromsø nobody is linked yet, like production when accounts arrive.
+ */
+function userRecord(account, secondLeagueId, createdAt, secondNames = []) {
+  const memberships = Object.entries(account.leagues).map(([league, role]) => {
+    const playerId = league === "lunsj" ? secondNames.indexOf(account.name) + 1 : 0;
+    return { groupId: league === "lunsj" ? secondLeagueId : league, role, ...(playerId > 0 ? { playerId } : {}) };
+  });
   return {
     id: account.id,
     name: account.name,
@@ -143,7 +147,7 @@ export function buildAccounts(name, { now = Date.now() } = {}) {
   const second = stress ? LONG : LUNSJ;
   const names = stress ? STRESS_NAMES.slice(0, 8) : LUNSJ_PLAYERS;
   const accounts = [...SEED_ACCOUNTS.map((a, i) => ({ ...a, joined: now - (30 - i) * DAY })), ...(stress ? stressMembers(now - DAY) : [])];
-  const users = accounts.map((account) => userRecord(account, second.id, account.joined));
+  const users = accounts.map((account) => userRecord(account, second.id, account.joined, names));
   const siteAdmins = accounts
     .filter((a) => a.siteAdmin)
     .map((a) => ({ userId: a.id, addedBy: a.id, addedAt: toIso(a.joined) }));

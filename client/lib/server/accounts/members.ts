@@ -3,14 +3,19 @@ import "server-only";
 import { AccountStorage, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
 import { LAST_ADMIN_MESSAGE as LAST_ADMIN } from "@/lib/permissions";
+import { PlayerLinkService, membershipIn, playersById } from "@/lib/server/accounts/playerLinks";
+import type { PlayerIdentity } from "@/lib/types";
 
 // A group's members and their roles (#264). Every change holds the account
 // lock, so the "at least one admin" check and the save after it can't
 // interleave with another change to the same group.
 
-/** A member as the group's admins see it, email included. */
-/** `email` is null for accounts made with GitHub (#268). */
-export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole };
+/**
+ * A member as the group's admins see it, email included. `email` is null for
+ * accounts made with GitHub (#268); `player` is the league's player linked to
+ * the account (#332), or null.
+ */
+export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole; player: PlayerIdentity | null };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
 
@@ -20,16 +25,26 @@ export function parseRole(body: unknown): GroupRole {
   return role;
 }
 
-const roleIn = (user: UserRecord, groupId: string) => user.memberships.find((m) => m.groupId === groupId)?.role ?? null;
+const roleIn = (user: UserRecord, groupId: string) => membershipIn(user, groupId)?.role ?? null;
+
+function viewOf(user: UserRecord, groupId: string, players: Map<number, PlayerIdentity>): MemberView | null {
+  const membership = membershipIn(user, groupId);
+  if (!membership) return null;
+  const player = membership.playerId === undefined ? null : (players.get(membership.playerId) ?? null);
+  return { userId: user.id, name: user.name, email: user.email ?? null, role: membership.role, player };
+}
 
 export class MemberService {
   constructor(private readonly storage = new AccountStorage()) {}
 
   async list(groupId: string): Promise<MemberView[]> {
-    const users = await Promise.all((await this.storage.groupMemberIds(groupId)).map((id) => this.storage.findUser(id)));
+    const [users, players] = await Promise.all([
+      Promise.all((await this.storage.groupMemberIds(groupId)).map((id) => this.storage.findUser(id))),
+      playersById(groupId),
+    ]);
     return users.flatMap((user) => {
-      const role = user && roleIn(user, groupId);
-      return user && role ? [{ userId: user.id, name: user.name, email: user.email ?? null, role }] : [];
+      const view = user && viewOf(user, groupId, players);
+      return view ? [view] : [];
     });
   }
 
@@ -37,9 +52,33 @@ export class MemberService {
     return this.storage.withWriteLock(async () => {
       const user = await this.member(groupId, userId);
       if (roleIn(user, groupId) === "admin" && role !== "admin") await this.keepAnAdmin(groupId, userId);
-      const memberships = user.memberships.map((m) => (m.groupId === groupId ? { groupId, role } : m));
-      await this.storage.saveUser({ ...user, memberships });
-      return { userId: user.id, name: user.name, email: user.email ?? null, role };
+      const changed = { ...user, memberships: user.memberships.map((m) => (m.groupId === groupId ? { ...m, role } : m)) };
+      await this.storage.saveUser(changed);
+      return viewOf(changed, groupId, await playersById(groupId))!;
+    });
+  }
+
+  /**
+   * Gives a member with no player a new one, named after the account (#332):
+   * how a league's creator, who gets none, can play there. Already has one: 409.
+   */
+  async createPlayer(groupId: string, userId: string): Promise<MemberView> {
+    return this.storage.withWriteLock(async () => {
+      const user = await this.member(groupId, userId);
+      const current = membershipIn(user, groupId)?.playerId;
+      const players = await playersById(groupId);
+      const existing = current === undefined ? undefined : players.get(current);
+      if (existing) throw new ConflictError(`${user.name} already plays as ${existing.name}`);
+      const { user: linked, player } = await new PlayerLinkService(this.storage).create(user, groupId);
+      return { ...viewOf(linked, groupId, new Map())!, player };
+    });
+  }
+
+  /** Links a member to one of the league's players (#332); see PlayerLinkService.link() for the rules. */
+  async linkPlayer(groupId: string, userId: string, playerId: number): Promise<MemberView> {
+    return this.storage.withWriteLock(async () => {
+      const { user, player } = await new PlayerLinkService(this.storage).link(await this.member(groupId, userId), groupId, playerId);
+      return { ...viewOf(user, groupId, new Map())!, player };
     });
   }
 
@@ -48,6 +87,8 @@ export class MemberService {
       const user = await this.member(groupId, userId);
       if (roleIn(user, groupId) === "admin") await this.keepAnAdmin(groupId, userId);
       await this.storage.saveUser({ ...user, memberships: user.memberships.filter((m) => m.groupId !== groupId) });
+      // Their player stays in history but leaves the Leaderboard (#332).
+      await new PlayerLinkService(this.storage).hide(user, [groupId]);
     });
   }
 

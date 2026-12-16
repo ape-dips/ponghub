@@ -53,6 +53,11 @@ What follows from this:
   the others keep their rank, so the list can read 1, 4, 7.
 - "Last 7 days" and the 7-day change both cover exactly the last 7 days,
   and rank moves there count the same players the same way.
+- With accounts (coming, #257), a player whose account leaves the league is
+  left off the Leaderboard, and the others are ranked without them. Their
+  matches stay in history and still count in everyone's ratings, so no one's
+  rating changes. Code:
+  [`client/lib/leaderboardRows.ts`](../client/lib/leaderboardRows.ts).
 
 **Tournament matches are ordinary rated matches.** Every game played in a
 tournament is recorded like any other match and counts for ELO the same way.
@@ -222,6 +227,12 @@ Code: `requiredFormat` in [`client/lib/tournamentSeries.ts`](../client/lib/tourn
   address, that address can't sign in for 15 minutes, counted from its first
   wrong code. A correct sign-in clears the count. Code:
   [`client/lib/server/services/loginAttempts.ts`](../client/lib/server/services/loginAttempts.ts).
+- With accounts (coming, #257), each account plays as one player per
+  league. Joining a league gives you a player with your name; creating a
+  league doesn't. A league admin can link you to your player from before
+  accounts instead, or create one for you. Renaming your account renames
+  your player. Neither changes a rating: ratings follow the player, not the
+  name.
 - PongHub doesn't record who made a change. The daily backup
   ([`.github/workflows/kv-backup.yml`](../.github/workflows/kv-backup.yml))
   commits the season's players, matches and seasons to `data_archive/` every

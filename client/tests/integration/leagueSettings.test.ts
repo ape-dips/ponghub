@@ -196,14 +196,15 @@ describe("deleting a league", () => {
     expect(memberIndex(harstad.id)).toBeUndefined();
     expect(await memberships(nora)).toEqual([{ leagueId: narvik.id, name: "Narvik", role: "member" }]);
     expect((await memberships(lars))?.map((m) => m.leagueId)).toEqual([narvik.id]);
-    expect(storedMemberships(await userId(nora))).toEqual([{ groupId: narvik.id, role: "member" }]);
+    expect(storedMemberships(await userId(nora))).toEqual([{ groupId: narvik.id, role: "member", playerId: expect.any(Number) }]);
 
     expect((await harstadApi.get("/backend/players")).status).toBe(404);
     expect((await members(lars, harstad.id)).status).toBe(404);
     const late = await signedUp({ email: "sindre@nordlys.test", name: "Sindre" }, "203.0.113.33");
     expect((await join(late, harstad.inviteCode)).status).toBe(400);
 
-    expect(groupData(narvik.id).players).toEqual([expect.objectContaining({ name: "Kari" })]);
+    // Henrik and Nora got their players by joining Narvik (#332).
+    expect((groupData(narvik.id).players as { name: string }[]).map((p) => p.name)).toEqual(["Henrik", "Kari", "Nora"]);
     expect((await members(henrik, narvik.id)).body.members?.map((m) => m.name)).toEqual(["Lars", "Henrik", "Nora"]);
   });
 });

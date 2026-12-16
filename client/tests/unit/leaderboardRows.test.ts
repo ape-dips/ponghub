@@ -56,6 +56,23 @@ describe("buildLeaderboardRows", () => {
   });
 });
 
+describe("hidden players (#332)", () => {
+  it("leaves a hidden player off and ranks the rest without them, keeping their matches in the others' records", () => {
+    const rows = buildLeaderboardRows({
+      players: players.map((p) => (p.name === "Bo" ? { ...p, hidden: true as const } : p)),
+      matches,
+      ratingByPlayer: ratings,
+      ratingWeekAgoByPlayer: new Map(),
+      initialRating: 400,
+      tournamentWinnerId: null,
+    });
+    expect(rows.map((r) => [r.name, r.rank, r.played])).toEqual([
+      ["Ada", 1, 1],
+      ["Cy", 2, 1],
+    ]);
+  });
+});
+
 describe("filterLeaderboard", () => {
   it("shows everyone, nothing hidden, with no filter on", () => {
     const { rows, hiddenCount } = filterLeaderboard(build(), { hideInactive: false, hidePlacement: false }, options);

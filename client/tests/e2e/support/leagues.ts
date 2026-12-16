@@ -7,7 +7,7 @@ import { currentWorktreeEnv } from "../../../scripts/worktree-env.mjs";
 // PONGHUB_SITE_ADMINS, which a test can't set for an account it signs up. So,
 // like seasons.ts, this goes straight to Redis: it adds a league to the registry
 // with its first season, makes an account that joined it (through the API)
-// its admin, and makes an account a site admin (auth:site-admins, as the
+// its admin or its creator, and makes an account a site admin (auth:site-admins, as the
 // Site admins settings page would, #325). Storage still says group (the `groups` registry, `g:<id>:` keys,
 // memberships' `groupId`). Everything else goes through the API. The only other e2e file that
 // knows storage keys.
@@ -79,6 +79,19 @@ export async function makeLeagueAdmin(userId: string, leagueId: string): Promise
     if (!user?.memberships.some((m) => m.groupId === leagueId)) throw new Error(`User ${userId} isn't in league ${leagueId}`);
     return { ...user, memberships: user.memberships.map((m) => (m.groupId === leagueId ? { ...m, role: "admin" } : m)) };
   });
+}
+
+/**
+ * Makes `userId` the admin of league `leagueId` the way creating it does
+ * (POST /backend/leagues): a membership with no player (#332), and a place in
+ * the league's member index.
+ */
+export async function makeCreator(userId: string, leagueId: string): Promise<void> {
+  await updateJson<{ memberships: Membership[] }>(`${prefix()}auth:user:${userId}`, (user) => {
+    if (!user) throw new Error(`No user ${userId}`);
+    return { ...user, memberships: [...user.memberships.filter((m) => m.groupId !== leagueId), { groupId: leagueId, role: "admin" }] };
+  });
+  await updateJson<string[]>(`${prefix()}auth:group-members:${leagueId}`, (ids) => [...(ids ?? []).filter((id) => id !== userId), userId]);
 }
 
 type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };

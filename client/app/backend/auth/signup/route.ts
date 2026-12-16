@@ -3,6 +3,7 @@ import { UserService, parseSignUp } from "@/lib/server/accounts/users";
 import { requireAccountsEnabled, requireSameOrigin, setSessionCookie } from "@/lib/server/accounts/session";
 import { SignUpLimit } from "@/lib/server/accounts/limits";
 import { GroupService } from "@/lib/server/groupService";
+import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 import { clientIp } from "@/lib/server/services/loginAttempts";
 import { BadRequestError, TooManyRequestsError } from "@/lib/server/errors";
 
@@ -30,7 +31,10 @@ export async function POST(request: Request) {
     const group = hasCode ? await groups.checkInviteCode(inviteCode, ip) : null;
 
     await limit.counted(ip);
-    const user = await new UserService().signUp(account, group ? [{ groupId: group.id, role: "member" }] : []);
+    const users = new UserService();
+    const created = await users.signUp(account, group ? [{ groupId: group.id, role: "member" }] : []);
+    // Joining gives the new member a player in the league, named after them (#332).
+    const user = (group && (await new PlayerLinkService().provide(created.id, group.id))) || created;
     return setSessionCookie(request, jsonNoStore({ user: await groups.sessionUser(user) }, { status: 201 }), user);
   } catch (error) {
     return handleApiError(error);

@@ -9,8 +9,10 @@ import { SettingsSection } from "../SettingsFrame";
 import { setFlash } from "../flash";
 import { focusSectionHeading } from "../focus";
 import { HELP, RowList, Status, useConfirm } from "../parts";
-import { fetchMembers, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
+import { createMemberPlayer, fetchLeaguePlayers, fetchMembers, linkMemberPlayer, removeMember, setMemberRole, type LeagueMember } from "../settingsApi";
 import { MemberRow, removeButton, roleButton, type Role, type RowMessage } from "./MemberRow";
+import { PlayerLinkPanel, linkButton } from "./PlayerLinkPanel";
+import type { Player } from "@/lib/types";
 import { useLeagueSettings } from "./LeagueSettingsShell";
 
 const focusLater = (selector: string) => setTimeout(() => document.querySelector<HTMLElement>(selector)?.focus());
@@ -22,6 +24,7 @@ const roleName = (role: Role) => (role === "admin" ? "an admin" : "a member");
  * and Remove. A role change says what happened, with Undo; a league always
  * keeps an admin; making yourself a member asks first and, unless you're a site
  * admin, takes you to Your leagues. Removing moves focus to the next row.
+ * Link player (#332) opens a panel under the row to pick the member's player.
  */
 export default function LeagueMembersSection() {
   const { id: leagueId, name: leagueName } = useLeagueSettings();
@@ -35,11 +38,17 @@ export default function LeagueMembersSection() {
   const [pending, setPending] = useState<{ userId: string; role: Role } | null>(null);
   // "remove:<userId>" or "demote".
   const confirm = useConfirm<string>();
+  const [players, setPlayers] = useState<Player[] | null>(null);
+  // The member whose link panel is open, what it's saving, and why the last try was refused.
+  const [linking, setLinking] = useState<{ userId: string; error: string | null; saving?: "link" | "create" } | null>(null);
 
   useEffect(() => {
     let live = true;
     fetchMembers(leagueId)
       .then((list) => live && setMembers(list))
+      .catch((failure: unknown) => live && setStatus({ message: errorMessage(failure), error: true }));
+    fetchLeaguePlayers(leagueId)
+      .then((list) => live && setPlayers(list))
       .catch((failure: unknown) => live && setStatus({ message: errorMessage(failure), error: true }));
     return () => {
       live = false;
@@ -104,6 +113,33 @@ export default function LeagueMembersSection() {
     }
   };
 
+  const closeLink = (userId: string) => {
+    setLinking(null);
+    focusLater(linkButton(userId));
+  };
+
+  /** Links the member to `player`, or with none gives them a new player. */
+  const savePlayer = async (member: LeagueMember, player?: Player) => {
+    setBusy(true);
+    setLinking({ userId: member.userId, error: null, saving: player ? "link" : "create" });
+    try {
+      const { member: changed } = player
+        ? await linkMemberPlayer(leagueId, member.userId, player.id)
+        : await createMemberPlayer(leagueId, member.userId);
+      replace(changed);
+      // The player made at join may be gone, the linked one renamed, or a new one made.
+      setPlayers(await fetchLeaguePlayers(leagueId).catch(() => players));
+      const name = changed.player?.name ?? member.name;
+      const renamed = player && player.name !== name ? `, now named ${name}` : "";
+      setRowMessage({ userId: member.userId, message: player ? `Linked to ${player.name}${renamed}.` : `Created the player ${name}.`, error: false });
+      closeLink(member.userId);
+    } catch (failure) {
+      setLinking({ userId: member.userId, error: errorMessage(failure) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (member: LeagueMember) => {
     if (!members) return;
     setBusy(true);
@@ -131,7 +167,7 @@ export default function LeagueMembersSection() {
       {members && (
         <p className={HELP}>
           <span className="font-stats">{members.length}</span> {people(members.length)}. Admins change players, tournaments and these settings. Members record
-          matches.
+          matches. Each person plays as one of the league&apos;s players.
         </p>
       )}
       <Status message={status?.message ?? null} error={status?.error} />
@@ -168,12 +204,34 @@ export default function LeagueMembersSection() {
                 onRemove={() => void remove(member)}
                 onDemote={() => void demote(member)}
                 onCancel={confirm.cancel}
-              />
+                linking={linking?.userId === member.userId}
+                onAskLink={() => {
+                  if (busy) return;
+                  confirm.done();
+                  setStatus(null);
+                  setRowMessage(null);
+                  if (linking?.userId === member.userId) closeLink(member.userId);
+                  else setLinking({ userId: member.userId, error: null });
+                }}
+              >
+                {linking?.userId === member.userId && (
+                  <PlayerLinkPanel
+                    member={member}
+                    members={members}
+                    players={players}
+                    error={linking.error}
+                    busy={linking.saving ?? null}
+                    onLink={(player) => void savePlayer(member, player)}
+                    onCreate={() => void savePlayer(member)}
+                    onCancel={() => closeLink(member.userId)}
+                  />
+                )}
+              </MemberRow>
             );
           })}
         </RowList>
       )}
-      <p className={HELP}>
+      <p className={`${HELP} text-pretty`}>
         New people join with the{" "}
         <Link href={`/league/${encodeURIComponent(leagueId)}/settings/invite`} className="underline underline-offset-2 hover:text-foreground">
           invite code

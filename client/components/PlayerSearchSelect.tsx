@@ -28,6 +28,8 @@ type PlayerSearchSelectProps = {
   autoFocus?: boolean;
   /** Accessible name, for call sites without an associated <label> */
   ariaLabel?: string;
+  /** Ids of help or error text for the field. */
+  ariaDescribedBy?: string;
   className?: string;
 };
 
@@ -53,6 +55,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     recentIds = NO_IDS,
     autoFocus = false,
     ariaLabel,
+    ariaDescribedBy,
     className,
   }: PlayerSearchSelectProps, ref) {
     const sortedPlayers = useMemo(
@@ -61,10 +64,11 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
     );
 
     const options = useMemo<PlayerOption[]>(() => {
-      const available = (playerId: number) =>
-        !excludedIds.includes(playerId) || (typeof value === "number" && value === playerId);
-
       const byId = new Map(sortedPlayers.map((player) => [player.id, player]));
+      // Hidden players (their account left the league, #332) aren't offered, unless already picked.
+      const available = (playerId: number) =>
+        (typeof value === "number" && value === playerId) || (!excludedIds.includes(playerId) && !byId.get(playerId)?.hidden);
+
       const recent = recentIds
         .filter((id, index) => recentIds.indexOf(id) === index && byId.has(id) && available(id))
         .map((id) => byId.get(id)!);
@@ -108,6 +112,7 @@ const PlayerSearchSelect = forwardRef<HTMLInputElement, PlayerSearchSelectProps>
           )}
           autoFocus={autoFocus}
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
         />
         <ComboboxContent>
           <ComboboxEmpty>No players found.</ComboboxEmpty>

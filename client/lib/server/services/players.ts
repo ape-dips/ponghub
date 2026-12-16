@@ -3,7 +3,8 @@ import "server-only";
 import type { SeasonsService } from "@/lib/server/services/seasons";
 import type { KvStorage } from "@/lib/server/storage";
 import type { PlayerRecord, RawSeasonStats } from "@/lib/server/types";
-import type { Match, Player, PlayerMatchup, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
+import type { Match, Player, PlayerIdentity, PlayerMatchup, PlayerMatchupStats, HeadToHeadStats } from "@/lib/types";
+import { freePlayerName } from "@/lib/listedPlayers";
 import { ConflictError, NotFoundError } from "@/lib/server/errors";
 import { calculateEloRatings } from "@/lib/elo";
 import {
@@ -81,6 +82,7 @@ export class PlayerService {
     if (typeof normalized.tournamentWinner !== "boolean") {
       normalized.tournamentWinner = false;
     }
+    if ((normalized.hidden as unknown) !== true) delete normalized.hidden;
 
     for (const field of ["title", "achievements", "achievement_unlocked"]) {
       if (field in normalized) {
@@ -164,6 +166,7 @@ export class PlayerService {
       id: player.id,
       name: player.name,
       seasons: serializedSeasons,
+      ...(player.hidden ? { hidden: true as const } : {}),
     };
   }
 
@@ -238,6 +241,29 @@ export class PlayerService {
     this.players.splice(index, 1);
     await this.savePlayers();
     await this.recalculateAndPersistStats(matches);
+  }
+
+  /** A player for an account that just joined (#332), named after it: `name`, or `name 2` when another player has it. */
+  createLinkedPlayer(name: string): Promise<Player> {
+    return this.createPlayer(freePlayerName(this.players, name));
+  }
+
+  /** Links the player to an account (#332): its name (numbered when taken), and shown again. */
+  async linkTo(playerId: number, name: string): Promise<PlayerIdentity> {
+    const player = this.getPlayer(playerId);
+    if (!player) throw new NotFoundError("Player not found");
+    player.name = freePlayerName(this.players, name, playerId);
+    delete player.hidden;
+    await this.savePlayers();
+    return { id: player.id, name: player.name };
+  }
+
+  /** Hides the player when its account leaves the league (#332). Gone already: nothing to do. */
+  async hide(playerId: number): Promise<void> {
+    const player = this.getPlayer(playerId);
+    if (!player || player.hidden) return;
+    player.hidden = true;
+    await this.savePlayers();
   }
 
   private nextPlayerId(): number {

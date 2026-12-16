@@ -15,6 +15,8 @@ const toggleOff = () => {
   resetFeatureToggleCache();
 };
 
+// Joining the legacy league gives the account a player, named after it (#332):
+// every account here is called Nora.
 const players = async () => (await anonymous.get<{ name: string }[]>("/backend/players")).body.map((p) => p.name);
 
 describe("session cookies on writes", () => {
@@ -22,7 +24,7 @@ describe("session cookies on writes", () => {
     const angela = await legacyAdmin();
     const res = await angela.send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(201);
-    expect(await players()).toEqual(["Sindre"]);
+    expect(await players()).toEqual(["Nora", "Sindre"]);
   });
 
   it("lets a member record a match", async () => {
@@ -37,7 +39,7 @@ describe("session cookies on writes", () => {
     const res = await (await legacyMember()).send("POST", "/backend/players", { name: "Sindre" });
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: "Only league admins can do that" });
-    expect(await players()).toEqual([]);
+    expect(await players()).toEqual(["Nora"]);
   });
 
   it("refuses a session from before sign-out everywhere with 401", async () => {
@@ -50,7 +52,7 @@ describe("session cookies on writes", () => {
       headers: { Cookie: oldCookie, Origin: "http://localhost" },
     });
     expect(res.status).toBe(401);
-    expect(await players()).toEqual([]);
+    expect(await players()).toEqual(["Nora"]);
   });
 
   it("refuses an admin of another league with 403 in the legacy league", async () => {
@@ -70,7 +72,7 @@ describe("session cookies on writes", () => {
       headers: { Cookie: angela.cookie!, Origin: "https://evil.test" },
     });
     expect(res.status).toBe(403);
-    expect(await players()).toEqual([]);
+    expect(await players()).toEqual(["Nora"]);
   });
 
   it("asks for credentials before checking where the request came from", async () => {
@@ -129,7 +131,7 @@ describe("with the accounts toggle off", () => {
     const angela = await legacyAdmin();
     toggleOff();
     expect((await angela.send("POST", "/backend/players", { name: "Sindre" })).status).toBe(401);
-    expect(await players()).toEqual([]);
+    expect(await players()).toEqual(["Nora"]);
 
     const api = await login();
     expect((await api.post("/backend/players", { name: "Sindre" })).status).toBe(201);

@@ -6,6 +6,7 @@ import { SiteAdminService } from "@/lib/server/accounts/siteAdminService";
 import { isSiteAdmin } from "@/lib/server/accounts/siteAdmins";
 import { AccountStorage, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
+import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 import { BadRequestError, ConflictError, UnauthorizedError } from "@/lib/server/errors";
 
 // Your own account (#324): what you can download about it, and deleting it.
@@ -101,6 +102,8 @@ export class SelfService {
         throw new ConflictError("Make someone else a site admin first");
       }
       await this.storage.deleteUser(user);
+      // Their players stay in history but leave the Leaderboard (#332).
+      await new PlayerLinkService(this.storage).hide(user, user.memberships.map((m) => m.groupId));
     });
   }
 

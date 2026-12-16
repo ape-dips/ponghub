@@ -44,6 +44,12 @@ export type Season = {
 
 export type Player = PlayerIdentity & {
   seasons: Record<string, PlayerAggregateStats>;
+  /**
+   * Its account left the league (#332): kept in history, matches, head-to-heads
+   * and tournaments, so no rating changes, but off the Leaderboard, the player
+   * lists and the pickers (lib/listedPlayers.ts). Missing for everyone else.
+   */
+  hidden?: true;
 };
 
 type PlayerLastGame = {
