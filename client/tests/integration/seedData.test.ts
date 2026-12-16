@@ -9,7 +9,7 @@ import type { Match, Player, Season } from "@/lib/types";
 // The seed datasets' accounts and leagues (#327), read back through the app's
 // own routes: what `pnpm redis:seed` writes is what the account and settings
 // pages show with the accounts toggle on. The accounts are documented in the
-// README and CLAUDE.md; this test keeps those docs honest.
+// README and docs/accounts.md; this test keeps those docs honest.
 
 const PASSWORD = "ponghub-seed";
 const OFFICE = "legacy";

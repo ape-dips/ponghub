@@ -46,7 +46,7 @@ test.beforeAll(async ({ request }) => {
       `Preview answered ${res.status()} (${res.headers()["location"] ?? "no redirect"}) for /robots.txt: Deployment Protection is blocking the smoke test. ` +
         (hasSecret
           ? "VERCEL_AUTOMATION_BYPASS_SECRET is set but was rejected: check it matches the project's Protection Bypass for Automation secret."
-          : "Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (see CLAUDE.md, \"Preview smoke test\")."),
+          : "Add the repo secret VERCEL_AUTOMATION_BYPASS_SECRET (see docs/testing.md, \"Preview smoke test\")."),
     );
   }
 });

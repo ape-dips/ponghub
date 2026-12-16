@@ -24,6 +24,10 @@ hierarchy" in a table view to see the tree.
 so split it. If a feature has only one task, collapse it into a task. Epics are
 never worked on directly. They close when all their sub-issues close.
 
+**Builder tasks are at most size M.** An agent's cost grows faster than the
+size of its issue (`docs/agent-team.md`, Cost), so split L work when planning:
+the API apart from the UI, polish and critique fixes apart from the feature.
+
 ## Fields
 
 | Field | Values | Notes |
