@@ -2,7 +2,7 @@ name: CI
 
 # The cheap tier: lint, typecheck, unit and integration tests, about a minute.
 # Runs on every PR push (drafts included) and on main whenever client/ changes.
-# The browser tiers are e2e.yml and visual.yml. Test ladder: CLAUDE.md, "Testing".
+# The browser tiers are e2e.yml and visual.yml. Test ladder: docs/testing.md.
 
 on:
   pull_request:

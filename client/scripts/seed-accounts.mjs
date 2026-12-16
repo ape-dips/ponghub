@@ -4,7 +4,7 @@
 // never touch Math.random, so the legacy league's data (which the visual suite
 // freezes) stays exactly as it was. seed-writer.mjs stores them.
 //
-// Every account signs in with SEED_PASSWORD. It is public (README, CLAUDE.md):
+// Every account signs in with SEED_PASSWORD. It is public (README, docs/accounts.md):
 // local and preview data only. Ids start with "seed-", which is how the writer
 // finds and replaces the previous seed's accounts and leagues and leaves
 // everything else alone.
