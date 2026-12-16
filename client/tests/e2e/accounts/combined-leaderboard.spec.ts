@@ -85,7 +85,9 @@ test.describe("combined Leaderboard", () => {
     const showAll = page.getByRole("button", { name: /^Show all \d+ players$/ });
     if (await showAll.isVisible()) await showAll.click();
     const row = rowOf(page, players[0].name);
-    await expect(row.getByText(league.name, { exact: true })).toBeVisible();
+    // The League cell's link is still in the DOM, only hidden below `sm`.
+    await expect(row.getByText(league.name, { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(row.getByRole("link", { name: league.name })).toBeHidden();
     await expect(page.getByRole("columnheader", { name: "League" })).toBeHidden();
     await expectNoA11yViolations(page);
   });
