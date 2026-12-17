@@ -53,6 +53,32 @@ export class UserService {
     return this.storage.findUser(id);
   }
 
+  /**
+   * A Better Auth user's record (#354), keyed by Better Auth's id and made empty
+   * (no memberships) when there is none: when Better Auth creates the user, or
+   * for a user whose record is gone because Redis was reset and Postgres wasn't.
+   * The email is Better Auth's, never stored here.
+   */
+  async ensureBetterAuthUser(authUser: { id: string; name: string; email: string; createdAt: Date }): Promise<UserRecord> {
+    const withEmail = (user: UserRecord): UserRecord => ({ ...user, email: authUser.email });
+    const existing = await this.storage.findRecord(authUser.id);
+    if (existing) return withEmail(existing);
+    return this.storage.withWriteLock(async () => {
+      const current = await this.storage.findRecord(authUser.id);
+      if (current) return withEmail(current);
+      const user: UserRecord = {
+        id: authUser.id,
+        name: authUser.name,
+        tokenVersion: 0,
+        createdAt: new Date(authUser.createdAt).toISOString(),
+        memberships: [],
+        betterAuth: true,
+      };
+      await this.storage.saveUser(user);
+      return withEmail(user);
+    });
+  }
+
   /** Creates an account. Hashes before taking the lock, so the lock stays short. */
   async signUp(
     { email, password, name }: { email: string; password: string; name: string },

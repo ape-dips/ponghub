@@ -6,6 +6,8 @@ import { fakeMail } from "../integration/harness/mail";
 
 // Postgres in memory (PGlite), as the integration harness gives every test file.
 vi.mock("@/lib/server/accounts/database", () => import("../integration/harness/authDatabase"));
+// Redis in memory: a new user gets its account record there (#354).
+vi.mock("@/lib/server/redis", () => import("../integration/harness/fakeRedis"));
 // What the app handed to Next's after(), to run once the response is sent.
 const afterTasks = vi.hoisted(() => [] as Promise<unknown>[]);
 vi.mock("next/server", async (importOriginal) => ({

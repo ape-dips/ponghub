@@ -70,6 +70,16 @@ export function storedMemberships(userId: string): unknown {
   return (fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: unknown } | undefined)?.memberships;
 }
 
+/** A user's record (`auth:user:<id>`) as stored, or undefined when there is none. */
+export function storedAccount(userId: string): Record<string, unknown> | undefined {
+  return fakeRedisStore.getRaw(`auth:user:${userId}`) as Record<string, unknown> | undefined;
+}
+
+/** Deletes a user's record (`auth:user:<id>`), the way the stores drift when Redis is reset and the accounts database isn't (#354). */
+export function forgetAccount(userId: string) {
+  fakeRedisStore.deleteRaw(`auth:user:${userId}`);
+}
+
 /** Makes a user record look like one saved before groups (#261): no memberships field. */
 export function dropMemberships(userId: string) {
   const user = { ...(fakeRedisStore.getRaw(`auth:user:${userId}`) as Record<string, unknown>) };

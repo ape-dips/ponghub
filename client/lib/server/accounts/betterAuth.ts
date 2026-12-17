@@ -87,6 +87,27 @@ export const auth = betterAuth({
     sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
   },
 
+  // Every user gets a record in Redis under Better Auth's id (#354): the leagues
+  // they're in, their players there, whether they're a site admin. Empty at first;
+  // currentUser() makes it too, for a user whose record is gone. Imported where
+  // it's used, like the mail module (server-only code, see above).
+  databaseHooks: {
+    user: {
+      create: {
+        // The user is already saved when this runs: a Redis error is logged, not
+        // turned into a failed sign-up. currentUser() makes the record on first use.
+        after: async (user) => {
+          try {
+            const { UserService } = await import("@/lib/server/accounts/users");
+            await new UserService().ensureBetterAuthUser(user);
+          } catch (error) {
+            console.error("Could not save the account record of a new Better Auth user", error);
+          }
+        },
+      },
+    },
+  },
+
   // Limits per client IP, counted in Postgres so every Vercel instance shares them:
   // Better Auth's defaults (sign-up and sign-in 3 per 10 seconds, the verification
   // email 3 a minute, the rest 100 per 10 seconds). Without Vercel's header (a local
