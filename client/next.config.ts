@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 import { GIT_LOG_FORMAT, parseGitLog, type ChangelogEntry } from "./lib/changelog";
 import { CHANGELOG_EDITS, CHANGELOG_SINCE } from "./lib/changelogEdits";
+import { API_CSP, STATIC_SECURITY_HEADERS } from "./lib/securityHeaders";
 import { vercelEnvFor } from "./lib/vercelEnv";
 
 const git = (...args: string[]) =>
@@ -70,8 +71,11 @@ const nextConfig: NextConfig = {
             key: "X-Robots-Tag",
             value: "noindex, nofollow, noarchive, nosnippet",
           },
+          ...STATIC_SECURITY_HEADERS,
         ],
       },
+      // Pages get theirs, with a nonce, from proxy.ts (#362).
+      { source: "/backend/:path*", headers: [{ key: "Content-Security-Policy", value: API_CSP }] },
     ];
   },
 };
