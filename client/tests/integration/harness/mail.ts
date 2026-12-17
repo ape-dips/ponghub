@@ -14,6 +14,8 @@ export type SentMail = { from: string; to: string[]; subject: string; text: stri
 type Options = {
   /** Resend refuses the message with this status and error body. */
   fail?: { status: number; name: string; message: string };
+  /** Resend answers only once this settles, like a slow network. */
+  until?: Promise<unknown>;
 };
 
 export function fakeMail(initial: Options = {}) {
@@ -28,6 +30,7 @@ export function fakeMail(initial: Options = {}) {
       throw new Error(`Unexpected fetch in a test: ${url}`);
     }
     authorizations.push(new Headers(init.headers).get("authorization"));
+    await options.until;
     if (options.fail) {
       const { status, ...error } = options.fail;
       return Response.json({ statusCode: status, ...error }, { status });

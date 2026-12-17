@@ -1,0 +1,48 @@
+// A browser for Better Auth's endpoints (#353) under /backend/auth: the same
+// cookie jar as accounts.ts, on the app's own origin (BETTER_AUTH_URL in
+// vitest.config.ts), which Better Auth trusts. HTTP only, like the rest of the
+// harness. Better Auth needs its tables: call migrateAuthDatabase() in beforeAll.
+import { browser } from "./accounts";
+
+export const APP_ORIGIN = "http://localhost:3000";
+
+export type EmailAccount = { email: string; password: string; name: string };
+
+// The database lasts for the whole test file, so every test signs up its own Kari.
+let count = 0;
+export function newKari(): EmailAccount {
+  count += 1;
+  return { email: `kari${count}@nordlys.test`, password: "kari-plays-backhand", name: "Kari" };
+}
+
+export type BetterAuthUser = { id: string; email: string; name: string; emailVerified: boolean };
+export type SessionBody = { user: BetterAuthUser; session: { id: string; userId: string } } | null;
+export type SignUpBody = { token: string | null; user: BetterAuthUser };
+export type ErrorBody = { code: string; message: string };
+
+type Options = { account?: EmailAccount; origin?: string; ip?: string };
+
+/** A browser that signs up and in as `account` unless told otherwise. */
+export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip }: Options = {}) {
+  const page = browser({ origin });
+  // Vercel's client IP header, which Better Auth's rate limits read. None: a local server.
+  const headers: Record<string, string> = ip ? { "x-vercel-forwarded-for": ip } : {};
+
+  return {
+    send: page.send,
+    account,
+    setCookie: page.setCookie,
+    signUp: <T = SignUpBody>(changes: Partial<EmailAccount> = {}) =>
+      page.send<T>("POST", "/backend/auth/sign-up/email", { ...account, ...changes }, headers),
+    signIn: <T = SignUpBody>(email = account.email, password = account.password) =>
+      page.send<T>("POST", "/backend/auth/sign-in/email", { email, password }, headers),
+    signOut: () => page.send("POST", "/backend/auth/sign-out", {}, headers),
+    session: () => page.send<SessionBody>("GET", "/backend/auth/get-session", undefined, headers),
+    /** Opens a link from an email, as the user would. */
+    open: (link: string) => page.send("GET", link, undefined, headers),
+    /** Better Auth's session cookie's `name=value`, or null when signed out. */
+    cookieValue(): string | null {
+      return page.held(/session_token$/);
+    },
+  };
+}

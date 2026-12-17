@@ -35,7 +35,9 @@ export function browser({ origin = "http://localhost", ip = "203.0.113.20" } = {
 
   return {
     send,
-    get: <T = AccountBody>(path: string) => send<T>("GET", path),
+    /** The first cookie whose name matches, as `name=value`, or null. */
+    held,
+    get:<T = AccountBody>(path: string) => send<T>("GET", path),
     post: <T = AccountBody>(path: string, body?: unknown) => send<T>("POST", path, body),
     signUp: (account: Partial<typeof NORA> & { inviteCode?: unknown } = {}) => send("POST", "/backend/auth/signup", { ...NORA, ...account }),
     signIn: (email = NORA.email, password = NORA.password) => send("POST", "/backend/auth/signin", { email, password }),
