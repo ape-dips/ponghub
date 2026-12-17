@@ -14,23 +14,27 @@
 //      checks every page, as CI does on every PR that is ready for review.
 //
 // Steps 3 and 4 hold one of PONGHUB_BROWSER_SLOTS (default 1) machine-wide
-// slots, so two agents verifying at once take turns with their browsers. Two
-// verifies running their browsers together peaked at ~7.5 GB and 150 browser
-// processes, leaving the owner's laptop with about 1 GB free.
+// slots, the same one every local Playwright run takes (run-playwright.mjs), so
+// two agents verifying at once take turns with their browsers. Two verifies
+// running their browsers together peaked at ~7.5 GB and 150 browser processes,
+// leaving the owner's laptop with about 1 GB free. Everything runs at
+// below-normal priority (local-load.mjs).
 //
 // Output of the parallel steps is buffered and printed per step, so it doesn't
 // interleave. Visual regression isn't here: its baselines are Linux-only, so it
 // runs in CI.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes, tournamentRoutes } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
 import { keepAwake } from "./keep-awake.mjs";
-import { accountsBuildEnv, ensureBuild, withSlot } from "./prod-build.mjs";
+import { lowerPriority } from "./local-load.mjs";
+import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
+import { runPlaywright, withBrowserSlot } from "./run-playwright.mjs";
 
+lowerPriority();
 keepAwake();
 const full = process.argv.includes("--full");
 
@@ -41,7 +45,6 @@ const bin = {
   eslint: path.join(modules, "eslint/bin/eslint.js"),
   tsc: path.join(modules, "typescript/bin/tsc"),
   vitest: path.join(modules, "vitest/vitest.mjs"),
-  playwright: path.join(modules, "@playwright/test/cli.js"),
 };
 
 // The tools get the caller's environment. Only the build sees .env.local, the
@@ -90,10 +93,7 @@ try {
   report([{ name: "build", ok: false, output: error.message, seconds: Math.round((Date.now() - started) / 1000) }], "e2e");
 }
 
-const playwright = (args, env = {}) =>
-  new Promise((done) =>
-    spawn(process.execPath, [bin.playwright, ...args], { env: { ...callerEnv, ...env }, stdio: "inherit" }).on("exit", (code) => done(code ?? 1)),
-  );
+const playwright = (args, env = {}) => runPlaywright(args, { env: { ...callerEnv, ...env } });
 
 // The layout checks are the heaviest step (every page × 5 widths × 3 datasets,
 // one browser per worker). Locally, check what the change can reach; a change
@@ -119,8 +119,9 @@ async function browserSteps() {
 }
 
 const slots = Number(process.env.PONGHUB_BROWSER_SLOTS) || 1;
-const [e2e, layout] = await withSlot(path.join(tmpdir(), "ponghub-browser-slots"), slots, browserSteps, {
-  onWait: () => console.log(`\n▶ another verify on this machine is running its browser tests; waiting for it (PONGHUB_BROWSER_SLOTS=${slots})`),
+const [e2e, layout] = await withBrowserSlot(browserSteps, {
+  slots,
+  onWait: () => console.log(`\n▶ another Playwright run on this machine is using the browsers; waiting for it (PONGHUB_BROWSER_SLOTS=${slots})`),
 });
 
 const failed = [e2e && "e2e", layout && "layout checks"].filter(Boolean);

@@ -7,15 +7,19 @@
 // Skips the build when PLAYWRIGHT_BASE_URL (app already running, as in CI) or
 // PLAYWRIGHT_DEV=1 (dev server) is set. The accounts config always serves its
 // own toggle-on build (.next-accounts), so it always builds that one.
-import { spawn } from "node:child_process";
+//
+// Below-normal priority, one Playwright run at a time across the machine, and
+// `pnpm test:e2e -- <spec>` running only that spec: see run-playwright.mjs.
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { keepAwake } from "./keep-awake.mjs";
+import { lowerPriority } from "./local-load.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
+import { playwrightArgs, runPlaywright } from "./run-playwright.mjs";
 
+lowerPriority();
 keepAwake();
 
-const args = process.argv.slice(2);
+const args = playwrightArgs(process.argv.slice(2));
 const accounts = args.some((arg) => arg.includes("playwright.accounts.config"));
 const playwrightEnv = { ...process.env };
 if (accounts || (!process.env.PLAYWRIGHT_BASE_URL && process.env.PLAYWRIGHT_DEV !== "1")) {
@@ -29,6 +33,4 @@ if (accounts || (!process.env.PLAYWRIGHT_BASE_URL && process.env.PLAYWRIGHT_DEV 
   }
 }
 
-const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
-const child = spawn(process.execPath, [cli, ...args], { env: playwrightEnv, stdio: "inherit" });
-child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+process.exit(await runPlaywright(args, { env: playwrightEnv }));
