@@ -1,9 +1,13 @@
 // PreToolUse (Bash|PowerShell): agents never merge pull requests or push to
-// main, because main deploys to ponghub.no. GitHub's "Protect main" ruleset
+// main, because main deploys to ponghub.no. The one exception is merging from
+// the main checkout when the owner turned it on there with
+// PONGHUB_ALLOW_MERGE=1 (env in that checkout's .claude/settings.local.json):
+// the orchestrator merges green PRs, builders in linked worktrees never can. GitHub's "Protect main" ruleset
 // lets the owner's login bypass it, and agents use that login, so this hook is
 // the guard for agents. It also holds PR titles to conventional commits, which
 // .github/workflows/pr-title.yml checks again on GitHub.
 import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
 import { parseCommitTitle, TITLE_HELP } from "../../client/lib/conventionalCommits.ts";
 import { readHookInput } from "./lib.mjs";
 
@@ -76,17 +80,21 @@ function titleOf(args) {
   return null;
 }
 
-/** Why the command must not run, or null when it is fine. */
-export function blockReason(command, currentBranch) {
+/**
+ * Why the command must not run, or null when it is fine. `mergeAllowed` lets
+ * merges through (the main checkout with PONGHUB_ALLOW_MERGE=1); pushes to main
+ * stay blocked either way.
+ */
+export function blockReason(command, currentBranch, { mergeAllowed = false } = {}) {
   for (const words of segments(command ?? "")) {
     const pr = after(words, "gh", "pr");
-    if (pr?.[0] === "merge") return MERGE;
+    if (pr?.[0] === "merge" && !mergeAllowed) return MERGE;
     if (pr?.[0] === "create" || pr?.[0] === "edit") {
       const title = titleOf(pr.slice(1));
       if (title !== null && !parseCommitTitle(title)) return `Blocked: "${title}" isn't a conventional commit. ${TITLE_HELP}`;
     }
     const api = after(words, "gh", "api");
-    if (api?.some((a) => /\/pulls\/\d+\/merge\b|mergePullRequest|enablePullRequestAutoMerge/.test(a))) return MERGE;
+    if (!mergeAllowed && api?.some((a) => /\/pulls\/\d+\/merge\b|mergePullRequest|enablePullRequestAutoMerge/.test(a))) return MERGE;
     const push = after(words, "git", "push");
     if (push && pushesToMain(push, currentBranch)) return PUSH;
   }
@@ -101,11 +109,32 @@ function currentBranchIn(cwd) {
   }
 }
 
+/** True in the repo's main checkout, false in a linked worktree (or outside git). */
+export function isMainCheckout(cwd) {
+  try {
+    const [gitDir, commonDir] = execFileSync("git", ["rev-parse", "--absolute-git-dir", "--git-common-dir"], { cwd, encoding: "utf8" })
+      .trim()
+      .split(/\r?\n/);
+    const same = (x) => (process.platform === "win32" ? resolve(x).toLowerCase() : resolve(x));
+    return same(resolve(cwd, commonDir)) === same(gitDir);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Merging is allowed only in the main checkout, and only when the owner set PONGHUB_ALLOW_MERGE=1 there.
+ * @param {string} cwd
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const mergeAllowedIn = (cwd, env = process.env) => env.PONGHUB_ALLOW_MERGE === "1" && isMainCheckout(cwd);
+
 // Only act when run as the hook, not when the tests import blockReason.
 if (process.argv[1]?.endsWith("guard-main.mjs")) {
   const input = readHookInput();
   const command = input.tool_input?.command;
-  const reason = command ? blockReason(command, currentBranchIn(input.cwd ?? process.cwd())) : null;
+  const cwd = input.cwd ?? process.cwd();
+  const reason = command ? blockReason(command, currentBranchIn(cwd), { mergeAllowed: mergeAllowedIn(cwd) }) : null;
   if (reason) {
     process.stdout.write(
       JSON.stringify({
