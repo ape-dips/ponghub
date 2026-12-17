@@ -12,25 +12,38 @@
 // for playwright.accounts.config.ts. It runs next to the toggle-off e2e server.
 // That namespace is cleared on every start, so each run begins like CI's fresh
 // Redis: its sign-ups would otherwise count against the next run's limit of 10
-// per IP per hour (#294).
+// per IP per hour (#294). Its Postgres database (`<worktree database>_accounts`)
+// is recreated on every start for the same reason.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { clearLocalPrefix } from "./clear-redis-prefix.mjs";
 import { lowerPriority } from "./local-load.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
-import { LOCAL_AUTH_SECRET, LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
+import { prepareDatabase } from "./local-db.mjs";
+import {
+  LOCAL_AUTH_SECRET,
+  LOCAL_BETTER_AUTH_SECRET,
+  LOCAL_SHARED_SECRET,
+  currentWorktreeEnv,
+  databaseWithSuffix,
+} from "./worktree-env.mjs";
 
 // Below normal, so the server yields to the owner's apps (local-load.mjs).
 lowerPriority();
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const accounts = process.argv.includes("--accounts");
-const { e2ePort, accountsPort, keyPrefix } = currentWorktreeEnv();
+const { e2ePort, accountsPort, keyPrefix, databaseUrl } = currentWorktreeEnv();
+const port = accounts ? accountsPort : e2ePort;
 const base = {
   ...process.env,
   PONGHUB_KEY_PREFIX: accounts ? `${keyPrefix}accounts:` : keyPrefix,
   PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
   PONGHUB_AUTH_SECRET: process.env.PONGHUB_AUTH_SECRET?.trim() || LOCAL_AUTH_SECRET,
+  DATABASE_URL: accounts ? databaseWithSuffix(databaseUrl, "_accounts") : databaseUrl,
+  BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET?.trim() || LOCAL_BETTER_AUTH_SECRET,
+  // The URL the browser uses: localhost for the accounts run (playwright.accounts.config.ts).
+  BETTER_AUTH_URL: `http://${accounts ? "localhost" : "127.0.0.1"}:${port}`,
   // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
   PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
   NEXT_TELEMETRY_DISABLED: "1",
@@ -48,6 +61,10 @@ if (env.KV_USE_LOCAL_REDIS === "1") {
     console.info(`Cleared ${cleared} keys under "${env.PONGHUB_KEY_PREFIX}" for a fresh accounts run.`);
   }
   run("node scripts/seed-local-redis.mjs --if-empty");
+  if (!(await prepareDatabase(env.DATABASE_URL, { fresh: accounts, env }))) {
+    console.error("Is Postgres running? (pnpm redis:up)");
+    process.exit(1);
+  }
 }
 await ensureBuild(env);
-run(`next start --port ${accounts ? accountsPort : e2ePort}`);
+run(`next start --port ${port}`);
