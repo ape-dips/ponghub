@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 // The hook lives outside client/ because Claude Code runs it from .claude/hooks.
-import { blockReason } from "../../../.claude/hooks/guard-main.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { blockReason, isMainCheckout, mergeAllowedIn } from "../../../.claude/hooks/guard-main.mjs";
 
 const onFeature = (command: string) => blockReason(command, "task/12-thing");
 const onMain = (command: string) => blockReason(command, "main");
@@ -94,6 +98,42 @@ describe("guard-main hook", () => {
       `gh pr view 12 --json title`,
     ])("allows %s", (command) => {
       expect(onFeature(command)).toBeNull();
+    });
+  });
+
+  describe("merging from the main checkout (PONGHUB_ALLOW_MERGE)", () => {
+    const allowed = (command: string) => blockReason(command, "main", { mergeAllowed: true });
+
+    it.each(["gh pr merge 194 --squash --delete-branch", "gh api -X PUT repos/ape-dips/ponghub/pulls/12/merge"])(
+      "allows %s when merging is allowed",
+      (command) => {
+        expect(allowed(command)).toBeNull();
+      },
+    );
+
+    it("still blocks pushing to main when merging is allowed", () => {
+      expect(allowed("git push origin main")).toMatch(/main deploys to production/);
+    });
+
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), "guard-main-")));
+    const main = join(root, "repo");
+    const linked = join(root, "linked");
+    const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" });
+    execFileSync("git", ["init", "-q", main]);
+    git(main, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "init");
+    git(main, "worktree", "add", "-q", linked);
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+    it("tells the main checkout from a linked worktree", () => {
+      expect(isMainCheckout(main)).toBe(true);
+      expect(isMainCheckout(linked)).toBe(false);
+    });
+
+    it("allows merging only in the main checkout with PONGHUB_ALLOW_MERGE=1", () => {
+      expect(mergeAllowedIn(main, { PONGHUB_ALLOW_MERGE: "1" })).toBe(true);
+      expect(mergeAllowedIn(linked, { PONGHUB_ALLOW_MERGE: "1" })).toBe(false);
+      expect(mergeAllowedIn(main, {})).toBe(false);
+      expect(mergeAllowedIn(main, { PONGHUB_ALLOW_MERGE: "true" })).toBe(false);
     });
   });
 });
