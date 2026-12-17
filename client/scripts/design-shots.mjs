@@ -10,15 +10,17 @@
 //   --label <name>      output folder under design-shots/ (default current)
 //   --base <ref>        branch to diff against for --routes affected and --before (default main)
 //   --before            copy the base branch's visual baselines into design-shots/before/ for a before/after view
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes, tournamentRoutes } from "../tests/design/routes.mjs";
 import { affectedRoutes, changedFiles, readClientFile } from "./design-affected-routes.mjs";
 import { keepAwake } from "./keep-awake.mjs";
+import { lowerPriority } from "./local-load.mjs";
+import { runPlaywright } from "./run-playwright.mjs";
 
+lowerPriority();
 keepAwake();
 
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,10 +71,8 @@ const env = {
   DESIGN_DATASETS: option("datasets", "all") === "all" ? "" : option("datasets"),
   DESIGN_STATES: option("states", "all"),
 };
-const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
-const child = spawn(process.execPath, [cli, "test", "-c", "playwright.design.config.ts"], { cwd: clientDir, env, stdio: "inherit" });
-child.on("exit", (code) => {
-  const dir = path.join("design-shots", label);
-  console.log(`\nDesign shots: ${dir}/summary.md (read first) and ${dir}/index.html`);
-  process.exit(code ?? 1);
-});
+// One Playwright run at a time across the machine, below-normal priority (run-playwright.mjs).
+const code = await runPlaywright(["test", "-c", "playwright.design.config.ts"], { cwd: clientDir, env });
+const dir = path.join("design-shots", label);
+console.log(`\nDesign shots: ${dir}/summary.md (read first) and ${dir}/index.html`);
+process.exit(code);

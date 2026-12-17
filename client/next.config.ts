@@ -52,8 +52,9 @@ const nextConfig: NextConfig = {
     // Workers for type checking, page data and static generation. The default
     // is one per core less one (19 on a 20-thread laptop) for 17 pages: measured
     // on the owner's laptop, 4 built in 10-13s against 15-28s, with 8 Node
-    // processes and 0.4 GB instead of 24 and 1.4 GB. CI and Vercel have ~4 cores.
-    cpus: 4,
+    // processes and 0.4 GB instead of 24 and 1.4 GB. CI and Vercel have ~4 cores
+    // and keep 4. Locally 2, so a build leaves the laptop usable (#368).
+    cpus: process.env.CI || process.env.VERCEL ? 4 : 2,
   },
   typescript: {
     // Type-check the app only. The default tsconfig.json also covers tests/**

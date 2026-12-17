@@ -17,6 +17,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { clearLocalPrefix } from "./clear-redis-prefix.mjs";
+import { lowerPriority } from "./local-load.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
 import { prepareDatabase } from "./local-db.mjs";
 import {
@@ -27,6 +28,8 @@ import {
   databaseWithSuffix,
 } from "./worktree-env.mjs";
 
+// Below normal, so the server yields to the owner's apps (local-load.mjs).
+lowerPriority();
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const accounts = process.argv.includes("--accounts");

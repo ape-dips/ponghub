@@ -3,10 +3,13 @@
 // playwright.visual.config.ts. Shares the production build with e2e (scripts/prod-build.mjs).
 import { spawnSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { lowerPriority } from "../../scripts/local-load.mjs";
 import { ensureBuild } from "../../scripts/prod-build.mjs";
 import { LOCAL_SHARED_SECRET } from "../../scripts/worktree-env.mjs";
 import { VISUAL_KEY_PREFIX, VISUAL_PORT } from "./constants.mjs";
 
+// Below normal, so the server yields to the owner's apps (scripts/local-load.mjs).
+lowerPriority();
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const preload = "--import=./tests/visual/freeze-time.mjs";

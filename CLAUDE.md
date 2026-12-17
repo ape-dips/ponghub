@@ -66,7 +66,7 @@ Every git worktree gets its own dev port, Redis namespace and Postgres database 
 | Main checkout | 3000 | _(none)_ | `ponghub` |
 | Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` | `ponghub_wt_<folder>` |
 
-`PORT` (or `pnpm dev -- --port N`), `PONGHUB_KEY_PREFIX` and `DATABASE_URL` override them. e2e serves a production build on the dev port + 1000, visual regression on + 2000 and the accounts e2e on + 4000; layout checks and design shots start their own servers. Builds are shared and reused while their inputs are unchanged. Heavy tools are capped, and machine-wide slots (`PONGHUB_BUILD_SLOTS`, `PONGHUB_BROWSER_SLOTS`) make worktrees take turns. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis and Postgres running (`pnpm redis:up`, shared by all worktrees). Ports, prefixes, the shared builds, load limits, keep-awake and leftover processes: **`docs/parallel-worktrees.md`**.
+`PORT` (or `pnpm dev -- --port N`), `PONGHUB_KEY_PREFIX` and `DATABASE_URL` override them. e2e serves a production build on the dev port + 1000, visual regression on + 2000 and the accounts e2e on + 4000; layout checks and design shots start their own servers. Builds are shared and reused while their inputs are unchanged. Heavy tools are capped and run at below-normal priority, and machine-wide slots (`PONGHUB_BUILD_SLOTS`, `PONGHUB_BROWSER_SLOTS`) make worktrees take turns: one local Playwright run at a time. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis and Postgres running (`pnpm redis:up`, shared by all worktrees). Ports, prefixes, the shared builds, load limits, keep-awake and leftover processes: **`docs/parallel-worktrees.md`**.
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -234,7 +234,9 @@ RESEND_API_KEY=           # Account emails (#352) through Resend, from noreply@p
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
 PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
-PONGHUB_BROWSER_SLOTS=1   # Local only: how many verify runs may run their browser tests at once across worktrees
+PONGHUB_BROWSER_SLOTS=1   # Local only: how many Playwright runs (e2e, layout, design shots, verify's browser steps) may run at once across worktrees
+PONGHUB_LOCAL_WORKERS=2   # Local only: Playwright workers for e2e, accounts e2e, layout checks and design shots (CI keeps its own)
+PONGHUB_PRIORITY=normal   # Local only: don't lower builds, test runs and agents to below-normal priority
 PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
 AZURE_SPEECH_ENDPOINT=    # Voice recording (docs/voice-recording.md): Speech resource; unset = /backend/voice answers 503
 AZURE_SPEECH_KEY=
@@ -306,7 +308,7 @@ Never commit `.env.production.local` — it contains production secrets.
 
 ## Agent Team
 
-PongHub is built by a team of agents (PM, designer, tester, builder, reviewer) running in parallel worktrees under herdr. Roles, model choice, the issue flow, the definition of done and the merge policy are in **`docs/agent-team.md`**. Start agents with `client/scripts/agent-worktree.sh`. Builders stop once their PR is ready; the orchestrator watches CI and the agents' cost (`client/scripts/watch-agents.sh`).
+PongHub is built by a team of agents (PM, designer, tester, builder, reviewer) running in parallel worktrees under herdr. Roles, model choice, the issue flow, the definition of done and the merge policy are in **`docs/agent-team.md`**. Start agents with `client/scripts/agent-worktree.sh`. Builders stop once their PR is ready; the orchestrator watches CI and when the agents are done (`client/scripts/watch-agents.sh`).
 
 ## GitHub Issues & Project Board
 

@@ -52,10 +52,16 @@ $(cat "$prompt_file")"
   echo "$started"
   # Keep Windows out of Modern Standby while the agent runs: locked, the laptop
   # would otherwise freeze it until someone unlocks (scripts/keep-awake.mjs).
+  # And run it at below-normal priority, so everything it starts (builds,
+  # servers, browsers) inherits that and yields to the owner's apps
+  # (scripts/local-load.mjs; PONGHUB_PRIORITY=normal turns it off).
   local address
   address=$(node -e 'try { console.log(JSON.parse(process.argv[1]).address ?? "") } catch { console.log("") }' "$started")
   pid=$([ -n "$address" ] && "$HC" get --json "$address" | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s).pid ?? "") } catch { console.log("") } })')
-  if [ -n "$pid" ]; then node "$ROOT/client/scripts/keep-awake.mjs" "$pid"; fi
+  if [ -n "$pid" ]; then
+    node "$ROOT/client/scripts/keep-awake.mjs" "$pid"
+    (cd "$ROOT/client" && node -e 'import("./scripts/local-load.mjs").then((m) => m.lowerPriority(Number(process.argv[1])))' "$pid")
+  fi
 }
 
 remove() {
