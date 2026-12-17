@@ -32,7 +32,7 @@ describe("sending through Resend", () => {
     expect(message.to).toEqual(["kari@example.test"]);
     expect(message.subject).toBe("Verify your email for PongHub");
     expect(linkIn(message)).toBe(URL_WITH_QUERY);
-    expect(message.html).toContain(`href="${URL_WITH_QUERY.replace("&", "&amp;")}"`);
+    expect(message.html).toContain(`href="${URL_WITH_QUERY.replaceAll("&", "&amp;")}"`);
     expect(mail.authorizations).toEqual([`Bearer ${RESEND_API_KEY}`]);
   });
 
@@ -86,7 +86,7 @@ describe("the emails' copy", () => {
 
   it("follows the rubric's tone: no exclamation marks, please or successfully", () => {
     for (const email of emails) {
-      for (const part of [email.subject, email.text, email.html.replace(/<[^>]+>/g, "")]) {
+      for (const part of [email.subject, email.text, email.html]) {
         expect(part).not.toMatch(/!|please|successfully/i);
       }
     }
