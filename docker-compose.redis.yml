@@ -1,3 +1,5 @@
+# The local services: Redis for league data, Postgres for accounts (#351).
+# `pnpm redis:up` starts both from the images pinned here; CI starts this file.
 services:
   redis:
     image: redis:8.10-alpine
@@ -10,6 +12,24 @@ services:
     # Lets `docker compose up --wait` (CI) block until Redis answers.
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  postgres:
+    image: postgres:18-alpine
+    container_name: ponghub-postgres
+    ports:
+      - "5432:5432"
+    # Local only (LOCAL_DATABASE_SERVER in client/scripts/worktree-env.mjs).
+    environment:
+      POSTGRES_USER: ponghub
+      POSTGRES_PASSWORD: ponghub
+    # In memory like Redis: a restart starts both empty, so they stay in step.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # Over TCP: during first start-up a temporary server answers on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ponghub"]
       interval: 2s
       timeout: 3s
       retries: 15

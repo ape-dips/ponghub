@@ -60,8 +60,9 @@ $(cat "$prompt_file")"
 
 remove() {
   local slug=$1 wt="$WT_ROOT/$1"
-  local prefix
+  local prefix database
   prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
+  database=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => { const u = m.currentWorktreeEnv().databaseUrl; console.log(u, m.databaseWithSuffix(u, "_accounts")) })')
   # Servers and test runs started from the worktree outlive the agent that
   # started them (on Windows, stopping a shell leaves its children running).
   node "$ROOT/client/scripts/kill-worktree-processes.mjs" "$wt"
@@ -79,6 +80,11 @@ remove() {
         console.log(`Removed ${keys.length} Redis keys under ${process.env.PREFIX}`);
         await c.quit();
       })();')
+  fi
+  # And its Postgres databases (#351). Skipped with a warning when Postgres isn't running.
+  if [ -n "$database" ]; then
+    # shellcheck disable=SC2086 # two URLs, split on purpose
+    (cd "$ROOT/client" && node scripts/local-db.mjs drop $database) || echo "Postgres databases not dropped: $database"
   fi
 }
 

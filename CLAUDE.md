@@ -34,7 +34,8 @@ All commands run from the `client/` directory using `pnpm`:
 
 ```bash
 pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
-pnpm redis:up               # Start local Redis via Podman or Docker (run this before pnpm dev)
+pnpm redis:up               # Start local Redis and Postgres via Podman or Docker (run this before pnpm dev)
+pnpm db:migrate             # Create this worktree's Postgres database and Better Auth's tables (pnpm dev and the e2e servers do it themselves)
 pnpm redis:seed             # Seed sample data into local Redis (a sample league with Norwegian names, plus accounts and a second league, password ponghub-seed, see README; local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
@@ -58,14 +59,14 @@ pnpm verify                 # Before pushing: lint, typecheck, unit (coverage), 
 
 ### Parallel worktrees
 
-Every git worktree gets its own dev port and Redis namespace (`scripts/worktree-env.mjs`), so several agents can run `pnpm dev` and `pnpm test:e2e` at once:
+Every git worktree gets its own dev port, Redis namespace and Postgres database (`scripts/worktree-env.mjs`), so several agents can run `pnpm dev` and `pnpm test:e2e` at once:
 
-| Checkout | Port | Redis key prefix |
-|----------|------|------------------|
-| Main checkout | 3000 | _(none)_ |
-| Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` |
+| Checkout | Port | Redis key prefix | Postgres database |
+|----------|------|------------------|-------------------|
+| Main checkout | 3000 | _(none)_ | `ponghub` |
+| Linked worktree | 3100–3899, hashed from its path (printed on start) | `wt-<folder>:` | `ponghub_wt_<folder>` |
 
-`PORT` (or `pnpm dev -- --port N`) and `PONGHUB_KEY_PREFIX` override them. e2e serves a production build on the dev port + 1000, visual regression on + 2000 and the accounts e2e on + 4000; layout checks and design shots start their own servers. Builds are shared and reused while their inputs are unchanged. Heavy tools are capped, and machine-wide slots (`PONGHUB_BUILD_SLOTS`, `PONGHUB_BROWSER_SLOTS`) make worktrees take turns. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis running (`pnpm redis:up`, shared by all worktrees). Ports, prefixes, the shared builds, load limits, keep-awake and leftover processes: **`docs/parallel-worktrees.md`**.
+`PORT` (or `pnpm dev -- --port N`), `PONGHUB_KEY_PREFIX` and `DATABASE_URL` override them. e2e serves a production build on the dev port + 1000, visual regression on + 2000 and the accounts e2e on + 4000; layout checks and design shots start their own servers. Builds are shared and reused while their inputs are unchanged. Heavy tools are capped, and machine-wide slots (`PONGHUB_BUILD_SLOTS`, `PONGHUB_BROWSER_SLOTS`) make worktrees take turns. A fresh worktree needs `pnpm install`, a copy of `.env.local`, and Redis and Postgres running (`pnpm redis:up`, shared by all worktrees). Ports, prefixes, the shared builds, load limits, keep-awake and leftover processes: **`docs/parallel-worktrees.md`**.
 
 **.env.local** is gitignored and never committed. It must exist in client/ for the app to start locally. Git worktrees do not inherit it — copy it explicitly:
 ```powershell
@@ -221,6 +222,9 @@ REDIS_URL=redis://localhost:6379
 KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
+DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). Unset in production until #350. Local: pnpm dev and the e2e servers set it per worktree (scripts/worktree-env.mjs)
+BETTER_AUTH_SECRET=       # Better Auth's signing key, 32+ random characters. Local dev/e2e default in scripts/worktree-env.mjs
+BETTER_AUTH_URL=          # The app's base URL for Better Auth. Local dev/e2e: set to the server's own URL
 PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 GITHUB_CLIENT_ID=         # Sign in with GitHub (#268): the OAuth app's client id. Production only, not previews (docs/github-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
