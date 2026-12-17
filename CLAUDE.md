@@ -224,6 +224,7 @@ PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
 PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 GITHUB_CLIENT_ID=         # Sign in with GitHub (#268): the OAuth app's client id. Production only, not previews (docs/github-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
+RESEND_API_KEY=           # Account emails (#352) through Resend, from noreply@ponghub.no. Secret. Unset = the email is printed to the terminal (production refuses)
 
 # Optional
 PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
