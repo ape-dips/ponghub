@@ -100,7 +100,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") return;
       const { checkSignUp } = await import("@/lib/server/accounts/betterAuthSignUp");
-      return { context: { body: await checkSignUp(ctx.body, ctx.request) } };
+      return { context: { body: await checkSignUp(ctx.body, ctx.request, ctx.context.password.config) } };
     }),
   },
 

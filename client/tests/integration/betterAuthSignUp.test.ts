@@ -61,6 +61,24 @@ describe("an invite code at sign-up", () => {
     expect(mail.to(kari.account.email)).toHaveLength(1);
   });
 
+  it("says a short or long password is wrong before it looks at the code, and doesn't count the code", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-17T12:00:00Z"), toFake: ["Date"] });
+    const harstad = await createLeague(await siteAdmin());
+    const kari = emailBrowser({ realIp: "203.0.113.91" });
+
+    for (const password of ["short", "x".repeat(129)]) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const res = await kari.signUp<ErrorBody>({ password, inviteCode: "nope" });
+        expect(res.status).toBe(400);
+        expect(res.body.code).toBe(password === "short" ? "PASSWORD_TOO_SHORT" : "PASSWORD_TOO_LONG");
+      }
+    }
+
+    // Twelve refused sign-ups, none of them counted: the right code still joins.
+    expect((await kari.signUp({ inviteCode: harstad.inviteCode })).status).toBe(200);
+    expect(mail.to(kari.account.email)).toHaveLength(1);
+  });
+
   it("ignores a blank code", async () => {
     const kari = emailBrowser();
 

@@ -15,7 +15,7 @@ import type { AuthUser } from "@/lib/server/accounts/betterAuthUsers";
 // right one joins that league once Better Auth has saved the user.
 
 /** The sign-up body as these hooks read it. Better Auth passes on fields it doesn't know. */
-type SignUpBody = Record<string, unknown> & { name?: unknown; inviteCode?: unknown };
+type SignUpBody = Record<string, unknown> & { name?: unknown; password?: unknown; inviteCode?: unknown };
 
 const inviteCodeIn = (body: SignUpBody | undefined) => (typeof body?.inviteCode === "string" ? body.inviteCode.trim() : "");
 
@@ -30,18 +30,42 @@ function asApiError(error: unknown, code: string): never {
   throw error;
 }
 
+/** Better Auth's own password limits (`ctx.context.password.config`). */
+export type PasswordLimits = { minPasswordLength: number; maxPasswordLength: number };
+
 /**
- * Before the account is made: refuses a blank or too long name, and a wrong
- * invite code (counted against the IP; a blank code is no code). Returns the
- * body with the name trimmed, for Better Auth to use instead.
+ * Better Auth checks the password's length only after this hook, so a short
+ * password with a wrong code would be told the code is wrong first, and the
+ * code counted against the IP for a sign-up that fails anyway. Same codes as Better Auth's.
  */
-export async function checkSignUp(body: SignUpBody | undefined, request: Request | undefined): Promise<SignUpBody> {
+function checkPassword(password: unknown, { minPasswordLength, maxPasswordLength }: PasswordLimits) {
+  if (typeof password !== "string") return; // Better Auth's own validation answers this.
+  if (password.length < minPasswordLength) {
+    throw new APIError("BAD_REQUEST", { code: "PASSWORD_TOO_SHORT", message: "Password too short" });
+  }
+  if (password.length > maxPasswordLength) {
+    throw new APIError("BAD_REQUEST", { code: "PASSWORD_TOO_LONG", message: "Password too long" });
+  }
+}
+
+/**
+ * Before the account is made: refuses a blank or too long name, a password
+ * outside Better Auth's limits, and then a wrong invite code (counted against
+ * the IP; a blank code is no code). Returns the body with the name trimmed, for
+ * Better Auth to use instead.
+ */
+export async function checkSignUp(
+  body: SignUpBody | undefined,
+  request: Request | undefined,
+  limits: PasswordLimits,
+): Promise<SignUpBody> {
   let name: string;
   try {
     name = parseName(body?.name);
   } catch (error) {
     asApiError(error, "INVALID_NAME");
   }
+  checkPassword(body?.password, limits);
   const code = inviteCodeIn(body);
   if (code) {
     try {
