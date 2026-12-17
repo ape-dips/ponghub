@@ -7,7 +7,8 @@ import type { GroupRole } from "@/lib/permissions";
 
 // Accounts live outside any group (#257): one user can belong to several groups.
 // Keys (after the environment prefix):
-//   auth:user:<id>      the user record
+//   auth:user:<id>      the user record. For a Better Auth user (#354) the id is
+//                       Better Auth's, and Postgres has its email (betterAuth: true)
 //   auth:email:<email>  the id of the user with that (normalized) email
 //   auth:github:<id>    the id of the user with that numeric GitHub id (#268)
 //   auth:group-members:<groupId>
@@ -36,7 +37,20 @@ export type UserRecord = {
   createdAt: string;
   /** The groups the user belongs to (#262). Records from before groups load with none. */
   memberships: Membership[];
+  /**
+   * A Better Auth user's record (#354): the user, email included, is in Better
+   * Auth's Postgres under the same id. The stored record has no email; findUser()
+   * adds it, and finds nothing once Postgres has no such user.
+   */
+  betterAuth?: true;
 };
+
+/** Finds a Better Auth user's email by id, or null when Postgres has no such user. */
+export type AuthUserLookup = (id: string) => Promise<{ email: string } | null>;
+
+// Imported when a Better Auth record is read, so code that never meets one (the
+// unit tests, the hand-written sign-in) doesn't load Better Auth.
+const findInBetterAuth: AuthUserLookup = async (id) => (await import("@/lib/server/accounts/betterAuthUsers")).findAuthUser(id);
 
 /** A site admin made from the UI (#324): who made them one, and when. */
 export type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };
@@ -48,6 +62,14 @@ export type { GroupRole };
  * changing player deletes it; missing for an older player linked to it, and for links from before #343.
  */
 export type Membership = { groupId: string; role: GroupRole; playerId?: number; createdForAccount?: true };
+
+/** What saveUser() stores: a Better Auth user's record without the email findUser() added. */
+function stored(user: UserRecord): UserRecord {
+  if (!user.betterAuth) return user;
+  const rest = { ...user };
+  delete rest.email;
+  return rest;
+}
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
 const emailKey = (email: string) => envKey(`auth:email:${email}`);
@@ -62,7 +84,10 @@ export class AccountStorage {
   // KvStorage's lock under the "auth:" namespace: its key is auth:lock:writes.
   private readonly lock: KvStorage;
 
-  constructor(client: RedisClient = new UpstashRedisClient()) {
+  constructor(
+    client: RedisClient = new UpstashRedisClient(),
+    private readonly authUsers: AuthUserLookup = findInBetterAuth,
+  ) {
     this.client = client;
     this.lock = new KvStorage(client, { namespace: "auth:" });
   }
@@ -71,7 +96,20 @@ export class AccountStorage {
     return this.lock.withWriteLock(write);
   }
 
+  /**
+   * The user, or null. A Better Auth user's record comes with its email from
+   * Postgres, and is null when Postgres has no such user any more (#364's
+   * consistency rules): member lists, counts and the site admin pages skip it.
+   */
   async findUser(id: string): Promise<UserRecord | null> {
+    const user = await this.findRecord(id);
+    if (!user?.betterAuth) return user;
+    const found = await this.authUsers(id);
+    return found && { ...user, email: found.email };
+  }
+
+  /** The record as stored, without asking Better Auth whether its user still exists. */
+  async findRecord(id: string): Promise<UserRecord | null> {
     const user = await this.client.getValue<UserRecord>(userKey(id));
     return user && { ...user, memberships: Array.isArray(user.memberships) ? user.memberships : [] };
   }
@@ -110,10 +148,11 @@ export class AccountStorage {
    */
   async saveUser(user: UserRecord): Promise<void> {
     this.requireLock();
-    const before = new Set((await this.findUser(user.id))?.memberships.map((m) => m.groupId) ?? []);
+    const before = new Set((await this.findRecord(user.id))?.memberships.map((m) => m.groupId) ?? []);
     const after = new Set(user.memberships.map((m) => m.groupId));
-    await this.client.setValue(userKey(user.id), user);
-    if (user.email) await this.client.setValue(emailKey(user.email), user.id);
+    await this.client.setValue(userKey(user.id), stored(user));
+    // A Better Auth user's email is Better Auth's: the hand-written sign-in mustn't find it.
+    if (user.email && !user.betterAuth) await this.client.setValue(emailKey(user.email), user.id);
     if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
     const ids = await this.userIds();
     if (!ids.includes(user.id)) await this.client.setValue(USERS, [...ids, user.id]);
@@ -137,7 +176,7 @@ export class AccountStorage {
   async deleteUser(user: UserRecord): Promise<void> {
     await this.saveUser({ ...user, memberships: [] });
     await this.removeGitHubIndex(user);
-    if (user.email) await this.client.deleteKey(emailKey(user.email));
+    if (user.email && !user.betterAuth) await this.client.deleteKey(emailKey(user.email));
     await this.client.setValue(USERS, (await this.userIds()).filter((id) => id !== user.id));
     const admins = await this.storedSiteAdmins();
     if (admins.some((a) => a.userId === user.id)) await this.saveStoredSiteAdmins(admins.filter((a) => a.userId !== user.id));

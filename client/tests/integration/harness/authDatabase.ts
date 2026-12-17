@@ -28,3 +28,15 @@ export async function authTables(): Promise<string[]> {
   );
   return rows.map((row) => row.table_name);
 }
+
+/**
+ * Deletes a user straight from Better Auth's tables, sessions and accounts with
+ * it, the way the stores drift when the accounts database is reset and Redis
+ * isn't (#354). Not something the API does.
+ */
+export async function deleteAuthUser(id: string): Promise<void> {
+  const db = pglite();
+  await db.query(`delete from "session" where "userId" = $1`, [id]);
+  await db.query(`delete from "account" where "userId" = $1`, [id]);
+  await db.query(`delete from "user" where "id" = $1`, [id]);
+}

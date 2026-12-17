@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { NextResponse } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 import { SESSION_TTL_SECONDS, tokenSecret } from "@/lib/server/auth";
 import { issueSessionToken, readSessionToken } from "@/lib/server/accounts/tokens";
 import { UserService } from "@/lib/server/accounts/users";
@@ -98,11 +99,32 @@ export function clearSessionCookie(request: Request, response: NextResponse): Ne
   return setCookie(request, response, "session", "", 0);
 }
 
-/** The signed-in user, or null: no cookie, a bad or expired token, or one from before "sign out everywhere". */
+/**
+ * The signed-in user, or null. Better Auth's session comes first (#354): its
+ * user's record in Redis, made empty if there is none. Then the hand-written
+ * cookie until #356, null for no cookie, a bad or expired token, or one from
+ * before "sign out everywhere".
+ */
 export async function currentUser(request: Request, users = new UserService()): Promise<UserRecord | null> {
+  const authUser = await betterAuthUser(request);
+  if (authUser) return users.ensureBetterAuthUser(authUser);
   const token = readCookie(request, "session");
   const claims = token ? readSessionToken(token) : null;
   if (!claims) return null;
   const user = await users.findUser(claims.userId);
   return user && user.tokenVersion === claims.tokenVersion ? user : null;
+}
+
+/**
+ * The user of Better Auth's session, or null. Better Auth is asked only when the
+ * request has its session cookie (its getSessionCookie(), which reads no database):
+ * every call checks the database schema first, and a deploy without accounts'
+ * Postgres (previews until #350) must keep the hand-written sign-in working.
+ * Imported here, not at the top: every write route loads this module, and with the
+ * toggle off (production) nothing may load Better Auth. Callers check the toggle first.
+ */
+async function betterAuthUser(request: Request) {
+  if (!getSessionCookie(request)) return null;
+  const { sessionAuthUser } = await import("@/lib/server/accounts/betterAuthUsers");
+  return sessionAuthUser(request);
 }
