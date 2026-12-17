@@ -53,3 +53,11 @@ export function extractEnvValue(contents: string, key: string): string | null {
   const withoutComment = commentIndex >= 0 ? trimmed.slice(0, commentIndex) : trimmed;
   return withoutComment.trim();
 }
+/**
+ * The accounts database (Better Auth's Postgres, #351), or null when DATABASE_URL
+ * is unset. Production has none until #350; nothing reads it there yet.
+ * Locally `pnpm dev` and the e2e servers set it per worktree (scripts/worktree-env.mjs).
+ */
+export function databaseUrl(): string | null {
+  return process.env.DATABASE_URL?.trim() || null;
+}

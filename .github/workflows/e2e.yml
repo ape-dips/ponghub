@@ -56,6 +56,9 @@ jobs:
     env:
       KV_USE_LOCAL_REDIS: "1"
       REDIS_URL: redis://localhost:6379
+      # The compose file's Postgres (#351). The accounts e2e server makes its own
+      # database next to it (scripts/e2e-server.mjs --accounts).
+      DATABASE_URL: postgres://ponghub:ponghub@localhost:5432/ponghub
       NEXT_TELEMETRY_DISABLED: "1"
       # Throwaway values: the e2e suite logs in to record matches. Not real
       # secrets, so this also works on Dependabot PRs, which get no secrets.
@@ -70,13 +73,17 @@ jobs:
         with:
           playwright: "true"
 
-      # Same compose file as local dev, so the Redis version Dependabot bumps
-      # there is the one CI tests against.
-      - name: Start Redis
+      # Same compose file as local dev, so the Redis and Postgres versions
+      # Dependabot bumps there are the ones CI tests against.
+      - name: Start Redis and Postgres
         run: docker compose -f ../docker-compose.redis.yml up -d --wait
 
       - name: Seed Redis
         run: pnpm redis:seed
+
+      # Creates the database and Better Auth's tables (#351).
+      - name: Migrate the accounts database
+        run: pnpm db:migrate
 
       # build:prod writes the stamp the layout checks look for, so they reuse
       # this build instead of making their own.

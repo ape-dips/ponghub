@@ -68,8 +68,8 @@ updates:
       prefix: chore
       include: scope
 
-  # Redis image (docker-compose.redis.yml). The single source of the Redis
-  # version: `pnpm redis:up` and CI both read it from that file.
+  # Redis and Postgres images (docker-compose.redis.yml). The single source of
+  # their versions: `pnpm redis:up` and CI both read them from that file.
   - package-ecosystem: docker-compose
     directory: /
     schedule:

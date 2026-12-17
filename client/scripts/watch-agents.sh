@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
-# watch-agents.sh <budget-usd> <terminal>...
-# Prints one line per event: an agent passing the budget (once), finishing, or disappearing.
-# Exits when every agent is done or gone. Meant for Monitor or a background Bash call.
-budget=$1
-shift
+# watch-agents.sh <terminal>...
+# Prints one line per event: an agent finishing or disappearing. Exits when
+# every agent is done or gone. Meant for Monitor or a background Bash call.
+# herdr sometimes doesn't answer on a busy laptop, so an agent is only called
+# gone after `hc get` fails three times in a row.
 pending=" $* "
-warned=" "
 while [ -n "${pending// /}" ]; do
   for t in $pending; do
-    j=$(hc get --json "$t" 2>/dev/null)
+    j=""
+    for attempt in 1 2 3; do
+      j=$(hc get --json "$t" 2>/dev/null)
+      [ -n "$j" ] && break
+      [ "$attempt" -lt 3 ] && sleep 5
+    done
     if [ -z "$j" ]; then
       echo "$t: gone"
       pending=${pending/ $t / }
       continue
     fi
-    cost=$(hc read "$t" 2>/dev/null | grep -oE '\$[0-9.]+ session' | tail -1 | grep -oE '[0-9.]+')
-    if [ -n "$cost" ] && [[ "$warned" != *" $t "* ]] && awk "BEGIN{exit !($cost >= $budget)}"; then
-      echo "$t: passed \$$budget (now \$$cost)"
-      warned="$warned$t "
-    fi
     if echo "$j" | grep -qE '"(status|state)":"(done|idle|exited|dead)"'; then
-      echo "$t: done at \$${cost:-?}"
+      echo "$t: done"
       pending=${pending/ $t / }
     fi
   done

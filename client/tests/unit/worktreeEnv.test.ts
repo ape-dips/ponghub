@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveWorktreeEnv } from "@/scripts/worktree-env.mjs";
+import { LOCAL_DATABASE_SERVER, databaseWithSuffix, resolveWorktreeEnv } from "@/scripts/worktree-env.mjs";
 
 const main = { toplevel: "C:/code/ponghub", gitDir: "C:/code/ponghub/.git", commonDir: "C:/code/ponghub/.git" };
 const wt = (name: string) => ({
@@ -10,7 +10,7 @@ const wt = (name: string) => ({
 
 describe("resolveWorktreeEnv", () => {
   it("keeps port 3000 and unprefixed keys in the main checkout", () => {
-    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, e2ePort: 4000, visualPort: 5000, accountsPort: 7000, keyPrefix: "" });
+    expect(resolveWorktreeEnv(main, {})).toEqual({ port: 3000, e2ePort: 4000, visualPort: 5000, accountsPort: 7000, keyPrefix: "", databaseUrl: `${LOCAL_DATABASE_SERVER}/ponghub` });
   });
 
   it("keeps every worktree's accounts server off Redis's port", () => {
@@ -42,6 +42,29 @@ describe("resolveWorktreeEnv", () => {
       visualPort: 6321,
       accountsPort: 8321,
       keyPrefix: "x:",
+      databaseUrl: `${LOCAL_DATABASE_SERVER}/ponghub_wt_feature_a`,
     });
+  });
+
+  it("gives a linked worktree its own Postgres database (#351)", () => {
+    expect(LOCAL_DATABASE_SERVER).toBe("postgres://ponghub:ponghub@localhost:5432");
+    expect(resolveWorktreeEnv(wt("St-Postgres.2"), {}).databaseUrl).toBe(`${LOCAL_DATABASE_SERVER}/ponghub_wt_st_postgres_2`);
+  });
+
+  it("lets DATABASE_URL override the derived database", () => {
+    expect(resolveWorktreeEnv(wt("feature-a"), { DATABASE_URL: "postgres://u:p@db:5432/x" }).databaseUrl).toBe(
+      "postgres://u:p@db:5432/x",
+    );
+  });
+});
+
+describe("databaseWithSuffix", () => {
+  it("names a second database next to the worktree's, keeping the server and options", () => {
+    expect(databaseWithSuffix(`${LOCAL_DATABASE_SERVER}/ponghub_wt_a`, "_accounts")).toBe(
+      `${LOCAL_DATABASE_SERVER}/ponghub_wt_a_accounts`,
+    );
+    expect(databaseWithSuffix("postgres://u:p@db:5432/x?sslmode=require", "_accounts")).toBe(
+      "postgres://u:p@db:5432/x_accounts?sslmode=require",
+    );
   });
 });

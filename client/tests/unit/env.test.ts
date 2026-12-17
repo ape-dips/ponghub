@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { extractEnvValue } from "@/lib/env";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { databaseUrl, extractEnvValue } from "@/lib/env";
 
 describe("extractEnvValue", () => {
   it("reads quoted secrets with special characters", () => {
@@ -31,5 +31,22 @@ describe("extractEnvValue", () => {
     const content = "PONGHUB_SHARED_SECRET=\"quoted-value\" # trailing comment";
     const value = extractEnvValue(content, "PONGHUB_SHARED_SECRET");
     expect(value).toBe("quoted-value");
+  });
+});
+describe("databaseUrl (#351)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("reads DATABASE_URL, trimmed", () => {
+    vi.stubEnv("DATABASE_URL", " postgres://u:p@db:5432/x ");
+    expect(databaseUrl()).toBe("postgres://u:p@db:5432/x");
+  });
+
+  it("is null when DATABASE_URL is unset or blank, as in production until #350", () => {
+    vi.stubEnv("DATABASE_URL", "");
+    expect(databaseUrl()).toBeNull();
+    vi.stubEnv("DATABASE_URL", "   ");
+    expect(databaseUrl()).toBeNull();
   });
 });

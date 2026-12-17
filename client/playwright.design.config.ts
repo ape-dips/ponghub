@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { ACTIVE_THEME, themes, type ThemeName } from "./lib/themes";
+import { localWorkers } from "./scripts/local-load.mjs";
 import type { DesignOptions } from "./tests/design/fixtures";
 import { selectedViewports, VIEWPORTS } from "./tests/design/viewports";
 
@@ -25,9 +26,9 @@ export default defineConfig<DesignOptions>({
   globalSetup: "./tests/design/global-setup.ts",
   globalTeardown: "./tests/design/write-index.ts",
   timeout: 90_000,
-  // 4 locally, not Playwright's half-the-cores (10 on a 20-thread laptop), as for
-  // the layout checks, which share this setup (see playwright.layout.config.ts).
-  workers: process.env.CI ? undefined : 4,
+  // Locally PONGHUB_LOCAL_WORKERS (default 2), as for the layout checks, which
+  // share this setup (see playwright.layout.config.ts).
+  workers: localWorkers(),
   fullyParallel: true,
   retries: 0,
   outputDir: "test-results/design",

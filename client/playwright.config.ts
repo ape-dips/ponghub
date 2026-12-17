@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { localWorkers } from "./scripts/local-load.mjs";
 // Each git worktree gets its own port, so reuseExistingServer only ever finds
 // this worktree's dev server, never another agent's. See scripts/worktree-env.mjs.
 import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
@@ -19,7 +20,8 @@ export default defineConfig({
   // Creates each worker's own players before any test runs (tests/e2e/support).
   globalSetup: "./tests/e2e/support/global-setup.ts",
   timeout: 30_000,
-  workers: 4,
+  // Locally PONGHUB_LOCAL_WORKERS (default 2), so a run leaves the laptop usable (scripts/local-load.mjs).
+  workers: process.env.CI ? 4 : localWorkers(),
   fullyParallel: true,
   // No retries: a test that only passes on the second try is a failure that
   // CI would otherwise hide. Traces are kept for failed tests instead.

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { localWorkers } from "./scripts/local-load.mjs";
 import { currentWorktreeEnv } from "./scripts/worktree-env.mjs";
 import { loadSharedSecret } from "./tests/e2e/support/shared-secret";
 
@@ -22,7 +23,8 @@ const baseURL = `http://localhost:${accountsPort}`;
 export default defineConfig({
   testDir: "./tests/e2e/accounts",
   timeout: 30_000,
-  workers: 2,
+  // Locally PONGHUB_LOCAL_WORKERS (default 2, scripts/local-load.mjs).
+  workers: process.env.CI ? 2 : localWorkers(),
   fullyParallel: true,
   retries: 0,
   forbidOnly: Boolean(process.env.CI),

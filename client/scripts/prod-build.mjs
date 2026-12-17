@@ -15,6 +15,8 @@
 // - A few builders per machine: at most PONGHUB_BUILD_SLOTS (default 3) `next
 //   build`s run at once across all worktrees; the rest queue instead of
 //   starving each other into timeouts.
+// - Below-normal priority: a process that builds lowers itself first, so the
+//   build yields to the owner's apps (local-load.mjs).
 // - A second build with the `accounts` toggle on (accountsBuildEnv): NEXT_PUBLIC_*
 //   is inlined at build time, so the account UI's e2e (playwright.accounts.config.ts)
 //   needs its own build, in .next-accounts with its own stamp and lock, served on
@@ -28,6 +30,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdersDir, otherHolders } from "./build-holders.mjs";
+import { lowerPriority } from "./local-load.mjs";
 import { currentWorktreeEnv } from "./worktree-env.mjs";
 
 const clientDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -190,6 +193,7 @@ function nextBuild(env) {
  * production build of the current inputs.
  */
 export async function ensureBuild(env = process.env) {
+  lowerPriority();
   const { main, stamp: stampFile, lock } = buildPaths(env);
   const stamp = () => (existsSync(stampFile) ? readFileSync(stampFile, "utf8") : null);
   const wanted = currentFingerprint(env);
