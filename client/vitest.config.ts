@@ -13,7 +13,12 @@ export default defineConfig({
     // A worktree's Redis namespace must not leak into tests that read storage
     // keys: a shell with PONGHUB_KEY_PREFIX set failed 17 of them. Tests that
     // need a prefix stub it themselves.
-    env: { PONGHUB_KEY_PREFIX: "" },
+    env: {
+      PONGHUB_KEY_PREFIX: "",
+      // Better Auth reads these when lib/server/accounts/betterAuth.ts is loaded.
+      BETTER_AUTH_SECRET: "vitest-better-auth-secret-0123456789abcdef",
+      BETTER_AUTH_URL: "http://localhost:3000",
+    },
     // Worker threads instead of child processes: the full suite runs in ~12s
     // instead of ~60s on Windows, fast enough for agent hooks to run it all.
     pool: "threads",

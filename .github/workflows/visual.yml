@@ -71,7 +71,7 @@ jobs:
         with:
           playwright: "true"
       - name: Start Redis
-        run: docker compose -f ../docker-compose.redis.yml up -d --wait
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait redis
 
       - name: Compare screenshots
         run: pnpm test:visual
@@ -117,7 +117,7 @@ jobs:
         with:
           playwright: "true"
       - name: Start Redis
-        run: docker compose -f ../docker-compose.redis.yml up -d --wait
+        run: docker compose -f ../docker-compose.redis.yml up -d --wait redis
 
       # From scratch, so screenshots of removed routes or projects go too.
       - name: Regenerate baselines
