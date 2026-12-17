@@ -2,6 +2,9 @@
 // printed locally when it isn't, refused in production without it. Resend is
 // answered by the integration harness's fake, which #353 uses for the
 // Better Auth flows.
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeMail, linkIn, RESEND_API_KEY } from "@/tests/integration/harness/mail";
 import {
@@ -69,6 +72,23 @@ describe("without RESEND_API_KEY", () => {
     expect(printed).toContain("kari@example.test");
     expect(printed).toContain("Reset your PongHub password");
     expect(printed).toContain("https://localhost:3000/reset?token=t1");
+  });
+
+  it("also writes the email to PONGHUB_MAIL_OUTBOX, one JSON line each, for e2e to open the link (#355)", async () => {
+    const outbox = join(mkdtempSync(join(tmpdir(), "ponghub-mail-")), "mail.jsonl");
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PONGHUB_MAIL_OUTBOX", outbox);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await sendVerificationEmail({ user, url: URL_WITH_QUERY });
+    await sendVerificationEmail({ user: { email: "lars@example.test" }, url: "https://localhost:3000/v?token=2" });
+
+    const lines = readFileSync(outbox, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    expect(lines).toEqual([
+      { to: "kari@example.test", subject: "Verify your email for PongHub", url: URL_WITH_QUERY },
+      { to: "lars@example.test", subject: "Verify your email for PongHub", url: "https://localhost:3000/v?token=2" },
+    ]);
   });
 
   it("refuses in production rather than printing a link to the logs", async () => {

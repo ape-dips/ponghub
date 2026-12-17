@@ -3,10 +3,12 @@ import { test, expect } from "../support/fixtures";
 import { expectFieldError, expectFocusRing, retype, tabTo } from "../support/auth-keyboard";
 import { watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
+import { createVerified, verificationLink } from "./email";
 
 // Sign in, create an account, the account menu and joining a league with the
 // keyboard only (#298), toggle on: no click(), only keys. Each test makes its
-// own account, so they run in parallel.
+// own account, so they run in parallel. Since #355 a new account verifies its
+// email first: the tests open the link from the email (email.ts).
 
 const PASSWORD = "correct-horse-battery";
 
@@ -18,21 +20,9 @@ type Account = ReturnType<typeof newAccount>;
 
 const header = (page: Page) => page.getByRole("banner");
 const signInButton = (page: Page) => header(page).getByRole("button", { name: "Sign in", exact: true });
-const dialog = (page: Page, name: "Sign in" | "Create account" = "Sign in") => page.getByRole("dialog", { name });
+const dialog = (page: Page, name: "Sign in" | "Create account" | "Check your email" = "Sign in") => page.getByRole("dialog", { name });
+const doneButton = (page: Page) => dialog(page, "Check your email").getByRole("button", { name: "Done" });
 const accountButton = (page: Page, account: Account) => header(page).getByRole("button", { name: account.name });
-
-/** Makes the account through the API in this browser, then signs it out again. */
-async function createSignedOut(page: Page, account: Account) {
-  await page.goto("/");
-  const status = await page.evaluate(async (body) => {
-    const post = (path: string, json?: unknown) =>
-      fetch(`/backend/auth/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json ?? {}) });
-    const created = await post("signup", body);
-    await post("signout");
-    return created.status;
-  }, account);
-  expect(status).toBe(201);
-}
 
 async function openSignInFromHeader(page: Page) {
   await expect(signInButton(page)).toBeVisible();
@@ -54,8 +44,11 @@ async function signUpWithKeyboard(page: Page, account: Account) {
   await page.keyboard.press("Tab");
   await page.keyboard.type(account.password);
   await page.keyboard.press("Enter");
+  await expectFocusRing(doneButton(page));
+  await page.keyboard.press("Enter");
   await expect(form).toHaveCount(0);
-  await expectFocusRing(accountButton(page, account));
+  await page.goto(await verificationLink(account.email));
+  await tabTo(page, accountButton(page, account));
 }
 
 test.use({ extraHTTPHeaders: async ({}, provide) => provide(ownNetwork()) });
@@ -86,10 +79,10 @@ test.describe("sign-in dialog with the keyboard", () => {
     await expectFocusRing(signInButton(page));
   });
 
-  test("sign in: a wrong password focuses the password with the reason, Enter signs in and focus lands on the account menu", async ({ page }) => {
+  test("sign in: a wrong password focuses the password with the reason, Enter signs in and focus lands on the account menu", async ({ page, baseURL }) => {
     const account = newAccount("signin");
-    await createSignedOut(page, account);
-    await page.reload();
+    await createVerified(page, account, baseURL!);
+    await page.goto("/");
     await openSignInFromHeader(page);
     await expect(dialog(page).getByLabel("Email")).toHaveAttribute("autocomplete", "email");
     await page.keyboard.type(account.email);
@@ -106,7 +99,7 @@ test.describe("sign-in dialog with the keyboard", () => {
     await expectFocusRing(accountButton(page, account));
   });
 
-  test("create account: a short password and a wrong invite code each focus their field; then it signs up", async ({ page }) => {
+  test("create account: a short password and a wrong invite code each focus their field; then it asks to verify the email", async ({ page }) => {
     const account = newAccount("create");
     await page.goto("/");
     await openSignInFromHeader(page);
@@ -140,7 +133,11 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Enter");
     await expect(form).toHaveCount(0);
-    await expectFocusRing(accountButton(page, account));
+    await expect(dialog(page, "Check your email")).toContainText(account.email);
+    await expectFocusRing(doneButton(page));
+    await page.keyboard.press("Enter");
+    await expect(dialog(page, "Check your email")).toHaveCount(0);
+    await expectFocusRing(signInButton(page));
   });
 
   test("create account with a league's invite code joins that league", async ({ page }) => {
@@ -158,17 +155,19 @@ test.describe("sign-in dialog with the keyboard", () => {
     // Until the legacy league rotates its invite code, the shared access code is it.
     await page.keyboard.type(process.env.PONGHUB_SHARED_SECRET!);
     await page.keyboard.press("Enter");
-    await expect(dialog(page, "Create account")).toHaveCount(0);
-    await expect(accountButton(page, account)).toBeFocused();
+    await expectFocusRing(doneButton(page));
+    await page.keyboard.press("Enter");
+    await page.goto(await verificationLink(account.email));
+    await expect(accountButton(page, account)).toBeVisible();
 
     const session = await page.evaluate(async () => (await fetch("/backend/auth/session")).json());
     expect(session.user.memberships).toEqual([expect.objectContaining({ leagueId: "legacy", role: "member" })]);
   });
 
-  test("a taken email focuses the email field", async ({ page }) => {
+  test("a taken email gets the same Check your email as a new one, with focus on Done", async ({ page, baseURL }) => {
     const account = newAccount("taken");
-    await createSignedOut(page, account);
-    await page.reload();
+    await createVerified(page, account, baseURL!);
+    await page.goto("/");
     await openSignInFromHeader(page);
     await tabTo(page, dialog(page).getByRole("button", { name: "Create account", exact: true }));
     await page.keyboard.press("Enter");
@@ -178,7 +177,8 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type(PASSWORD);
     await page.keyboard.press("Enter");
-    await expectFieldError(dialog(page, "Create account").getByLabel("Email"), "already exists");
+    await expect(dialog(page, "Check your email")).toContainText(account.email);
+    await expectFocusRing(doneButton(page));
   });
 
   test("Have an account? Sign in moves focus to Email", async ({ page }) => {

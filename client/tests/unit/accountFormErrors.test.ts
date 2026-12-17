@@ -1,47 +1,39 @@
-import { describe, expect, it, vi } from "vitest";
-import { fieldForError } from "@/components/auth/formErrors";
-import { parseSignUp } from "@/lib/server/accounts/users";
-import { ConflictError, TooManyRequestsError } from "@/lib/server/errors";
+import { describe, expect, it } from "vitest";
+import { AccountFormError, accountFormError } from "@/components/auth/authErrors";
 
-// users.ts reaches the Redis client through its storage; parseSignUp never uses it.
-vi.mock("@/lib/server/redis", () => ({ kvDebug: vi.fn(), kvDebugEnabled: () => false }));
+// The account form puts the reason under the field at fault and focuses it
+// (#298). Since #355 the form talks to Better Auth, which answers with an error
+// code; this pins our copy and field for each code it sends (the codes are
+// pinned in tests/integration/betterAuthEmail.test.ts and betterAuthSignUp.test.ts).
 
-// The account form puts the server's reason under the field at fault and
-// focuses it (#298). The server sends only a message, so this pins the
-// mapping against the messages the server really throws.
+const error = (code: string | undefined, status: number, message = "Better Auth's own words") => ({ code, status, message });
 
-const thrown = (fn: () => unknown): string => {
-  try {
-    fn();
-  } catch (error) {
-    return (error as Error).message;
-  }
-  throw new Error("expected a throw");
-};
-
-const valid = { name: "Ingrid Berg", email: "ingrid@example.com", password: "correct-horse-battery" };
-
-describe("fieldForError", () => {
+describe("accountFormError", () => {
   it.each([
-    ["a missing name", thrown(() => parseSignUp({ ...valid, name: "" })), "name"],
-    ["a long name", thrown(() => parseSignUp({ ...valid, name: "x".repeat(500) })), "name"],
-    ["a bad email", thrown(() => parseSignUp({ ...valid, email: "not-an-email" })), "email"],
-    ["a short password", thrown(() => parseSignUp({ ...valid, password: "short" })), "password"],
-    ["a long password", thrown(() => parseSignUp({ ...valid, password: "x".repeat(2000) })), "password"],
-    ["a taken email", new ConflictError("An account with that email already exists").message, "email"],
-    ["a wrong invite code", "Wrong invite code", "inviteCode"],
-    ["a wrong password", "Wrong email or password", "password"],
-    ["an empty sign-in", "Enter your email and password", "email"],
-  ])("%s goes to its field", (_, message, field) => {
-    expect(fieldForError(message)).toBe(field);
+    ["a wrong email or password", error("INVALID_EMAIL_OR_PASSWORD", 401), "password", "Wrong email or password"],
+    ["a malformed email at sign-in", error("INVALID_EMAIL", 400), "email", "Enter a valid email address"],
+    ["a malformed email at sign-up", error("VALIDATION_ERROR", 400, "[body.email] Invalid email address"), "email", "Enter a valid email address"],
+    ["an empty password at sign-up", error("VALIDATION_ERROR", 400, "[body.password] Too small"), "password", "Passwords need at least 8 characters"],
+    ["a short password", error("PASSWORD_TOO_SHORT", 400), "password", "Passwords need at least 8 characters"],
+    ["a long password", error("PASSWORD_TOO_LONG", 400), "password", "Passwords can be at most 128 characters"],
+    ["a blank name", error("INVALID_NAME", 400, "Enter your name"), "name", "Enter your name"],
+    ["a long name", error("INVALID_NAME", 400, "Names can be at most 60 characters"), "name", "Names can be at most 60 characters"],
+    ["a wrong invite code", error("WRONG_INVITE_CODE", 400, "Wrong invite code"), "inviteCode", "Wrong invite code"],
+  ])("%s goes under its field", (_, caught, field, message) => {
+    const mapped = accountFormError(caught, "signUp");
+    expect(mapped).toBeInstanceOf(AccountFormError);
+    expect({ field: mapped.field, message: mapped.message }).toEqual({ field, message });
   });
 
   it.each([
-    ["too many wrong invite codes", new TooManyRequestsError("wrong invite codes", 60_000).message],
-    ["too many sign-ups", new TooManyRequestsError("sign-ups from this network", 60_000).message],
-    ["too many sign-in attempts", "Too many wrong attempts. Try again in 3 minutes."],
-    ["a server error", "Unexpected error"],
-  ])("%s belongs to the whole form", (_, message) => {
-    expect(fieldForError(message)).toBeNull();
+    ["an unverified email", error("EMAIL_NOT_VERIFIED", 403), "signIn", "Verify your email first. A new link is on its way to your inbox."],
+    ["too many wrong invite codes", error("TOO_MANY_INVITE_CODES", 429, "Too many wrong invite codes. Try again in 15 minutes."), "signUp", "Too many wrong invite codes. Try again in 15 minutes."],
+    ["Better Auth's rate limit", error(undefined, 429, "Too many requests. Please try again later."), "signIn", "Too many attempts. Wait a few seconds and try again."],
+    ["an unknown sign-in error", error("INTERNAL_SERVER_ERROR", 500), "signIn", "Could not sign in. Try again."],
+    ["an unknown sign-up error", error(undefined, 500), "signUp", "Could not create the account. Try again."],
+    ["a network failure", error(undefined, 0), "signUp", "Could not create the account. Try again."],
+  ] as const)("%s belongs to the whole form", (_, caught, action, message) => {
+    const mapped = accountFormError(caught, action);
+    expect({ field: mapped.field, message: mapped.message }).toEqual({ field: null, message });
   });
 });

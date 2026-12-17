@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "@/lib/config";
 import { readErrorMessage } from "@/lib/responseError";
 import type { GroupRole } from "@/lib/permissions";
+import { AccountFormError, accountFormError } from "./authErrors";
 
 /** A league the user belongs to, and their role in it. */
 export type AccountMembership = { leagueId: string; name: string; role: GroupRole };
@@ -15,10 +16,12 @@ export type AccountUser = {
 };
 
 /**
- * The browser side of the account routes. The session lives in an HttpOnly
- * cookie the server sets, so nothing here touches localStorage. Each call
- * resolves with the result or throws an Error carrying the server's reason,
- * for the "Could not …" toast (design rubric §6).
+ * The browser side of the account routes. Sign-in, sign-up and sign-out go
+ * through Better Auth's client (#355); the session (who is signed in, their
+ * leagues) is our own route. The session lives in an HttpOnly cookie the server
+ * sets, so nothing here touches localStorage. Each call resolves with the result
+ * or throws an Error carrying the reason, for the form or the "Could not …"
+ * toast (design rubric §6).
  */
 
 const isMembership = (value: unknown): value is AccountMembership => {
@@ -42,20 +45,7 @@ export function readUser(body: unknown): AccountUser | null {
   };
 }
 
-const post = (path: string, body?: unknown) =>
-  fetch(`${API_BASE_URL}/auth/${path}`, {
-    method: "POST",
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-
-async function userFrom(response: Response, fallback: string): Promise<AccountUser> {
-  if (!response.ok) throw new Error(await readErrorMessage(response, fallback));
-  const user = readUser(await response.json().catch(() => null));
-  if (!user) throw new Error("Received an invalid response from the server");
-  return user;
-}
+const post = (path: string) => fetch(`${API_BASE_URL}/auth/${path}`, { method: "POST", cache: "no-store" });
 
 /** Who this browser is signed in as, or null. A failed request counts as signed out. */
 export async function fetchSession(): Promise<AccountUser | null> {
@@ -64,19 +54,53 @@ export async function fetchSession(): Promise<AccountUser | null> {
   return readUser(await response.json().catch(() => null));
 }
 
+/** Better Auth's client (#355), loaded on first use: with the toggle off nothing calls it. */
+const betterAuth = async () => (await import("./authClient")).authClient;
+
+/**
+ * Signs in with Better Auth, then reads the session our routes show (leagues,
+ * site admin). Throws an AccountFormError with our copy for the form.
+ */
 export async function signInWithEmail(email: string, password: string): Promise<AccountUser> {
-  return userFrom(await post("signin", { email, password }), "Check your email and password");
+  const { error } = await (await betterAuth()).signIn.email({ email, password });
+  if (error) throw accountFormError(error, "signIn");
+  const user = await fetchSession();
+  if (!user) throw new AccountFormError("Could not sign in. Try again.", null);
+  return user;
 }
 
-/** A blank invite code is left out, so the account joins no league. */
-export async function createAccount(name: string, email: string, password: string, inviteCode = ""): Promise<AccountUser> {
+/**
+ * Creates the account with Better Auth, which emails a link to verify it. The
+ * link signs the user in and returns them to `returnTo`. An invite code joins
+ * that league; a blank one is left out. Better Auth answers the same whether
+ * the email has an account or not, so this tells nobody who has one.
+ */
+export async function createAccount(name: string, email: string, password: string, inviteCode = "", returnTo = "/"): Promise<void> {
   const code = inviteCode.trim();
-  const body = code ? { name, email, password, inviteCode: code } : { name, email, password };
-  return userFrom(await post("signup", body), "Check the details and try again");
+  const { error } = await (await betterAuth()).signUp.email({
+    name,
+    email,
+    password,
+    callbackURL: returnTo,
+    ...(code ? { inviteCode: code } : {}),
+  });
+  if (error) throw accountFormError(error, "signUp");
 }
 
-/** Ends this browser's session, or with `everywhere` every session the user has. */
+/**
+ * Ends this browser's session, or with `everywhere` every session the user has.
+ * Better Auth's session first (revoke-sessions answers 401 without one), then
+ * the hand-written cookie's, until #356 removes it. That route answers 401 to
+ * everywhere once Better Auth's session is gone, which is fine.
+ */
 export async function signOutOfAccount(everywhere = false): Promise<void> {
+  const client = await betterAuth();
+  if (everywhere) {
+    const { error } = await client.revokeSessions();
+    if (error && error.status !== 401) throw new Error("Try again.");
+  }
+  const { error } = await client.signOut();
+  if (error) throw new Error("Try again.");
   const response = await post(everywhere ? "signout?everywhere=1" : "signout");
-  if (!response.ok) throw new Error(await readErrorMessage(response, "Try again"));
+  if (!response.ok && !(everywhere && response.status === 401)) throw new Error(await readErrorMessage(response, "Try again."));
 }

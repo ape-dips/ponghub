@@ -15,7 +15,11 @@ type AccountContextValue = {
   status: "loading" | "ready";
   user: AccountUser | null;
   signIn: (email: string, password: string) => Promise<void>;
-  /** Creates the account; a non-empty invite code also joins that league. */
+  /**
+   * Creates the account (#355): Better Auth emails a link to verify it, which
+   * signs the user in on this page. Nobody is signed in until then, so the
+   * dialog stays open to say so. A non-empty invite code also joins that league.
+   */
   signUp: (name: string, email: string, password: string, inviteCode?: string) => Promise<void>;
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
   /** Opens the sign-in dialog on the account tab (the header's Sign in, a write gate inside another league). */
@@ -44,7 +48,8 @@ export function useAccount(): AccountContextValue {
 const toastOptions = { className: "text-base", duration: 2000 };
 
 /**
- * The account session (#267), read from GET /backend/auth/session. The session
+ * The account session (#267), read from GET /backend/auth/session. Signing in,
+ * up and out goes through Better Auth (#355, accountApi.ts). The session
  * is an HttpOnly cookie, so the browser keeps nothing for it, and writes send
  * it by themselves (useAuthGate). Sits inside AuthProvider: the access code
  * still writes in the legacy league, and Sign out ends both.
@@ -87,14 +92,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     [closeLogin],
   );
 
-  const signUp = useCallback(
-    async (name: string, email: string, password: string, inviteCode?: string) => {
-      setUser(await createAccount(name, email, password, inviteCode));
-      closeLogin();
-      toast.success("Account created", toastOptions);
-    },
-    [closeLogin],
-  );
+  const signUp = useCallback(async (name: string, email: string, password: string, inviteCode?: string) => {
+    await createAccount(name, email, password, inviteCode, `${window.location.pathname}${window.location.search}`);
+  }, []);
 
   const signOut = useCallback(
     async ({ everywhere = false }: { everywhere?: boolean } = {}) => {

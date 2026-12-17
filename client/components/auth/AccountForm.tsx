@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "./AuthContext";
 import { useAccount } from "./AccountContext";
-import { errorMessage, fieldForError, type AccountField } from "./formErrors";
+import { errorMessage, type AccountField } from "./formErrors";
+import { AccountFormError } from "./authErrors";
 import { FieldError } from "./FieldError";
 
 export type AccountFormMode = "signin" | "create";
@@ -42,11 +43,19 @@ type FormError = { field: AccountField | null; message: string };
 
 /**
  * Email sign-in, or a new account (name, email, password, an optional invite
- * code). The server checks everything and says what to fix, so the form
- * doesn't duplicate its rules. Its reason shows under the field at fault, which
+ * code), through Better Auth (#355). The server checks everything and says what
+ * to fix (authErrors.ts maps its codes to our copy), so the form doesn't
+ * duplicate its rules. Its reason shows under the field at fault, which
  * takes focus (#298); a reason about no field shows above the buttons.
  */
-export default function AccountForm({ mode, onModeChange }: { mode: AccountFormMode; onModeChange: (mode: AccountFormMode) => void }) {
+type AccountFormProps = {
+  mode: AccountFormMode;
+  onModeChange: (mode: AccountFormMode) => void;
+  /** The account was created and the verification email is on its way to `email`. */
+  onCreated: (email: string) => void;
+};
+
+export default function AccountForm({ mode, onModeChange, onCreated }: AccountFormProps) {
   const { closeLogin } = useAuth();
   const { signIn, signUp } = useAccount();
   const formErrorId = useId();
@@ -63,11 +72,13 @@ export default function AccountForm({ mode, onModeChange }: { mode: AccountFormM
     setIsSubmitting(true);
     try {
       const { name, email, password, inviteCode } = values;
-      if (creating) await signUp(name, email, password, inviteCode);
-      else await signIn(email, password);
+      if (creating) {
+        await signUp(name, email, password, inviteCode);
+        onCreated(email.trim());
+      } else await signIn(email, password);
     } catch (caught) {
       const message = errorMessage(caught);
-      const field = fieldForError(message);
+      const field = caught instanceof AccountFormError ? caught.field : null;
       setError({ field, message });
       setIsSubmitting(false);
       if (field) (fields.namedItem(field) as HTMLInputElement | null)?.focus();

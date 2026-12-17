@@ -16,10 +16,16 @@ type Routes = Record<string, (init?: RequestInit) => Response>;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+/** The path a request goes to: our own calls pass one, Better Auth's client a full URL. */
+const pathOf = (input: string | URL | Request) => {
+  const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost:3000");
+  return `${url.pathname}${url.search}`;
+};
+
 function serve(routes: Routes) {
-  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-    const handler = routes[url];
-    if (!handler) throw new Error(`unexpected fetch ${url}`);
+  const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const handler = routes[pathOf(input)];
+    if (!handler) throw new Error(`unexpected fetch ${pathOf(input)}`);
     return handler(init);
   });
   vi.stubGlobal("fetch", fetch);
@@ -129,10 +135,15 @@ describe("with the accounts toggle on", () => {
   });
 
   it("signs in with email and password", async () => {
+    // Better Auth signs in (#355), then the session gives the user and their leagues.
+    let signedIn = false;
     const fetch = serve({
       "/backend/auth/status": () => json({ enabled: true }),
-      "/backend/auth/session": () => json({ user: null }),
-      "/backend/auth/signin": () => json({ user: henrik }),
+      "/backend/auth/session": () => json({ user: signedIn ? henrik : null }),
+      "/backend/auth/sign-in/email": () => {
+        signedIn = true;
+        return json({ redirect: false, token: "t", user: henrik });
+      },
     });
     renderShell();
 
@@ -144,7 +155,7 @@ describe("with the accounts toggle on", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getAllByRole("button", { name: "Henrik Haugen" })).toHaveLength(2);
-    expect(fetch).toHaveBeenCalledWith("/backend/auth/signin", expect.objectContaining({ method: "POST" }));
+    expect(fetch.mock.calls.map(([input]) => pathOf(input))).toContain("/backend/auth/sign-in/email");
     expect(window.localStorage.length).toBe(0);
   });
 });

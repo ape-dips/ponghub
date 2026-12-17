@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createAccount,
   fetchSession,
@@ -7,17 +7,39 @@ import {
   signOutOfAccount,
 } from "@/components/auth/accountApi";
 import { accountActions, accountLabel, isSignedIn } from "@/components/auth/accountActions";
+import { AccountFormError } from "@/components/auth/authErrors";
 
 const henrik = { id: "u1", name: "Henrik Haugen", email: "henrik@example.com", siteAdmin: false, memberships: [] };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+// One fetch for the whole file: Better Auth's client keeps the fetch it found
+// when it loaded, so each test changes what this one answers instead.
+const fetchMock = vi.fn<(...args: unknown[]) => Promise<Response>>();
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
 const mockFetch = (response: Response) => {
-  const fetch = vi.fn(async () => response);
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
+  fetchMock.mockImplementation(async () => response);
+  return fetchMock;
 };
+
+/** Answers each fetch with the next response, in order. */
+const mockFetchSequence = (...responses: Response[]) => {
+  fetchMock.mockImplementation(async () => responses.shift() ?? json({ error: "No more responses" }, 500));
+  return fetchMock;
+};
+
+/** What the nth fetch sent, whether it was called with a URL and init or a Request. */
+async function requestOf(fetch: ReturnType<typeof mockFetchSequence>, n: number) {
+  const [input, init] = fetch.mock.calls[n] as [RequestInfo | URL, RequestInit | undefined];
+  const request = new Request(input instanceof Request ? input : new URL(String(input), "http://localhost:3000"), init);
+  const text = await request.text();
+  return { method: request.method, url: request.url, body: text ? JSON.parse(text) : undefined };
+}
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -57,68 +79,81 @@ describe("account API client", () => {
     expect(await fetchSession()).toBeNull();
   });
 
-  it("signs in with a JSON body and returns the user", async () => {
-    const fetch = mockFetch(json({ user: henrik }));
+  // Sign-in, sign-up and sign-out go through Better Auth's client (#355), which calls fetch itself.
+  it("signs in with Better Auth, then reads the session's user", async () => {
+    const fetch = mockFetchSequence(json({ token: "t", user: { id: "u1" } }), json({ user: henrik }));
     expect(await signInWithEmail("henrik@example.com", "secret-pass")).toEqual(henrik);
-    expect(fetch).toHaveBeenCalledWith("/backend/auth/signin", {
+    expect(await requestOf(fetch, 0)).toEqual({
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "henrik@example.com", password: "secret-pass" }),
-      cache: "no-store",
+      url: "http://localhost:3000/backend/auth/sign-in/email",
+      body: { email: "henrik@example.com", password: "secret-pass" },
     });
+    expect(fetch.mock.calls[1]).toEqual(["/backend/auth/session", { cache: "no-store" }]);
   });
 
-  it("throws the server's reason when sign-in is refused", async () => {
-    mockFetch(json({ error: "Wrong email or password" }, 401));
-    await expect(signInWithEmail("henrik@example.com", "nope")).rejects.toThrow("Wrong email or password");
+  it("throws our copy for Better Auth's error code, with the field at fault", async () => {
+    mockFetchSequence(json({ code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" }, 401));
+    const caught = await signInWithEmail("henrik@example.com", "nope").catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(AccountFormError);
+    expect(caught).toMatchObject({ message: "Wrong email or password", field: "password" });
   });
 
-  it("creates an account and throws the server's reason on a conflict", async () => {
-    const fetch = mockFetch(json({ user: henrik }, 201));
-    expect(await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass")).toEqual(henrik);
-    expect(fetch.mock.calls[0]).toEqual([
-      "/backend/auth/signup",
-      expect.objectContaining({ body: JSON.stringify({ name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass" }) }),
-    ]);
-
-    mockFetch(json({ error: "An account with this email already exists" }, 409));
-    await expect(createAccount("Henrik", "henrik@example.com", "secret-pass")).rejects.toThrow("An account with this email already exists");
+  it("creates an account that returns to this page once verified, and signs nobody in", async () => {
+    const fetch = mockFetchSequence(json({ token: null, user: { id: "u1" } }));
+    await expect(createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "", "/players?x=1")).resolves.toBeUndefined();
+    expect(await requestOf(fetch, 0)).toEqual({
+      method: "POST",
+      url: "http://localhost:3000/backend/auth/sign-up/email",
+      body: { name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass", callbackURL: "/players?x=1" },
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("sends an invite code trimmed, and leaves a blank one out", async () => {
-    let fetch = mockFetch(json({ user: henrik }, 201));
+    const fetch = mockFetchSequence(json({ token: null, user: { id: "u1" } }), json({ token: null, user: { id: "u1" } }));
     await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "  office-code ");
-    expect(fetch.mock.calls[0]).toEqual([
-      "/backend/auth/signup",
-      expect.objectContaining({
-        body: JSON.stringify({ name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass", inviteCode: "office-code" }),
-      }),
-    ]);
-
-    fetch = mockFetch(json({ user: henrik }, 201));
     await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "   ");
-    expect(fetch.mock.calls[0]).toEqual([
-      "/backend/auth/signup",
-      expect.objectContaining({ body: JSON.stringify({ name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass" }) }),
-    ]);
+    expect((await requestOf(fetch, 0)).body).toMatchObject({ inviteCode: "office-code" });
+    expect((await requestOf(fetch, 1)).body).not.toHaveProperty("inviteCode");
   });
 
-  it("refuses a success response without a user", async () => {
-    mockFetch(json({ ok: true }));
-    await expect(signInWithEmail("henrik@example.com", "secret-pass")).rejects.toThrow("Received an invalid response from the server");
+  it("throws our hooks' copy for a wrong invite code", async () => {
+    mockFetchSequence(json({ code: "WRONG_INVITE_CODE", message: "Wrong invite code" }, 400));
+    await expect(createAccount("Henrik", "henrik@example.com", "secret-pass", "nope")).rejects.toMatchObject({
+      message: "Wrong invite code",
+      field: "inviteCode",
+    });
   });
 
-  it("signs out here, or everywhere with ?everywhere=1", async () => {
-    let fetch = mockFetch(new Response(null, { status: 204 }));
+  it("refuses a sign-in whose session can't be read", async () => {
+    mockFetchSequence(json({ token: "t", user: { id: "u1" } }), json({ user: null }));
+    await expect(signInWithEmail("henrik@example.com", "secret-pass")).rejects.toThrow("Could not sign in. Try again.");
+  });
+
+  it("signs out of Better Auth and the hand-written session", async () => {
+    const fetch = mockFetchSequence(json({ success: true }), new Response(null, { status: 204 }));
     await signOutOfAccount();
-    expect(fetch).toHaveBeenCalledWith("/backend/auth/signout", expect.objectContaining({ method: "POST", body: undefined }));
+    expect(await requestOf(fetch, 0)).toMatchObject({ method: "POST", url: "http://localhost:3000/backend/auth/sign-out" });
+    expect(fetch.mock.calls[1]).toEqual(["/backend/auth/signout", { method: "POST", cache: "no-store" }]);
+  });
 
-    fetch = mockFetch(new Response(null, { status: 204 }));
+  it("signs out everywhere: Better Auth's sessions, then the hand-written ones", async () => {
+    const fetch = mockFetchSequence(json({ status: true }), json({ success: true }), json({ error: "Sign in to sign out everywhere" }, 401));
     await signOutOfAccount(true);
-    expect(fetch).toHaveBeenCalledWith("/backend/auth/signout?everywhere=1", expect.objectContaining({ method: "POST" }));
+    expect(await requestOf(fetch, 0)).toMatchObject({ method: "POST", url: "http://localhost:3000/backend/auth/revoke-sessions" });
+    expect(await requestOf(fetch, 1)).toMatchObject({ url: "http://localhost:3000/backend/auth/sign-out" });
+    expect(fetch.mock.calls[2]).toEqual(["/backend/auth/signout?everywhere=1", { method: "POST", cache: "no-store" }]);
+  });
 
-    mockFetch(json({ error: "Sign in to sign out everywhere" }, 401));
-    await expect(signOutOfAccount(true)).rejects.toThrow("Sign in to sign out everywhere");
+  it("signs a hand-written session out everywhere when Better Auth has none", async () => {
+    const fetch = mockFetchSequence(json({ code: "UNAUTHORIZED", message: "Unauthorized" }, 401), json({ success: true }), new Response(null, { status: 204 }));
+    await signOutOfAccount(true);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("throws when signing out fails", async () => {
+    mockFetchSequence(json({ message: "Internal" }, 500));
+    await expect(signOutOfAccount()).rejects.toThrow("Try again.");
   });
 });
 

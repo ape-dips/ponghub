@@ -20,11 +20,17 @@ export type SessionBody = { user: BetterAuthUser; session: { id: string; userId:
 export type SignUpBody = { token: string | null; user: BetterAuthUser };
 export type ErrorBody = { code: string; message: string };
 
-type Options = { account?: EmailAccount; origin?: string; ip?: string };
+/**
+ * `ip`: Vercel's client IP header, which Better Auth's rate limits read.
+ * `realIp`: the X-Real-IP our own limits read (wrong invite codes), as accounts.ts sends.
+ */
+type Options = { account?: EmailAccount; origin?: string; ip?: string; realIp?: string };
+/** What sign-up takes besides the account: an invite code (#355), where the verification link returns to. */
+type SignUpExtras = { inviteCode?: unknown; callbackURL?: string };
 
 /** A browser that signs up and in as `account` unless told otherwise. */
-export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip }: Options = {}) {
-  const page = browser({ origin });
+export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip, realIp }: Options = {}) {
+  const page = browser({ origin, ...(realIp ? { ip: realIp } : {}) });
   // Vercel's client IP header, which Better Auth's rate limits read. None: a local server.
   const headers: Record<string, string> = ip ? { "x-vercel-forwarded-for": ip } : {};
 
@@ -32,7 +38,7 @@ export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip }: O
     send: page.send,
     account,
     setCookie: page.setCookie,
-    signUp: <T = SignUpBody>(changes: Partial<EmailAccount> = {}) =>
+    signUp: <T = SignUpBody>(changes: Partial<EmailAccount> & SignUpExtras = {}) =>
       page.send<T>("POST", "/backend/auth/sign-up/email", { ...account, ...changes }, headers),
     signIn: <T = SignUpBody>(email = account.email, password = account.password) =>
       page.send<T>("POST", "/backend/auth/sign-in/email", { email, password }, headers),
