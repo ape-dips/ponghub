@@ -6,6 +6,12 @@ import { resetFeatureToggleCache } from "@/lib/featureToggles";
 vi.mock("@/lib/server/redis", () => import("./harness/fakeRedis"));
 // Better Auth's Postgres: PGlite in memory, a fresh database per test file (#351).
 vi.mock("@/lib/server/accounts/database", () => import("./harness/authDatabase"));
+// after() needs a request Next is serving; the harness queues the tasks and runs them
+// once the response is back (harness/after.ts). The rest of next/server is real.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (await import("./harness/after")).after,
+}));
 
 // Real Argon2id costs 19 MiB and ~70 ms a hash; a sign-in test makes dozens. The
 // routes hash with cheap parameters here instead. The production parameters, the

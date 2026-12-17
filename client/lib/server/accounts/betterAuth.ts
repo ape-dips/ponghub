@@ -1,17 +1,114 @@
 // Better Auth (#364), the library that takes over sign-up, sign-in and sessions
-// from the hand-written accounts code. So far only its database (#351): no routes
-// call it yet, and nothing changes for users. `pnpm db:migrate` creates its tables
-// from this file (the `auth` CLI reads it).
+// from the hand-written accounts code. Since #353 it answers email sign-up and
+// sign-in at the catch-all app/backend/auth/[...all] (behind the accounts toggle);
+// nothing in the UI calls it yet. `pnpm db:migrate` creates its tables from this
+// file (the `auth` CLI reads it).
 //
 // It reads BETTER_AUTH_SECRET and BETTER_AUTH_URL itself. `pnpm dev` and the e2e
 // servers set local defaults (scripts/worktree-env.mjs); deploys set them in Vercel.
-// No "server-only" import here: the CLI loads this file outside Next.js. It's
-// server code all the same (lib/server/).
+// No "server-only" import here, not even through another module: the CLI refuses
+// to load a config that has one, which is why the mail module is imported where
+// it's used. It's server code all the same (lib/server/).
 import { betterAuth } from "better-auth";
+import { after } from "next/server";
 import { authDatabase } from "@/lib/server/accounts/database";
+
+/**
+ * The client's IP as Vercel sets it. Vercel overwrites X-Forwarded-For too, but
+ * this one stays right even behind another proxy (Vercel's request headers docs).
+ */
+const CLIENT_IP_HEADER = "x-vercel-forwarded-for";
+
+/** What Better Auth's endpoints we don't use yet answer: 404. Each comes back with its issue. */
+const UNUSED_PATHS = [
+  // Social sign-in and linking (#359, #360, #361).
+  "/sign-in/social",
+  "/link-social",
+  "/unlink-account",
+  "/list-accounts",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
+  // Password reset (#357) and change, sessions (#358).
+  "/request-password-reset",
+  "/reset-password",
+  "/change-password",
+  "/verify-password",
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/update-session",
+  // Your account stays on our own routes (/backend/auth/me) for now.
+  "/update-user",
+  "/change-email",
+  "/delete-user",
+  "/delete-user/callback",
+];
+
+const httpsUrl = (host: string | undefined) => (host ? `https://${host}` : null);
+
+/**
+ * Origins allowed to write, besides BETTER_AUTH_URL's (which Better Auth always
+ * trusts). Locally the same server under its other name: `pnpm dev` serves
+ * 127.0.0.1, the accounts e2e localhost. On Vercel the deployment's own URLs, so a
+ * preview takes sign-ups on the address it's served from.
+ */
+function trustedOrigins(): string[] {
+  const origins = [
+    httpsUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+    httpsUrl(process.env.VERCEL_BRANCH_URL),
+    httpsUrl(process.env.VERCEL_URL),
+  ];
+  const own = process.env.BETTER_AUTH_URL?.trim();
+  if (own) {
+    const url = new URL(own);
+    const twin = { "127.0.0.1": "localhost", localhost: "127.0.0.1" }[url.hostname];
+    if (twin) origins.push(`${url.protocol}//${twin}${url.port ? `:${url.port}` : ""}`);
+  }
+  return origins.filter((origin): origin is string => origin !== null);
+}
 
 export const auth = betterAuth({
   // Our API lives under /backend, not Better Auth's default /api.
   basePath: "/backend/auth",
   database: authDatabase(),
+  trustedOrigins,
+  disabledPaths: UNUSED_PATHS,
+
+  emailAndPassword: {
+    enabled: true,
+    // No session until the email is verified. Sign-up then answers the same
+    // whether the email has an account or not, so it tells nobody who has one.
+    requireEmailVerification: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
+  },
+
+  // Limits per client IP, counted in Postgres so every Vercel instance shares them:
+  // Better Auth's defaults (sign-up and sign-in 3 per 10 seconds, the verification
+  // email 3 a minute, the rest 100 per 10 seconds). Without Vercel's header (a local
+  // server, the tests) there's no client IP, and Better Auth would put everyone in
+  // one bucket; that request isn't counted instead.
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    customRules: {
+      "/**": (request, rule) => (request.headers.get(CLIENT_IP_HEADER) ? rule : false),
+    },
+  },
+
+  advanced: {
+    // Writes from origins other than ours (see trustedOrigins) are refused. Better
+    // Auth skips that check under a test runner unless told not to; this keeps it on,
+    // so the integration tests run the checks production does.
+    disableOriginCheck: false,
+    ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    // Emails go out after the response, so a slow send doesn't hold it up or show
+    // in its timing (Better Auth's email docs). Next's after() keeps the function
+    // alive until they're done, the way Vercel recommends on Next.js 15.1 and later.
+    backgroundTasks: { handler: (promise) => after(promise) },
+  },
 });

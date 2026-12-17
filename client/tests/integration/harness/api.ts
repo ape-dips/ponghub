@@ -2,7 +2,10 @@
 // Routes are discovered from the file system, so a new route under
 // app/backend/ is reachable (and covered by the auth sweep) automatically.
 
-type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
+import { settleAfterTasks } from "./after";
+
+type Params = Record<string, string | string[]>;
+type Handler = (request: Request, context: { params: Promise<Params> }) => Promise<Response>;
 type RouteModule = Partial<Record<HttpMethod, Handler>>;
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -17,23 +20,28 @@ export const routes: Route[] = Object.entries(modules).map(([file, module]) => {
 
 export const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
-// Like Next, a static segment wins over a dynamic one at the same place:
-// /backend/leagues/join is the join route, not /backend/leagues/[league].
-const isDynamic = (segment: string) => segment.startsWith("[");
+// Like Next, a static segment wins over a dynamic one at the same place, and a
+// dynamic one over a catch-all: /backend/leagues/join is the join route, not
+// /backend/leagues/[league], and /backend/auth/login isn't /backend/auth/[...all].
+const catchAll = (segment: string) => segment.match(/^\[\.\.\.(.+)\]$/)?.[1];
+const rank = (segment: string) => (catchAll(segment) ? 2 : segment.startsWith("[") ? 1 : 0);
 const bySpecificity = [...routes].sort((a, b) => {
   for (let i = 0; i < Math.min(a.segments.length, b.segments.length); i++) {
-    const order = Number(isDynamic(a.segments[i])) - Number(isDynamic(b.segments[i]));
+    const order = rank(a.segments[i]) - rank(b.segments[i]);
     if (order !== 0) return order;
   }
   return 0;
 });
 
-function resolve(pathname: string): { route: Route; params: Record<string, string> } {
+function resolve(pathname: string): { route: Route; params: Params } {
   const parts = pathname.split("/").filter(Boolean);
   for (const route of bySpecificity) {
-    if (route.segments.length !== parts.length) continue;
-    const params: Record<string, string> = {};
-    const matches = route.segments.every((segment, i) => {
+    const rest = catchAll(route.segments.at(-1) ?? "");
+    const fixed = rest ? route.segments.slice(0, -1) : route.segments;
+    if (rest ? parts.length <= fixed.length : parts.length !== fixed.length) continue;
+    const params: Params = {};
+    if (rest) params[rest] = parts.slice(fixed.length).map(decodeURIComponent);
+    const matches = fixed.every((segment, i) => {
       const dynamic = segment.match(/^\[(.+)\]$/);
       if (dynamic) {
         params[dynamic[1]] = decodeURIComponent(parts[i]);
@@ -74,6 +82,8 @@ export async function request<T = unknown>(
     params: Promise.resolve(params),
   });
   const text = await response.text();
+  // What the route left for after the response (next/server's after(), harness/after.ts).
+  await settleAfterTasks();
   let parsed: unknown = undefined;
   if (text) {
     try {

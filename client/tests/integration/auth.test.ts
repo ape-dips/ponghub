@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { HTTP_METHODS, SHARED_SECRET, anonymous, authedClient, login, request, routes } from "./harness/api";
 import { legacyAdmin, legacyMember, outsider, siteAdminOnly } from "./harness/roles";
+import { migrateAuthDatabase } from "./harness/authDatabase";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
+
+// Better Auth's catch-all (#353) is swept too, and answers only once its tables exist.
+beforeAll(migrateAuthDatabase);
 
 // Every route x method the app exports, with dynamic segments filled in. The
 // league segment (#265, #323) gets a league that exists, the legacy one (id
@@ -29,6 +33,10 @@ const PUBLIC_WRITES = new Set([
   "POST /backend/auth/signup",
   "POST /backend/auth/signin",
   "POST /backend/auth/signout",
+  // Better Auth (#353): sign-up, sign-in, sign-out and the verification email. It checks
+  // the Origin of every write itself and limits sign-up and sign-in per client IP
+  // (betterAuthEmail.test.ts); the endpoints we don't use answer 404.
+  "POST /backend/auth/[...all]",
 ]);
 // Reads that need a token.
 const PRIVATE_READS = new Set(["GET /backend/admin/export"]);
