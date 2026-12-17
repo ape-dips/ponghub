@@ -3,7 +3,13 @@
 // An explicit `--port N` (or PORT) still wins.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { LOCAL_AUTH_SECRET, LOCAL_SHARED_SECRET, currentWorktreeEnv } from "./worktree-env.mjs";
+import { prepareDatabase } from "./local-db.mjs";
+import {
+  LOCAL_AUTH_SECRET,
+  LOCAL_BETTER_AUTH_SECRET,
+  LOCAL_SHARED_SECRET,
+  currentWorktreeEnv,
+} from "./worktree-env.mjs";
 
 // Next loads .env.local itself; read it here too to know whether Redis is local.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -20,8 +26,12 @@ const childEnv = {
   PONGHUB_KEY_PREFIX: env.keyPrefix,
   PONGHUB_SHARED_SECRET: process.env.PONGHUB_SHARED_SECRET?.trim() || LOCAL_SHARED_SECRET,
   PONGHUB_AUTH_SECRET: process.env.PONGHUB_AUTH_SECRET?.trim() || LOCAL_AUTH_SECRET,
+  DATABASE_URL: env.databaseUrl,
+  BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET?.trim() || LOCAL_BETTER_AUTH_SECRET,
+  BETTER_AUTH_URL: process.env.BETTER_AUTH_URL?.trim() || `http://127.0.0.1:${env.port}`,
 };
-console.info(`ponghub dev: http://127.0.0.1:${env.port}  redis prefix "${env.keyPrefix}"`);
+const database = new URL(env.databaseUrl).pathname.slice(1);
+console.info(`ponghub dev: http://127.0.0.1:${env.port}  redis prefix "${env.keyPrefix}"  database "${database}"`);
 
 // A fresh worktree namespace starts with the sample data. Skipped (with a
 // warning) when Redis isn't running; the app shows the error itself then.
@@ -31,6 +41,10 @@ if (process.env.KV_USE_LOCAL_REDIS === "1") {
     stdio: "inherit",
   });
   if (seed.status !== 0) console.warn("Seeding skipped: is Redis running? (pnpm redis:up)");
+  // The worktree's database and Better Auth's tables, as `pnpm db:migrate` makes them.
+  if (!(await prepareDatabase(env.databaseUrl, { env: childEnv }))) {
+    console.warn("Database skipped: is Postgres running? (pnpm redis:up)");
+  }
 }
 
 // One command string: passing args alongside shell:true is deprecated (DEP0190).
