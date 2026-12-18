@@ -61,7 +61,8 @@ export function resetPasswordEmail(url: string): Email {
     "Open this link to choose a new password for PongHub:",
     url,
     "Choose a new password",
-    "If you did not ask for a new password, ignore this email. Your password stays the same.",
+    // Better Auth's resetPasswordTokenExpiresIn (betterAuth.ts).
+    "The link works for 1 hour. If you did not ask for a new password, ignore this email. Your password stays the same.",
   );
 }
 

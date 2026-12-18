@@ -23,6 +23,13 @@ test.describe("navigation", () => {
     }
   });
 
+  test("account pages (/settings, /reset-password) don't exist while the accounts toggle is off", async ({ page }) => {
+    for (const path of ["/settings", "/reset-password", "/reset-password?token=abc"]) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), path).toBe(404);
+    }
+  });
+
   test("legacy /standings redirects to the leaderboard", async ({ page }) => {
     await page.goto("/standings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");

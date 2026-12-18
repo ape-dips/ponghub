@@ -84,6 +84,31 @@ export async function createAccount(name: string, email: string, password: strin
   if (error) throw accountFormError(error, "signUp");
 }
 
+/** The page a password reset link opens (#357), app/reset-password. */
+export const RESET_PASSWORD_PATH = "/reset-password";
+
+/**
+ * Asks Better Auth to email a link to choose a new password (#357). It answers
+ * the same whether the email has an account or not, so this tells nobody who
+ * has one. The link opens RESET_PASSWORD_PATH with the token.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await (await betterAuth()).requestPasswordReset({ email: email.trim(), redirectTo: RESET_PASSWORD_PATH });
+  if (error) throw accountFormError(error, "requestReset");
+}
+
+/**
+ * Sets a new password with the token from the reset link. Better Auth ends every
+ * session the user had (revokeSessionsOnPasswordReset). Answers "expired" for a
+ * link that is used or too old; throws an AccountFormError for a password it refuses.
+ */
+export async function resetPassword(token: string, newPassword: string): Promise<"changed" | "expired"> {
+  const { error } = await (await betterAuth()).resetPassword({ token, newPassword });
+  if (!error) return "changed";
+  if (error.code === "INVALID_TOKEN" || error.code === "USER_NOT_FOUND") return "expired";
+  throw accountFormError(error, "resetPassword");
+}
+
 /**
  * Ends this browser's session with Better Auth, or with `everywhere` every
  * session the user has. revoke-sessions answers 401 when the session has already
