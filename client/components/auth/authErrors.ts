@@ -88,7 +88,7 @@ const SIGNED_OUT: Partial<Record<AccountAction, string>> = {
 export const LINK_NOT_SENT = new AccountFormError(
   "Verify your email first. Could not send a new link: wait a minute and sign in again.",
   null,
-  "EMAIL_NOT_VERIFIED",
+  "LINK_NOT_SENT",
 );
 
 export function accountFormError(error: BetterAuthError, action: AccountAction): AccountFormError {

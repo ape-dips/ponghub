@@ -21,7 +21,6 @@ const header = (page: Page) => page.getByRole("banner");
 const signInButton = (page: Page) => header(page).getByRole("button", { name: "Sign in", exact: true });
 const dialog = (page: Page, name: "Sign in" | "Create account" | "Check your email" = "Sign in") => page.getByRole("dialog", { name });
 const accountButton = (page: Page, account: Account) => header(page).getByRole("button", { name: account.name });
-const NEW_LINK_SENT = "Verify your email first. A new link is on its way to your inbox.";
 
 /** Fills in Create account from `path` and submits it: Check your email shows. */
 async function submitSignUp(page: Page, account: Account, { path = "/" } = {}) {
@@ -81,12 +80,12 @@ test.describe("email verification", () => {
     await page.goto("/players?verify=email&error=TOKEN_EXPIRED");
     await expect(page).toHaveURL(/\/players$/);
     const signIn = dialog(page);
-    await expect(signIn).toHaveAccessibleDescription("This link has expired. Sign in with your email and password to get a new one.");
+    await expect(signIn).toHaveAccessibleDescription("Your verification link has expired. Sign in with your email and password to get a new one.");
     await expect(signIn.getByLabel("Email")).toBeFocused();
     await expectNoA11yViolations(page, '[role="dialog"]');
 
     await signInHere(page, account);
-    await expect(signIn.getByRole("alert")).toHaveText(NEW_LINK_SENT);
+    await expect(dialog(page, "Check your email")).toContainText(`We sent a new link to ${account.email}.`);
     await page.goto(await verificationLink(account.email, 2));
     await expect(page).toHaveURL(/\/players$/);
     await expect(accountButton(page, account)).toBeVisible();
@@ -101,17 +100,24 @@ test.describe("email verification", () => {
 
     await page.goto(link.toString());
     await expect(page).toHaveURL(/\/players$/);
-    await expect(dialog(page)).toHaveAccessibleDescription("This link doesn't work. Sign in with your email and password to get a new one.");
+    await expect(dialog(page)).toHaveAccessibleDescription("Your verification link doesn't work. Sign in with your email and password to get a new one.");
     // Nobody signed in: the header behind the open dialog is hidden from the accessibility tree, so ask the session.
     expect(await (await page.request.get("/backend/auth/session")).json()).toEqual({ user: null });
   });
 
-  test("Back from Check your email returns to Create account with what was typed, to fix the address", async ({ page }) => {
+  test("a link for an account that no longer exists opens Create account", async ({ page }) => {
+    await page.goto("/players?verify=email&error=USER_NOT_FOUND");
+    await expect(dialog(page, "Create account")).toHaveAccessibleDescription(
+      "Your verification link is for an account that no longer exists. Create an account to start again.",
+    );
+  });
+
+  test("Change email on Check your email returns to Create account with what was typed, to fix the address", async ({ page }) => {
     const account = newAccount("typo");
     const typo = { ...account, email: account.email.replace("@example.com", "@exmaple.com") };
     await submitSignUp(page, typo);
 
-    await dialog(page, "Check your email").getByRole("button", { name: "Back" }).click();
+    await dialog(page, "Check your email").getByRole("button", { name: "Change email" }).click();
     const form = dialog(page, "Create account");
     await expect(form.getByLabel("Name")).toHaveValue(typo.name);
     await expect(form.getByLabel("Email")).toHaveValue(typo.email);
@@ -150,7 +156,11 @@ test.describe("email verification", () => {
     await page.goto("/players");
     await signInButton(page).click();
     await signInHere(page, account);
-    await expect(dialog(page).getByRole("alert")).toHaveText(NEW_LINK_SENT);
+    // Signed in before verifying: Check your email, with Back to Sign in.
+    const sent = dialog(page, "Check your email");
+    await expect(sent).toContainText(`We sent a new link to ${account.email}.`);
+    await sent.getByRole("button", { name: "Back" }).click();
+    await expect(dialog(page).getByLabel("Email")).toHaveValue(account.email);
 
     await page.goto(await verificationLink(account.email, 2));
     await expect(page).toHaveURL(/\/players$/);

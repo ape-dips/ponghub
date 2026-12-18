@@ -21,16 +21,18 @@ const NO_USER = "USER_NOT_FOUND";
 
 const NEW_LINK = "Sign in with your email and password to get a new one.";
 
-/** What the sign-in dialog says on the way back from the link, when it opens. */
-export const VERIFY_NOTICES = {
-  expired: `This link has expired. ${NEW_LINK}`,
-  broken: `This link doesn't work. ${NEW_LINK}`,
-  noAccount: "This link is for an account that no longer exists. Create an account to start again.",
-  // A link opened before, or in another browser: verified, but not signed in here.
-  signIn: "Your email is verified. Sign in with your email and password.",
-} as const;
+/** What the sign-in dialog says first when it opens on the way back from the link, and the form it opens on. */
+export type VerifyNotice = { text: string; mode: "signin" | "create" };
 
-export type VerifyReturn = { outcome: "done"; href: string } | { outcome: "failed"; notice: string; href: string };
+export const VERIFY_NOTICES = {
+  expired: { text: `Your verification link has expired. ${NEW_LINK}`, mode: "signin" },
+  broken: { text: `Your verification link doesn't work. ${NEW_LINK}`, mode: "signin" },
+  noAccount: { text: "Your verification link is for an account that no longer exists. Create an account to start again.", mode: "create" },
+  // A link opened before, or in another browser: verified, but not signed in here.
+  signIn: { text: "Your email is verified. Sign in with your email and password.", mode: "signin" },
+} as const satisfies Record<string, VerifyNotice>;
+
+export type VerifyReturn = { outcome: "done"; href: string } | { outcome: "failed"; notice: VerifyNotice; href: string };
 
 /** How the verification link went, if `href` is where it returned to, and the address without its marks. */
 export function verifyReturn(href: string): VerifyReturn | null {

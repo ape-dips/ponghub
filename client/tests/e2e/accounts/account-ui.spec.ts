@@ -113,7 +113,8 @@ test.describe("accounts", () => {
     await dialog(page, "Check your email").getByRole("button", { name: "Done" }).click();
 
     await signIn(page, account);
-    await expect(dialog(page).getByRole("alert")).toHaveText("Verify your email first. A new link is on its way to your inbox.");
+    // Check your email again (#379), and the new link returns to this page.
+    await expect(dialog(page, "Check your email")).toContainText(`We sent a new link to ${account.email}.`);
 
     await page.goto(await verificationLink(account.email, 2));
     await expect(accountButton(page, account)).toBeVisible();

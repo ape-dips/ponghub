@@ -30,7 +30,8 @@ export default function AccountDialogBody() {
   const leagueId = useLeagueId();
   const codeOffered = isAuthEnabled && codeWorksIn(leagueId);
   const [current, setCurrent] = useState<SignInTab>(codeOffered ? dialogTab : "account");
-  const [mode, setMode] = useState<AccountFormMode>("signin");
+  // Back from a verification link that didn't work (#379): the form its notice points to.
+  const [mode, setMode] = useState<AccountFormMode>(notice?.mode ?? "signin");
   // Forgot password (#357) in place of Sign in, and what's typed carried between the forms (#379).
   const [forgot, setForgot] = useState(false);
   const [kept, setKept] = useState<KeptFields>({});
@@ -39,6 +40,7 @@ export default function AccountDialogBody() {
   const onAccount = current === "account" && !user;
   const creating = onAccount && mode === "create";
   const resetting = onAccount && forgot;
+  const noticeShown = onAccount && !forgot && notice?.mode === mode ? notice.text : null;
 
   const switchTo = (toForgot: boolean) => (email: string) => {
     setKept((current) => ({ ...current, email }));
@@ -48,7 +50,8 @@ export default function AccountDialogBody() {
 
   if (sent) {
     // Back: the form again, with the address, to fix it or send another link.
-    // After Create account (#379) that's Create account, with the name and invite code too.
+    // After Create account (#379) that's Create account, with the name and invite code too;
+    // after an unverified sign-in, Sign in.
     const back = () => {
       setSent(null);
       if (sent.kind === "reset") return switchTo(true)(sent.email);
@@ -75,7 +78,7 @@ export default function AccountDialogBody() {
     <AccountForm
       mode={mode}
       onModeChange={setMode}
-      onCreated={(typed) => setSent({ kind: "verify", email: typed.email ?? "", typed })}
+      onLinkSent={(typed) => setSent({ kind: "verify", email: typed.email ?? "", typed, created: mode === "create" })}
       onForgot={switchTo(true)}
       initial={kept}
       focusEmail={switched}
@@ -87,8 +90,9 @@ export default function AccountDialogBody() {
       <DialogTitle className="text-lg font-semibold text-foreground">
         {creating ? "Create account" : resetting ? "Reset password" : "Sign in"}
       </DialogTitle>
-      <DialogDescription className="mt-1 text-sm text-muted-foreground">
-        {current === "code" ? ACCESS_CODE_HINT : resetting ? RESET_HINT : (onAccount && !creating && notice) || ACCOUNT_HINT}
+      {/* A notice says why the dialog opened by itself, so it reads at full contrast. */}
+      <DialogDescription className={`mt-1 text-sm ${noticeShown && current === "account" ? "text-foreground" : "text-muted-foreground"}`}>
+        {current === "code" ? ACCESS_CODE_HINT : resetting ? RESET_HINT : noticeShown || ACCOUNT_HINT}
       </DialogDescription>
       {/* Resetting is about the account alone: no Access code tab beside it. */}
       {codeOffered && !resetting ? (
@@ -117,26 +121,29 @@ export default function AccountDialogBody() {
 }
 
 /** An email is on its way: the link to verify a new account (with the form as typed), or to choose a new password. */
-type Sent = { kind: "verify"; email: string; typed: KeptFields } | { kind: "reset"; email: string };
+type Sent = { kind: "verify"; email: string; typed: KeptFields; created: boolean } | { kind: "reset"; email: string };
 
 /**
  * After Create account (#355): nobody is signed in until the email is verified.
  * Better Auth says the same whether the email already had an account, so this
  * does too, and points to the one way to a new link that works either way:
- * signing in sends one, and Back to fix a mistyped address (#379). After Forgot
+ * signing in sends one, and Change email to fix a mistyped address (#379). An
+ * unverified sign-in lands here too, having asked for a new link. After Forgot
  * password (#357) the same, for the reset link. Done takes focus, since the form that had it is gone; the dialog is
  * already open, so Done carries the message for screen readers.
  */
-function CheckEmail({ sent: { kind, email }, onBack }: { sent: Sent; onBack: () => void }) {
+function CheckEmail({ sent, onBack }: { sent: Sent; onBack: () => void }) {
   const { closeLogin } = useAuth();
+  const { kind, email } = sent;
   const verifying = kind === "verify";
+  const created = verifying && sent.created;
   return (
     <>
       <DialogTitle className="text-lg font-semibold text-foreground">Check your email</DialogTitle>
       <DialogDescription id="check-email-sent" className="mt-1 text-sm text-muted-foreground">
         {verifying ? (
           <>
-            We sent a link to <span className="font-medium break-words text-foreground">{email}</span>. Open it to verify your
+            We sent {created ? "a" : "a new"} link to <span className="font-medium break-words text-foreground">{email}</span>. Open it to verify your
             email and sign in.
           </>
         ) : (
@@ -148,7 +155,7 @@ function CheckEmail({ sent: { kind, email }, onBack }: { sent: Sent; onBack: () 
       </p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={onBack}>
-          Back
+          {created ? "Change email" : "Back"}
         </Button>
         <Button type="button" onClick={closeLogin} autoFocus aria-describedby="check-email-sent check-email-again">
           Done

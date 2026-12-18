@@ -8,7 +8,7 @@ import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
 import { githubReturn } from "./githubSignIn";
 import { AccountFormError } from "./authErrors";
-import { VERIFY_NOTICES, verifyReturn } from "./emailVerification";
+import { VERIFY_NOTICES, verifyReturn, type VerifyNotice } from "./emailVerification";
 
 /** Which part of the sign-in dialog opens first. */
 export type SignInTab = "account" | "code";
@@ -19,7 +19,7 @@ type AccountState = {
   /** The tab the next dialog opens on, until it closes. */
   requestedTab: SignInTab | null;
   /** What the next dialog says first, until it closes: back from a verification link that didn't sign in (#379). */
-  notice: string | null;
+  notice: VerifyNotice | null;
 };
 
 type AccountActions = {
@@ -51,7 +51,7 @@ type AccountContextValue = AccountActions & {
    * the access code, which writes there; anything else opens it on the account.
    */
   dialogTab: SignInTab;
-  notice: string | null;
+  notice: VerifyNotice | null;
 };
 
 /** Never changes after mount, so loading the session doesn't touch pages still streaming in (#386, lib/store.ts). */
@@ -92,7 +92,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   /** Opens the dialog on the account, saying `notice` first. */
   const openWithNotice = useCallback(
-    (notice: string) => {
+    (notice: VerifyNotice) => {
       store.set({ requestedTab: "account", notice });
       openLogin();
     },
@@ -176,7 +176,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       try {
         store.set({ user: await signInWithEmail(email, password, here()) });
       } catch (caught) {
-        if (caught instanceof AccountFormError && caught.code === "EMAIL_NOT_VERIFIED") awaitVerification();
+        // Unverified: a new link is on its way, or an earlier one still works.
+        if (caught instanceof AccountFormError && (caught.code === "EMAIL_NOT_VERIFIED" || caught.code === "LINK_NOT_SENT")) awaitVerification();
         throw caught;
       }
       closeLogin();
