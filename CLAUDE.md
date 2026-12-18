@@ -225,7 +225,7 @@ PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
 DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). Unset in production until #350. Local: pnpm dev and the e2e servers set it per worktree (scripts/worktree-env.mjs)
 DATABASE_URL_UNPOOLED=    # Neon's direct connection (its Vercel integration sets it). The Vercel build migrates Better Auth's tables over it, else over DATABASE_URL (#372)
 BETTER_AUTH_SECRET=       # Better Auth's signing key, 32+ random characters. Local dev/e2e default in scripts/worktree-env.mjs
-BETTER_AUTH_URL=          # The app's base URL for Better Auth. Local dev/e2e: set to the server's own URL
+BETTER_AUTH_URL=          # The app's base URL for Better Auth (links in emails). Production: https://ponghub.no in client/.env.vercel.production. Previews ignore it and use their own URLs (#373). Local dev/e2e: set to the server's own URL
 PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 GITHUB_CLIENT_ID=         # Sign in with GitHub (#268): the OAuth app's client id. Production only, not previews (docs/github-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in

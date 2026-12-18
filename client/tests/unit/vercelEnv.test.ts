@@ -60,6 +60,13 @@ describe("the committed files", () => {
     expect(() => vercelEnvFor({ VERCEL_ENV: vercelEnv }, read)).not.toThrow();
   });
 
+  // Better Auth's base URL (#373): production's links point at ponghub.no; a
+  // preview builds them from its own URLs (lib/server/accounts/betterAuthBaseURL.ts).
+  it("sets production's BETTER_AUTH_URL to ponghub.no, and none on previews", () => {
+    expect(vercelEnvFor({ VERCEL_ENV: "production" }, read).BETTER_AUTH_URL).toBe("https://ponghub.no");
+    expect(vercelEnvFor({ VERCEL_ENV: "preview" }, read).BETTER_AUTH_URL).toBeUndefined();
+  });
+
   // next.config.ts `env` only replaces `process.env.NAME` written out in full:
   // a value read as process.env[name] would be missing on Vercel.
   const appCode = ["app", "components", "features", "lib"]
