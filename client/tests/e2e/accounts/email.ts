@@ -10,20 +10,28 @@ import { E2E_MAIL_OUTBOX } from "../../../scripts/worktree-env.mjs";
 
 type OutboxEntry = { to: string; subject: string; url: string };
 
-async function linksTo(email: string): Promise<string[]> {
+async function linksTo(email: string, subject?: string): Promise<string[]> {
   const text = await readFile(E2E_MAIL_OUTBOX, "utf8").catch(() => "");
   return text
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line) as OutboxEntry)
-    .filter((entry) => entry.to === email)
+    .filter((entry) => entry.to === email && (!subject || entry.subject === subject))
     .map((entry) => entry.url);
 }
 
 /** The newest verification link sent to `email`, once at least `count` have been sent. */
 export async function verificationLink(email: string, count = 1): Promise<string> {
-  await expect.poll(async () => (await linksTo(email)).length, { message: `verification email to ${email}` }).toBeGreaterThanOrEqual(count);
-  return (await linksTo(email)).at(-1)!;
+  const subject = "Verify your email for PongHub";
+  await expect.poll(async () => (await linksTo(email, subject)).length, { message: `verification email to ${email}` }).toBeGreaterThanOrEqual(count);
+  return (await linksTo(email, subject)).at(-1)!;
+}
+
+/** The newest password reset link sent to `email` (#357), once at least `count` have been sent. */
+export async function resetLink(email: string, count = 1): Promise<string> {
+  const subject = "Reset your PongHub password";
+  await expect.poll(async () => (await linksTo(email, subject)).length, { message: `reset email to ${email}` }).toBeGreaterThanOrEqual(count);
+  return (await linksTo(email, subject)).at(-1)!;
 }
 
 export type EmailAccount = { name: string; email: string; password: string };

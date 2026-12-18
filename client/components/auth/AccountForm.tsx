@@ -1,43 +1,16 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useAuth } from "./AuthContext";
 import { useAccount } from "./AccountContext";
 import { errorMessage, type AccountField } from "./formErrors";
 import { AccountFormError } from "./authErrors";
 import { FieldError } from "./FieldError";
+import { Field } from "./Field";
 
 export type AccountFormMode = "signin" | "create";
-
-type FieldProps = { label: string; hint?: string; error?: string | null } & InputHTMLAttributes<HTMLInputElement>;
-
-function Field({ label, hint, error, ...input }: FieldProps) {
-  const id = useId();
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-muted-foreground">
-        {label}
-      </label>
-      <Input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        className="aria-invalid:border-destructive"
-        {...input}
-      />
-      {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      <FieldError id={`${id}-error`} message={error ?? null} />
-    </div>
-  );
-}
 
 type FormError = { field: AccountField | null; message: string };
 
@@ -53,13 +26,18 @@ type AccountFormProps = {
   onModeChange: (mode: AccountFormMode) => void;
   /** The account was created and the verification email is on its way to `email`. */
   onCreated: (email: string) => void;
+  /** Forgot password? (#357), with the email typed so far. */
+  onForgot: (email: string) => void;
+  /** The email to start with, and whether it takes focus (back from Forgot password). */
+  initialEmail?: string;
+  focusEmail?: boolean;
 };
 
-export default function AccountForm({ mode, onModeChange, onCreated }: AccountFormProps) {
+export default function AccountForm({ mode, onModeChange, onCreated, onForgot, initialEmail = "", focusEmail = false }: AccountFormProps) {
   const { closeLogin } = useAuth();
   const { signIn, signUp } = useAccount();
   const formErrorId = useId();
-  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: "", password: "", inviteCode: "" });
+  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: initialEmail, password: "", inviteCode: "" });
   const [error, setError] = useState<FormError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -113,7 +91,7 @@ export default function AccountForm({ mode, onModeChange, onCreated }: AccountFo
   return (
     <form ref={form} onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
       {creating ? <Field label="Name" autoComplete="name" {...field("name")} /> : null}
-      <Field label="Email" type="email" inputMode="email" autoComplete="email" data-autofocus {...field("email")} />
+      <Field label="Email" type="email" inputMode="email" autoComplete="email" data-autofocus autoFocus={focusEmail} {...field("email")} />
       <Field
         label="Password"
         type="password"
@@ -121,6 +99,13 @@ export default function AccountForm({ mode, onModeChange, onCreated }: AccountFo
         hint={creating ? "At least 8 characters" : undefined}
         {...field("password")}
       />
+      {creating ? null : (
+        <div className="-mt-2 flex justify-end">
+          <Button type="button" variant="link" size="sm" className="px-1" onClick={() => onForgot(values.email)} disabled={isSubmitting}>
+            Forgot password?
+          </Button>
+        </div>
+      )}
       {creating ? (
         <Field label="Invite code" autoComplete="off" spellCheck={false} hint="Optional. From your league's admin." {...field("inviteCode")} />
       ) : null}

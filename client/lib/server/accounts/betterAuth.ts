@@ -32,10 +32,8 @@ const UNUSED_PATHS = [
   "/account-info",
   "/get-access-token",
   "/refresh-token",
-  // Password reset (#357) and change, sessions (#358). /revoke-sessions is on:
-  // the account menu's Sign out everywhere calls it (#355).
-  "/request-password-reset",
-  "/reset-password",
+  // Password change and sessions (#358). /revoke-sessions is on: the account
+  // menu's Sign out everywhere calls it (#355). Password reset is on (#357).
   "/change-password",
   "/verify-password",
   "/list-sessions",
@@ -48,6 +46,9 @@ const UNUSED_PATHS = [
   "/delete-user",
   "/delete-user/callback",
 ];
+
+/** How long a password reset link works: an hour, Better Auth's default. The email says so. */
+const RESET_LINK_SECONDS = 60 * 60;
 
 const httpsUrl = (host: string | undefined) => (host ? `https://${host}` : null);
 
@@ -94,6 +95,14 @@ export const auth = betterAuth({
     // No session until the email is verified. Sign-up then answers the same
     // whether the email has an account or not, so it tells nobody who has one.
     requireEmailVerification: true,
+    // A forgotten password (#357): the email's link opens /reset-password with the
+    // token, or with ?error=INVALID_TOKEN once it's used or older than an hour
+    // (resetPasswordTokenExpiresIn, Better Auth's default). Asking answers the same
+    // whether the email has an account or not, and the new password ends every
+    // session the user had, so whoever knew the old one is signed out too.
+    sendResetPassword: async (data) => (await import("@/lib/server/accounts/mail")).sendResetPasswordEmail(data),
+    resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
+    revokeSessionsOnPasswordReset: true,
   },
   emailVerification: {
     sendOnSignUp: true,
@@ -138,8 +147,8 @@ export const auth = betterAuth({
   },
 
   // Limits per client IP, counted in Postgres so every Vercel instance shares them:
-  // Better Auth's defaults (sign-up and sign-in 3 per 10 seconds, the verification
-  // email 3 a minute, the rest 100 per 10 seconds). Without Vercel's header (a local
+  // Better Auth's defaults (sign-up and sign-in 3 per 10 seconds, the verification and reset
+  // emails 3 a minute, the rest 100 per 10 seconds). Without Vercel's header (a local
   // server, the tests) there's no client IP, and Better Auth would put everyone in
   // one bucket; that request isn't counted instead.
   rateLimit: {

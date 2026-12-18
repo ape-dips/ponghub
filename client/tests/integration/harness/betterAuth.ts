@@ -43,6 +43,12 @@ export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip, rea
     signIn: <T = SignUpBody>(email = account.email, password = account.password) =>
       page.send<T>("POST", "/backend/auth/sign-in/email", { email, password }, headers),
     signOut: () => page.send("POST", "/backend/auth/sign-out", {}, headers),
+    /** Asks for a password reset link (#357), which returns to `redirectTo`. */
+    requestPasswordReset: <T = { status: boolean; message: string }>(email = account.email, redirectTo = "/reset-password") =>
+      page.send<T>("POST", "/backend/auth/request-password-reset", { email, redirectTo }, headers),
+    /** Sets a new password with the token from the reset link. */
+    resetPassword: <T = { status: boolean }>(token: string, newPassword: string) =>
+      page.send<T>("POST", "/backend/auth/reset-password", { token, newPassword }, headers),
     session: () => page.send<SessionBody>("GET", "/backend/auth/get-session", undefined, headers),
     /** Opens a link from an email, as the user would. */
     open: (link: string) => page.send("GET", link, undefined, headers),

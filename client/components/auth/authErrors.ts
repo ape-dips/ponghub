@@ -49,9 +49,25 @@ const VALIDATION_COPY: Record<string, [AccountField, string]> = {
 const FALLBACK = {
   signIn: "Could not sign in. Try again.",
   signUp: "Could not create the account. Try again.",
+  // Forgot password (#357): asking for the link, and saving the new password.
+  requestReset: "Could not send the link. Try again.",
+  resetPassword: "Could not save the password. Try again.",
 };
 
-export function accountFormError(error: BetterAuthError, action: "signIn" | "signUp"): AccountFormError {
+export type AccountAction = keyof typeof FALLBACK;
+
+/**
+ * Better Auth's own limits per IP: a few attempts per 10 seconds, the reset
+ * email 3 a minute (lib/server/accounts/betterAuth.ts).
+ */
+const TOO_MANY: Record<AccountAction, string> = {
+  signIn: "Too many attempts. Wait a few seconds and try again.",
+  signUp: "Too many attempts. Wait a few seconds and try again.",
+  requestReset: "Too many links asked for. Wait a minute and try again.",
+  resetPassword: "Too many attempts. Wait a few seconds and try again.",
+};
+
+export function accountFormError(error: BetterAuthError, action: AccountAction): AccountFormError {
   const code = error.code ?? "";
   if (code in COPY) return new AccountFormError(COPY[code][1], COPY[code][0]);
   if (code in OUR_CODES && error.message) return new AccountFormError(error.message, OUR_CODES[code]);
@@ -59,7 +75,6 @@ export function accountFormError(error: BetterAuthError, action: "signIn" | "sig
     const field = /^\[body\.(\w+)\]/.exec(error.message ?? "")?.[1];
     if (field && field in VALIDATION_COPY) return new AccountFormError(VALIDATION_COPY[field][1], VALIDATION_COPY[field][0]);
   }
-  // Better Auth's own limit per IP: a few attempts per 10 seconds.
-  if (error.status === 429) return new AccountFormError("Too many attempts. Wait a few seconds and try again.", null);
+  if (error.status === 429) return new AccountFormError(TOO_MANY[action], null);
   return new AccountFormError(FALLBACK[action], null);
 }

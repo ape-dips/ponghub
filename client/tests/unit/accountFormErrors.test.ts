@@ -26,12 +26,23 @@ describe("accountFormError", () => {
   });
 
   it.each([
+    ["a malformed email when asking for a reset link", error("VALIDATION_ERROR", 400, "[body.email] Invalid email"), "requestReset", "email", "Enter a valid email address"],
+    ["a short new password", error("PASSWORD_TOO_SHORT", 400), "resetPassword", "password", "Passwords need at least 8 characters"],
+  ] as const)("%s goes under its field (#357)", (_, caught, action, field, message) => {
+    const mapped = accountFormError(caught, action);
+    expect({ field: mapped.field, message: mapped.message }).toEqual({ field, message });
+  });
+
+  it.each([
     ["an unverified email", error("EMAIL_NOT_VERIFIED", 403), "signIn", "Verify your email first. A new link is on its way to your inbox."],
     ["too many wrong invite codes", error("TOO_MANY_INVITE_CODES", 429, "Too many wrong invite codes. Try again in 15 minutes."), "signUp", "Too many wrong invite codes. Try again in 15 minutes."],
     ["Better Auth's rate limit", error(undefined, 429, "Too many requests. Please try again later."), "signIn", "Too many attempts. Wait a few seconds and try again."],
     ["an unknown sign-in error", error("INTERNAL_SERVER_ERROR", 500), "signIn", "Could not sign in. Try again."],
     ["an unknown sign-up error", error(undefined, 500), "signUp", "Could not create the account. Try again."],
     ["a network failure", error(undefined, 0), "signUp", "Could not create the account. Try again."],
+    ["too many reset links asked for", error(undefined, 429), "requestReset", "Too many links asked for. Wait a minute and try again."],
+    ["an unknown error asking for a reset link", error(undefined, 500), "requestReset", "Could not send the link. Try again."],
+    ["an unknown error saving a new password", error(undefined, 500), "resetPassword", "Could not save the password. Try again."],
   ] as const)("%s belongs to the whole form", (_, caught, action, message) => {
     const mapped = accountFormError(caught, action);
     expect({ field: mapped.field, message: mapped.message }).toEqual({ field: null, message });
