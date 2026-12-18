@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "./AccountContext";
@@ -9,16 +9,25 @@ import { AccountFormError } from "./authErrors";
 import { errorMessage } from "./formErrors";
 import { Field } from "./Field";
 import { FieldError } from "./FieldError";
-import ForgotPasswordForm, { RESET_HINT, ResetLinkSent } from "./ForgotPasswordForm";
+import ForgotPasswordForm, { NO_EMAIL, ResetLinkSent } from "./ForgotPasswordForm";
 
 type Step =
   | { kind: "choose" }
-  | { kind: "ask"; expired: boolean }
+  /** Ask for a link. `focus`: the step replaced what had focus (a refused link, Back). */
+  | { kind: "ask"; expired: boolean; email: string; focus: boolean }
   | { kind: "sent"; email: string }
   | { kind: "changed" };
 
-/** Focuses a message that replaced the form that had focus, so it isn't left on <body>. */
+/** Focuses a heading that replaced the form that had focus, so it isn't left on <body>. */
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
+function StepHeading({ id, focus, children }: { id: string; focus: boolean; children: ReactNode }) {
+  return (
+    <h2 id={id} tabIndex={-1} ref={focus ? focusOnMount : undefined} className="text-lg font-semibold outline-none">
+      {children}
+    </h2>
+  );
+}
 
 /**
  * The reset page's content (#357): a new password for the link's token, or
@@ -29,7 +38,7 @@ const focusOnMount = (el: HTMLElement | null) => el?.focus();
 export default function ResetPasswordPanel({ token, expired }: { token: string | null; expired: boolean }) {
   const router = useRouter();
   const { user, refresh, openAccountSignIn } = useAccount();
-  const [step, setStep] = useState<Step>(token ? { kind: "choose" } : { kind: "ask", expired });
+  const [step, setStep] = useState<Step>(token ? { kind: "choose" } : { kind: "ask", expired, email: "", focus: false });
 
   const changed = step.kind === "changed";
   useEffect(() => {
@@ -41,7 +50,7 @@ export default function ResetPasswordPanel({ token, expired }: { token: string |
       <NewPasswordForm
         token={token}
         onDone={async (result) => {
-          if (result === "expired") return setStep({ kind: "ask", expired: true });
+          if (result === "expired") return setStep({ kind: "ask", expired: true, email: "", focus: true });
           // The session ended on the server: the header shows Sign in again.
           await refresh();
           setStep({ kind: "changed" });
@@ -52,40 +61,63 @@ export default function ResetPasswordPanel({ token, expired }: { token: string |
 
   if (step.kind === "changed") {
     return (
-      <div className="flex flex-col gap-5">
-        <p id="password-changed" className="text-muted-foreground">
-          Password changed. You are signed out on every device.
-        </p>
-        <div>
-          <Button type="button" onClick={openAccountSignIn} autoFocus aria-describedby="password-changed">
+      <section aria-labelledby="password-changed" className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <StepHeading id="password-changed" focus={false}>
+            Password changed
+          </StepHeading>
+          <p id="password-changed-note" className="text-muted-foreground">
+            You are signed out on every device.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row">
+          <Button type="button" onClick={openAccountSignIn} autoFocus aria-describedby="password-changed password-changed-note">
             Sign in
           </Button>
         </div>
-      </div>
-    );
-  }
-
-  if (step.kind === "sent") {
-    return (
-      <section aria-labelledby="reset-sent" className="flex flex-col gap-2">
-        <h2 id="reset-sent" tabIndex={-1} ref={focusOnMount} className="text-lg font-semibold outline-none">
-          Check your email
-        </h2>
-        <p className="text-muted-foreground">
-          <ResetLinkSent email={step.email} />
-        </p>
       </section>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <p className="text-muted-foreground">
-        {step.kind === "ask" && step.expired ? "This link has expired or was already used. Send yourself a new one." : RESET_HINT}
-      </p>
-      <ForgotPasswordForm onSent={(email) => setStep({ kind: "sent", email })} />
-    </div>
-  );
+  if (step.kind === "sent") {
+    const back = () => setStep({ kind: "ask", expired: false, email: step.email, focus: true });
+    return (
+      <section aria-labelledby="reset-sent" className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <StepHeading id="reset-sent" focus>
+            Check your email
+          </StepHeading>
+          <p className="text-muted-foreground">
+            <ResetLinkSent email={step.email} />
+          </p>
+          <p className="text-muted-foreground">{NO_EMAIL}</p>
+        </div>
+        <div className="flex flex-col sm:flex-row">
+          <Button type="button" variant="outline" onClick={back}>
+            Back
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  const ask = step.kind === "ask" ? step : null;
+  const onSent = (email: string) => setStep({ kind: "sent", email });
+  if (ask?.expired) {
+    return (
+      <section aria-labelledby="link-expired" className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <StepHeading id="link-expired" focus={ask.focus}>
+            This link no longer works
+          </StepHeading>
+          <p className="text-muted-foreground">It has expired or was already used. Send yourself a new one.</p>
+        </div>
+        <ForgotPasswordForm initialEmail={ask.email} onSent={onSent} />
+      </section>
+    );
+  }
+  // The page heading says what this is: no description above the form (design rubric §1.2).
+  return <ForgotPasswordForm initialEmail={ask?.email ?? ""} autoFocus={ask?.focus ?? false} onSent={onSent} />;
 }
 
 /** The new password, saved with the link's token. Better Auth's reasons show under the field (#298). */
@@ -117,7 +149,7 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: (result: "c
         name="password"
         type="password"
         autoComplete="new-password"
-        hint="At least 8 characters"
+        hint="At least 8 characters. Saving signs you out on every device."
         value={password}
         onChange={(event) => {
           setPassword(event.target.value);

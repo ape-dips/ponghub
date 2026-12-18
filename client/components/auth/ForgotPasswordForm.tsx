@@ -18,11 +18,14 @@ export const RESET_HINT = "We email you a link to choose a new password.";
 export function ResetLinkSent({ email }: { email: string }) {
   return (
     <>
-      If <span className="font-medium break-words text-foreground">{email}</span> has a PongHub account, we sent it a link to
-      choose a new password. The link works for 1 hour.
+      If <span className="font-medium break-words text-foreground">{email}</span> has a PongHub account, a link to choose a new
+      password is on its way. It works for 1 hour.
     </>
   );
 }
+
+/** Next to ResetLinkSent: what to do when nothing arrives. Back returns to the form with the email. */
+export const NO_EMAIL = "No email? Check the address and your spam folder, or go back and send a new link.";
 
 type Props = {
   initialEmail?: string;

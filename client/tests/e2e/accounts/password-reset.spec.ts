@@ -46,12 +46,17 @@ test.describe("password reset", () => {
     await forgot.getByRole("button", { name: "Send link" }).click();
 
     const sent = page.getByRole("dialog", { name: "Check your email" });
-    await expect(sent).toContainText(`If ${account.email} has a PongHub account, we sent it a link to choose a new password.`);
+    await expect(sent).toContainText(`If ${account.email} has a PongHub account, a link to choose a new password is on its way.`);
     await expect(sent.getByRole("button", { name: "Done" })).toBeFocused();
+    // Back returns to the form with the address, to fix it or send another link.
+    await sent.getByRole("button", { name: "Back" }).click();
+    await expect(forgot.getByLabel("Email")).toHaveValue(account.email);
+    await expect(forgot.getByLabel("Email")).toBeFocused();
+    await forgot.getByRole("button", { name: "Send link" }).click();
     await sent.getByRole("button", { name: "Done" }).click();
     await expect(sent).toBeHidden();
 
-    await page.goto(await resetLink(account.email));
+    await page.goto(await resetLink(account.email, 2));
     await expect(page).toHaveURL(/\/reset-password\?token=/);
     await expect(page).toHaveTitle("Reset Password | PongHub");
     await expect(page.getByRole("heading", { level: 1, name: "Reset Password" })).toBeVisible();
@@ -65,7 +70,8 @@ test.describe("password reset", () => {
 
     await password.fill(NEW_PASSWORD);
     await main(page).getByRole("button", { name: "Save password" }).click();
-    await expect(main(page)).toContainText("Password changed. You are signed out on every device.");
+    await expect(main(page).getByRole("heading", { level: 2, name: "Password changed" })).toBeVisible();
+    await expect(main(page)).toContainText("You are signed out on every device.");
     const session = await phone.request.get("/backend/auth/session");
     expect(((await session.json()) as { user: unknown }).user).toBeNull();
     await phone.close();
@@ -94,12 +100,14 @@ test.describe("password reset", () => {
 
     await page.goto(link);
     await expect(page).toHaveURL(/\/reset-password\?error=INVALID_TOKEN/);
-    await expect(main(page)).toContainText("This link has expired or was already used. Send yourself a new one.");
+    await expect(main(page).getByRole("heading", { level: 2, name: "This link no longer works" })).toBeVisible();
+    await expect(main(page)).toContainText("It has expired or was already used. Send yourself a new one.");
     await expectNoA11yViolations(page);
 
     await main(page).getByLabel("Email").fill(account.email);
     await main(page).getByRole("button", { name: "Send link" }).click();
-    await expect(main(page)).toContainText(`If ${account.email} has a PongHub account, we sent it a link to choose a new password.`);
+    await expect(main(page).getByRole("heading", { level: 2, name: "Check your email" })).toBeFocused();
+    await expect(main(page)).toContainText(`If ${account.email} has a PongHub account, a link to choose a new password is on its way.`);
     expect(await resetLink(account.email, 2)).not.toBe(link);
   });
 });

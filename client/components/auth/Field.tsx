@@ -26,7 +26,7 @@ export function Field({ label, hint, error, ...input }: FieldProps) {
         {...input}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        <p id={`${id}-hint`} className="text-sm text-pretty text-muted-foreground">
           {hint}
         </p>
       ) : null}
