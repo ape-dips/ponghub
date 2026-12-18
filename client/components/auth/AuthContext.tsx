@@ -1,16 +1,9 @@
 ﻿"use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { API_BASE_URL } from "@/lib/config";
+import { createStore, useStore, type Store } from "@/lib/store";
 import { isTokenExpired } from "./tokenExpiry";
 import { rememberOpener } from "./focusReturn";
 import { requestCodeToken } from "./codeApi";
@@ -25,27 +18,36 @@ type LogoutOptions = {
   promptLogin?: boolean;
 };
 
-type AuthContextValue = {
+type AuthState = {
   token: string | null;
   status: AuthStatus;
   isAuthEnabled: boolean;
   /** How accounts sign in here, from GET /backend/auth/status: "password", and "github" where it's set up (#359). */
   signInMethods: string[];
+  isLoginOpen: boolean;
+};
+
+type AuthActions = {
   login: (code: string) => Promise<void>;
   logout: (options?: LogoutOptions) => void;
   openLogin: () => void;
   closeLogin: () => void;
-  isLoginOpen: boolean;
 };
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+type AuthContextValue = AuthState & AuthActions;
+
+/** Never changes after mount, so loading the session doesn't touch pages still streaming in (#386, lib/store.ts). */
+type AuthContextHandle = { store: Store<AuthState>; actions: AuthActions };
+
+const AuthContext = createContext<AuthContextHandle | undefined>(undefined);
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context;
+  const state = useStore(context.store);
+  return { ...state, ...context.actions };
 }
 
 function readStoredToken(): string | null {
@@ -60,33 +62,37 @@ function readStoredToken(): string | null {
   return stored;
 }
 
+/** What the server renders: it can't see the browser's stored token. */
+const SERVER_STATE: AuthState = { token: null, status: "loading", isAuthEnabled: true, signInMethods: [], isLoginOpen: false };
+
+function createAuthStore(): Store<AuthState> {
+  if (typeof window === "undefined") return createStore(SERVER_STATE);
+  const token = readStoredToken();
+  return createStore<AuthState>(
+    { token, status: token ? "authenticated" : "unauthenticated", isAuthEnabled: true, signInMethods: [], isLoginOpen: false },
+    SERVER_STATE,
+  );
+}
+
+function rememberToken(value: string | null) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  if (value) {
+    window.localStorage.setItem(STORAGE_KEY, value);
+  } else {
+    window.localStorage.removeItem(STORAGE_KEY);
+  }
+}
+
 /**
  * The access-code session and the sign-in dialog's open state. The dialog is
  * AuthDialog (AuthLayer renders both). With the `accounts` toggle on the code
  * only writes in the legacy league; accounts write everywhere (useAuthGate).
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(readStoredToken);
-  const [status, setStatus] = useState<AuthStatus>(() => {
-    if (typeof window === "undefined") {
-      return "loading";
-    }
-    return readStoredToken() ? "authenticated" : "unauthenticated";
-  });
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [isAuthEnabled, setIsAuthEnabled] = useState(true);
-  const [signInMethods, setSignInMethods] = useState<string[]>([]);
-
-  const rememberToken = useCallback((value: string | null) => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    if (value) {
-      window.localStorage.setItem(STORAGE_KEY, value);
-    } else {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  }, []);
+  const [store] = useState(createAuthStore);
+  const { token } = useStore(store);
 
   useEffect(() => {
     let isMounted = true;
@@ -103,26 +109,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const methods = Array.isArray(payload.methods) ? payload.methods : [];
         const next = methods.filter((method): method is string => typeof method === "string");
-        // Keep the same array when nothing changed: a new one would update every
-        // consumer while the page is still hydrating (#386).
-        setSignInMethods((current) => (current.join() === next.join() ? current : next));
-
-        setIsAuthEnabled(payload.enabled);
+        // The same array when nothing changed, so its readers don't render again for nothing.
+        store.set((current) => ({ signInMethods: current.signInMethods.join() === next.join() ? current.signInMethods : next }));
 
         if (!payload.enabled) {
-          setToken(AUTH_DISABLED_TOKEN);
-          setStatus("authenticated");
-          setIsLoginOpen(false);
+          store.set({ isAuthEnabled: false, token: AUTH_DISABLED_TOKEN, status: "authenticated", isLoginOpen: false });
           rememberToken(null);
           return;
         }
 
-        setToken((current) => (current === AUTH_DISABLED_TOKEN ? null : current));
-        setStatus((currentStatus) =>
-          currentStatus === "authenticated" && token === AUTH_DISABLED_TOKEN
-            ? "unauthenticated"
-            : currentStatus,
-        );
+        store.set((current) => ({
+          isAuthEnabled: true,
+          token: current.token === AUTH_DISABLED_TOKEN ? null : current.token,
+          status:
+            current.status === "authenticated" && current.token === AUTH_DISABLED_TOKEN
+              ? "unauthenticated"
+              : current.status,
+        }));
       } catch {
         // Assume auth is enabled if the status endpoint is unavailable.
       }
@@ -132,67 +135,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [rememberToken, token]);
+  }, [store, token]);
 
   const expire = useCallback(() => {
-    setToken(null);
+    store.set({ token: null, status: "unauthenticated" });
     rememberToken(null);
-    setStatus("unauthenticated");
-  }, [rememberToken]);
+  }, [store]);
   useTokenExpiry(token === AUTH_DISABLED_TOKEN ? null : token, expire);
 
   const login = useCallback(
     async (code: string) => {
-      if (!isAuthEnabled) {
-        setToken(AUTH_DISABLED_TOKEN);
-        setStatus("authenticated");
-        setIsLoginOpen(false);
+      if (!store.get().isAuthEnabled) {
+        store.set({ token: AUTH_DISABLED_TOKEN, status: "authenticated", isLoginOpen: false });
         return;
       }
       const issued = await requestCodeToken(code);
-      setToken(issued);
       rememberToken(issued);
-      setStatus("authenticated");
-      setIsLoginOpen(false);
+      store.set({ token: issued, status: "authenticated", isLoginOpen: false });
       toast.success("Signed in", { className: "text-base", duration: 2000 });
     },
-    [isAuthEnabled, rememberToken],
+    [store],
   );
 
   const logout = useCallback(
     (options?: LogoutOptions) => {
-      if (!isAuthEnabled) {
-        setIsLoginOpen(false);
+      if (!store.get().isAuthEnabled) {
+        store.set({ isLoginOpen: false });
         return;
       }
-      setToken(null);
       rememberToken(null);
-      setStatus("unauthenticated");
-      if (options?.promptLogin) {
-        rememberOpener();
-        setIsLoginOpen(true);
-      }
+      if (options?.promptLogin) rememberOpener();
+      store.set({ token: null, status: "unauthenticated", ...(options?.promptLogin ? { isLoginOpen: true } : {}) });
     },
-    [isAuthEnabled, rememberToken],
+    [store],
   );
 
   const openLogin = useCallback(() => {
     rememberOpener();
-    setIsLoginOpen(true);
-  }, []);
+    store.set({ isLoginOpen: true });
+  }, [store]);
 
   const closeLogin = useCallback(() => {
-    setIsLoginOpen(false);
-  }, []);
+    store.set({ isLoginOpen: false });
+  }, [store]);
 
-  const value = useMemo(
-    () => ({ token, status, isAuthEnabled, signInMethods, login, logout, openLogin, closeLogin, isLoginOpen }),
-    [token, status, isAuthEnabled, signInMethods, login, logout, openLogin, closeLogin, isLoginOpen],
+  const handle = useMemo(
+    () => ({ store, actions: { login, logout, openLogin, closeLogin } }),
+    [store, login, logout, openLogin, closeLogin],
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={handle}>{children}</AuthContext.Provider>;
 }

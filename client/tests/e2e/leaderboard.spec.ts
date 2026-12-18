@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { waitForHydration } from "./support/hydration";
+import { expectNoLeftoverStreamedCopy } from "./support/streaming";
 
 // The Leaderboard's layout (#311): the top 10 on phones, recent matches
 // beside the table from lg, and sortable headers. Read-only: it never writes,
@@ -83,5 +84,14 @@ test.describe("Leaderboard on desktop", () => {
       "href",
       /docs\/how-it-works\.md#elo-ratings$/,
     );
+  });
+});
+
+test.describe("Leaderboard streaming", () => {
+  test("leaves no hidden copy of the page once it has loaded", async ({ page }) => {
+    await open(page);
+    // The table inside the shell: a revealed boundary drops React's hidden segment as it shows this.
+    await expect(page.locator("#content #leaderboard-rankings")).toBeVisible();
+    await expectNoLeftoverStreamedCopy(page);
   });
 });

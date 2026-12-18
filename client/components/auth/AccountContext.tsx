@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { isFeatureEnabled } from "@/lib/featureToggles";
+import { createStore, useStore, type Store } from "@/lib/store";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
 import { githubReturn } from "./githubSignIn";
@@ -10,11 +11,14 @@ import { githubReturn } from "./githubSignIn";
 /** Which part of the sign-in dialog opens first. */
 export type SignInTab = "account" | "code";
 
-type AccountContextValue = {
-  /** The `accounts` toggle. Off: nothing here runs and the old access-code UI shows. */
-  enabled: boolean;
+type AccountState = {
   status: "loading" | "ready";
   user: AccountUser | null;
+  /** The tab the next dialog opens on, until it closes. */
+  requestedTab: SignInTab | null;
+};
+
+type AccountActions = {
   signIn: (email: string, password: string) => Promise<void>;
   /**
    * Creates the account (#355): Better Auth emails a link to verify it, which
@@ -31,6 +35,13 @@ type AccountContextValue = {
   refresh: () => Promise<void>;
   /** Shows a user the server just sent back (a rename), or null once the account is deleted. */
   replaceUser: (user: AccountUser | null) => void;
+};
+
+type AccountContextValue = AccountActions & {
+  /** The `accounts` toggle. Off: nothing here runs and the old access-code UI shows. */
+  enabled: boolean;
+  status: AccountState["status"];
+  user: AccountUser | null;
   /**
    * The tab the dialog opens on. A write gate in the legacy league opens it on
    * the access code, which writes there; anything else opens it on the account.
@@ -38,12 +49,16 @@ type AccountContextValue = {
   dialogTab: SignInTab;
 };
 
-const AccountContext = createContext<AccountContextValue | undefined>(undefined);
+/** Never changes after mount, so loading the session doesn't touch pages still streaming in (#386, lib/store.ts). */
+type AccountContextHandle = { enabled: boolean; store: Store<AccountState>; actions: AccountActions };
+
+const AccountContext = createContext<AccountContextHandle | undefined>(undefined);
 
 export function useAccount(): AccountContextValue {
   const context = useContext(AccountContext);
   if (!context) throw new Error("useAccount must be used within an AccountProvider");
-  return context;
+  const { status, user, requestedTab } = useStore(context.store);
+  return { ...context.actions, enabled: context.enabled, status, user, dialogTab: requestedTab ?? "code" };
 }
 
 const toastOptions = { className: "text-base", duration: 2000 };
@@ -58,16 +73,14 @@ const toastOptions = { className: "text-base", duration: 2000 };
 export function AccountProvider({ children }: { children: ReactNode }) {
   const enabled = isFeatureEnabled("accounts");
   const { isLoginOpen, openLogin, closeLogin, logout } = useAuth();
-  const [user, setUser] = useState<AccountUser | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready">(enabled ? "loading" : "ready");
-  const [requestedTab, setRequestedTab] = useState<SignInTab | null>(null);
+  const [store] = useState(() =>
+    createStore<AccountState>({ status: enabled ? "loading" : "ready", user: null, requestedTab: null }),
+  );
 
   // Forget the requested tab once the dialog closes, so the next write gate opens on the code.
-  const [wasOpen, setWasOpen] = useState(isLoginOpen);
-  if (wasOpen !== isLoginOpen) {
-    setWasOpen(isLoginOpen);
-    if (!isLoginOpen) setRequestedTab(null);
-  }
+  useEffect(() => {
+    if (!isLoginOpen) store.set({ requestedTab: null });
+  }, [isLoginOpen, store]);
 
   // Back from GitHub sign-in or Connect (#359), read once: the effects below
   // take the marks out of the address, and may run twice in development.
@@ -88,23 +101,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       .catch(() => null)
       .then((current) => {
         if (!live) return;
-        setUser(current);
-        setStatus("ready");
+        store.set({ user: current, status: "ready" });
         // Only a session says it worked; the mark alone is just an address.
         if (current && fromGitHub?.outcome === "done") toast.success(fromGitHub.title, { ...toastOptions, id: "github-return" });
       });
     return () => {
       live = false;
     };
-  }, [enabled, fromGitHub]);
+  }, [enabled, fromGitHub, store]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      setUser(await signInWithEmail(email, password));
+      store.set({ user: await signInWithEmail(email, password) });
       closeLogin();
       toast.success("Signed in", toastOptions);
     },
-    [closeLogin],
+    [closeLogin, store],
   );
 
   const signUp = useCallback(async (name: string, email: string, password: string, inviteCode?: string) => {
@@ -113,44 +125,38 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(
     async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
-      if (user) await signOutOfAccount(everywhere);
-      setUser(null);
+      if (store.get().user) await signOutOfAccount(everywhere);
+      store.set({ user: null });
       logout();
       toast.success(everywhere ? "Signed out on every device" : "Signed out", toastOptions);
     },
-    [user, logout],
+    [logout, store],
   );
 
   const openAccountSignIn = useCallback(() => {
-    setRequestedTab("account");
+    store.set({ requestedTab: "account" });
     openLogin();
-  }, [openLogin]);
+  }, [openLogin, store]);
 
   const sessionEnded = useCallback(() => {
-    setUser(null);
+    store.set({ user: null });
     openAccountSignIn();
-  }, [openAccountSignIn]);
+  }, [openAccountSignIn, store]);
 
   const refresh = useCallback(async () => {
-    setUser(await fetchSession().catch(() => null));
-  }, []);
+    store.set({ user: await fetchSession().catch(() => null) });
+  }, [store]);
 
-  const value = useMemo(
+  const replaceUser = useCallback((user: AccountUser | null) => store.set({ user }), [store]);
+
+  const handle = useMemo(
     () => ({
       enabled,
-      status,
-      user,
-      signIn,
-      signUp,
-      signOut,
-      openAccountSignIn,
-      sessionEnded,
-      refresh,
-      replaceUser: setUser,
-      dialogTab: requestedTab ?? "code",
+      store,
+      actions: { signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, replaceUser },
     }),
-    [enabled, status, user, signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, requestedTab],
+    [enabled, store, signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, replaceUser],
   );
 
-  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+  return <AccountContext.Provider value={handle}>{children}</AccountContext.Provider>;
 }

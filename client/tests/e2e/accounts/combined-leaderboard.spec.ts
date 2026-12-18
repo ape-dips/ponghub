@@ -5,6 +5,7 @@ import { expectNoA11yViolations } from "../support/axe";
 import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
+import { expectNoLeftoverStreamedCopy } from "../support/streaming";
 
 // The combined Leaderboard at / (#333), with the `accounts` toggle on: every
 // league's players in one table with a League column, and for someone signed in
@@ -38,11 +39,7 @@ async function leaguelessPage(browser: Browser, baseURL: string, viewport: { wid
 /** The table row of `name`. */
 const rowOf = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
 
-/**
- * The visible page. Text queries go through it: React can leave a hidden copy
- * of the streamed page in the body (a boundary it rendered on the client), and
- * `getByText` matches hidden elements, `getByRole` doesn't.
- */
+/** The visible page. Text queries go through it. */
 const main = (page: Page) => page.getByRole("main");
 
 /**
@@ -97,6 +94,17 @@ test.describe("combined Leaderboard", () => {
     await expect(rowOf(page, ada.name)).toBeVisible();
     // A league's own Leaderboard has no League column.
     await expect(page.getByRole("columnheader", { name: "League" })).toHaveCount(0);
+  });
+
+  test("the combined and a league's Leaderboard leave no hidden copy of the page", async ({ page }) => {
+    // The account session loads while / is still streaming in (#386).
+    await page.goto("/");
+    await expect(page.locator("#content #leaderboard-rankings")).toBeVisible();
+    await expectNoLeftoverStreamedCopy(page);
+
+    await page.goto(`/league/${league.id}`);
+    await expect(page.locator("#content #leaderboard-rankings")).toBeVisible();
+    await expectNoLeftoverStreamedCopy(page);
   });
 
   test("on a phone the league is under the name, without a column", async ({ page }) => {
