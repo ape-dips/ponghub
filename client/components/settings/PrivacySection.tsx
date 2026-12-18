@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,16 +12,18 @@ import { ChangePasswordRow } from "./ChangePasswordRow";
 import { DeleteForm } from "./DeleteForm";
 import { SettingsSection } from "./SettingsFrame";
 import { Row, RowActions, RowList, RowText } from "./parts";
-import { deleteAccount } from "./settingsApi";
+import { deleteAccount, fetchAccountDetails } from "./settingsApi";
 
 const toastOptions = { className: "text-base", duration: 2000 };
 
 /**
- * Settings > Privacy (#325): change your password (#358; accounts with an email
- * have one), sign out everywhere, download your data, delete the account.
+ * Settings > Privacy (#325): change your password (#358, only for accounts that
+ * have one, not GitHub-only ones), sign out everywhere, download your data,
+ * delete the account.
  */
 export default function PrivacySection() {
   const { user, signOut } = useAccount();
+  const hasPassword = useHasPassword();
   if (!user) return null;
 
   const signOutEverywhere = () =>
@@ -31,7 +34,7 @@ export default function PrivacySection() {
   return (
     <SettingsSection title="Privacy">
       <RowList>
-        {user.email && <ChangePasswordRow email={user.email} />}
+        {user.email && hasPassword && <ChangePasswordRow email={user.email} />}
         <Row>
           <RowText title="Sign out everywhere" detail="Ends your session on every phone and computer, this one too." />
           <RowActions>
@@ -54,6 +57,21 @@ export default function PrivacySection() {
       <DeleteAccount name={user.name} />
     </SettingsSection>
   );
+}
+
+/** Whether the account signs in with a password; false until /auth/me answers. */
+function useHasPassword() {
+  const [hasPassword, setHasPassword] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetchAccountDetails()
+      .then((details) => live && setHasPassword(details.signInMethods.includes("password")))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return hasPassword;
 }
 
 function DeleteAccount({ name }: { name: string }) {
