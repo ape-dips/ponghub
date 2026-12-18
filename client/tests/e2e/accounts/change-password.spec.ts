@@ -52,9 +52,14 @@ test.describe("privacy", () => {
     await expect(current).toBeFocused();
     await expectNoA11yViolations(page);
 
+    // No current password: asked for before anything is sent.
+    await next.fill(NEW_PASSWORD);
+    await form.getByRole("button", { name: "Save password" }).click();
+    await expect(current).toHaveAccessibleDescription("Enter your current password");
+    await expect(current).toBeFocused();
+
     // A wrong current password: the reason under it, and focus back on it.
     await current.fill("not-my-password");
-    await next.fill(NEW_PASSWORD);
     await form.getByRole("button", { name: "Save password" }).click();
     await expect(current).toHaveAccessibleDescription("Wrong password");
     await expect(current).toBeFocused();
@@ -63,14 +68,12 @@ test.describe("privacy", () => {
     await current.fill(account.password);
     await next.fill(E2E_LEAKED_PASSWORD);
     await form.getByRole("button", { name: "Save password" }).click();
-    await expect(next).toHaveAccessibleDescription("At least 8 characters. This password is in a known data breach. Choose a different one.");
+    await expect(next).toHaveAccessibleDescription("At least 8 characters This password is in a known data breach. Choose a different one.");
     await expect(next).toBeFocused();
 
     await next.fill(NEW_PASSWORD);
     await form.getByRole("button", { name: "Save password" }).click();
-    await expect(privacy(page).getByRole("status").filter({ hasText: "Password changed" })).toHaveText(
-      "Password changed. You are signed out on every other device.",
-    );
+    await expect(privacy(page).getByRole("status").filter({ hasText: "Password changed" })).toHaveText("Password changed");
     await expect(form).toBeHidden();
     await expect(open).toBeFocused();
 

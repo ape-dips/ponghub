@@ -9,7 +9,8 @@ import { FieldError } from "@/components/auth/FieldError";
 import { errorMessage } from "@/components/auth/formErrors";
 import { Row, RowActions, RowText, Status } from "./parts";
 
-const CHANGED = "Password changed. You are signed out on every other device.";
+const CHANGED = "Password changed";
+const NO_CURRENT = "Enter your current password";
 
 /**
  * Settings > Privacy's Password row (#358): Change password opens a form under
@@ -37,7 +38,7 @@ export function ChangePasswordRow({ email }: { email: string }) {
 
   return (
     <Row>
-      <RowText title="Password" detail="Changing it signs you out on every other device." />
+      <RowText title="Password" detail="Changing it signs you out on every other phone and computer." />
       {!open && (
         <RowActions>
           <Button
@@ -53,7 +54,12 @@ export function ChangePasswordRow({ email }: { email: string }) {
           </Button>
         </RowActions>
       )}
-      {open && <ChangePasswordForm email={email} onDone={() => close(true)} onCancel={() => close(false)} />}
+      {open && (
+        // Under the row's text on every screen, like a confirm (Row's contract), not beside it.
+        <div className="w-full">
+          <ChangePasswordForm email={email} onDone={() => close(true)} onCancel={() => close(false)} />
+        </div>
+      )}
       <Status message={changed ? CHANGED : null} className="w-full" />
     </Row>
   );
@@ -69,6 +75,13 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
     event.preventDefault();
     if (saving) return;
     const form = event.currentTarget;
+    const focus = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | null)?.focus();
+    // Nothing to check against yet: say so here rather than "Wrong password" from the server.
+    if (!values.currentPassword) {
+      setError(new AccountFormError(NO_CURRENT, "currentPassword"));
+      focus("currentPassword");
+      return;
+    }
     setSaving(true);
     try {
       await changePassword(values.currentPassword, values.password);
@@ -77,13 +90,19 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
       const reason = caught instanceof AccountFormError ? caught : new AccountFormError(errorMessage(caught), null);
       setError(reason);
       setSaving(false);
-      if (reason.field) (form.elements.namedItem(reason.field) as HTMLInputElement | null)?.focus();
+      if (reason.field) focus(reason.field);
     }
+  };
+
+  // While saving, the change can't be called back: Cancel and Escape wait for the answer.
+  const cancel = () => {
+    if (!saving) onCancel();
   };
 
   const field = (name: keyof typeof values) => ({
     name,
     type: "password",
+    look: "settings" as const,
     value: values[name],
     readOnly: saving,
     error: error?.field === name ? error.message : null,
@@ -101,7 +120,7 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
-          onCancel();
+          cancel();
         }
       }}
       className="flex w-full max-w-md flex-col gap-4 pt-1"
@@ -109,13 +128,13 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
       {/* For password managers: whose password this is. */}
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       <Field label="Current password" autoComplete="current-password" autoFocus {...field("currentPassword")} />
-      <Field label="New password" autoComplete="new-password" hint="At least 8 characters." {...field("password")} />
+      <Field label="New password" autoComplete="new-password" hint="At least 8 characters" {...field("password")} />
       <FieldError id={formErrorId} message={error && !error.field ? error.message : null} />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" aria-disabled={saving || undefined}>
+        <Button type="submit" aria-disabled={saving || undefined} className="sm:min-w-36">
           {saving ? "Saving…" : "Save password"}
         </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={cancel} aria-disabled={saving || undefined}>
           Cancel
         </Button>
       </div>
