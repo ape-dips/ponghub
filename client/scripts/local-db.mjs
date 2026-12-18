@@ -1,7 +1,8 @@
 // The worktree's database in Postgres (#351): create it, drop it, and create
 // Better Auth's tables in it with its own CLI (`auth migrate`, which reads
 // lib/server/accounts/betterAuth.ts). Used by `pnpm db:migrate`, `pnpm dev`,
-// the e2e servers and `agent-worktree.sh remove`.
+// the e2e servers, `agent-worktree.sh remove` and, for `migrate` alone, the
+// Vercel build (vercel-db-migrate.mjs).
 //
 //   node scripts/local-db.mjs drop <url>...   # drop databases, e.g. a removed worktree's
 import { spawnSync } from "node:child_process";
