@@ -102,7 +102,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         const methods = Array.isArray(payload.methods) ? payload.methods : [];
-        setSignInMethods(methods.filter((method): method is string => typeof method === "string"));
+        const next = methods.filter((method): method is string => typeof method === "string");
+        // Keep the same array when nothing changed: a new one would update every
+        // consumer while the page is still hydrating (#386).
+        setSignInMethods((current) => (current.join() === next.join() ? current : next));
 
         setIsAuthEnabled(payload.enabled);
 
