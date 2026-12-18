@@ -65,6 +65,16 @@ export function memberIndex(groupId: string): unknown {
   return fakeRedisStore.getRaw(`auth:group-members:${groupId}`);
 }
 
+/** The account index (`auth:users`, #324) as stored, or undefined when it isn't. */
+export function accountIndex(): unknown {
+  return fakeRedisStore.getRaw("auth:users");
+}
+
+/** The ids of the site admins made in the UI (`auth:site-admins`, #324), as stored. */
+export function storedSiteAdminIds(): string[] {
+  return ((fakeRedisStore.getRaw("auth:site-admins") as { userId: string }[] | undefined) ?? []).map((admin) => admin.userId);
+}
+
 /** A user's memberships as stored on their record. */
 export function storedMemberships(userId: string): unknown {
   return (fakeRedisStore.getRaw(`auth:user:${userId}`) as { memberships?: unknown } | undefined)?.memberships;

@@ -45,12 +45,22 @@ export type UserRecord = {
   betterAuth?: true;
 };
 
-/** Finds a Better Auth user's email by id, or null when Postgres has no such user. */
-export type AuthUserLookup = (id: string) => Promise<{ email: string } | null>;
+/**
+ * What AccountStorage asks Better Auth's Postgres: a user's email by id (null when
+ * Postgres has no such user), and which of several ids still have a user.
+ */
+export type AuthUserLookup = {
+  find: (id: string) => Promise<{ email: string } | null>;
+  existing: (ids: string[]) => Promise<Set<string>>;
+};
 
 // Imported when a Better Auth record is read, so code that never meets one (the
 // unit tests, the hand-written sign-in) doesn't load Better Auth.
-const findInBetterAuth: AuthUserLookup = async (id) => (await import("@/lib/server/accounts/betterAuthUsers")).findAuthUser(id);
+const betterAuthUsers = () => import("@/lib/server/accounts/betterAuthUsers");
+const inBetterAuth: AuthUserLookup = {
+  find: async (id) => (await betterAuthUsers()).findAuthUser(id),
+  existing: async (ids) => (await betterAuthUsers()).existingAuthUserIds(ids),
+};
 
 /** A site admin made from the UI (#324): who made them one, and when. */
 export type StoredSiteAdmin = { userId: string; addedBy: string; addedAt: string };
@@ -86,7 +96,7 @@ export class AccountStorage {
 
   constructor(
     client: RedisClient = new UpstashRedisClient(),
-    private readonly authUsers: AuthUserLookup = findInBetterAuth,
+    private readonly authUsers: AuthUserLookup = inBetterAuth,
   ) {
     this.client = client;
     this.lock = new KvStorage(client, { namespace: "auth:" });
@@ -104,7 +114,7 @@ export class AccountStorage {
   async findUser(id: string): Promise<UserRecord | null> {
     const user = await this.findRecord(id);
     if (!user?.betterAuth) return user;
-    const found = await this.authUsers(id);
+    const found = await this.authUsers.find(id);
     return found && { ...user, email: found.email };
   }
 
@@ -136,35 +146,34 @@ export class AccountStorage {
     return Array.isArray(admins) ? admins : [];
   }
 
-  /** Only inside withWriteLock(). */
+  /** Saves them without any whose Better Auth user is gone (#375). Only inside withWriteLock(). */
   async saveStoredSiteAdmins(admins: StoredSiteAdmin[]): Promise<void> {
     this.requireLock();
-    await this.client.setValue(SITE_ADMINS, admins);
+    const live = new Set(await this.withoutStale(admins.map((a) => a.userId)));
+    await this.client.setValue(SITE_ADMINS, admins.filter((a) => live.has(a.userId)));
   }
 
   /**
    * Saves the user, its email index and the member index of every group it
-   * joined or left since it was last saved. Only inside withWriteLock().
+   * joined, left or changed role in since it was last saved. Only inside withWriteLock().
+   * An index it writes loses the ids whose Better Auth user is gone (#375).
    */
   async saveUser(user: UserRecord): Promise<void> {
     this.requireLock();
-    const before = new Set((await this.findRecord(user.id))?.memberships.map((m) => m.groupId) ?? []);
-    const after = new Set(user.memberships.map((m) => m.groupId));
+    const before = new Map((await this.findRecord(user.id))?.memberships.map((m) => [m.groupId, m.role]) ?? []);
+    const after = new Map(user.memberships.map((m) => [m.groupId, m.role]));
     await this.client.setValue(userKey(user.id), stored(user));
     // A Better Auth user's email is Better Auth's: the hand-written sign-in mustn't find it.
     if (user.email && !user.betterAuth) await this.client.setValue(emailKey(user.email), user.id);
     if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
     const ids = await this.userIds();
-    if (!ids.includes(user.id)) await this.client.setValue(USERS, [...ids, user.id]);
-    for (const groupId of after) {
-      if (before.has(groupId)) continue;
-      const ids = await this.groupMemberIds(groupId);
-      if (!ids.includes(user.id)) await this.client.setValue(groupMembersKey(groupId), [...ids, user.id]);
-    }
-    for (const groupId of before) {
-      if (after.has(groupId)) continue;
-      const ids = await this.groupMemberIds(groupId);
-      await this.client.setValue(groupMembersKey(groupId), ids.filter((id) => id !== user.id));
+    if (!ids.includes(user.id)) await this.client.setValue(USERS, [...(await this.withoutStale(ids)), user.id]);
+    for (const groupId of new Set([...before.keys(), ...after.keys()])) {
+      if (before.get(groupId) === after.get(groupId)) continue;
+      const ids = await this.withoutStale(await this.groupMemberIds(groupId), user.id);
+      // Joining adds the user at the end; a role change keeps their place.
+      const next = !after.has(groupId) ? ids.filter((id) => id !== user.id) : ids.includes(user.id) ? ids : [...ids, user.id];
+      await this.client.setValue(groupMembersKey(groupId), next);
     }
   }
 
@@ -177,7 +186,7 @@ export class AccountStorage {
     await this.saveUser({ ...user, memberships: [] });
     await this.removeGitHubIndex(user);
     if (user.email && !user.betterAuth) await this.client.deleteKey(emailKey(user.email));
-    await this.client.setValue(USERS, (await this.userIds()).filter((id) => id !== user.id));
+    await this.client.setValue(USERS, await this.withoutStale((await this.userIds()).filter((id) => id !== user.id)));
     const admins = await this.storedSiteAdmins();
     if (admins.some((a) => a.userId === user.id)) await this.saveStoredSiteAdmins(admins.filter((a) => a.userId !== user.id));
     await this.client.deleteKey(userKey(user.id));
@@ -204,6 +213,19 @@ export class AccountStorage {
     if (user.githubId === undefined) return;
     // Only if it still points here: the index is how GitHub sign-in finds the account.
     if ((await this.client.getValue<string>(githubKey(user.githubId))) === user.id) await this.client.deleteKey(githubKey(user.githubId));
+  }
+
+  /**
+   * `ids` without those of Better Auth users Postgres no longer has (#364's
+   * consistency rule 4), in one query. Hand-written accounts (no `betterAuth`
+   * marker, until #356), ids with no record and `keep` (the user being saved) always stay.
+   */
+  private async withoutStale(ids: string[], keep?: string): Promise<string[]> {
+    const records = await Promise.all(ids.map((id) => (id === keep ? null : this.findRecord(id))));
+    const betterAuth = ids.filter((_, i) => records[i]?.betterAuth);
+    if (betterAuth.length === 0) return ids;
+    const existing = await this.authUsers.existing(betterAuth);
+    return ids.filter((id, i) => !records[i]?.betterAuth || existing.has(id));
   }
 
   private requireLock(): void {
