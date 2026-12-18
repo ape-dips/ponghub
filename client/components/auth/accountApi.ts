@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "@/lib/config";
 import type { GroupRole } from "@/lib/permissions";
-import { AccountFormError, accountFormError } from "./authErrors";
+import { AccountFormError, LINK_NOT_SENT, accountFormError } from "./authErrors";
+import { verifyCallback } from "./emailVerification";
 
 /** A league the user belongs to, and their role in it. */
 export type AccountMembership = { leagueId: string; name: string; role: GroupRole };
@@ -57,9 +58,19 @@ const betterAuth = async () => (await import("./authClient")).authClient;
 /**
  * Signs in with Better Auth, then reads the session our routes show (leagues,
  * site admin). Throws an AccountFormError with our copy for the form.
+ *
+ * An email not verified yet gets a new link that returns to `returnTo` (#379),
+ * asked for with Better Auth's sendVerificationEmail. Sign-in sends no link of
+ * its own (sendOnSignIn is off): it would return to "/", and a callbackURL on
+ * sign-in makes Better Auth's client navigate after every successful sign-in.
  */
-export async function signInWithEmail(email: string, password: string): Promise<AccountUser> {
-  const { error } = await (await betterAuth()).signIn.email({ email, password });
+export async function signInWithEmail(email: string, password: string, returnTo = "/"): Promise<AccountUser> {
+  const client = await betterAuth();
+  const { error } = await client.signIn.email({ email, password });
+  if (error?.code === "EMAIL_NOT_VERIFIED") {
+    const resent = await client.sendVerificationEmail({ email, callbackURL: verifyCallback(returnTo) });
+    if (resent.error) throw LINK_NOT_SENT;
+  }
   if (error) throw accountFormError(error, "signIn");
   const user = await fetchSession();
   if (!user) throw new AccountFormError("Could not sign in. Try again.", null);
@@ -68,7 +79,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
 
 /**
  * Creates the account with Better Auth, which emails a link to verify it. The
- * link signs the user in and returns them to `returnTo`. An invite code joins
+ * link signs the user in and returns them to `returnTo`, marked (emailVerification.ts). An invite code joins
  * that league; a blank one is left out. Better Auth answers the same whether
  * the email has an account or not, so this tells nobody who has one.
  */
@@ -78,7 +89,7 @@ export async function createAccount(name: string, email: string, password: strin
     name,
     email,
     password,
-    callbackURL: returnTo,
+    callbackURL: verifyCallback(returnTo),
     ...(code ? { inviteCode: code } : {}),
   });
   if (error) throw accountFormError(error, "signUp");
