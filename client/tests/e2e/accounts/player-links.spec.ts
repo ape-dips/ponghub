@@ -4,6 +4,7 @@ import { signUpVerified } from "./email";
 import { expectNoA11yViolations } from "../support/axe";
 import { makeCreator, makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
+import { testPassword } from "../../fixtures/passwords";
 
 // Accounts linked to players (#332), with the `accounts` toggle on: in League
 // settings > Members an admin links a member to their player from before, or
@@ -15,7 +16,7 @@ import { ownNetwork } from "./network";
 type Account = { id: string; name: string };
 type ApiPlayer = { id: number; name: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 async function signUp(page: Page, baseURL: string, label: string, inviteCode?: string): Promise<Account> {

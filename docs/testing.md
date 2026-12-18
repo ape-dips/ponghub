@@ -24,6 +24,7 @@ Cheap checks run constantly. Expensive ones run when they can find something.
 | `pnpm verify` | Before every push | Lint, typecheck, unit (stops here on failure), then both builds (toggles as in production, and accounts on), the full e2e suite, the accounts e2e, and the layout checks for the pages the change can affect (`--full`: every page). The browser steps wait while another worktree's verify runs its own | 3–5 min |
 | PR title (`pr-title.yml`) | Every PR, on open and title edits | The title is a conventional commit | seconds |
 | CI (`ci.yml`) | Every PR push, drafts included, and `main` | Lint, typecheck, unit + integration with coverage | ~1 min |
+| CodeQL (`codeql.yml`) | Every PR push, `main`, and weekly | Security queries (the default suite) on the workflows, JavaScript/TypeScript and Python, skipping `client/tests/` and the test-only fakes named in `.github/codeql/codeql-config.yml` (#398) | a few minutes |
 | E2E (`e2e.yml`) | PRs ready for review, and `main`, when the change can affect the app | Build, pa11y, full e2e, the accounts e2e (its own toggle-on build), layout checks | ~8 min |
 | Visual (`visual.yml`) | PRs ready for review, when the change can affect pixels | Screenshots of every route × viewport × theme | ~3 min |
 | Preview smoke | Each Vercel preview deploy | Read-only checks against the deployment | seconds |

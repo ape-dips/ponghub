@@ -1,0 +1,10 @@
+# CodeQL config for .github/workflows/codeql.yml (#398). App code is scanned
+# with the default query suite, as under default setup. Test code is not: the
+# tests and the test-only fakes in client/scripts/ hold deliberate test doubles
+# (the fake Have I Been Pwned answers SHA-1 prefixes, as the real range API does)
+# that would otherwise fail every PR. Name each new test-only script here.
+name: "PongHub CodeQL config"
+
+paths-ignore:
+  - "client/tests/**"
+  - client/scripts/fake-pwned-passwords.mjs

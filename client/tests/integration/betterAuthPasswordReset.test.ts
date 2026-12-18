@@ -3,13 +3,14 @@ import { migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, newKari, type ErrorBody } from "./harness/betterAuth";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
+import { testPassword } from "../fixtures/passwords";
 
 // Resetting a forgotten password by email (#357), with Better Auth's own
 // endpoints: request-password-reset emails a link, the link opens our
 // /reset-password page with ?token= (or ?error=INVALID_TOKEN), and
 // reset-password sets the new password and ends every session the user had.
 
-const NEW_PASSWORD = "kari-plays-forehand";
+const NEW_PASSWORD = testPassword();
 const SAME_ANSWER = { status: true, message: "If this email exists in our system, check your email for the reset link" };
 const LINK = /^http:\/\/localhost:3000\/backend\/auth\/reset-password\/([\w-]+)\?callbackURL=%2Freset-password$/;
 
@@ -124,7 +125,7 @@ describe("choosing a new password", () => {
     const link = await resetLink(kari);
     expect((await resetPassword(kari, tokenIn(link))).status).toBe(200);
 
-    const again = await resetPassword<ErrorBody>(kari, tokenIn(link), "a-third-password");
+    const again = await resetPassword<ErrorBody>(kari, tokenIn(link), testPassword());
     expect(again.status).toBe(400);
     expect(again.body.code).toBe("INVALID_TOKEN");
 

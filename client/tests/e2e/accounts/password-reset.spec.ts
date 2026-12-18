@@ -4,17 +4,18 @@ import { expectNoA11yViolations } from "../support/axe";
 import { watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
 import { createVerified, resetLink } from "./email";
+import { testPassword } from "../../fixtures/passwords";
 
 // A forgotten password (#357): Forgot password in the sign-in dialog emails a
 // link, the link opens /reset-password, and the new password signs the user out
 // on every device. An expired or used link says so and sends a new one. Better
 // Auth's endpoints are covered in tests/integration/betterAuthPasswordReset.test.ts.
 
-const NEW_PASSWORD = "new-horse-battery-staple";
+const NEW_PASSWORD = testPassword();
 
 const newAccount = (label: string) => {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  return { name: `E2E ${label} ${id}`, email: `e2e-${label}-${id}@example.com`, password: "correct-horse-battery" };
+  return { name: `E2E ${label} ${id}`, email: `e2e-${label}-${id}@example.com`, password: testPassword() };
 };
 
 const header = (page: Page) => page.getByRole("banner");

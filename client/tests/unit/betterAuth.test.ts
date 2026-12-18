@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/server/accounts/betterAuth";
 import { authTables, migrateAuthDatabase } from "../integration/harness/authDatabase";
 import { fakeMail } from "../integration/harness/mail";
+import { testPassword } from "../fixtures/passwords";
 
 // Postgres in memory (PGlite), as the integration harness gives every test file.
 vi.mock("@/lib/server/accounts/database", () => import("../integration/harness/authDatabase"));
@@ -52,7 +53,7 @@ describe("the verification email (#353)", () => {
       new Request("http://localhost:3000/backend/auth/sign-up/email", {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
-        body: JSON.stringify({ email: "ola@nordlys.test", password: "ola-serves-short", name: "Ola" }),
+        body: JSON.stringify({ email: "ola@nordlys.test", password: testPassword(), name: "Ola" }),
       }),
     );
 

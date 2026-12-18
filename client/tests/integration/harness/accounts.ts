@@ -11,6 +11,7 @@ import { migrateAuthDatabase } from "./authDatabase";
 
 beforeAll(migrateAuthDatabase);
 import { linkSince, outboxSize } from "./outbox";
+import { testPassword } from "../../fixtures/passwords";
 
 export type Membership = { leagueId: string; name: string; role: "admin" | "member" };
 export type AccountUser = { id: string; name: string; email: string | null; siteAdmin: boolean; memberships: Membership[] };
@@ -20,7 +21,7 @@ export type AuthErrorBody = { code?: string; message?: string };
 
 export const APP_ORIGIN = "http://localhost:3000";
 
-export const NORA = { email: "nora@nordlys.test", password: "correct horse battery", name: "Nora" };
+export const NORA = { email: "nora@nordlys.test", password: testPassword(), name: "Nora" };
 
 type SignUp = Partial<typeof NORA> & { inviteCode?: unknown };
 

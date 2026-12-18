@@ -3,6 +3,7 @@ import { test, expect } from "../support/fixtures";
 import { signUpVerified } from "./email";
 import { authHeaders, login } from "../support/api";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
+import { testPassword } from "../../fixtures/passwords";
 
 // League pages (#266, #323), with the `accounts` toggle on: /league/<id>/...
 // shows that league and nothing else; /league/legacy/... and the old URLs are
@@ -14,7 +15,7 @@ test.describe.configure({ mode: "serial" });
 
 type Player = { id: number; name: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 let api: APIRequestContext;

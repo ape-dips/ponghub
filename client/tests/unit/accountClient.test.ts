@@ -8,6 +8,9 @@ import {
 } from "@/components/auth/accountApi";
 import { accountActions, accountLabel, isSignedIn } from "@/components/auth/accountActions";
 import { AccountFormError } from "@/components/auth/authErrors";
+import { testPassword } from "../fixtures/passwords";
+
+const PASSWORD = testPassword();
 
 const henrik = { id: "u1", name: "Henrik Haugen", email: "henrik@example.com", siteAdmin: false, memberships: [] };
 
@@ -82,11 +85,11 @@ describe("account API client", () => {
   // Sign-in, sign-up and sign-out go through Better Auth's client (#355), which calls fetch itself.
   it("signs in with Better Auth, then reads the session's user", async () => {
     const fetch = mockFetchSequence(json({ token: "t", user: { id: "u1" } }), json({ user: henrik }));
-    expect(await signInWithEmail("henrik@example.com", "secret-pass")).toEqual(henrik);
+    expect(await signInWithEmail("henrik@example.com", PASSWORD)).toEqual(henrik);
     expect(await requestOf(fetch, 0)).toEqual({
       method: "POST",
       url: "http://localhost:3000/backend/auth/sign-in/email",
-      body: { email: "henrik@example.com", password: "secret-pass" },
+      body: { email: "henrik@example.com", password: PASSWORD },
     });
     expect(fetch.mock.calls[1]).toEqual(["/backend/auth/session", { cache: "no-store" }]);
   });
@@ -100,26 +103,26 @@ describe("account API client", () => {
 
   it("creates an account that returns to this page once verified, and signs nobody in", async () => {
     const fetch = mockFetchSequence(json({ token: null, user: { id: "u1" } }));
-    await expect(createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "", "/players?x=1")).resolves.toBeUndefined();
+    await expect(createAccount("Henrik Haugen", "henrik@example.com", PASSWORD, "", "/players?x=1")).resolves.toBeUndefined();
     expect(await requestOf(fetch, 0)).toEqual({
       method: "POST",
       url: "http://localhost:3000/backend/auth/sign-up/email",
-      body: { name: "Henrik Haugen", email: "henrik@example.com", password: "secret-pass", callbackURL: "/players?x=1" },
+      body: { name: "Henrik Haugen", email: "henrik@example.com", password: PASSWORD, callbackURL: "/players?x=1" },
     });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("sends an invite code trimmed, and leaves a blank one out", async () => {
     const fetch = mockFetchSequence(json({ token: null, user: { id: "u1" } }), json({ token: null, user: { id: "u1" } }));
-    await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "  office-code ");
-    await createAccount("Henrik Haugen", "henrik@example.com", "secret-pass", "   ");
+    await createAccount("Henrik Haugen", "henrik@example.com", PASSWORD, "  office-code ");
+    await createAccount("Henrik Haugen", "henrik@example.com", PASSWORD, "   ");
     expect((await requestOf(fetch, 0)).body).toMatchObject({ inviteCode: "office-code" });
     expect((await requestOf(fetch, 1)).body).not.toHaveProperty("inviteCode");
   });
 
   it("throws our hooks' copy for a wrong invite code", async () => {
     mockFetchSequence(json({ code: "WRONG_INVITE_CODE", message: "Wrong invite code" }, 400));
-    await expect(createAccount("Henrik", "henrik@example.com", "secret-pass", "nope")).rejects.toMatchObject({
+    await expect(createAccount("Henrik", "henrik@example.com", PASSWORD, "nope")).rejects.toMatchObject({
       message: "Wrong invite code",
       field: "inviteCode",
     });
@@ -127,7 +130,7 @@ describe("account API client", () => {
 
   it("refuses a sign-in whose session can't be read", async () => {
     mockFetchSequence(json({ token: "t", user: { id: "u1" } }), json({ user: null }));
-    await expect(signInWithEmail("henrik@example.com", "secret-pass")).rejects.toThrow("Could not sign in. Try again.");
+    await expect(signInWithEmail("henrik@example.com", PASSWORD)).rejects.toThrow("Could not sign in. Try again.");
   });
 
   it("signs out of Better Auth, and nothing else", async () => {

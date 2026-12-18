@@ -5,6 +5,7 @@ import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { makeLeagueAdmin, makeSiteAdmin, registerLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
+import { testPassword } from "../../fixtures/passwords";
 
 // Settings pages (#325), with the `accounts` toggle on: /settings and its
 // sections, the side menu from lg and the list below it, focus on navigation
@@ -14,7 +15,7 @@ import { ownNetwork } from "./network";
 
 type Account = { id: string; name: string; email: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 async function signUp(page: Page, baseURL: string, label: string, inviteCode?: string): Promise<Account> {
