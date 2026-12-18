@@ -33,6 +33,19 @@ describe("accountFormError", () => {
     expect({ field: mapped.field, message: mapped.message }).toEqual({ field, message });
   });
 
+  // Changing the password (#358): the current one under its field, the new one under "password".
+  const LEAKED = "This password is in a known data breach. Choose a different one.";
+  it.each([
+    ["a wrong current password", error("INVALID_PASSWORD", 400), "changePassword", "currentPassword", "Wrong password"],
+    ["a short new password", error("PASSWORD_TOO_SHORT", 400), "changePassword", "password", "Passwords need at least 8 characters"],
+    ["a leaked new password", error("PASSWORD_COMPROMISED", 400, LEAKED), "changePassword", "password", LEAKED],
+    ["a leaked password at sign-up", error("PASSWORD_COMPROMISED", 400, LEAKED), "signUp", "password", LEAKED],
+    ["a leaked password on reset", error("PASSWORD_COMPROMISED", 400, LEAKED), "resetPassword", "password", LEAKED],
+  ] as const)("%s goes under its field (#358)", (_, caught, action, field, message) => {
+    const mapped = accountFormError(caught, action);
+    expect({ field: mapped.field, message: mapped.message }).toEqual({ field, message });
+  });
+
   it.each([
     ["an unverified email", error("EMAIL_NOT_VERIFIED", 403), "signIn", "Verify your email first. A new link is on its way to your inbox."],
     ["too many wrong invite codes", error("TOO_MANY_INVITE_CODES", 429, "Too many wrong invite codes. Try again in 15 minutes."), "signUp", "Too many wrong invite codes. Try again in 15 minutes."],
@@ -43,6 +56,10 @@ describe("accountFormError", () => {
     ["too many reset links asked for", error(undefined, 429), "requestReset", "Too many links asked for. Wait a minute and try again."],
     ["an unknown error asking for a reset link", error(undefined, 500), "requestReset", "Could not send the link. Try again."],
     ["an unknown error saving a new password", error(undefined, 500), "resetPassword", "Could not save the password. Try again."],
+    ["an account without a password", error("CREDENTIAL_ACCOUNT_NOT_FOUND", 400), "changePassword", "This account signs in without a password."],
+    ["a session that has ended", error("UNAUTHORIZED", 401), "changePassword", "You are signed out. Sign in again to change your password."],
+    ["too many password changes", error(undefined, 429), "changePassword", "Too many attempts. Wait a few seconds and try again."],
+    ["Have I Been Pwned out of reach", error(undefined, 500), "changePassword", "Could not change the password. Try again."],
   ] as const)("%s belongs to the whole form", (_, caught, action, message) => {
     const mapped = accountFormError(caught, action);
     expect({ field: mapped.field, message: mapped.message }).toEqual({ field: null, message });

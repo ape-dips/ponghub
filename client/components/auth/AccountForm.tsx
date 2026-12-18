@@ -41,7 +41,7 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
   const { closeLogin } = useAuth();
   const { signIn, signUp } = useAccount();
   const formErrorId = useId();
-  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: initialEmail, password: "", inviteCode: "" });
+  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: initialEmail, currentPassword: "", password: "", inviteCode: "" });
   const [error, setError] = useState<FormError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);

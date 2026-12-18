@@ -5,6 +5,7 @@
 // walk a browser through Better Auth's start (sign-in/social or link-social) →
 // GitHub → its callback, over HTTP like the rest of the harness.
 import { vi } from "vitest";
+import { answerPwnedPasswords } from "./pwnedPasswords";
 import type { browser as makeBrowser } from "./accounts";
 
 // The same values vitest.config.ts gives the integration project, so Better Auth
@@ -32,6 +33,8 @@ export function fakeGitHub(initial: Options = {}) {
   const tokenRequests: URLSearchParams[] = [];
 
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const pwned = answerPwnedPasswords(input, init);
+    if (pwned) return pwned;
     const url = urlOf(input);
     if (url.href === "https://github.com/login/oauth/access_token" && init?.method === "POST") {
       tokenRequests.push(new URLSearchParams(String(init.body)));
