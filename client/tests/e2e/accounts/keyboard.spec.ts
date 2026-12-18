@@ -277,6 +277,9 @@ test.describe("account menu with the keyboard", () => {
       await openSignInFromHeader(page);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
+      // Forgot password? (#357) sits under the password field, before the buttons.
+      await expect(dialog(page).getByRole("button", { name: "Forgot password?" })).toBeFocused();
+      await page.keyboard.press("Tab");
       const cancel = dialog(page).getByRole("button", { name: "Cancel" });
       const submit = dialog(page).getByRole("button", { name: "Sign in", exact: true });
       await expect(cancel).toBeFocused();
