@@ -4,13 +4,14 @@ import { expectFieldError, expectFocusRing, retype, tabTo } from "../support/aut
 import { watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
 import { createVerified, verificationLink } from "./email";
+import { testPassword } from "../../fixtures/passwords";
 
 // Sign in, create an account, the account menu and joining a league with the
 // keyboard only (#298), toggle on: no click(), only keys. Each test makes its
 // own account, so they run in parallel. Since #355 a new account verifies its
 // email first: the tests open the link from the email (email.ts).
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 
 const newAccount = (label: string) => {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -89,7 +90,7 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.press("Tab");
     const password = dialog(page).getByLabel("Password");
     await expect(password).toHaveAttribute("autocomplete", "current-password");
-    await page.keyboard.type("not-the-password");
+    await page.keyboard.type(testPassword());
     await page.keyboard.press("Enter");
     await expectFieldError(password, "Wrong email or password");
 

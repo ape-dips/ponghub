@@ -4,6 +4,7 @@ import { signUpVerified } from "./email";
 import { expectNoA11yViolations } from "../support/axe";
 import { makeLeagueAdmin, makeSiteAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
+import { testPassword } from "../../fixtures/passwords";
 
 // League settings (#326), with the `accounts` toggle on: /league/<id>/settings
 // and its sections General, Members and Invite code, the header switcher's
@@ -14,7 +15,7 @@ import { ownNetwork } from "./network";
 
 type Account = { id: string; name: string; email: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const LAST_ADMIN = "A league needs at least one admin. Make someone else an admin first.";
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 

@@ -6,6 +6,7 @@ import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
 import { expectNoLeftoverStreamedCopy } from "../support/streaming";
+import { testPassword } from "../../fixtures/passwords";
 
 // The combined Leaderboard at / (#333), with the `accounts` toggle on: every
 // league's players in one table with a League column, and for someone signed in
@@ -16,7 +17,7 @@ test.describe.configure({ mode: "serial" });
 
 type Player = { id: number; name: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 let league: TestLeague;

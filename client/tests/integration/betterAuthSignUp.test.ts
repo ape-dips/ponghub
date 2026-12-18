@@ -4,6 +4,7 @@ import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, type ErrorBody, type SignUpBody } from "./harness/betterAuth";
 import { createLeague, members, siteAdmin } from "./harness/leagues";
 import type { AccountBody } from "./harness/accounts";
+import { testPassword } from "../fixtures/passwords";
 
 // What the sign-in dialog needs from Better Auth's sign-up and sign-in (#355):
 // an invite code that joins a league, refused before the account is made when
@@ -111,7 +112,7 @@ describe("an invite code at sign-up", () => {
     expect((await kari.signUp()).status).toBe(200);
     await verifyAndSignIn(kari);
 
-    const someoneElse = emailBrowser({ account: { ...kari.account, password: "not-karis-password" } });
+    const someoneElse = emailBrowser({ account: { ...kari.account, password: testPassword() } });
     expect((await someoneElse.signUp({ inviteCode: harstad.inviteCode })).status).toBe(200);
 
     expect((await session(kari)).body.user?.memberships).toEqual([]);

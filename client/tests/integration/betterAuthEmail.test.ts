@@ -3,6 +3,7 @@ import { migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, newKari, type ErrorBody, type SignUpBody } from "./harness/betterAuth";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
+import { testPassword } from "../fixtures/passwords";
 
 // Email sign-up and sign-in on Better Auth (#353), at its catch-all under
 // /backend/auth. The hand-written routes next to it (signup, signin, login, ...)
@@ -29,7 +30,7 @@ describe("sign-up", () => {
   it("answers the same for a new and an existing email, and emails only the new one", async () => {
     const kari = newKari();
     const first = await emailBrowser({ account: kari }).signUp();
-    const again = await emailBrowser({ account: kari }).signUp({ password: "someone-elses-password", name: "Not Kari" });
+    const again = await emailBrowser({ account: kari }).signUp({ password: testPassword(), name: "Not Kari" });
 
     for (const res of [first, again]) {
       expect(res.status).toBe(200);
@@ -99,7 +100,7 @@ describe("sign-in", () => {
 
   it("refuses a wrong password with 401", async () => {
     const kari = await verifiedAndSignedIn();
-    const res = await emailBrowser().signIn<ErrorBody>(kari.account.email, "not-karis-password");
+    const res = await emailBrowser().signIn<ErrorBody>(kari.account.email, testPassword());
     expect(res.status).toBe(401);
     expect(res.body.code).toBe("INVALID_EMAIL_OR_PASSWORD");
   });
@@ -126,20 +127,20 @@ describe("rate limits", () => {
   it("allows 3 sign-in attempts per 10 seconds from one client IP, read from Vercel's header", async () => {
     const fromOneIp = emailBrowser({ ip: "198.51.100.7" });
     for (let attempt = 0; attempt < 3; attempt++) {
-      expect((await fromOneIp.signIn(undefined, "wrong-password")).status).toBe(401);
+      expect((await fromOneIp.signIn(undefined, testPassword())).status).toBe(401);
     }
 
     const blocked = await fromOneIp.signIn();
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get("X-Retry-After"))).toBeGreaterThan(0);
 
-    expect((await emailBrowser({ ip: "198.51.100.8" }).signIn(undefined, "wrong-password")).status).toBe(401);
+    expect((await emailBrowser({ ip: "198.51.100.8" }).signIn(undefined, testPassword())).status).toBe(401);
   });
 
   it("doesn't count requests without Vercel's client IP header (a local server)", async () => {
     const local = emailBrowser();
     for (let attempt = 0; attempt < 5; attempt++) {
-      expect((await local.signIn(undefined, "wrong-password")).status).toBe(401);
+      expect((await local.signIn(undefined, testPassword())).status).toBe(401);
     }
   });
 });

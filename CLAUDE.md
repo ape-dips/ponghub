@@ -180,6 +180,7 @@ Tests are the contract agents work against. Pick the layer by what the behaviour
 - **Test first** for new behaviour and bug fixes: write the failing test at the right layer, watch it fail for the right reason, then implement.
 - Assert exact values and resulting state, not "was called" or "is truthy".
 - Build test data with `tests/fixtures/builders.ts` so schema changes touch one file.
+- **No fixed passwords in tests** (#398): make them at run time with `testPassword()` from `tests/fixtures/passwords.ts`. A deliberately invalid one (too short, too long) can stay a literal. CodeQL skips `client/tests/` and the test-only fakes (`.github/codeql/codeql-config.yml`).
 
 **The full rules per layer, the test ladder, the preview smoke test and visual regression are in `docs/testing.md`.** In short: cheap checks run on every edit and turn, `pnpm verify` before every push, CI on every PR push, and e2e and visual only on PRs marked ready, so open a PR as a draft while it's still changing. The preview smoke test is read-only; keep it that way. Visual baselines are Linux-only and made in CI; the designer role approves every baseline change, and baselines are never regenerated just to make CI pass.
 
@@ -275,15 +276,14 @@ deployments from sharing production data:
 **Seeding preview data** (run whenever you need fresh preview data):
 ```bash
 vercel env pull --environment production --yes .env.production.local
-vercel env pull --environment preview --yes .env.preview.local
 pnpm redis:seed:preview
-rm .env.production.local .env.preview.local
+rm .env.production.local
 ```
-Previews share production's Upstash (their keys get `preview:`), so the Redis credentials come from the production pull. The seeded accounts' sign-ins go to the preview Neon database: `PREVIEW_DATABASE_URL` if set, else `DATABASE_URL_UNPOOLED` or `DATABASE_URL` from `.env.preview.local`. The script refuses a URL that is production's `DATABASE_URL` or `DATABASE_URL_UNPOOLED`.
-The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons).
-Never commit `.env.production.local` or `.env.preview.local` — they contain secrets.
+Previews share production's Upstash (their keys get `preview:`), so the Redis credentials come from the production pull.
+The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons) and no accounts (#398): previews are public, so the owner signs up their own there. The seed takes away the accounts, second league and stored site admins an earlier preview seed wrote (ids starting with `seed-`) and keeps the accounts people made.
+Never commit `.env.production.local` — it contains secrets.
 
-**Seeded accounts (#327).** Both seeds also write accounts and a second league (password `ponghub-seed`, public, so local and preview data only), listed in the README (Sample accounts). The sign-ins are Better Auth users, created through its server API in the local or preview Postgres (#356); memberships stay in Redis. How they're written and checked: `docs/accounts.md`, Seeded accounts.
+**Seeded accounts (#327).** The local seed also writes accounts and a second league (password `ponghub-seed`, public, so local data only), listed in the README (Sample accounts). The sign-ins are Better Auth users, created through its server API in the worktree's Postgres (#356); memberships stay in Redis. How they're written and checked: `docs/accounts.md`, Seeded accounts.
 
 ## Important Patterns
 

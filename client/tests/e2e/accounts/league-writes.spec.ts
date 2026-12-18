@@ -6,6 +6,7 @@ import { AUTH_STORAGE_KEY } from "../support/api";
 import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
+import { testPassword } from "../../fixtures/passwords";
 
 // Writes by account from a league's pages, and the league switcher (#267), with
 // the `accounts` toggle on. A member of a league records its matches with their
@@ -19,7 +20,7 @@ test.describe.configure({ mode: "serial" });
 
 type Player = { id: number; name: string };
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const randomIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 

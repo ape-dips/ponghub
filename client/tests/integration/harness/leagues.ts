@@ -1,11 +1,12 @@
 // Leagues through the API (#262, #323): a site admin, creating leagues, joining them.
 import { vi } from "vitest";
 import { browser, type AccountBody } from "./accounts";
+import { testPassword } from "../../fixtures/passwords";
 
 export type Browser = ReturnType<typeof browser>;
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
 
-export const LARS = { email: "lars@nordlys.test", password: "worlds best boss", name: "Lars" };
+export const LARS = { email: "lars@nordlys.test", password: testPassword(), name: "Lars" };
 
 /** Signs up Lars and makes him a site admin through PONGHUB_SITE_ADMINS. */
 export async function siteAdmin(): Promise<Browser> {

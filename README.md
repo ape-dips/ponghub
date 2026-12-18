@@ -69,9 +69,9 @@ Minimum required variables:
 
 Visit `http://localhost:3000` for the UI. Requests from the browser go through `/backend/*` and are handled by Next.js route handlers.
 
-### Sample accounts (local and preview only)
+### Sample accounts (local only)
 
-`pnpm --dir client redis:seed` (and `pnpm dev` on an empty namespace) also creates accounts and leagues, so the account and settings pages have something to show with `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`. Previews have the toggle on and get the same accounts from `pnpm redis:seed:preview`. Every account signs in with the password **`ponghub-seed`**. It's public, so use it only on local and preview data. The email accounts are Better Auth users in the worktree's Postgres, so Postgres must be running with its tables (`pnpm redis:up`; `pnpm dev` migrates); without it the seed writes the leagues and skips the sign-ins with a warning. Seeds from before #356 can't sign in: reseed once.
+`pnpm --dir client redis:seed` (and `pnpm dev` on an empty namespace) also creates accounts and leagues, so the account and settings pages have something to show with `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`. Every account signs in with the password **`ponghub-seed`**. It's public, so it is only ever in local data. Previews get the sample league from `pnpm redis:seed:preview` but no accounts (#398): sign up your own there. The email accounts are Better Auth users in the worktree's Postgres, so Postgres must be running with its tables (`pnpm redis:up`; `pnpm dev` migrates); without it the seed writes the leagues and skips the sign-ins with a warning. Seeds from before #356 can't sign in: reseed once.
 
 | Email | Name | Site admin | Tromsø (the legacy league) | Lunsjligaen |
 |-------|------|------------|----------------------------|-------------|

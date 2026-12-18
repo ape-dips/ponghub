@@ -6,7 +6,7 @@
 // an email into Better Auth's Postgres, seed-writer.mjs their records in Redis.
 //
 // Every account with an email signs in with SEED_PASSWORD. It is public (README, docs/accounts.md):
-// local and preview data only. Ids start with "seed-", which is how the writer
+// local data only (the preview seed writes no accounts, #398). Ids start with "seed-", which is how the writer
 // finds and replaces the previous seed's accounts and leagues and leaves
 // everything else alone.
 //

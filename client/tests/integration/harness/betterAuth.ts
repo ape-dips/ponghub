@@ -3,6 +3,7 @@
 // vitest.config.ts), which Better Auth trusts. HTTP only, like the rest of the
 // harness. Better Auth needs its tables: call migrateAuthDatabase() in beforeAll.
 import { APP_ORIGIN, browser } from "./accounts";
+import { testPassword } from "../../fixtures/passwords";
 
 export { APP_ORIGIN };
 
@@ -12,7 +13,7 @@ export type EmailAccount = { email: string; password: string; name: string };
 let count = 0;
 export function newKari(): EmailAccount {
   count += 1;
-  return { email: `kari${count}@nordlys.test`, password: "kari-plays-backhand", name: "Kari" };
+  return { email: `kari${count}@nordlys.test`, password: testPassword(), name: "Kari" };
 }
 
 export type BetterAuthUser = { id: string; email: string; name: string; emailVerified: boolean };

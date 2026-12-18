@@ -4,6 +4,7 @@ import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
 import { verificationLink } from "./email";
+import { testPassword } from "../../fixtures/passwords";
 
 // The account UI (#267), with the `accounts` toggle on: playwright.accounts.config.ts
 // runs this folder against its own toggle-on build and Redis namespace. Every test
@@ -11,7 +12,7 @@ import { verificationLink } from "./email";
 // Since #355 the dialog signs up and in with Better Auth: a new account verifies
 // its email first, and the link in it signs the user in.
 
-const PASSWORD = "correct-horse-battery";
+const PASSWORD = testPassword();
 
 const newAccount = (label: string) => {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -124,7 +125,7 @@ test.describe("accounts", () => {
     await signUp(other, account);
     await other.context().close();
 
-    await signIn(page, account, "not-the-password");
+    await signIn(page, account, testPassword());
     await expect(dialog(page).getByRole("alert")).toHaveText("Wrong email or password");
     await expect(dialog(page)).toBeVisible();
 
@@ -140,7 +141,7 @@ test.describe("accounts", () => {
     await signUp(other, account);
     await other.context().close();
 
-    await submitSignUp(page, { ...account, name: "Someone Else", password: "someone-elses-password" });
+    await submitSignUp(page, { ...account, name: "Someone Else", password: testPassword() });
     await expect(dialog(page, "Check your email")).toContainText(account.email);
     await dialog(page, "Check your email").getByRole("button", { name: "Done" }).click();
 
