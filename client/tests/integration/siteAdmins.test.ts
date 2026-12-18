@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS } from "./harness/github";
+import { LARS as GITHUB_LARS, LARS_EMAILS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
 import { seedGitHubAccount } from "./harness/seed";
 import { LARS, createLeague, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
@@ -93,18 +93,32 @@ describe("GET /backend/admin/site-admins", () => {
     expect(res.body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true }]);
   });
 
-  it("resolves a github: entry, and leaves out entries with no account yet", async () => {
+  it("resolves a github: entry to the account signing in with it, and leaves out entries with no account yet", async () => {
     const lars = await siteAdmin();
     const larsId = await userId(lars);
-    const gh = seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
+    configureGitHub();
+    const github = fakeGitHub();
+    const fromGitHub = browser();
+    await signInWithGitHub(fromGitHub);
+    github.restore();
+    const gh = await userId(fromGitHub);
     vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${larsId},github:${GITHUB_LARS.id},github:999,user:no-such-account`);
 
     const res = await list(lars);
 
     expect(res.body.siteAdmins).toEqual([
       { userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true },
-      { userId: gh, name: GITHUB_LARS.name, email: null, fromEnv: true },
+      { userId: gh, name: GITHUB_LARS.name, email: LARS_EMAILS[0].email, fromEnv: true },
     ]);
+  });
+
+  it("leaves out a github: entry whose account was made before Better Auth", async () => {
+    const lars = await siteAdmin();
+    const larsId = await userId(lars);
+    seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
+    vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${larsId},github:${GITHUB_LARS.id}`);
+
+    expect((await list(lars)).body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true }]);
   });
 });
 

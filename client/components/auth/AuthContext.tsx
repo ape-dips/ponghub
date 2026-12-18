@@ -29,6 +29,8 @@ type AuthContextValue = {
   token: string | null;
   status: AuthStatus;
   isAuthEnabled: boolean;
+  /** How accounts sign in here, from GET /backend/auth/status: "password", and "github" where it's set up (#359). */
+  signInMethods: string[];
   login: (code: string) => Promise<void>;
   logout: (options?: LogoutOptions) => void;
   openLogin: () => void;
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isAuthEnabled, setIsAuthEnabled] = useState(true);
+  const [signInMethods, setSignInMethods] = useState<string[]>([]);
 
   const rememberToken = useCallback((value: string | null) => {
     if (typeof window === "undefined") {
@@ -94,10 +97,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!response.ok) {
           return;
         }
-        const payload = (await response.json()) as { enabled?: boolean };
+        const payload = (await response.json()) as { enabled?: boolean; methods?: unknown };
         if (!isMounted || typeof payload.enabled !== "boolean") {
           return;
         }
+        const methods = Array.isArray(payload.methods) ? payload.methods : [];
+        const next = methods.filter((method): method is string => typeof method === "string");
+        // Keep the same array when nothing changed: a new one would update every
+        // consumer while the page is still hydrating (#386).
+        setSignInMethods((current) => (current.join() === next.join() ? current : next));
 
         setIsAuthEnabled(payload.enabled);
 
@@ -178,8 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, status, isAuthEnabled, login, logout, openLogin, closeLogin, isLoginOpen }),
-    [token, status, isAuthEnabled, login, logout, openLogin, closeLogin, isLoginOpen],
+    () => ({ token, status, isAuthEnabled, signInMethods, login, logout, openLogin, closeLogin, isLoginOpen }),
+    [token, status, isAuthEnabled, signInMethods, login, logout, openLogin, closeLogin, isLoginOpen],
   );
 
   return (

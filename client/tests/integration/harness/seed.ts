@@ -94,8 +94,9 @@ export function forgetAccount(userId: string) {
 
 /**
  * An account made with GitHub before Better Auth (#268): a record in Redis with
- * no email and no password, found by its GitHub id. Nothing makes one any more
- * and it can't sign in until #359, but production may have them. Answers its id.
+ * no email and no password. Nothing makes one any more and nothing reads its
+ * GitHub id (Better Auth's account table does since #359), so it can't sign in,
+ * but production may have them. Answers its id.
  */
 export function seedGitHubAccount(github: { id: number; login: string; name: string }, id = `github-${github.id}`): string {
   fakeRedisStore.setRaw(`auth:user:${id}`, {
@@ -106,7 +107,6 @@ export function seedGitHubAccount(github: { id: number; login: string; name: str
     createdAt: new Date().toISOString(),
     memberships: [],
   });
-  fakeRedisStore.setRaw(`auth:github:${github.id}`, id);
   const index = (fakeRedisStore.getRaw("auth:users") as string[] | undefined) ?? [];
   fakeRedisStore.setRaw("auth:users", [...index, id]);
   return id;

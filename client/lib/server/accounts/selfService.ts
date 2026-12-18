@@ -4,14 +4,13 @@ import { currentUser, requireAccountsEnabled, requireSameOrigin } from "@/lib/se
 import { MemberService } from "@/lib/server/accounts/members";
 import { SiteAdminService } from "@/lib/server/accounts/siteAdminService";
 import { isSiteAdmin } from "@/lib/server/accounts/siteAdmins";
-import { AccountStorage, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
+import { AccountStorage, type AuthAccount, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
 import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
-import { hasPassword } from "@/lib/server/accounts/users";
-import { BadRequestError, ConflictError, UnauthorizedError } from "@/lib/server/errors";
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from "@/lib/server/errors";
 
-// Your own account (#324): what you can download about it, and deleting it.
-// Renaming and disconnecting GitHub are in UserService (users.ts).
+// Your own account (#324): what you can download about it, disconnecting GitHub
+// and deleting it. Renaming is in UserService (users.ts).
 
 export type AccountExport = {
   exportedAt: string;
@@ -19,7 +18,8 @@ export type AccountExport = {
     id: string;
     name: string;
     email: string | null;
-    github: { id: number; login: string | null } | null;
+    /** The numeric id of the GitHub account it signs in with (#359). */
+    github: { id: number } | null;
     createdAt: string;
     siteAdmin: boolean;
   };
@@ -31,15 +31,16 @@ export type AccountExport = {
 /** What the settings pages show of your own account (#325), beyond the session. */
 export type AccountOverview = {
   signInMethods: AccountExport["signInMethods"];
-  github: { login: string | null } | null;
   /** The ids of the leagues where you're the only admin, so you can't leave them yet. */
   soleAdminOf: string[];
 };
 
-const signInMethodsOf = (user: UserRecord): AccountExport["signInMethods"] => [
-  ...(hasPassword(user) ? (["password"] as const) : []),
-  ...(user.githubId !== undefined ? (["github"] as const) : []),
-];
+/** Better Auth's names for the sign-in methods we show (#359): "credential" is email and password. */
+const METHODS = { credential: "password", github: "github" } as const;
+type Method = AccountExport["signInMethods"][number];
+
+const methodsOf = (accounts: AuthAccount[]): Method[] =>
+  (["password", "github"] as const).filter((method) => accounts.some((a) => METHODS[a.providerId as keyof typeof METHODS] === method));
 
 /** The signed-in user. Checks run like the other account routes: toggle (404), session (401), same origin for writes (403). */
 export async function requireAccount(request: Request): Promise<UserRecord> {
@@ -53,8 +54,9 @@ export async function requireAccount(request: Request): Promise<UserRecord> {
 /** Deletes a Better Auth user with their sessions and sign-in methods. */
 export type AuthUserDelete = (id: string) => Promise<void>;
 
-// Imported when a Better Auth user is deleted, like the lookup in storage.ts.
-const deleteFromBetterAuth: AuthUserDelete = async (id) => (await import("@/lib/server/accounts/betterAuthUsers")).deleteAuthUser(id);
+// Imported when it's used, like the lookup in storage.ts.
+const betterAuthUsers = () => import("@/lib/server/accounts/betterAuthUsers");
+const deleteFromBetterAuth: AuthUserDelete = async (id) => (await betterAuthUsers()).deleteAuthUser(id);
 
 export class SelfService {
   constructor(
@@ -66,18 +68,19 @@ export class SelfService {
   /** The account as data: never a password hash, token version or invite code. */
   async exportOf(user: UserRecord): Promise<AccountExport> {
     const groups = new Map((await this.registry.list()).map((g) => [g.id, g]));
-    const signInMethods = signInMethodsOf(user);
+    const accounts = await this.storage.authAccounts(user);
+    const github = accounts.find((a) => a.providerId === "github");
     return {
       exportedAt: new Date().toISOString(),
       account: {
         id: user.id,
         name: user.name,
         email: user.email ?? null,
-        github: user.githubId === undefined ? null : { id: user.githubId, login: user.githubLogin ?? null },
+        github: github ? { id: Number(github.accountId) } : null,
         createdAt: user.createdAt,
         siteAdmin: await isSiteAdmin(user, this.storage),
       },
-      signInMethods,
+      signInMethods: methodsOf(accounts),
       leagues: user.memberships.flatMap(({ groupId, role }) => {
         const group = groups.get(groupId);
         return group ? [{ id: group.id, name: group.name, role }] : [];
@@ -87,10 +90,22 @@ export class SelfService {
 
   async overview(user: UserRecord): Promise<AccountOverview> {
     return {
-      signInMethods: signInMethodsOf(user),
-      github: user.githubId === undefined ? null : { login: user.githubLogin ?? null },
+      signInMethods: methodsOf(await this.storage.authAccounts(user)),
       soleAdminOf: await this.soleAdminOf(user),
     };
+  }
+
+  /**
+   * Disconnects GitHub from the request's signed-in user (#324, #359): 404 when
+   * none is connected, 409 when it's their only way to sign in. Better Auth's
+   * unlinkAccount removes it.
+   */
+  async disconnectGitHub(request: Request, user: UserRecord): Promise<void> {
+    const accounts = await this.storage.authAccounts(user);
+    const github = accounts.find((a) => a.providerId === "github");
+    if (!github) throw new NotFoundError("No GitHub account is connected");
+    if (accounts.length === 1) throw new ConflictError("GitHub is the only way to sign in to this account");
+    await (await betterAuthUsers()).unlinkAuthAccount(request, github.id);
   }
 
   /**

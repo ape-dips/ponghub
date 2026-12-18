@@ -1,7 +1,8 @@
 // Better Auth (#364), the library that takes over sign-up, sign-in and sessions
 // from the hand-written accounts code. Since #353 it answers email sign-up and
 // sign-in at the catch-all app/backend/auth/[...all] (behind the accounts toggle);
-// since #355 the sign-in dialog calls it (components/auth/authClient.ts). `pnpm db:migrate` creates its tables from this
+// since #355 the sign-in dialog calls it (components/auth/authClient.ts); since
+// #359 it signs in with GitHub. `pnpm db:migrate` creates its tables from this
 // file (the `auth` CLI reads it).
 //
 // It reads BETTER_AUTH_SECRET itself; the base URL comes from betterAuthBaseURL.ts.
@@ -15,6 +16,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { after } from "next/server";
 import { authBaseURL } from "@/lib/server/accounts/betterAuthBaseURL";
 import { authDatabase } from "@/lib/server/accounts/database";
+import { githubConfig } from "@/lib/server/accounts/githubConfig";
 
 /**
  * The client's IP as Vercel sets it. Vercel overwrites X-Forwarded-For too, but
@@ -24,9 +26,8 @@ const CLIENT_IP_HEADER = "x-vercel-forwarded-for";
 
 /** What Better Auth's endpoints we don't use yet answer: 404. Each comes back with its issue. */
 const UNUSED_PATHS = [
-  // Social sign-in and linking (#359, #360, #361).
-  "/sign-in/social",
-  "/link-social",
+  // Your sign-in methods (#361). Disconnecting GitHub is our own route for now
+  // (DELETE /backend/auth/github), which calls Better Auth's unlinkAccount.
   "/unlink-account",
   "/list-accounts",
   "/account-info",
@@ -73,6 +74,15 @@ function trustedOrigins(): string[] {
   return origins.filter((origin): origin is string => origin !== null);
 }
 
+/**
+ * Sign in with GitHub (#359), where GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are
+ * set and never on previews (githubConfig.ts). Read once, when the instance is
+ * built; betterAuthRoute.ts also answers 404 for GitHub's endpoints whenever
+ * githubConfig() is null. The default scopes (read:user, user:email) let the
+ * provider read whether GitHub verified the email, which linking needs.
+ */
+const github = githubConfig();
+
 export const auth = betterAuth({
   // Passed in rather than left to Better Auth: it reads BETTER_AUTH_URL from the
   // environment at runtime, and on Vercel production's value is built into the app
@@ -112,6 +122,22 @@ export const auth = betterAuth({
     // up on (the dialog sends it as callbackURL).
     autoSignInAfterVerification: true,
     sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
+  },
+
+  socialProviders: github ? { github } : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      // #364's rule: a GitHub sign-in whose email has an account links to it only
+      // when GitHub verified that email, and only onto an account whose own email
+      // is verified (Better Auth's defaults). A trusted provider would link even
+      // on an unverified email, so none is.
+      trustedProviders: [],
+      // Connecting GitHub in Settings (linkSocial) needs a live session, so it may
+      // be a GitHub account with another email. Signing in never links on a
+      // different email: that's matched by email.
+      allowDifferentEmails: true,
+    },
   },
 
   // Sign-up checks our name rules and the invite code the dialog sends next to

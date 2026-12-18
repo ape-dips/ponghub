@@ -18,11 +18,9 @@ function getSigningKey(): string {
 }
 
 /**
- * The secret the GitHub sign-in state key is derived from
- * (lib/server/accounts/tokens.ts): PONGHUB_AUTH_SECRET, or null when it's unset.
- * Never the shared code: everyone who plays knows it, and the state names the
- * account GitHub is linked to, so anyone could forge it (#280). v1 tokens may
- * use it (getSigningKey above) because they only grant what the code itself grants.
+ * PONGHUB_AUTH_SECRET, or null when it's unset: accounts need it (#280). Never the
+ * shared code, which everyone who plays knows. v1 tokens may use the code
+ * (getSigningKey above) because they only grant what the code itself grants.
  */
 export function tokenSecret(): string | null {
   return (process.env.PONGHUB_AUTH_SECRET ?? "").trim() || null;

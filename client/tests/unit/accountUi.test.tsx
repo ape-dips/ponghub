@@ -22,14 +22,19 @@ const pathOf = (input: string | URL | Request) => {
   return `${url.pathname}${url.search}`;
 };
 
+// One fetch for the whole file: Better Auth's client keeps the fetch it found
+// when it loaded, so each test changes what this one answers instead.
+const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
+
 function serve(routes: Routes) {
-  const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (input, init) => {
     const handler = routes[pathOf(input)];
     if (!handler) throw new Error(`unexpected fetch ${pathOf(input)}`);
     return handler(init);
   });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 function GateButton() {
@@ -58,6 +63,7 @@ beforeEach(() => window.localStorage.clear());
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   resetFeatureToggleCache();
@@ -157,5 +163,79 @@ describe("with the accounts toggle on", () => {
     expect(screen.getAllByRole("button", { name: "Henrik Haugen" })).toHaveLength(2);
     expect(fetch.mock.calls.map(([input]) => pathOf(input))).toContain("/backend/auth/sign-in/email");
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it("offers no GitHub sign-in where the server hasn't set it up (previews)", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password"] }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    await waitFor(() => expect(within(dialog).getByLabelText("Email")).toBeInTheDocument());
+    expect(within(dialog).queryByRole("button", { name: "Continue with GitHub" })).not.toBeInTheDocument();
+  });
+
+  it("signs in with GitHub through Better Auth, back to this page (#359)", async () => {
+    window.history.replaceState(null, "", "/players?season=2");
+    let started: unknown = null;
+    serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }),
+      "/backend/auth/session": () => json({ user: null }),
+      // redirect: false keeps jsdom on the page; the real answer sends the browser to GitHub.
+      "/backend/auth/sign-in/social": (init) => {
+        started = JSON.parse(String(init?.body));
+        return json({ url: "https://github.com/login/oauth/authorize", redirect: false });
+      },
+    });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Continue with GitHub" }));
+
+    await waitFor(() =>
+      expect(started).toEqual({
+        provider: "github",
+        callbackURL: "/players?season=2&github=signin",
+        errorCallbackURL: "/players?season=2&github=signin",
+      }),
+    );
+  });
+
+  it("shows the GitHub button with the dialog, from the status the page already read", async () => {
+    const fetch = serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }),
+      "/backend/auth/session": () => json({ user: null }),
+    });
+    renderShell();
+    await waitFor(() => expect(fetch.mock.calls.map(([input]) => pathOf(input))).toContain("/backend/auth/status"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument());
+    const before = fetch.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+
+    expect(within(dialog).getByRole("button", { name: "Continue with GitHub" })).toBeInTheDocument();
+    expect(fetch.mock.calls.slice(before).map(([input]) => pathOf(input))).not.toContain("/backend/auth/status");
+  });
+
+  it("says GitHub skips the invite code when creating an account", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create account" }));
+
+    const github = await within(dialog).findByRole("button", { name: "Continue with GitHub" });
+    expect(github).toHaveAccessibleDescription("With GitHub, enter your invite code after signing in.");
+  });
+
+  it("takes GitHub's error out of the address it came back to", async () => {
+    window.history.replaceState(null, "", "/players?season=2&github=signin&error=account_not_linked");
+    serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    await waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe("/players?season=2"));
   });
 });

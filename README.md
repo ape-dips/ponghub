@@ -86,7 +86,7 @@ Visit `http://localhost:3000` for the UI. Requests from the browser go through `
 
 - Lunsjligaen is at `/league/seed-lunsj` with 6 players and 30 matches. Its invite code is `smashserve`. Tromsø's code is the shared access code (`ponghub-local` unless `client/.env.local` sets `PONGHUB_SHARED_SECRET`).
 - Accounts and players (#332): in Lunsjligaen each account is linked to the player with its name, so renaming the account renames the player. In Tromsø nobody is linked yet, like production when accounts arrive: its players have the same names, and Tromsø's admins link them in League settings > Members.
-- Kristoffer was made with GitHub, so he has no email or password and can't sign in (GitHub sign-in returns with #359). He shows how member lists look for GitHub accounts.
+- Kristoffer was made with GitHub before Better Auth, so he has no email, password or Better Auth account and can't sign in. He shows how member lists look for those accounts.
 - To see a site admin "Set on the server", add `PONGHUB_SITE_ADMINS=user:seed-ida` to `client/.env.local`.
 - `--dataset stress` has the same accounts plus 40 members with awkward names in Tromsø (`stress-01@example.com` to `stress-40@example.com`), and its second league is called "Torsdagsligaen for spesielt interesserte bordtennisspillere" (`/league/seed-torsdag`, invite code `servexyz23`). `--dataset empty` has only Marius, a site admin in no league.
 - Reseeding replaces only the seed's own accounts and leagues (ids starting with `seed-`). Accounts you made yourself stay.

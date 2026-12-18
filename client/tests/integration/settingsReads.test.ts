@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
 import { NORA, browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
+import { configureGitHub, connectGitHub, fakeGitHub } from "./harness/github";
 import { createLeague, join, setRole, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
@@ -12,7 +12,6 @@ type Browser = ReturnType<typeof browser>;
 type MeBody = {
   user?: { id: string; name: string };
   signInMethods?: string[];
-  github?: { login: string | null } | null;
   soleAdminOf?: string[];
   error?: string;
 };
@@ -53,7 +52,6 @@ describe("GET /backend/auth/me", () => {
     expect(res.body).toEqual({
       user: expect.objectContaining({ id: await userId(lars), name: "Lars", siteAdmin: true }),
       signInMethods: ["password"],
-      github: null,
       soleAdminOf: [harstad.id],
     });
   });
@@ -65,17 +63,16 @@ describe("GET /backend/auth/me", () => {
     expect((await me(nora)).body.soleAdminOf).toEqual([]);
   });
 
-  it("shows GitHub and its login once the account has connected it", async () => {
+  it("shows GitHub once the account has connected it", async () => {
     configureGitHub();
     const github = fakeGitHub();
     const nora = await signedUp(NORA);
-    await signInWithGitHub(nora);
+    await connectGitHub(nora);
     github.restore();
 
     const res = await me(nora);
 
     expect(res.body.signInMethods).toEqual(["password", "github"]);
-    expect(res.body.github).toEqual({ login: GITHUB_LARS.login });
     expect(res.body.user).toEqual(expect.objectContaining({ email: NORA.email }));
   });
 });

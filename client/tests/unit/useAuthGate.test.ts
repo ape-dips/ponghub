@@ -23,6 +23,7 @@ const auth = (overrides: Partial<ReturnType<typeof AuthContextModule.useAuth>> =
     token: null as string | null,
     status: "unauthenticated" as const,
     isAuthEnabled: true,
+    signInMethods: ["password"],
     login: vi.fn(),
     logout: vi.fn(),
     openLogin: vi.fn(),

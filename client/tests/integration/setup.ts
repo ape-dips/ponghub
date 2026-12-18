@@ -62,8 +62,11 @@ beforeEach(async () => {
   await resetAuthDatabase();
   outbox.length = 0;
   vi.stubEnv("PONGHUB_SHARED_SECRET", SHARED_SECRET);
-  // Signs GitHub sign-in state (#268); accounts need it (#280).
+  // Accounts need it (#280).
   vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
+  // GitHub sign-in is off unless a test turns it on (configureGitHub() in harness/github.ts, #359).
+  vi.stubEnv("GITHUB_CLIENT_ID", "");
+  vi.stubEnv("GITHUB_CLIENT_SECRET", "");
   // Accounts are off in production (lib/featureToggles.ts); the suite tests them on,
   // and accounts.test.ts checks that turning them off hides every account route.
   vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "true");
