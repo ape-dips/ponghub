@@ -3,12 +3,13 @@ import { migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, newKari, type ErrorBody } from "./harness/betterAuth";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
+import { testPassword } from "../fixtures/passwords";
 
 // Changing your password in Settings > Privacy (#358), with Better Auth's
 // /change-password: it needs the current password, and the new one ends every
 // other session the user has. This browser stays signed in, with a new session.
 
-const NEW_PASSWORD = "kari-plays-forehand";
+const NEW_PASSWORD = testPassword();
 
 let mail: ReturnType<typeof fakeMail>;
 
@@ -58,7 +59,7 @@ describe("changing the password", () => {
   it("refuses a wrong current password and changes nothing", async () => {
     const { kari, phone } = await kariOnTwoDevices();
 
-    const res = await kari.changePassword<ErrorBody>("not-my-password", NEW_PASSWORD);
+    const res = await kari.changePassword<ErrorBody>(testPassword(), NEW_PASSWORD);
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("INVALID_PASSWORD");
@@ -74,7 +75,7 @@ describe("changing the password", () => {
   });
 
   it("needs a session", async () => {
-    const res = await emailBrowser().changePassword<ErrorBody>("anything-at-all", NEW_PASSWORD);
+    const res = await emailBrowser().changePassword<ErrorBody>(testPassword(), NEW_PASSWORD);
     expect(res.status).toBe(401);
   });
 
@@ -90,7 +91,7 @@ describe("while the accounts toggle is off (production)", () => {
   it("POST /backend/auth/change-password doesn't exist", async () => {
     vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
     resetFeatureToggleCache();
-    const res = await emailBrowser({ account: newKari() }).changePassword("anything-at-all", NEW_PASSWORD);
+    const res = await emailBrowser({ account: newKari() }).changePassword(testPassword(), NEW_PASSWORD);
     expect(res.status).toBe(404);
   });
 });

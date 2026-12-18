@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 const RANGE_URL = /^https:\/\/api\.pwnedpasswords\.com\/range\/([0-9A-F]{5})$/;
 
 /** A password the fake says was in a breach (it is in the real list too). */
+// Deliberately invalid (Better Auth refuses it as leaked), so it stays a literal (#398).
 export const LEAKED_PASSWORD = "password1234";
 
 const sha1 = (text: string) => createHash("sha1").update(text).digest("hex").toUpperCase();

@@ -3,6 +3,7 @@ import { test, expect } from "../support/fixtures";
 import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { E2E_LEAKED_PASSWORD } from "../../../scripts/fake-pwned-passwords.mjs";
+import { testPassword } from "../../fixtures/passwords";
 import { signUpVerified } from "./email";
 import { ownNetwork } from "./network";
 
@@ -12,8 +13,8 @@ import { ownNetwork } from "./network";
 // Better Auth's endpoints are covered in tests/integration/betterAuthChangePassword.test.ts
 // and betterAuthLeakedPasswords.test.ts.
 
-const PASSWORD = "correct-horse-battery";
-const NEW_PASSWORD = "new-horse-battery-staple";
+const PASSWORD = testPassword();
+const NEW_PASSWORD = testPassword();
 
 const newAccount = (label: string) => {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -59,7 +60,7 @@ test.describe("privacy", () => {
     await expect(current).toBeFocused();
 
     // A wrong current password: the reason under it, and focus back on it.
-    await current.fill("not-my-password");
+    await current.fill(testPassword());
     await form.getByRole("button", { name: "Save password" }).click();
     await expect(current).toHaveAccessibleDescription("Wrong password");
     await expect(current).toBeFocused();

@@ -4,6 +4,7 @@ import { migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, type ErrorBody } from "./harness/betterAuth";
 import { LEAKED_PASSWORD, pwnedPasswords } from "./harness/pwnedPasswords";
+import { testPassword } from "../fixtures/passwords";
 
 // Leaked passwords are refused (#358) by Better Auth's haveIBeenPwned plugin, at
 // sign-up, password change and reset. It sends Have I Been Pwned only the first
@@ -66,7 +67,7 @@ describe("a leaked password", () => {
     expect(res.status).toBe(400);
     expect(errorOf(res.body)).toEqual(LEAKED);
     expect((await kari.session()).body).not.toBeNull();
-    expect((await kari.resetPassword(token, "kari-plays-forehand")).status).toBe(200);
+    expect((await kari.resetPassword(token, testPassword())).status).toBe(200);
   });
 });
 
