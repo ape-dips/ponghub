@@ -2,14 +2,15 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { deleteAuthUser, migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
 import { emailBrowser, type SignUpBody } from "./harness/betterAuth";
-import { createLeague, removeMember, setRole, siteAdmin, signedUp, userId, type Browser } from "./harness/leagues";
-import { accountIndex, memberIndex, storedSiteAdminIds } from "./harness/seed";
+import { createLeague, removeMember, setRole, siteAdmin, userId, type Browser } from "./harness/leagues";
+import { accountIndex, memberIndex, seedGitHubAccount, storedSiteAdminIds } from "./harness/seed";
 
 // Consistency rule 4 of #364 (#375): accounts live in Postgres and their
 // memberships in Redis, so a Better Auth user can disappear from Postgres while
 // Redis still lists its id. Reads skip such ids (betterAuthSession.test.ts);
-// the next write to a list drops them, so the drift heals. Hand-written accounts
-// (no Better Auth user, until #356) are never dropped: Lars below is one.
+// the next write to a list drops them, so the drift heals. Accounts from before
+// Better Auth (a record with no `betterAuth` marker, like a GitHub-only account
+// made before #356) are never dropped: Kristoffer below is one.
 
 let mail: ReturnType<typeof fakeMail>;
 
@@ -20,6 +21,9 @@ beforeEach(() => {
 afterEach(() => mail.restore());
 
 type Member = ReturnType<typeof emailBrowser> & { id: string };
+
+/** A GitHub-only account from before #356: a Redis record with no Better Auth user. */
+const KRISTOFFER = { id: 900000001, login: "kristoffer", name: "Kristoffer" };
 
 /** Signs up with Better Auth, opens the verification link and signs in. */
 async function betterAuthUser(): Promise<Member> {
@@ -76,30 +80,30 @@ describe("a league's member index", () => {
 });
 
 describe("the account index", () => {
-  it("drops an account whose Better Auth user is gone when the next account is made, and keeps hand-written ones", async () => {
+  it("drops an account whose Better Auth user is gone when the next account is made, and keeps older ones", async () => {
     const lars = await siteAdmin();
+    const kristoffer = seedGitHubAccount(KRISTOFFER);
     const kari = await betterAuthUser();
     await deleteAuthUser(kari.id);
 
     const ola = await betterAuthUser();
 
-    expect(accountIndex()).toEqual([await userId(lars), ola.id]);
+    expect(accountIndex()).toEqual([await userId(lars), kristoffer, ola.id]);
   });
 });
 
 describe("the stored site admins", () => {
-  it("drop one whose Better Auth user is gone when the next one is added, and keep hand-written ones", async () => {
+  it("drop one whose Better Auth user is gone when the next one is added, and keep older ones", async () => {
     const lars = await siteAdmin();
     const kari = await betterAuthUser();
-    const nora = await signedUp({ email: "nora@nordlys.test", name: "Nora" });
-    const noraId = await userId(nora);
+    const kristoffer = seedGitHubAccount(KRISTOFFER);
     expect((await addSiteAdmin(lars, kari.id)).status).toBe(200);
-    expect((await addSiteAdmin(lars, noraId)).status).toBe(200);
+    expect((await addSiteAdmin(lars, kristoffer)).status).toBe(200);
     await deleteAuthUser(kari.id);
     const ola = await betterAuthUser();
 
     expect((await addSiteAdmin(lars, ola.id)).status).toBe(200);
 
-    expect(storedSiteAdminIds()).toEqual([noraId, ola.id]);
+    expect(storedSiteAdminIds()).toEqual([kristoffer, ola.id]);
   });
 });

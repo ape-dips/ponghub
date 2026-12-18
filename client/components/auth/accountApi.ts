@@ -1,5 +1,4 @@
 import { API_BASE_URL } from "@/lib/config";
-import { readErrorMessage } from "@/lib/responseError";
 import type { GroupRole } from "@/lib/permissions";
 import { AccountFormError, accountFormError } from "./authErrors";
 
@@ -45,8 +44,6 @@ export function readUser(body: unknown): AccountUser | null {
   };
 }
 
-const post = (path: string) => fetch(`${API_BASE_URL}/auth/${path}`, { method: "POST", cache: "no-store" });
-
 /** Who this browser is signed in as, or null. A failed request counts as signed out. */
 export async function fetchSession(): Promise<AccountUser | null> {
   const response = await fetch(`${API_BASE_URL}/auth/session`, { cache: "no-store" });
@@ -88,10 +85,9 @@ export async function createAccount(name: string, email: string, password: strin
 }
 
 /**
- * Ends this browser's session, or with `everywhere` every session the user has.
- * Better Auth's session first (revoke-sessions answers 401 without one), then
- * the hand-written cookie's, until #356 removes it. That route answers 401 to
- * everywhere once Better Auth's session is gone, which is fine.
+ * Ends this browser's session with Better Auth, or with `everywhere` every
+ * session the user has. revoke-sessions answers 401 when the session has already
+ * ended, which is as good as done.
  */
 export async function signOutOfAccount(everywhere = false): Promise<void> {
   const client = await betterAuth();
@@ -101,6 +97,4 @@ export async function signOutOfAccount(everywhere = false): Promise<void> {
   }
   const { error } = await client.signOut();
   if (error) throw new Error("Try again.");
-  const response = await post(everywhere ? "signout?everywhere=1" : "signout");
-  if (!response.ok && !(everywhere && response.status === 401)) throw new Error(await readErrorMessage(response, "Try again."));
 }

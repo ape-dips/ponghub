@@ -175,7 +175,7 @@ function SignInMethods() {
               ) : (
                 githubOffered && (
                   <Button asChild size="sm" variant="outline">
-                    <a href={`${API_BASE_URL}/auth/github/start?link=1&returnTo=${encodeURIComponent("/settings/profile")}`}>Connect</a>
+                    <a href={`${API_BASE_URL}/auth/github/start?returnTo=${encodeURIComponent("/settings/profile")}`}>Connect</a>
                   </Button>
                 )
               )}

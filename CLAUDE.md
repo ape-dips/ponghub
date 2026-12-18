@@ -105,7 +105,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
-| `lib/server/accounts/` | User accounts (#257): passwords, session tokens (HMAC-SHA256, never RSA/ECDSA), sessions and cookies, attempt limits, GitHub sign-in, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
+| `lib/server/accounts/` | User accounts (#257): Better Auth's instance, session and users (`betterAuth*.ts`), the GitHub link state (HMAC-SHA256, never RSA/ECDSA), cookies, invite code limits, connecting GitHub, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
@@ -142,9 +142,9 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 
 **Backup token.** `PONGHUB_BACKUP_TOKEN` (a long random value, at least 32 characters; shorter values are ignored) is accepted only by `GET /backend/admin/export`, as `Authorization: Bearer <token>`, compared in constant time, whatever the toggle. It's additive, so the owner can switch the nightly backup over before accounts ship. `kv-backup.yml` uses the `PONGHUB_BACKUP_TOKEN` GitHub secret when it exists and otherwise logs in with the shared code as before.
 
-**User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true` people sign up with email or GitHub, join leagues with invite codes and get a role in each (`member` or `admin`); site admins act anywhere. With the toggle off every account route answers 404 and none of the account UI renders or fetches. The rules a change touches most:
+**User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true` people sign up with email through Better Auth (GitHub sign-in returns with #359), join leagues with invite codes and get a role in each (`member` or `admin`); site admins act anywhere. With the toggle off every account route answers 404 and none of the account UI renders or fetches. The rules a change touches most:
 - **Roles on writes (#263):** `requireRole()` checks in this order: authenticate (401), resolve the league (404), authorize in that league (403), then the route parses and takes `withWriteLock`. `PERMISSIONS` (`lib/permissions.ts`, shared with the browser's write gate) maps each action to the least role it needs. A cookie on an unsafe method must also pass `requireSameOrigin` (403). Without `PONGHUB_AUTH_SECRET` writes take the shared-code token exactly as with the toggle off.
-- **Session:** `currentUser()` reads Better Auth's session first (#354, `auth.api.getSession` with the request's headers, only when its cookie is there), then the hand-written v2 token signed only with `PONGHUB_AUTH_SECRET` (never the shared code) in an HttpOnly cookie, until #356. Better Auth's user id keys the user's Redis record. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
+- **Session:** `currentUser()` reads only Better Auth's session (#354, #356: `auth.api.getSession` with the request's headers, only when its cookie is there). Sign-up, sign-in and sign-out are Better Auth's routes; `GET /backend/auth/session` adds the leagues and roles. Better Auth's user id keys the user's Redis record. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
 - **Storage:** accounts are global (`auth:*`, saved under `auth:lock:writes`). Nothing scans for users.
 - **Accounts and players (#332):** a membership's `playerId` is the league player the account plays as. A player whose account left is `hidden: true`: still in history, matches, ratings and tournaments, left out of the Leaderboard, the Players page and the pickers (`listedPlayers`).
 - **Browser:** every write calls `useAuthGate().ensureAllowed(action)` first and sends `authHeaders`. Nothing account-related goes in `localStorage`.
@@ -226,13 +226,13 @@ DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). 
 DATABASE_URL_UNPOOLED=    # Neon's direct connection (its Vercel integration sets it). The Vercel build migrates Better Auth's tables over it, else over DATABASE_URL (#372)
 BETTER_AUTH_SECRET=       # Better Auth's signing key, 32+ random characters. Local dev/e2e default in scripts/worktree-env.mjs
 BETTER_AUTH_URL=          # The app's base URL for Better Auth (links in emails). Production: https://ponghub.no in client/.env.vercel.production. Previews ignore it and use their own URLs (#373). Local dev/e2e: set to the server's own URL
-PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
+PONGHUB_AUTH_SECRET=      # Required for accounts (#280); signs the GitHub link state. Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 GITHUB_CLIENT_ID=         # Sign in with GitHub (#268): the OAuth app's client id. Production only, not previews (docs/github-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
 RESEND_API_KEY=           # Account emails (#352) through Resend, from noreply@ponghub.no. Secret. Unset = the email is printed to the terminal (production refuses)
 
 # Optional
-PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800
+PONGHUB_AUTH_TOKEN_TTL_SECONDS=604800   # How long a shared-code token lasts
 PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per worktree; ignored on Vercel)
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
 PONGHUB_BROWSER_SLOTS=1   # Local only: how many Playwright runs (e2e, layout, design shots, verify's browser steps) may run at once across worktrees
@@ -275,13 +275,15 @@ deployments from sharing production data:
 **Seeding preview data** (run whenever you need fresh preview data):
 ```bash
 vercel env pull --environment production --yes .env.production.local
+vercel env pull --environment preview --yes .env.preview.local
 pnpm redis:seed:preview
-rm .env.production.local
+rm .env.production.local .env.preview.local
 ```
+Previews share production's Upstash (their keys get `preview:`), so the Redis credentials come from the production pull. The seeded accounts' sign-ins go to the preview Neon database: `PREVIEW_DATABASE_URL` if set, else `DATABASE_URL_UNPOOLED` or `DATABASE_URL` from `.env.preview.local`. The script refuses a URL that is production's `DATABASE_URL` or `DATABASE_URL_UNPOOLED`.
 The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons).
-Never commit `.env.production.local` — it contains production secrets.
+Never commit `.env.production.local` or `.env.preview.local` — they contain secrets.
 
-**Seeded accounts (#327).** Both seeds also write accounts and a second league (password `ponghub-seed`, public, so local and preview data only), listed in the README (Sample accounts). How they're written and checked: `docs/accounts.md`, Seeded accounts.
+**Seeded accounts (#327).** Both seeds also write accounts and a second league (password `ponghub-seed`, public, so local and preview data only), listed in the README (Sample accounts). The sign-ins are Better Auth users, created through its server API in the local or preview Postgres (#356); memberships stay in Redis. How they're written and checked: `docs/accounts.md`, Seeded accounts.
 
 ## Important Patterns
 

@@ -1,14 +1,16 @@
 import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { anonymous } from "./harness/api";
-import { NORA, browser } from "./harness/accounts";
+import { APP_ORIGIN, NORA, browser } from "./harness/accounts";
 import { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, LARS, configureGitHub, fakeGitHub, signInWithGitHub, startGitHub } from "./harness/github";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
-// Sign in with GitHub (#268): start → github.com → callback, with state and PKCE
-// in a signed cookie. Accounts are found by GitHub's numeric id, never by email.
+// Connecting GitHub to the signed-in account (#268): start → github.com →
+// callback, with state and PKCE in a signed cookie. GitHub accounts are found by
+// their numeric id, never by email. Signing in with GitHub went with the
+// hand-written sessions (#356) and comes back with Better Auth (#359).
 
-const CALLBACK = "http://localhost/backend/auth/github/callback";
+const CALLBACK = `${APP_ORIGIN}/backend/auth/github/callback`;
 let github: ReturnType<typeof fakeGitHub>;
 
 beforeEach(() => {
@@ -18,11 +20,27 @@ beforeEach(() => {
 
 afterEach(() => github.restore());
 
-const callback = (b: ReturnType<typeof browser>, query: string) => b.get(`/backend/auth/github/callback${query}`);
+type Browser = ReturnType<typeof browser>;
+const callback = (b: Browser, query: string) => b.get(`/backend/auth/github/callback${query}`);
+
+/**
+ * A browser signed in to an email account (Nora unless told otherwise). On
+ * another `origin`, with the session cookie Better Auth set on the app's own.
+ */
+async function signedIn(account: { email?: string; name?: string } = {}, origin?: string): Promise<Browser> {
+  const who = browser();
+  const res = await who.signUp(account);
+  if (!res.body.user) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
+  if (!origin) return who;
+  const elsewhere = browser({ origin });
+  const [name, ...value] = who.cookie!.split("=");
+  elsewhere.setCookie(name, value.join("="));
+  return elsewhere;
+}
 
 describe("start", () => {
   it("sends the browser to GitHub with the client id, callback, state and an S256 PKCE challenge", async () => {
-    const { res, authorize } = await startGitHub(browser());
+    const { res, authorize } = await startGitHub(await signedIn());
 
     expect(res.status).toBe(302);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -38,7 +56,7 @@ describe("start", () => {
   });
 
   it("keeps state and verifier in a signed, HttpOnly, SameSite=Lax cookie for 10 minutes", async () => {
-    const { res } = await startGitHub(browser());
+    const { res } = await startGitHub(await signedIn());
     const cookie = res.headers.getSetCookie().find((c) => c.startsWith("ponghub_oauth="))!;
 
     expect(cookie).toMatch(/^ponghub_oauth=[\w-]+\.[\w-]+;/);
@@ -49,45 +67,46 @@ describe("start", () => {
   });
 
   it("uses a Secure __Host- cookie over HTTPS", async () => {
-    const { res } = await startGitHub(browser({ origin: "https://ponghub.test" }));
+    const { res } = await startGitHub(await signedIn({}, "https://ponghub.test"));
     const cookie = res.headers.getSetCookie().join("\n");
     expect(cookie).toMatch(/^__Host-ponghub_oauth=.*Secure/m);
   });
 
   it("makes a fresh state and challenge every time", async () => {
-    const first = await startGitHub(browser());
-    const second = await startGitHub(browser());
+    const nora = await signedIn();
+    const first = await startGitHub(nora);
+    const second = await startGitHub(nora);
     expect(first.authorize!.searchParams.get("state")).not.toBe(second.authorize!.searchParams.get("state"));
     expect(first.authorize!.searchParams.get("code_challenge")).not.toBe(second.authorize!.searchParams.get("code_challenge"));
   });
 
-  it("needs a session to link an account", async () => {
-    const res = await browser().get("/backend/auth/github/start?link=1");
+  it("needs a session: GitHub only connects to an account", async () => {
+    const res = await browser().get("/backend/auth/github/start");
     expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: "Sign in to link a GitHub account" });
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 });
 
 describe("callback", () => {
-  it("creates an account from the GitHub profile, signs the browser in and goes back", async () => {
-    const lars = browser();
-    const res = await signInWithGitHub(lars, "?returnTo=/tournament?id=3");
+  it("connects the GitHub account to the signed-in account and goes back", async () => {
+    const nora = await signedIn();
+    const { body: before } = await nora.session();
+    const res = await signInWithGitHub(nora, "?returnTo=/tournament?id=3");
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("http://localhost/tournament?id=3");
+    expect(res.headers.get("location")).toBe(`${APP_ORIGIN}/tournament?id=3`);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(lars.cookie).toMatch(/^ponghub_session=/);
-    expect(lars.oauthCookie).toBeNull();
-    expect((await lars.session()).body).toEqual({
-      user: { id: expect.any(String), name: "Lars Scott", email: null, siteAdmin: false, memberships: [] },
-    });
+    expect(nora.oauthCookie).toBeNull();
+    expect((await nora.session()).body).toEqual(before);
+    expect((await nora.get("/backend/auth/me")).body).toMatchObject({ signInMethods: ["password", "github"], github: { login: LARS.login } });
   });
 
   it("exchanges the code with the client secret, the callback and the PKCE verifier", async () => {
-    const lars = browser();
-    const { authorize } = await startGitHub(lars);
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
     const state = authorize!.searchParams.get("state")!;
-    await callback(lars, `?code=the-code&state=${state}`);
+    await callback(nora, `?code=the-code&state=${state}`);
 
     expect(github.tokenRequests).toHaveLength(1);
     const sent = github.tokenRequests[0];
@@ -100,74 +119,47 @@ describe("callback", () => {
     expect(github.userRequests[0].get("authorization")).toBe("Bearer gho_4242");
   });
 
-  it("names the account after the login when the profile has no name", async () => {
-    github.set({ user: { ...LARS, name: null } });
-    const lars = browser();
-    await signInWithGitHub(lars);
-    expect((await lars.session()).body).toMatchObject({ user: { name: "mscott" } });
-  });
-
-  it("signs the same GitHub id in to the same account, even after a rename", async () => {
-    const laptop = browser();
-    await signInWithGitHub(laptop);
-    const { body: first } = await laptop.session();
-
-    github.set({ user: { ...LARS, login: "lars-scott-paper" } });
-    const phone = browser();
-    await signInWithGitHub(phone);
-    expect((await phone.session()).body).toEqual(first);
-
-    github.set({ user: { ...LARS, id: 9999 } });
-    const other = browser();
-    await signInWithGitHub(other);
-    expect((await other.session()).body).not.toEqual(first);
-  });
-
   it.each([
     ["no state", "?code=the-code"],
     ["another state", "?code=the-code&state=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
     ["an empty state", "?code=the-code&state="],
-  ])("refuses %s with 400 and no session", async (_case, query) => {
-    const lars = browser();
-    await startGitHub(lars);
-    const res = await callback(lars, query);
+  ])("refuses %s with 400 and connects nothing", async (_case, query) => {
+    const nora = await signedIn();
+    await startGitHub(nora);
+    const res = await callback(nora, query);
 
     expect(res.status).toBe(400);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(lars.cookie).toBeNull();
     expect(github.tokenRequests).toHaveLength(0);
   });
 
   it("refuses a callback without the state cookie, as when another site sends the browser there", async () => {
-    const attacker = browser();
+    const attacker = await signedIn({ email: "ola@nordlys.test", name: "Ola" });
     const { authorize } = await startGitHub(attacker);
-    const victim = browser();
+    const victim = await signedIn();
     const res = await callback(victim, `?code=the-code&state=${authorize!.searchParams.get("state")}`);
 
     expect(res.status).toBe(400);
-    expect(victim.cookie).toBeNull();
+    expect(github.tokenRequests).toHaveLength(0);
   });
 
   it("refuses a forged or expired state cookie", async () => {
-    const lars = browser();
-    const { authorize } = await startGitHub(lars);
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
     const state = authorize!.searchParams.get("state")!;
-    const [payload] = lars.oauthCookie!.split("=")[1].split(".");
-    lars.setCookie("ponghub_oauth", `${payload}.forged`);
-    expect((await callback(lars, `?code=c&state=${state}`)).status).toBe(400);
+    const [payload] = nora.oauthCookie!.split("=")[1].split(".");
+    nora.setCookie("ponghub_oauth", `${payload}.forged`);
+    expect((await callback(nora, `?code=c&state=${state}`)).status).toBe(400);
 
-    vi.useFakeTimers({ now: new Date("2026-12-01T12:00:00Z"), toFake: ["Date"] });
-    const late = browser();
-    const started = await startGitHub(late);
-    vi.setSystemTime(new Date("2026-12-01T12:10:01Z"));
-    const res = await callback(late, `?code=c&state=${started.authorize!.searchParams.get("state")}`);
+    const started = await startGitHub(nora);
+    vi.useFakeTimers({ now: new Date(Date.now() + 601_000), toFake: ["Date"] });
+    const res = await callback(nora, `?code=c&state=${started.authorize!.searchParams.get("state")}`);
     expect(res.status).toBe(400);
-    expect(late.cookie).toBeNull();
+    expect(github.tokenRequests).toHaveLength(0);
   });
 
-  it("never accepts a session cookie as the state cookie", async () => {
-    const nora = browser();
-    await nora.signUp();
+  it("never accepts the session cookie as the state cookie", async () => {
+    const nora = await signedIn();
     const session = nora.cookie!.split("=")[1];
     const { authorize } = await startGitHub(nora);
     nora.setCookie("ponghub_oauth", session);
@@ -175,49 +167,71 @@ describe("callback", () => {
     expect(res.status).toBe(400);
   });
 
-  it("never accepts the state cookie as a session", async () => {
-    const lars = browser();
-    await startGitHub(lars);
-    lars.setCookie("ponghub_session", lars.oauthCookie!.split("=")[1]);
-    expect((await lars.session()).body).toEqual({ user: null });
-  });
-
   it("can't be replayed: the state cookie is cleared after one use", async () => {
-    const lars = browser();
-    const { authorize } = await startGitHub(lars);
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
     const state = authorize!.searchParams.get("state")!;
     github.set({ tokenError: { error: "bad_verification_code", error_description: "The code passed is incorrect or expired." } });
-    await callback(lars, `?code=c&state=${state}`);
-    expect(lars.oauthCookie).toBeNull();
+    await callback(nora, `?code=c&state=${state}`);
+    expect(nora.oauthCookie).toBeNull();
 
     github.set({});
-    expect((await callback(lars, `?code=c&state=${state}`)).status).toBe(400);
+    expect((await callback(nora, `?code=c&state=${state}`)).status).toBe(400);
   });
 
   it.each([
     ["refuses the code", { tokenError: { error: "bad_verification_code", error_description: "The code passed is incorrect or expired." } }],
     ["fails the token exchange", { tokenStatus: 500 }],
     ["refuses the token when reading the user", { userStatus: 401 }],
-  ])("signs nobody in when GitHub %s", async (_case, options) => {
+  ])("connects nothing when GitHub %s", async (_case, options) => {
     github.set(options);
-    const lars = browser();
-    const res = await signInWithGitHub(lars);
+    const nora = await signedIn();
+    const res = await signInWithGitHub(nora);
 
     expect(res.status).toBe(502);
     expect(res.body).toEqual({ error: "GitHub sign-in didn't work. Try again." });
-    expect(lars.cookie).toBeNull();
-    expect(lars.oauthCookie).toBeNull();
+    expect(nora.oauthCookie).toBeNull();
+    expect((await nora.get("/backend/auth/me")).body).toMatchObject({ signInMethods: ["password"], github: null });
   });
 
-  it("signs nobody in when the visitor cancels on GitHub", async () => {
-    const lars = browser();
-    const { authorize } = await startGitHub(lars);
-    const res = await callback(lars, `?error=access_denied&state=${authorize!.searchParams.get("state")}`);
+  it("connects nothing when the visitor cancels on GitHub", async () => {
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
+    const res = await callback(nora, `?error=access_denied&state=${authorize!.searchParams.get("state")}`);
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "GitHub sign-in was cancelled" });
-    expect(lars.cookie).toBeNull();
     expect(github.tokenRequests).toHaveLength(0);
+  });
+
+  it("refuses a GitHub account that already belongs to someone else", async () => {
+    const ola = await signedIn({ email: "ola@nordlys.test", name: "Ola" });
+    expect((await signInWithGitHub(ola)).status).toBe(302);
+
+    const nora = await signedIn();
+    const res = await signInWithGitHub(nora);
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: "That GitHub account belongs to another PongHub account" });
+  });
+
+  it("refuses when the session ended between start and callback", async () => {
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
+    await nora.signOut();
+    const res = await callback(nora, `?code=c&state=${authorize!.searchParams.get("state")}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("refuses when another account signed in between start and callback", async () => {
+    const nora = await signedIn();
+    const { authorize } = await startGitHub(nora);
+    await nora.signOut();
+    await nora.signUp({ email: "ola@nordlys.test", name: "Ola" });
+    const res = await callback(nora, `?code=c&state=${authorize!.searchParams.get("state")}`);
+
+    expect(res.status).toBe(401);
+    expect((await nora.get("/backend/auth/me")).body).toMatchObject({ signInMethods: ["password"], github: null });
   });
 });
 
@@ -234,72 +248,10 @@ describe("returnTo", () => {
     ["", "/"],
     [null, "/"],
   ])("returnTo %j goes back to %j", async (returnTo, expected) => {
-    const lars = browser();
+    const nora = await signedIn();
     const query = returnTo === null ? "" : `?returnTo=${encodeURIComponent(returnTo)}`;
-    const res = await signInWithGitHub(lars, query);
-    expect(res.headers.get("location")).toBe(`http://localhost${expected}`);
-  });
-});
-
-describe("email accounts", () => {
-  it("never signs in to an email account because GitHub reports the same email", async () => {
-    const nora = browser();
-    await nora.signUp();
-    const { body: emailAccount } = await nora.session();
-
-    github.set({ user: { id: 777, login: "pambeesly", name: "Nora Bakke", email: NORA.email } });
-    const visitor = browser();
-    await signInWithGitHub(visitor);
-    const { body } = await visitor.session();
-
-    expect(body).toEqual({ user: { id: expect.any(String), name: "Nora Bakke", email: null, siteAdmin: false, memberships: [] } });
-    expect(body).not.toEqual(emailAccount);
-    expect((await browser().signIn()).body).toEqual(emailAccount);
-  });
-});
-
-describe("linking GitHub to a signed-in email account", () => {
-  it("attaches the GitHub account, so either way signs in to the same account", async () => {
-    const nora = browser();
-    await nora.signUp();
-    const { body: emailAccount } = await nora.session();
-
-    const res = await signInWithGitHub(nora, "?link=1&returnTo=/players");
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("http://localhost/players");
-    expect((await nora.session()).body).toEqual(emailAccount);
-
-    const elsewhere = browser();
-    await signInWithGitHub(elsewhere);
-    expect((await elsewhere.session()).body).toEqual(emailAccount);
-    expect((await browser().signIn()).body).toEqual(emailAccount);
-  });
-
-  it("refuses a GitHub account that already belongs to someone else", async () => {
-    const lars = browser();
-    await signInWithGitHub(lars);
-    const { body: larsAccount } = await lars.session();
-
-    const nora = browser();
-    await nora.signUp();
-    const res = await signInWithGitHub(nora, "?link=1");
-    expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: "That GitHub account belongs to another PongHub account" });
-
-    const again = browser();
-    await signInWithGitHub(again);
-    expect((await again.session()).body).toEqual(larsAccount);
-  });
-
-  it("refuses when the session ended between start and callback", async () => {
-    const nora = browser();
-    await nora.signUp();
-    const { authorize } = await startGitHub(nora, "?link=1");
-    await nora.post("/backend/auth/signout?everywhere=1");
-    const res = await callback(nora, `?code=c&state=${authorize!.searchParams.get("state")}`);
-
-    expect(res.status).toBe(401);
-    expect(nora.cookie).toBeNull();
+    const res = await signInWithGitHub(nora, query);
+    expect(res.headers.get("location")).toBe(`${APP_ORIGIN}${expected}`);
   });
 });
 
@@ -348,19 +300,20 @@ describe("availability", () => {
 });
 
 describe("site admins", () => {
-  it("makes a GitHub account a site admin when PONGHUB_SITE_ADMINS lists its numeric id", async () => {
+  it("makes an account a site admin once it has connected the GitHub id PONGHUB_SITE_ADMINS lists", async () => {
     vi.stubEnv("PONGHUB_SITE_ADMINS", `github:${LARS.id}`);
-    const lars = browser();
-    await signInWithGitHub(lars);
+    const nora = await signedIn();
+    expect((await nora.session()).body).toMatchObject({ user: { siteAdmin: false } });
 
-    expect((await lars.session()).body).toMatchObject({ user: { name: "Lars Scott", siteAdmin: true } });
+    await signInWithGitHub(nora);
+    expect((await nora.session()).body).toMatchObject({ user: { name: NORA.name, siteAdmin: true } });
   });
 
   it("doesn't for another GitHub id", async () => {
     vi.stubEnv("PONGHUB_SITE_ADMINS", `github:${LARS.id + 1}`);
-    const lars = browser();
-    await signInWithGitHub(lars);
+    const nora = await signedIn();
+    await signInWithGitHub(nora);
 
-    expect((await lars.session()).body).toMatchObject({ user: { siteAdmin: false } });
+    expect((await nora.session()).body).toMatchObject({ user: { siteAdmin: false } });
   });
 });

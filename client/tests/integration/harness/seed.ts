@@ -3,8 +3,10 @@
 // changes. This and fakeRedis.ts are the only files that know key names.
 import { makeMmrConfig } from "../../fixtures/builders";
 import { buildDataset } from "../../../scripts/seed-data.mjs";
-import { SEED_PASSWORD, buildAccounts } from "../../../scripts/seed-accounts.mjs";
-import { hashSeedPassword, writeAccounts } from "../../../scripts/seed-writer.mjs";
+import { buildAccounts } from "../../../scripts/seed-accounts.mjs";
+import { authUsersOf, seedAuth } from "../../../scripts/seed-auth-users.mjs";
+import { writeAccounts } from "../../../scripts/seed-writer.mjs";
+import { authDatabase, migrateAuthDatabase } from "./authDatabase";
 import { fakeRedisStore } from "./fakeRedis";
 import type { MmrConfig } from "@/lib/types";
 
@@ -90,6 +92,26 @@ export function forgetAccount(userId: string) {
   fakeRedisStore.deleteRaw(`auth:user:${userId}`);
 }
 
+/**
+ * An account made with GitHub before Better Auth (#268): a record in Redis with
+ * no email and no password, found by its GitHub id. Nothing makes one any more
+ * and it can't sign in until #359, but production may have them. Answers its id.
+ */
+export function seedGitHubAccount(github: { id: number; login: string; name: string }, id = `github-${github.id}`): string {
+  fakeRedisStore.setRaw(`auth:user:${id}`, {
+    id,
+    name: github.name,
+    githubId: github.id,
+    githubLogin: github.login,
+    createdAt: new Date().toISOString(),
+    memberships: [],
+  });
+  fakeRedisStore.setRaw(`auth:github:${github.id}`, id);
+  const index = (fakeRedisStore.getRaw("auth:users") as string[] | undefined) ?? [];
+  fakeRedisStore.setRaw("auth:users", [...index, id]);
+  return id;
+}
+
 /** Makes a user record look like one saved before groups (#261): no memberships field. */
 export function dropMemberships(userId: string) {
   const user = { ...(fakeRedisStore.getRaw(`auth:user:${userId}`) as Record<string, unknown>) };
@@ -116,7 +138,8 @@ export function setMembership(userId: string, groupId: string, role: "admin" | "
 /**
  * What `pnpm redis:seed -- --dataset <name>` writes (#327): the legacy league's
  * players, matches and seasons, then the accounts and leagues, through the seed
- * scripts themselves. The password is hashed cheaply, like the routes here (setup.ts).
+ * scripts themselves: the accounts into this file's Better Auth database (PGlite),
+ * their records into Redis.
  */
 export async function seedSampleData(dataset: "office" | "stress" | "empty", now = Date.now()) {
   const { players, matches, seasons } = buildDataset(dataset, { now });
@@ -128,6 +151,8 @@ export async function seedSampleData(dataset: "office" | "stress" | "empty", now
     set: async (key: string, value: unknown) => fakeRedisStore.setRaw(key, value),
     del: async (key: string) => fakeRedisStore.deleteRaw(key),
   };
-  const hash = await hashSeedPassword(SEED_PASSWORD, { memory: 256, passes: 2, parallelism: 1 });
-  await writeAccounts(kv, "", buildAccounts(dataset, { now }), hash);
+  const accounts = buildAccounts(dataset, { now });
+  await migrateAuthDatabase();
+  await seedAuth(authDatabase()).replaceUsers(authUsersOf(accounts));
+  await writeAccounts(kv, "", accounts);
 }

@@ -1,37 +1,12 @@
 import "server-only";
 
-import crypto from "node:crypto";
 import { AccountStorage, type GroupRole, type Membership, type UserRecord } from "@/lib/server/accounts/storage";
-import { MAX_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/server/accounts/passwords";
 import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
 import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 
 // What the API shows of a user is GroupService.sessionUser() (lib/server/groupService.ts).
 
-export const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 60;
-const MAX_EMAIL_LENGTH = 254;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const email = value.trim().toLowerCase();
-  return email.length <= MAX_EMAIL_LENGTH && EMAIL.test(email) ? email : null;
-}
-
-/** Validates a sign-up body, or throws a 400 saying what to fix. */
-export function parseSignUp(body: unknown): { email: string; password: string; name: string } {
-  const { email: rawEmail, password, name: rawName } = (body ?? {}) as Record<string, unknown>;
-  const email = normalizeEmail(rawEmail);
-  if (!email) throw new BadRequestError("Enter a valid email address");
-  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-    throw new BadRequestError(`Passwords need at least ${MIN_PASSWORD_LENGTH} characters`);
-  }
-  if (password.length > MAX_PASSWORD_LENGTH) {
-    throw new BadRequestError(`Passwords can be at most ${MAX_PASSWORD_LENGTH} characters`);
-  }
-  return { email, password, name: parseName(rawName) };
-}
 
 /** An account name, trimmed, or a 400 saying what to fix. */
 export function parseName(raw: unknown): string {
@@ -41,10 +16,11 @@ export function parseName(raw: unknown): string {
   return name;
 }
 
-// Hashed once, lazily: sign-in checks an unknown email against it, so a wrong
-// email takes as long as a wrong password and doesn't reveal who has an account.
-let decoyHash: Promise<string> | null = null;
-const decoy = () => (decoyHash ??= hashPassword(crypto.randomUUID()));
+/**
+ * Whether the account signs in with a password: every Better Auth user does,
+ * since email and password is its only way in until #359 and #360.
+ */
+export const hasPassword = (user: UserRecord): boolean => user.betterAuth === true;
 
 export class UserService {
   constructor(private readonly storage = new AccountStorage()) {}
@@ -69,54 +45,12 @@ export class UserService {
       const user: UserRecord = {
         id: authUser.id,
         name: authUser.name,
-        tokenVersion: 0,
         createdAt: new Date(authUser.createdAt).toISOString(),
         memberships: [],
         betterAuth: true,
       };
       await this.storage.saveUser(user);
       return withEmail(user);
-    });
-  }
-
-  /** Creates an account. Hashes before taking the lock, so the lock stays short. */
-  async signUp(
-    { email, password, name }: { email: string; password: string; name: string },
-    memberships: Membership[] = [],
-  ): Promise<UserRecord> {
-    const passwordHash = await hashPassword(password);
-    return this.storage.withWriteLock(async () => {
-      if (await this.storage.findUserByEmail(email)) {
-        throw new ConflictError("An account with that email already exists");
-      }
-      const user: UserRecord = {
-        id: crypto.randomUUID(),
-        name,
-        email,
-        passwordHash,
-        tokenVersion: 0,
-        createdAt: new Date().toISOString(),
-        memberships,
-      };
-      await this.storage.saveUser(user);
-      return user;
-    });
-  }
-
-  /** The user when the password is right, otherwise null. Upgrades an outdated hash. */
-  async signIn(email: string, password: string): Promise<UserRecord | null> {
-    const user = await this.storage.findUserByEmail(email);
-    const check = await verifyPassword(password, user?.passwordHash ?? (await decoy()));
-    // An account made with GitHub has no password; the decoy check above still ran, so it takes as long.
-    if (!user?.passwordHash || !check.ok) return null;
-    if (!check.needsRehash) return user;
-    const passwordHash = await hashPassword(password);
-    return this.storage.withWriteLock(async () => {
-      const current = await this.storage.findUser(user.id);
-      if (!current || current.passwordHash !== user.passwordHash) return current ?? user;
-      const upgraded = { ...current, passwordHash };
-      await this.storage.saveUser(upgraded);
-      return upgraded;
     });
   }
 
@@ -150,7 +84,7 @@ export class UserService {
   disconnectGitHub(userId: string): Promise<UserRecord> {
     return this.change(userId, async (user) => {
       if (user.githubId === undefined) throw new NotFoundError("No GitHub account is connected");
-      if (!user.passwordHash) throw new ConflictError("GitHub is the only way to sign in to this account");
+      if (!hasPassword(user)) throw new ConflictError("GitHub is the only way to sign in to this account");
       return this.storage.removeGitHub(user);
     });
   }
@@ -163,11 +97,4 @@ export class UserService {
     });
   }
 
-  /** Raises the token version, so every session issued before now stops working. */
-  async signOutEverywhere(userId: string): Promise<void> {
-    await this.storage.withWriteLock(async () => {
-      const user = await this.storage.findUser(userId);
-      if (user) await this.storage.saveUser({ ...user, tokenVersion: user.tokenVersion + 1 });
-    });
-  }
 }

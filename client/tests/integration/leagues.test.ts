@@ -212,6 +212,7 @@ describe("the session", () => {
     dropMemberships(body.user!.id);
 
     expect(await memberships(nora)).toEqual([]);
-    expect((await nora.signIn()).body.user?.memberships).toEqual([]);
+    expect((await nora.signIn()).status).toBe(200);
+    expect(await memberships(nora)).toEqual([]);
   });
 });

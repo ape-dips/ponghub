@@ -14,11 +14,30 @@ export function authDatabase() {
   return { dialect: new PGliteDialect(pglite()), type: "postgres" as const, transaction: true };
 }
 
-/** Creates Better Auth's tables, as `pnpm db:migrate` does on a real database. */
-export async function migrateAuthDatabase(): Promise<void> {
-  const { auth } = await import("@/lib/server/accounts/betterAuth");
-  const { runMigrations } = await getMigrations(auth.options);
-  await runMigrations();
+let migrated: Promise<void> | null = null;
+
+/**
+ * Creates Better Auth's tables, as `pnpm db:migrate` does on a real database.
+ * Once per test file: the harness's sign-up calls it too.
+ */
+export function migrateAuthDatabase(): Promise<void> {
+  return (migrated ??= (async () => {
+    const { auth } = await import("@/lib/server/accounts/betterAuth");
+    const { runMigrations } = await getMigrations(auth.options);
+    await runMigrations();
+  })());
+}
+
+/**
+ * Empties Better Auth's tables, as setup.ts empties Redis before every test, so
+ * a test can sign up an email an earlier test used. Nothing to do before the
+ * file has created them.
+ */
+export async function resetAuthDatabase(): Promise<void> {
+  if (!migrated) return;
+  await migrated;
+  const tables = await authTables();
+  if (tables.length) await pglite().query(`truncate ${tables.map((table) => `"${table}"`).join(", ")} cascade`);
 }
 
 /** The tables in this test file's database, sorted. */

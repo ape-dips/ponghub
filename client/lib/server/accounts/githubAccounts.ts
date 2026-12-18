@@ -1,43 +1,16 @@
 import "server-only";
 
-import crypto from "node:crypto";
 import { AccountStorage, type UserRecord } from "@/lib/server/accounts/storage";
 import type { GitHubProfile } from "@/lib/server/accounts/github";
 import { ConflictError, UnauthorizedError } from "@/lib/server/errors";
 
-// Accounts behind GitHub sign-in (#268). Found by GitHub's numeric id, never by
-// login (renamable) or email: an email account with the same address is never
-// signed in to, or linked, automatically. Linking happens only from a session.
-
-const MAX_NAME_LENGTH = 60;
+// GitHub accounts linked to PongHub accounts (#268), by GitHub's numeric id, never
+// by login (renamable) or email: linking happens only from a session. Signing in
+// with GitHub is gone with the hand-written sessions (#356) until Better Auth's
+// GitHub provider brings it back (#359).
 
 export class GitHubAccounts {
   constructor(private readonly storage = new AccountStorage()) {}
-
-  /** The account with this GitHub id, created on the first sign-in. */
-  signIn(profile: GitHubProfile): Promise<UserRecord> {
-    return this.storage.withWriteLock(async () => {
-      const existing = await this.storage.findUserByGitHubId(profile.id);
-      if (existing) {
-        if (existing.githubLogin === profile.login) return existing;
-        const renamed = { ...existing, githubLogin: profile.login };
-        await this.storage.saveUser(renamed);
-        return renamed;
-      }
-      const user: UserRecord = {
-        id: crypto.randomUUID(),
-        name: (profile.name ?? profile.login).slice(0, MAX_NAME_LENGTH),
-        githubId: profile.id,
-        githubLogin: profile.login,
-        tokenVersion: 0,
-        createdAt: new Date().toISOString(),
-        // Joining a group with an invite code at GitHub sign-up is a follow-up to #262.
-        memberships: [],
-      };
-      await this.storage.saveUser(user);
-      return user;
-    });
-  }
 
   /** Attaches this GitHub account to a signed-in user, unless it belongs to someone else. */
   link(userId: string, profile: GitHubProfile): Promise<UserRecord> {

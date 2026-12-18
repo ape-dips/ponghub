@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
+import { signUpVerified } from "./email";
 import { AUTH_STORAGE_KEY } from "../support/api";
 import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
@@ -41,15 +42,16 @@ const client = async (playwright: { request: { newContext: (o: object) => Promis
 const signUp = async (api: APIRequestContext, label: string, first: TestLeague, ...others: TestLeague[]) => {
   const id = unique();
   const name = `E2E Writes ${label} ${id}`;
-  const response = await api.post("/backend/auth/signup", {
-    data: { email: `e2e-writes-${label}-${id}@example.com`, password: PASSWORD, name, inviteCode: first.inviteCode },
-  });
-  await expectStatus(response, 201);
+  const user = await signUpVerified(
+    api,
+    { email: `e2e-writes-${label}-${id}@example.com`, password: PASSWORD, name, inviteCode: first.inviteCode },
+    baseURL,
+  );
   for (const league of others) {
     const join = await api.post("/backend/leagues/join", { data: { code: league.inviteCode } });
     expect(join.ok(), `join ${league.id}: ${await join.text()}`).toBe(true);
   }
-  return { id: ((await response.json()) as { user: { id: string } }).user.id, name };
+  return { id: user.id, name };
 };
 
 const addPlayer = async (league: TestLeague, name: string): Promise<Player> => {

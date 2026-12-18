@@ -72,11 +72,12 @@ if (env.KV_USE_LOCAL_REDIS === "1") {
     const cleared = await clearLocalPrefix(env.REDIS_URL || "redis://localhost:6379", env.PONGHUB_KEY_PREFIX);
     console.info(`Cleared ${cleared} keys under "${env.PONGHUB_KEY_PREFIX}" for a fresh accounts run.`);
   }
-  run("node scripts/seed-local-redis.mjs --if-empty");
+  // The database first: the seed writes its accounts there.
   if (!(await prepareDatabase(env.DATABASE_URL, { fresh: accounts, env }))) {
     console.error("Is Postgres running? (pnpm redis:up)");
     process.exit(1);
   }
+  run("node scripts/seed-local-redis.mjs --if-empty");
 }
 await ensureBuild(env);
 run(`next start --port ${port}`);

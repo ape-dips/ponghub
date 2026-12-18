@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
+import { resetAuthDatabase } from "./harness/authDatabase";
 import { fakeRedisStore } from "./harness/fakeRedis";
+import { outbox } from "./harness/outbox";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 vi.mock("@/lib/server/redis", () => import("./harness/fakeRedis"));
@@ -13,24 +15,54 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (await import("./harness/after")).after,
 }));
 
-// Real Argon2id costs 19 MiB and ~70 ms a hash; a sign-in test makes dozens. The
-// routes hash with cheap parameters here instead. The production parameters, the
-// format and re-hashing are covered by tests/unit/passwords.test.ts and userService.test.ts.
-vi.mock("@/lib/server/accounts/passwords", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/lib/server/accounts/passwords")>();
-  const cheap: import("@/lib/server/accounts/passwords").HashPolicy = { algorithm: "argon2id", memory: 256, passes: 2, parallelism: 1 };
+// Better Auth hashes passwords with scrypt, slow on purpose; nearly every test
+// here signs up, so the harness gives it a cheap hash instead (Better Auth's
+// emailAndPassword.password option), as it did for the hand-written sign-in
+// before #356. The app's and the seed's Better Auth both get it.
+vi.mock("better-auth", async (importOriginal) => {
+  const real = await importOriginal<typeof import("better-auth")>();
+  const crypto = await import("node:crypto");
+  const digest = (password: string, salt: string) => crypto.scryptSync(password, salt, 16, { N: 16 }).toString("hex");
+  const password = {
+    hash: async (plain: string) => {
+      const salt = crypto.randomBytes(8).toString("hex");
+      return `${salt}:${digest(plain, salt)}`;
+    },
+    verify: async ({ hash, password: plain }: { hash: string; password: string }) => {
+      const [salt, expected] = hash.split(":");
+      return digest(plain, salt) === expected;
+    },
+  };
+  const betterAuth: typeof real.betterAuth = (options) =>
+    real.betterAuth({ ...options, emailAndPassword: { enabled: true, ...options.emailAndPassword, password } });
+  return { ...real, betterAuth };
+});
+
+// Account emails also go to harness/outbox.ts, so the harness can open the
+// verification link (accounts.ts). With RESEND_API_KEY (fakeMail() in
+// harness/mail.ts) the real module then sends them through Resend's SDK to the
+// fake Resend; without it the app would print them to the terminal.
+vi.mock("@/lib/server/accounts/mail", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/server/accounts/mail")>();
+  const { outbox } = await import("./harness/outbox");
+  type Recipient = Parameters<typeof real.sendVerificationEmail>[0];
+  const keptWithoutKey = (send: (recipient: Recipient) => Promise<void>) => async (recipient: Recipient) => {
+    outbox.push({ to: recipient.user.email, url: recipient.url });
+    if (process.env.RESEND_API_KEY) await send(recipient);
+  };
   return {
     ...real,
-    defaultPolicy: () => cheap,
-    hashPassword: (password: string, policy = cheap) => real.hashPassword(password, policy),
-    verifyPassword: (password: string, stored: string, policy = cheap) => real.verifyPassword(password, stored, policy),
+    sendVerificationEmail: keptWithoutKey(real.sendVerificationEmail),
+    sendResetPasswordEmail: keptWithoutKey(real.sendResetPasswordEmail),
   };
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeRedisStore.clear();
+  await resetAuthDatabase();
+  outbox.length = 0;
   vi.stubEnv("PONGHUB_SHARED_SECRET", SHARED_SECRET);
-  // Account sessions are signed only with this (#280), never with the shared code.
+  // Signs GitHub sign-in state (#268); accounts need it (#280).
   vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
   // Accounts are off in production (lib/featureToggles.ts); the suite tests them on,
   // and accounts.test.ts checks that turning them off hides every account route.

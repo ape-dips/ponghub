@@ -91,6 +91,7 @@ describe("an invite code at sign-up", () => {
   it("blocks an IP after 10 wrong codes, even the right one, counting joins", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-17T12:00:00Z"), toFake: ["Date"] });
     const harstad = await createLeague(await siteAdmin());
+    const sentBefore = mail.sent.length;
     for (let i = 0; i < 10; i++) {
       expect((await emailBrowser({ realIp: "203.0.113.90" }).signUp({ inviteCode: `wrong-${i}` })).status).toBe(400);
     }
@@ -100,7 +101,7 @@ describe("an invite code at sign-up", () => {
     expect(blocked.status).toBe(429);
     expect(blocked.body).toMatchObject({ code: "TOO_MANY_INVITE_CODES", message: "Too many wrong invite codes. Try again in 15 minutes." });
     expect(blocked.headers.get("Retry-After")).toBe("900");
-    expect(mail.sent).toEqual([]);
+    expect(mail.sent.slice(sentBefore)).toEqual([]);
     expect((await emailBrowser({ realIp: "203.0.113.91" }).signUp({ inviteCode: harstad.inviteCode })).status).toBe(200);
   });
 

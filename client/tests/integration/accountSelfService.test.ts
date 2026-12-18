@@ -124,12 +124,11 @@ describe("DELETE /backend/auth/me", () => {
     const res = await deleteAccount(nora, "Nora");
 
     expect(res.status).toBe(204);
-    expect(nora.cookie).toBeNull();
     expect((await nora.session()).body.user).toBeNull();
     expect((await members(lars, harstad.id)).body.members!.map((m) => m.userId)).toEqual([await userId(lars)]);
     expect((await browser().signIn()).status).toBe(401);
     // The email is free again.
-    expect((await browser({ ip: "203.0.113.50" }).signUp()).status).toBe(201);
+    expect((await browser({ ip: "203.0.113.50" }).signUp()).body.user).toMatchObject({ email: NORA.email });
     expect((await lars.get<{ accounts?: { id: string }[] }>("/backend/admin/accounts")).body.accounts!.map((a) => a.id)).not.toContain(noraId);
   });
 
@@ -214,30 +213,19 @@ describe("DELETE /backend/auth/github", () => {
 
   it("disconnects GitHub from an account that also has a password", async () => {
     const nora = await signedUp(NORA);
-    await signInWithGitHub(nora, "?link=1");
+    await signInWithGitHub(nora);
     expect((await exportData(nora)).body.signInMethods).toEqual(["password", "github"]);
+    expect((await exportData(nora)).body.account).toEqual(
+      expect.objectContaining({ github: { id: GITHUB_LARS.id, login: GITHUB_LARS.login } }),
+    );
 
     const res = await disconnectGitHub(nora);
 
     expect(res.status).toBe(200);
     expect((await exportData(nora)).body.signInMethods).toEqual(["password"]);
-    // Signing in with that GitHub account now makes a new account instead.
-    const other = browser({ ip: "203.0.113.55" });
-    await signInWithGitHub(other);
-    expect(await userId(other)).not.toBe(await userId(nora));
-  });
-
-  it("refuses to disconnect the only way to sign in: 409", async () => {
-    const lars = browser();
-    await signInWithGitHub(lars);
-
-    const res = await disconnectGitHub(lars);
-
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe("GitHub is the only way to sign in to this account");
-    expect((await exportData(lars)).body.account).toEqual(
-      expect.objectContaining({ github: { id: GITHUB_LARS.id, login: GITHUB_LARS.login } }),
-    );
+    // Another account can connect that GitHub account now.
+    const other = await signedUp({ email: "ola@nordlys.test", name: "Ola" }, "203.0.113.55");
+    expect((await signInWithGitHub(other)).status).toBe(302);
   });
 
   it("answers 404 when no GitHub account is connected", async () => {

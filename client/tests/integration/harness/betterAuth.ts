@@ -2,9 +2,9 @@
 // cookie jar as accounts.ts, on the app's own origin (BETTER_AUTH_URL in
 // vitest.config.ts), which Better Auth trusts. HTTP only, like the rest of the
 // harness. Better Auth needs its tables: call migrateAuthDatabase() in beforeAll.
-import { browser } from "./accounts";
+import { APP_ORIGIN, browser } from "./accounts";
 
-export const APP_ORIGIN = "http://localhost:3000";
+export { APP_ORIGIN };
 
 export type EmailAccount = { email: string; password: string; name: string };
 

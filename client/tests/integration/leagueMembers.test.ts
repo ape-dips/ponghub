@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
 import { browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
+import { LARS as GITHUB_LARS } from "./harness/github";
+import { seedGitHubAccount, setMembership } from "./harness/seed";
 import {
   LARS,
   createLeague,
@@ -31,31 +32,17 @@ async function harstadWithPam() {
   return { lars, harstad, nora, larsId: await userId(lars), noraId: await userId(nora) };
 }
 
-describe("members who signed in with GitHub (#268)", () => {
-  let github: ReturnType<typeof fakeGitHub>;
-  beforeEach(() => {
-    configureGitHub();
-    github = fakeGitHub();
-  });
-  afterEach(() => github.restore());
-
+describe("members who made their account with GitHub (#268)", () => {
   it("lists a GitHub account, which has no email, with email: null", async () => {
     const lars = await siteAdmin();
     const harstad = await createLeague(lars);
-    const gh = browser();
-    await signInWithGitHub(gh);
-    expect((await join(gh, harstad.inviteCode)).status).toBe(200);
+    const gh = seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
+    setMembership(gh, harstad.id, "member");
 
     const list = await members(lars, harstad.id);
 
     expect(list.status).toBe(200);
-    expect(list.body.members).toContainEqual({
-      userId: await userId(gh),
-      name: GITHUB_LARS.name,
-      email: null,
-      role: "member",
-      player: { id: expect.any(Number), name: GITHUB_LARS.name, createdForAccount: true, nameBeforeLink: null },
-    });
+    expect(list.body.members).toContainEqual({ userId: gh, name: GITHUB_LARS.name, email: null, role: "member", player: null });
   });
 });
 

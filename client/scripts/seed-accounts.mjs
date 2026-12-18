@@ -2,9 +2,10 @@
 // pages have something to show with NEXT_PUBLIC_TOGGLE_ACCOUNTS=true. Pure
 // builders, like seed-data.mjs: the same clock gives the same records, and they
 // never touch Math.random, so the legacy league's data (which the visual suite
-// freezes) stays exactly as it was. seed-writer.mjs stores them.
+// freezes) stays exactly as it was. seed-auth-users.mjs writes the accounts with
+// an email into Better Auth's Postgres, seed-writer.mjs their records in Redis.
 //
-// Every account signs in with SEED_PASSWORD. It is public (README, docs/accounts.md):
+// Every account with an email signs in with SEED_PASSWORD. It is public (README, docs/accounts.md):
 // local and preview data only. Ids start with "seed-", which is how the writer
 // finds and replaces the previous seed's accounts and leagues and leaves
 // everything else alone.
@@ -34,7 +35,9 @@ const LONG = {
 
 /**
  * The accounts every dataset but `empty` has. `leagues` maps a league id to the
- * role; "lunsj" stands for the dataset's second league. No email: made with GitHub.
+ * role; "lunsj" stands for the dataset's second league. No email: made with
+ * GitHub before Better Auth (#268), so it has no way to sign in until #359; it
+ * shows in member lists all the same.
  */
 const SEED_ACCOUNTS = [
   { id: "seed-marius", name: "Marius", email: "siteadmin@example.com", siteAdmin: true, leagues: { legacy: "admin" } },
@@ -101,8 +104,9 @@ function leagueData(league, names, now) {
 }
 
 /**
- * A user record as lib/server/accounts/storage.ts stores it, without its password
- * hash. In the second league an account is linked to the player with its name
+ * A user record as lib/server/accounts/storage.ts reads it. An account with an
+ * email is a Better Auth user (betterAuth: true): the writer leaves the email out
+ * of Redis, where findUser() adds Postgres'. In the second league an account is linked to the player with its name
  * (#332); in Tromsø nobody is linked yet, like production when accounts arrive.
  */
 function userRecord(account, secondLeagueId, createdAt, secondNames = []) {
@@ -113,9 +117,8 @@ function userRecord(account, secondLeagueId, createdAt, secondNames = []) {
   return {
     id: account.id,
     name: account.name,
-    ...(account.email ? { email: account.email } : {}),
+    ...(account.email ? { email: account.email, betterAuth: true } : {}),
     ...(account.githubId !== undefined ? { githubId: account.githubId, githubLogin: account.githubLogin } : {}),
-    tokenVersion: 0,
     createdAt: toIso(createdAt),
     memberships,
   };
@@ -129,7 +132,7 @@ const stressMembers = (now) =>
 
 /**
  * The dataset's accounts and leagues:
- * - users: records as stored, oldest first, without `passwordHash` (the writer adds it to email accounts)
+ * - users: records as findUser() answers them, oldest first: with the email, which only Better Auth stores
  * - leagues: the leagues besides the legacy one, each with its registry record and data
  * - siteAdmins: the stored site admins (auth:site-admins)
  */

@@ -9,7 +9,6 @@ import type { GroupRole } from "@/lib/permissions";
 // Keys (after the environment prefix):
 //   auth:user:<id>      the user record. For a Better Auth user (#354) the id is
 //                       Better Auth's, and Postgres has its email (betterAuth: true)
-//   auth:email:<email>  the id of the user with that (normalized) email
 //   auth:github:<id>    the id of the user with that numeric GitHub id (#268)
 //   auth:group-members:<groupId>
 //                       the ids of the group's members, in the order they joined (#264);
@@ -19,21 +18,20 @@ import type { GroupRole } from "@/lib/permissions";
 //   auth:site-admins    the site admins made in the UI (#324), as StoredSiteAdmin;
 //                       PONGHUB_SITE_ADMINS lists the ones that always exist
 //   auth:lock:writes    every account write holds it, so a uniqueness check and
-//                       the save after it can't interleave with another sign-up
+//                       the save after it can't interleave with another write
+//
+// Records from the hand-written sign-in (before #356) may still have
+// passwordHash and tokenVersion, and an auth:email:<email> index; nothing reads them.
 
 export type UserRecord = {
   id: string;
   name: string;
-  /** Trimmed and lowercased. Accounts made with GitHub have none (#268). */
+  /** Better Auth's, added by findUser(), never stored for a Better Auth user. Accounts made with GitHub have none (#268). */
   email?: string;
-  /** A PHC string from lib/server/accounts/passwords.ts. Accounts made with GitHub have none. */
-  passwordHash?: string;
   /** GitHub's numeric user id, which never changes (#268). */
   githubId?: number;
   /** The GitHub login at the last sign-in. Only for display: logins can be renamed. */
   githubLogin?: string;
-  /** Sessions carry it; raising it signs the user out everywhere. */
-  tokenVersion: number;
   createdAt: string;
   /** The groups the user belongs to (#262). Records from before groups load with none. */
   memberships: Membership[];
@@ -55,7 +53,7 @@ export type AuthUserLookup = {
 };
 
 // Imported when a Better Auth record is read, so code that never meets one (the
-// unit tests, the hand-written sign-in) doesn't load Better Auth.
+// unit tests) doesn't load Better Auth.
 const betterAuthUsers = () => import("@/lib/server/accounts/betterAuthUsers");
 const inBetterAuth: AuthUserLookup = {
   find: async (id) => (await betterAuthUsers()).findAuthUser(id),
@@ -82,12 +80,10 @@ function stored(user: UserRecord): UserRecord {
 }
 
 const userKey = (id: string) => envKey(`auth:user:${id}`);
-const emailKey = (email: string) => envKey(`auth:email:${email}`);
 const githubKey = (githubId: number) => envKey(`auth:github:${githubId}`);
 const groupMembersKey = (groupId: string) => envKey(`auth:group-members:${groupId}`);
 const USERS = envKey("auth:users");
 const SITE_ADMINS = envKey("auth:site-admins");
-const failuresKey = (email: string) => envKey(`signin-failures:${email}`);
 
 export class AccountStorage {
   private readonly client: RedisClient;
@@ -124,11 +120,6 @@ export class AccountStorage {
     return user && { ...user, memberships: Array.isArray(user.memberships) ? user.memberships : [] };
   }
 
-  async findUserByEmail(email: string): Promise<UserRecord | null> {
-    const id = await this.client.getValue<string>(emailKey(email));
-    return id ? this.findUser(id) : null;
-  }
-
   /** The ids of a group's members, in the order they joined. */
   async groupMemberIds(groupId: string): Promise<string[]> {
     const ids = await this.client.getValue<string[]>(groupMembersKey(groupId));
@@ -154,7 +145,7 @@ export class AccountStorage {
   }
 
   /**
-   * Saves the user, its email index and the member index of every group it
+   * Saves the user, its GitHub index and the member index of every group it
    * joined, left or changed role in since it was last saved. Only inside withWriteLock().
    * An index it writes loses the ids whose Better Auth user is gone (#375).
    */
@@ -163,8 +154,6 @@ export class AccountStorage {
     const before = new Map((await this.findRecord(user.id))?.memberships.map((m) => [m.groupId, m.role]) ?? []);
     const after = new Map(user.memberships.map((m) => [m.groupId, m.role]));
     await this.client.setValue(userKey(user.id), stored(user));
-    // A Better Auth user's email is Better Auth's: the hand-written sign-in mustn't find it.
-    if (user.email && !user.betterAuth) await this.client.setValue(emailKey(user.email), user.id);
     if (user.githubId !== undefined) await this.client.setValue(githubKey(user.githubId), user.id);
     const ids = await this.userIds();
     if (!ids.includes(user.id)) await this.client.setValue(USERS, [...(await this.withoutStale(ids)), user.id]);
@@ -178,14 +167,13 @@ export class AccountStorage {
   }
 
   /**
-   * Deletes the account: its record, email and GitHub indexes, its place in
+   * Deletes the account's record in Redis: the record, its GitHub index, its place in
    * every group's member index, the account index and the stored site admins.
    * Only inside withWriteLock().
    */
   async deleteUser(user: UserRecord): Promise<void> {
     await this.saveUser({ ...user, memberships: [] });
     await this.removeGitHubIndex(user);
-    if (user.email && !user.betterAuth) await this.client.deleteKey(emailKey(user.email));
     await this.client.setValue(USERS, await this.withoutStale((await this.userIds()).filter((id) => id !== user.id)));
     const admins = await this.storedSiteAdmins();
     if (admins.some((a) => a.userId === user.id)) await this.saveStoredSiteAdmins(admins.filter((a) => a.userId !== user.id));
@@ -218,7 +206,7 @@ export class AccountStorage {
   /**
    * `ids` without those of Better Auth users Postgres no longer has (#364's
    * consistency rule 4), in one query. Hand-written accounts (no `betterAuth`
-   * marker, until #356), ids with no record and `keep` (the user being saved) always stay.
+   * marker, from before #356), ids with no record and `keep` (the user being saved) always stay.
    */
   private async withoutStale(ids: string[], keep?: string): Promise<string[]> {
     const records = await Promise.all(ids.map((id) => (id === keep ? null : this.findRecord(id))));
@@ -230,25 +218,12 @@ export class AccountStorage {
 
   private requireLock(): void {
     if (!this.lock.holdsWriteLock()) {
-      throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent sign-up could be lost");
+      throw new ServerError("Refusing to save an account outside withWriteLock(): a concurrent write could be lost");
     }
   }
 
   async findUserByGitHubId(githubId: number): Promise<UserRecord | null> {
     const id = await this.client.getValue<string>(githubKey(githubId));
     return id ? this.findUser(id) : null;
-  }
-
-  /** Wrong passwords for `email` in its current window, and the ms until it ends. */
-  signInFailures(email: string): Promise<{ count: number; msLeft: number }> {
-    return this.client.readCounter(failuresKey(email));
-  }
-
-  recordSignInFailure(email: string, windowMs: number): Promise<number> {
-    return this.client.countHit(failuresKey(email), windowMs);
-  }
-
-  clearSignInFailures(email: string): Promise<void> {
-    return this.client.deleteKey(failuresKey(email));
   }
 }

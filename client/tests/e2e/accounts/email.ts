@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "../support/fixtures";
 import { E2E_MAIL_OUTBOX } from "../../../scripts/worktree-env.mjs";
 
@@ -39,4 +39,20 @@ export async function createVerified(page: Page, account: EmailAccount, baseURL:
   const verified = await page.request.get(await verificationLink(account.email), { maxRedirects: 0 });
   expect(verified.status()).toBe(302);
   await page.context().clearCookies();
+}
+
+/**
+ * Signs `request` up through Better Auth's API (with an invite code, if given)
+ * and opens the verification link, which signs it in. Answers the new account's id.
+ */
+export async function signUpVerified(
+  request: APIRequestContext,
+  data: EmailAccount & { inviteCode?: string },
+  baseURL: string,
+): Promise<{ id: string }> {
+  const response = await request.post("/backend/auth/sign-up/email", { data, headers: { Origin: baseURL } });
+  expect(response.status(), await response.text()).toBe(200);
+  const verified = await request.get(await verificationLink(data.email), { maxRedirects: 0 });
+  expect(verified.status()).toBe(302);
+  return { id: ((await response.json()) as { user: { id: string } }).user.id };
 }

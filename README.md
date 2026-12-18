@@ -71,7 +71,7 @@ Visit `http://localhost:3000` for the UI. Requests from the browser go through `
 
 ### Sample accounts (local and preview only)
 
-`pnpm --dir client redis:seed` (and `pnpm dev` on an empty namespace) also creates accounts and leagues, so the account and settings pages have something to show with `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`. Previews have the toggle on and get the same accounts from `pnpm redis:seed:preview`. Every account signs in with the password **`ponghub-seed`**. It's public, so use it only on local and preview data.
+`pnpm --dir client redis:seed` (and `pnpm dev` on an empty namespace) also creates accounts and leagues, so the account and settings pages have something to show with `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true`. Previews have the toggle on and get the same accounts from `pnpm redis:seed:preview`. Every account signs in with the password **`ponghub-seed`**. It's public, so use it only on local and preview data. The email accounts are Better Auth users in the worktree's Postgres, so Postgres must be running with its tables (`pnpm redis:up`; `pnpm dev` migrates); without it the seed writes the leagues and skips the sign-ins with a warning. Seeds from before #356 can't sign in: reseed once.
 
 | Email | Name | Site admin | Tromsø (the legacy league) | Lunsjligaen |
 |-------|------|------------|----------------------------|-------------|
@@ -86,7 +86,7 @@ Visit `http://localhost:3000` for the UI. Requests from the browser go through `
 
 - Lunsjligaen is at `/league/seed-lunsj` with 6 players and 30 matches. Its invite code is `smashserve`. Tromsø's code is the shared access code (`ponghub-local` unless `client/.env.local` sets `PONGHUB_SHARED_SECRET`).
 - Accounts and players (#332): in Lunsjligaen each account is linked to the player with its name, so renaming the account renames the player. In Tromsø nobody is linked yet, like production when accounts arrive: its players have the same names, and Tromsø's admins link them in League settings > Members.
-- Kristoffer was made with GitHub, so he has no email or password and can't sign in. He shows how member lists look for GitHub accounts.
+- Kristoffer was made with GitHub, so he has no email or password and can't sign in (GitHub sign-in returns with #359). He shows how member lists look for GitHub accounts.
 - To see a site admin "Set on the server", add `PONGHUB_SITE_ADMINS=user:seed-ida` to `client/.env.local`.
 - `--dataset stress` has the same accounts plus 40 members with awkward names in Tromsø (`stress-01@example.com` to `stress-40@example.com`), and its second league is called "Torsdagsligaen for spesielt interesserte bordtennisspillere" (`/league/seed-torsdag`, invite code `servexyz23`). `--dataset empty` has only Marius, a site admin in no league.
 - Reseeding replaces only the seed's own accounts and leagues (ids starting with `seed-`). Accounts you made yourself stay.
