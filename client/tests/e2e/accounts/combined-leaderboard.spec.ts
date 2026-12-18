@@ -1,6 +1,7 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
 import { expectNoA11yViolations } from "../support/axe";
+import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
 
@@ -38,6 +39,27 @@ async function leaguelessPage(browser: Browser, baseURL: string, viewport: { wid
 /** The table row of `name`. */
 const rowOf = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
 
+/**
+ * The visible page. Text queries go through it: React can leave a hidden copy
+ * of the streamed page in the body (a boundary it rendered on the client), and
+ * `getByText` matches hidden elements, `getByRole` doesn't.
+ */
+const main = (page: Page) => page.getByRole("main");
+
+/**
+ * On a phone, every row: other specs' leagues may push this spec's players
+ * past the top 10. Waits for the table first, since the page streams in and
+ * the Show all button comes with it, and for hydration, so the click lands.
+ */
+async function showEveryRow(page: Page) {
+  await waitForHydration(page);
+  await expect(main(page).getByRole("table")).toBeVisible();
+  const showAll = main(page).getByRole("button", { name: /^Show all \d+ players$/ });
+  if ((await showAll.count()) === 0) return;
+  await showAll.click();
+  await expect(main(page).getByRole("button", { name: "Show top 10" })).toHaveAttribute("aria-expanded", "true");
+}
+
 test.beforeAll(async ({ playwright }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL!;
   const api = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL, ...ownNetwork() } });
@@ -60,7 +82,7 @@ test.describe("combined Leaderboard", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
-    await expect(page.getByText("Ratings are per league, so the order across leagues is just for fun.")).toBeVisible();
+    await expect(main(page).getByText("Ratings are per league, so the order across leagues is just for fun.")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "League" })).toBeVisible();
 
     const [ada, bo] = players;
@@ -81,9 +103,7 @@ test.describe("combined Leaderboard", () => {
   test("on a phone the league is under the name, without a column", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    // Other specs' leagues may push this row past the top 10.
-    const showAll = page.getByRole("button", { name: /^Show all \d+ players$/ });
-    if (await showAll.isVisible()) await showAll.click();
+    await showEveryRow(page);
     const row = rowOf(page, players[0].name);
     // The League cell's link is still in the DOM, only hidden below `sm`.
     await expect(row.getByText(league.name, { exact: true }).filter({ visible: true })).toHaveCount(1);
