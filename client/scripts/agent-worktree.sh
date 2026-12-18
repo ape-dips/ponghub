@@ -66,9 +66,21 @@ $(cat "$prompt_file")"
 
 remove() {
   local slug=$1 wt="$WT_ROOT/$1"
-  local prefix database
-  prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
-  database=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => { const u = m.currentWorktreeEnv().databaseUrl; console.log(u, m.databaseWithSuffix(u, "_accounts")) })')
+  local prefix="" database="" top
+  # Only a healthy linked worktree of this repo has its own Redis prefix and
+  # databases. If its .git link is broken, git resolves an outer repo (or the
+  # main checkout) and worktree-env would name the main checkout's data, so
+  # leave Redis and Postgres alone then.
+  top=$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null)
+  if [ -f "$wt/.git" ] && [ -n "$top" ] && [ "$(cd "$wt" && pwd -P)" = "$(cd "$top" && pwd -P)" ]; then
+    prefix=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => console.log(m.currentWorktreeEnv().keyPrefix))')
+    database=$(cd "$wt/client" && node -e 'import("./scripts/worktree-env.mjs").then(m => { const u = m.currentWorktreeEnv().databaseUrl; console.log(u, m.databaseWithSuffix(u, "_accounts")) })')
+  else
+    echo "$wt is not a linked worktree of this repo: leaving Redis and Postgres alone"
+  fi
+  # Belt and braces: a worktree's data is always under wt-<folder>: and ponghub_wt_<folder>.
+  case "$prefix" in wt-*) ;; *) prefix="" ;; esac
+  case "$database" in *"/ponghub_wt_"*) ;; *) database="" ;; esac
   # Servers and test runs started from the worktree outlive the agent that
   # started them (on Windows, stopping a shell leaves its children running).
   node "$ROOT/client/scripts/kill-worktree-processes.mjs" "$wt"
