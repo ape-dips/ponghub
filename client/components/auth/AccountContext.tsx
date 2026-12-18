@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
+import { githubReturn } from "./githubSignIn";
 
 /** Which part of the sign-in dialog opens first. */
 export type SignInTab = "account" | "code";
@@ -67,6 +68,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setWasOpen(isLoginOpen);
     if (!isLoginOpen) setRequestedTab(null);
   }
+
+  // GitHub sign-in or Connect came back with an error (#359): say why, once.
+  useEffect(() => {
+    if (!enabled) return;
+    const failed = githubReturn(window.location.href);
+    if (!failed) return;
+    window.history.replaceState(window.history.state, "", failed.href);
+    toast.error(failed.title, { description: failed.reason, duration: 10000 });
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;

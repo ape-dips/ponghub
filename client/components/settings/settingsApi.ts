@@ -14,7 +14,6 @@ import { readUser, type AccountMembership, type AccountUser } from "@/components
 export type AccountDetails = {
   user: AccountUser;
   signInMethods: ("password" | "github")[];
-  github: { login: string | null } | null;
   soleAdminOf: string[];
 };
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
@@ -59,15 +58,8 @@ export async function fetchAccountDetails(): Promise<AccountDetails> {
   return {
     user,
     signInMethods: Array.isArray(body.signInMethods) ? body.signInMethods : [],
-    github: body.github ?? null,
     soleAdminOf: Array.isArray(body.soleAdminOf) ? body.soleAdminOf : [],
   };
-}
-
-/** The sign-in methods the server offers: GitHub only where it's set up. */
-export async function fetchSignInOptions(): Promise<string[]> {
-  const body = await call<{ methods?: unknown }>("GET", "/auth/status", "Could not load the sign-in methods");
-  return Array.isArray(body.methods) ? body.methods.filter((m): m is string => typeof m === "string") : [];
 }
 
 export const renameAccount = (name: string) => withUser(call("PATCH", "/auth/me", "Could not save your name", { name }));

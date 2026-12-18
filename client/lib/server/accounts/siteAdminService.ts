@@ -11,7 +11,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, Unauthor
 // PONGHUB_SITE_ADMINS, and the account picker for adding one. Every change
 // holds the account lock, like the other account writes.
 
-/** A site admin as the site admins see them. `email` is null for accounts made with GitHub. */
+/** A site admin as the site admins see them. `email` is null for accounts made with GitHub before Better Auth (#268). */
 export type SiteAdminView = { userId: string; name: string; email: string | null; fromEnv: boolean };
 /** A league in Site > Leagues (#325). `createdAt` is null for the legacy league, older than the registry. */
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
@@ -68,7 +68,7 @@ export class SiteAdminService {
   add(userId: string, addedBy: string): Promise<SiteAdminView> {
     return this.storage.withWriteLock(async () => {
       const user = await this.findAccount(userId);
-      if (isEnvSiteAdmin(user)) return view(user, true);
+      if (await isEnvSiteAdmin(user, this.storage)) return view(user, true);
       const admins = await this.storage.storedSiteAdmins();
       if (!admins.some((a) => a.userId === user.id)) {
         await this.storage.saveStoredSiteAdmins([...admins, { userId: user.id, addedBy, addedAt: new Date().toISOString() }]);
@@ -87,7 +87,7 @@ export class SiteAdminService {
       const user = USER_ID.test(userId) ? await this.storage.findUser(userId) : null;
       const admins = await this.storage.storedSiteAdmins();
       const stored = admins.some((a) => a.userId === userId);
-      const fromEnv = user !== null && isEnvSiteAdmin(user);
+      const fromEnv = user !== null && (await isEnvSiteAdmin(user, this.storage));
       if (!stored) {
         if (fromEnv) throw new ConflictError("Set on the server");
         throw new NotFoundError("Not a site admin");
@@ -104,7 +104,7 @@ export class SiteAdminService {
   async isLastSiteAdmin(user: UserRecord): Promise<boolean> {
     if (!(await isSiteAdmin(user, this.storage))) return false;
     if ((await this.storage.storedSiteAdmins()).some((a) => a.userId !== user.id)) return false;
-    const own = new Set(envEntriesOf(user));
+    const own = new Set(await envEntriesOf(user, this.storage));
     return [...parseSiteAdmins(process.env.PONGHUB_SITE_ADMINS)].every((entry) => own.has(entry));
   }
 
@@ -147,6 +147,6 @@ export class SiteAdminService {
 
   private async envAccount(entry: string): Promise<UserRecord | null> {
     const [kind, id] = entry.split(":");
-    return kind === "user" ? this.storage.findUser(id) : this.storage.findUserByGitHubId(Number(id));
+    return kind === "user" ? this.storage.findUser(id) : this.storage.findUserByGitHubId(id);
   }
 }

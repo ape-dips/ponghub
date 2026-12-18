@@ -1,6 +1,6 @@
 // Stores what seed-accounts.mjs builds (#327), in exactly the keys and shapes the
-// app reads: lib/server/accounts/storage.ts (accounts, their email and GitHub
-// indexes, the member and account indexes, stored site admins) and
+// app reads: lib/server/accounts/storage.ts (accounts, the member and account
+// indexes, stored site admins) and
 // lib/server/groupRegistry.ts (the `groups` registry and each league's `g:<id>:`
 // namespace). Storage says group where users see league.
 //
@@ -38,7 +38,7 @@ export async function writeAccounts(kv, prefix, accounts) {
   };
 
   // The previous seed's accounts, with their indexes where they still point at them
-  // (auth:email:* only from seeds before Better Auth).
+  // (auth:email:* only from seeds before Better Auth, auth:github:* from seeds before #359).
   const userIds = await list("auth:users");
   for (const id of userIds.filter(isSeed)) {
     const user = await kv.get(key(`auth:user:${id}`));
@@ -67,7 +67,6 @@ export async function writeAccounts(kv, prefix, accounts) {
 
   for (const user of accounts.users) {
     await kv.set(key(`auth:user:${user.id}`), userRecord(user));
-    if (user.githubId !== undefined) await kv.set(key(`auth:github:${user.githubId}`), user.id);
   }
   await kv.set(key("auth:users"), [...userIds.filter((id) => !isSeed(id)), ...accounts.users.map((u) => u.id)]);
 

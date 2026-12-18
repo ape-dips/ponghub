@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
 import { NORA, browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
+import { LARS as GITHUB_LARS, configureGitHub, connectGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
 import { createLeague, members, setRole, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
@@ -213,11 +213,9 @@ describe("DELETE /backend/auth/github", () => {
 
   it("disconnects GitHub from an account that also has a password", async () => {
     const nora = await signedUp(NORA);
-    await signInWithGitHub(nora);
+    await connectGitHub(nora);
     expect((await exportData(nora)).body.signInMethods).toEqual(["password", "github"]);
-    expect((await exportData(nora)).body.account).toEqual(
-      expect.objectContaining({ github: { id: GITHUB_LARS.id, login: GITHUB_LARS.login } }),
-    );
+    expect((await exportData(nora)).body.account).toEqual(expect.objectContaining({ github: { id: GITHUB_LARS.id } }));
 
     const res = await disconnectGitHub(nora);
 
@@ -225,7 +223,19 @@ describe("DELETE /backend/auth/github", () => {
     expect((await exportData(nora)).body.signInMethods).toEqual(["password"]);
     // Another account can connect that GitHub account now.
     const other = await signedUp({ email: "ola@nordlys.test", name: "Ola" }, "203.0.113.55");
-    expect((await signInWithGitHub(other)).status).toBe(302);
+    expect((await connectGitHub(other)).status).toBe(302);
+    expect((await exportData(other)).body.signInMethods).toEqual(["password", "github"]);
+  });
+
+  it("refuses to disconnect GitHub from an account that has no other way to sign in", async () => {
+    const lars = browser();
+    await signInWithGitHub(lars);
+
+    const res = await disconnectGitHub(lars);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("GitHub is the only way to sign in to this account");
+    expect((await exportData(lars)).body.signInMethods).toEqual(["github"]);
   });
 
   it("answers 404 when no GitHub account is connected", async () => {

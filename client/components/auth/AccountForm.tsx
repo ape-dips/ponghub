@@ -9,6 +9,8 @@ import { errorMessage, type AccountField } from "./formErrors";
 import { AccountFormError } from "./authErrors";
 import { FieldError } from "./FieldError";
 import { Field } from "./Field";
+import { startGitHub, useGitHubOffered } from "./githubSignIn";
+import GitHubMark from "@/components/shell/GitHubMark";
 
 export type AccountFormMode = "signin" | "create";
 
@@ -20,6 +22,8 @@ type FormError = { field: AccountField | null; message: string };
  * to fix (authErrors.ts maps its codes to our copy), so the form doesn't
  * duplicate its rules. Its reason shows under the field at fault, which
  * takes focus (#298); a reason about no field shows above the buttons.
+ * Continue with GitHub (#359), where the server offers it, signs in or creates
+ * the account on GitHub and comes back to this page.
  */
 type AccountFormProps = {
   mode: AccountFormMode;
@@ -42,6 +46,18 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const creating = mode === "create";
+  const githubOffered = useGitHubOffered();
+
+  const continueWithGitHub = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await startGitHub("signin", `${window.location.pathname}${window.location.search}`);
+    } catch {
+      setError({ field: null, message: "Could not sign in with GitHub. Try again." });
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -118,6 +134,12 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
           {submitLabel}
         </Button>
       </div>
+      {githubOffered ? (
+        <Button type="button" variant="outline" className="w-full" onClick={() => void continueWithGitHub()} aria-disabled={isSubmitting || undefined}>
+          <GitHubMark />
+          Continue with GitHub
+        </Button>
+      ) : null}
       <p className="flex flex-wrap items-center justify-center gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground">
         {creating ? "Have an account?" : "No account yet?"}
         <Button type="button" variant="link" size="sm" className="px-1" onClick={switchMode} disabled={isSubmitting}>

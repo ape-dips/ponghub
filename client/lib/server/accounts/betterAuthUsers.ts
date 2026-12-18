@@ -1,6 +1,9 @@
 import "server-only";
 
+import { isAPIError } from "better-auth/api";
 import { auth } from "@/lib/server/accounts/betterAuth";
+import { HttpError } from "@/lib/server/errors";
+import type { AuthAccount } from "@/lib/server/accounts/storage";
 
 // Better Auth's users (#354), as our account code needs them: who a request is
 // signed in as, and whether a user id still has a user in Postgres. Their
@@ -31,6 +34,36 @@ export async function deleteAuthUser(id: string): Promise<void> {
 export async function findAuthUser(id: string): Promise<AuthUser | null> {
   const user = await (await auth.$context).internalAdapter.findUserById(id);
   return user ? pick(user) : null;
+}
+
+/**
+ * The sign-in methods (#359) of the Better Auth user with this id, oldest first:
+ * providerId "credential" is email and password, "github" is GitHub with its
+ * numeric user id as accountId.
+ */
+export async function authAccountsOf(userId: string): Promise<AuthAccount[]> {
+  const accounts = await (await auth.$context).internalAdapter.findAccounts(userId);
+  return accounts.map(({ id, providerId, accountId }) => ({ id, providerId, accountId }));
+}
+
+/** The id of the user who signs in with this provider account (a GitHub id), or null. */
+export async function userIdOfAuthAccount(providerId: string, accountId: string): Promise<string | null> {
+  const account = await (await auth.$context).internalAdapter.findAccountByKey({ providerId, accountId });
+  return account?.userId ?? null;
+}
+
+/**
+ * Removes a sign-in method from the request's signed-in user, through Better
+ * Auth's unlinkAccount: it refuses the last one, and wants a fresh session.
+ */
+export async function unlinkAuthAccount(request: Request, accountId: string): Promise<void> {
+  try {
+    await auth.api.unlinkAccount({ headers: request.headers, body: { accountId } });
+  } catch (error) {
+    // Its refusal (a session too old to change sign-in methods, say) as our error, with its status.
+    if (isAPIError(error)) throw new HttpError(error.statusCode, error.body?.message ?? error.message);
+    throw error;
+  }
 }
 
 /** Which of these ids Postgres still has a Better Auth user for (#375), in one query. */

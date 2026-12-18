@@ -35,9 +35,11 @@ const LONG = {
 
 /**
  * The accounts every dataset but `empty` has. `leagues` maps a league id to the
- * role; "lunsj" stands for the dataset's second league. No email: made with
- * GitHub before Better Auth (#268), so it has no way to sign in until #359; it
- * shows in member lists all the same.
+ * role; "lunsj" stands for the dataset's second league. Kristoffer has no email:
+ * an account made with GitHub before Better Auth (#268), like production may
+ * have. Better Auth's account table has no GitHub row for him (Better Auth
+ * documents no way to write one outside the GitHub flow, #359), so he can't sign
+ * in; he shows in member lists all the same.
  */
 const SEED_ACCOUNTS = [
   { id: "seed-marius", name: "Marius", email: "siteadmin@example.com", siteAdmin: true, leagues: { legacy: "admin" } },
@@ -47,7 +49,7 @@ const SEED_ACCOUNTS = [
   { id: "seed-aase", name: "Åse", email: "aase@example.com", leagues: { legacy: "member" } },
   { id: "seed-stian", name: "Stian", email: "stian@example.com", leagues: { lunsj: "member" } },
   { id: "seed-kaja", name: "Kaja", email: "noleague@example.com", leagues: {} },
-  { id: "seed-kristoffer", name: "Kristoffer", githubId: 900000001, githubLogin: "kristoffer-seed", leagues: { legacy: "member" } },
+  { id: "seed-kristoffer", name: "Kristoffer", leagues: { legacy: "member" } },
 ];
 
 const LUNSJ_PLAYERS = ["Jørgen", "Siri", "Stian", "Ida", "Thea", "Sander"];
@@ -118,7 +120,6 @@ function userRecord(account, secondLeagueId, createdAt, secondNames = []) {
     id: account.id,
     name: account.name,
     ...(account.email ? { email: account.email, betterAuth: true } : {}),
-    ...(account.githubId !== undefined ? { githubId: account.githubId, githubLogin: account.githubLogin } : {}),
     createdAt: toIso(createdAt),
     memberships,
   };

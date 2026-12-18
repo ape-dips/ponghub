@@ -1,7 +1,7 @@
 import "server-only";
 
 import { AccountStorage, type GroupRole, type Membership, type UserRecord } from "@/lib/server/accounts/storage";
-import { BadRequestError, ConflictError, NotFoundError } from "@/lib/server/errors";
+import { BadRequestError, NotFoundError } from "@/lib/server/errors";
 import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
 
 // What the API shows of a user is GroupService.sessionUser() (lib/server/groupService.ts).
@@ -15,12 +15,6 @@ export function parseName(raw: unknown): string {
   if (name.length > MAX_NAME_LENGTH) throw new BadRequestError(`Names can be at most ${MAX_NAME_LENGTH} characters`);
   return name;
 }
-
-/**
- * Whether the account signs in with a password: every Better Auth user does,
- * since email and password is its only way in until #359 and #360.
- */
-export const hasPassword = (user: UserRecord): boolean => user.betterAuth === true;
 
 export class UserService {
   constructor(private readonly storage = new AccountStorage()) {}
@@ -77,15 +71,6 @@ export class UserService {
       await this.storage.saveUser(renamed);
       await new PlayerLinkService(this.storage).rename(renamed);
       return renamed;
-    });
-  }
-
-  /** Disconnects GitHub (#324), unless it's the only way to sign in: an account without a password. */
-  disconnectGitHub(userId: string): Promise<UserRecord> {
-    return this.change(userId, async (user) => {
-      if (user.githubId === undefined) throw new NotFoundError("No GitHub account is connected");
-      if (!hasPassword(user)) throw new ConflictError("GitHub is the only way to sign in to this account");
-      return this.storage.removeGitHub(user);
     });
   }
 
