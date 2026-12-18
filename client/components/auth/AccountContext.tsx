@@ -69,14 +69,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!isLoginOpen) setRequestedTab(null);
   }
 
-  // GitHub sign-in or Connect came back with an error (#359): say why, once.
+  // Back from GitHub sign-in or Connect (#359), read once: the effects below
+  // take the marks out of the address, and may run twice in development.
+  const [fromGitHub] = useState(() => (enabled && typeof window !== "undefined" ? githubReturn(window.location.href) : null));
+
   useEffect(() => {
-    if (!enabled) return;
-    const failed = githubReturn(window.location.href);
-    if (!failed) return;
-    window.history.replaceState(window.history.state, "", failed.href);
-    toast.error(failed.title, { description: failed.reason, duration: 10000 });
-  }, [enabled]);
+    if (!fromGitHub) return;
+    window.history.replaceState(window.history.state, "", fromGitHub.href);
+    if (fromGitHub.outcome === "failed") {
+      toast.error(fromGitHub.title, { id: "github-return", description: fromGitHub.reason, duration: 10000 });
+    }
+  }, [fromGitHub]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -87,11 +90,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!live) return;
         setUser(current);
         setStatus("ready");
+        // Only a session says it worked; the mark alone is just an address.
+        if (current && fromGitHub?.outcome === "done") toast.success(fromGitHub.title, { ...toastOptions, id: "github-return" });
       });
     return () => {
       live = false;
     };
-  }, [enabled]);
+  }, [enabled, fromGitHub]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {

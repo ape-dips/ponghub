@@ -116,6 +116,7 @@ function SignInMethods() {
   const githubOffered = useGitHubOffered();
   const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
   const confirm = useConfirm<"github">();
+  const [pending, setPending] = useState<"connect" | "disconnect" | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -128,6 +129,8 @@ function SignInMethods() {
   }, []);
 
   const disconnect = async () => {
+    if (pending) return;
+    setPending("disconnect");
     try {
       const user = await disconnectGitHub();
       replaceUser(user);
@@ -138,15 +141,21 @@ function SignInMethods() {
     } catch (failure) {
       confirm.cancel();
       setStatus({ message: `Could not disconnect GitHub. ${errorMessage(failure)}`, error: true });
+    } finally {
+      setPending(null);
     }
   };
 
-  // Connect goes to GitHub and back here (#359); a failure comes back as a toast (AccountContext).
+  // Connect goes to GitHub and back here (#359), where AccountProvider says how it
+  // went. It stays busy until the browser has left for GitHub.
   const connect = async () => {
+    if (pending) return;
+    setPending("connect");
     try {
       await startGitHub("connect", "/settings/profile");
     } catch (failure) {
       setStatus({ message: `Could not connect GitHub. ${errorMessage(failure)}`, error: true });
+      setPending(null);
     }
   };
 
@@ -181,15 +190,22 @@ function SignInMethods() {
                 </Button>
               ) : (
                 githubOffered && (
-                  <Button size="sm" variant="outline" onClick={() => void connect()}>
-                    Connect
+                  <Button size="sm" variant="outline" onClick={() => void connect()} aria-disabled={pending === "connect" || undefined}>
+                    {pending === "connect" ? "Connecting…" : "Connect"}
                   </Button>
                 )
               )}
             </RowActions>
             {onlyGitHub && <Reason id="github-only">GitHub is your only way to sign in, so it stays connected.</Reason>}
             {confirm.open === "github" && (
-              <ConfirmRow action="Disconnect" danger={false} onConfirm={() => void disconnect()} onCancel={confirm.cancel}>
+              <ConfirmRow
+                action="Disconnect"
+                busy={pending === "disconnect"}
+                busyAction="Disconnecting…"
+                danger={false}
+                onConfirm={() => void disconnect()}
+                onCancel={confirm.cancel}
+              >
                 Disconnect GitHub? You&apos;ll sign in with your email and password.
               </ConfirmRow>
             )}

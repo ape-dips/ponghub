@@ -194,8 +194,41 @@ describe("with the accounts toggle on", () => {
     fireEvent.click(await within(dialog).findByRole("button", { name: "Continue with GitHub" }));
 
     await waitFor(() =>
-      expect(started).toEqual({ provider: "github", callbackURL: "/players?season=2", errorCallbackURL: "/players?season=2&github=signin" }),
+      expect(started).toEqual({
+        provider: "github",
+        callbackURL: "/players?season=2&github=signin",
+        errorCallbackURL: "/players?season=2&github=signin",
+      }),
     );
+  });
+
+  it("shows the GitHub button with the dialog, from the status the page already read", async () => {
+    const fetch = serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }),
+      "/backend/auth/session": () => json({ user: null }),
+    });
+    renderShell();
+    await waitFor(() => expect(fetch.mock.calls.map(([input]) => pathOf(input))).toContain("/backend/auth/status"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument());
+    const before = fetch.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+
+    expect(within(dialog).getByRole("button", { name: "Continue with GitHub" })).toBeInTheDocument();
+    expect(fetch.mock.calls.slice(before).map(([input]) => pathOf(input))).not.toContain("/backend/auth/status");
+  });
+
+  it("says GitHub skips the invite code when creating an account", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create account" }));
+
+    const github = await within(dialog).findByRole("button", { name: "Continue with GitHub" });
+    expect(github).toHaveAccessibleDescription("With GitHub, enter your invite code after signing in.");
   });
 
   it("takes GitHub's error out of the address it came back to", async () => {

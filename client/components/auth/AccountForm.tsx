@@ -47,15 +47,20 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
   const form = useRef<HTMLFormElement>(null);
   const creating = mode === "create";
   const githubOffered = useGitHubOffered();
+  const githubHintId = useId();
+  const [openingGitHub, setOpeningGitHub] = useState(false);
 
+  // Stays busy until the browser has left for GitHub.
   const continueWithGitHub = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
+    setOpeningGitHub(true);
     try {
       await startGitHub("signin", `${window.location.pathname}${window.location.search}`);
     } catch {
       setError({ field: null, message: "Could not sign in with GitHub. Try again." });
       setIsSubmitting(false);
+      setOpeningGitHub(false);
     }
   };
 
@@ -135,10 +140,27 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
         </Button>
       </div>
       {githubOffered ? (
-        <Button type="button" variant="outline" className="w-full" onClick={() => void continueWithGitHub()} aria-disabled={isSubmitting || undefined}>
-          <GitHubMark />
-          Continue with GitHub
-        </Button>
+        <div className="space-y-2">
+          <p className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+            or
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => void continueWithGitHub()}
+            aria-disabled={isSubmitting || undefined}
+            aria-describedby={creating ? githubHintId : undefined}
+          >
+            <GitHubMark />
+            {openingGitHub ? "Opening GitHub…" : "Continue with GitHub"}
+          </Button>
+          {creating ? (
+            <p id={githubHintId} className="text-sm text-muted-foreground">
+              With GitHub, enter your invite code after signing in.
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <p className="flex flex-wrap items-center justify-center gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground">
         {creating ? "Have an account?" : "No account yet?"}
