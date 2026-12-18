@@ -130,25 +130,25 @@ describe("account API client", () => {
     await expect(signInWithEmail("henrik@example.com", "secret-pass")).rejects.toThrow("Could not sign in. Try again.");
   });
 
-  it("signs out of Better Auth and the hand-written session", async () => {
-    const fetch = mockFetchSequence(json({ success: true }), new Response(null, { status: 204 }));
+  it("signs out of Better Auth, and nothing else", async () => {
+    const fetch = mockFetchSequence(json({ success: true }));
     await signOutOfAccount();
     expect(await requestOf(fetch, 0)).toMatchObject({ method: "POST", url: "http://localhost:3000/backend/auth/sign-out" });
-    expect(fetch.mock.calls[1]).toEqual(["/backend/auth/signout", { method: "POST", cache: "no-store" }]);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("signs out everywhere: Better Auth's sessions, then the hand-written ones", async () => {
-    const fetch = mockFetchSequence(json({ status: true }), json({ success: true }), json({ error: "Sign in to sign out everywhere" }, 401));
+  it("signs out everywhere: Better Auth revokes every session, then signs this browser out", async () => {
+    const fetch = mockFetchSequence(json({ status: true }), json({ success: true }));
     await signOutOfAccount(true);
     expect(await requestOf(fetch, 0)).toMatchObject({ method: "POST", url: "http://localhost:3000/backend/auth/revoke-sessions" });
     expect(await requestOf(fetch, 1)).toMatchObject({ url: "http://localhost:3000/backend/auth/sign-out" });
-    expect(fetch.mock.calls[2]).toEqual(["/backend/auth/signout?everywhere=1", { method: "POST", cache: "no-store" }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("signs a hand-written session out everywhere when Better Auth has none", async () => {
-    const fetch = mockFetchSequence(json({ code: "UNAUTHORIZED", message: "Unauthorized" }, 401), json({ success: true }), new Response(null, { status: 204 }));
-    await signOutOfAccount(true);
-    expect(fetch).toHaveBeenCalledTimes(3);
+  it("signs out everywhere when the session has already ended", async () => {
+    const fetch = mockFetchSequence(json({ code: "UNAUTHORIZED", message: "Unauthorized" }, 401), json({ success: true }));
+    await expect(signOutOfAccount(true)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("throws when signing out fails", async () => {

@@ -1,5 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
+import { signUpVerified } from "./email";
 import { expectNoA11yViolations } from "../support/axe";
 import { makeCreator, makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
@@ -20,9 +21,7 @@ const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 async function signUp(page: Page, baseURL: string, label: string, inviteCode?: string): Promise<Account> {
   const id = unique();
   const data = { name: `E2E ${label} ${id}`, email: `e2e-player-links-${id}@example.com`, password: PASSWORD, inviteCode };
-  const response = await page.request.post("/backend/auth/signup", { data, headers: { Origin: baseURL } });
-  expect(response.status(), await response.text()).toBe(201);
-  const { user } = (await response.json()) as { user: { id: string } };
+  const user = await signUpVerified(page.request, data, baseURL);
   return { id: user.id, name: data.name };
 }
 

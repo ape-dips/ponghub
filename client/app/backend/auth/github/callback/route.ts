@@ -3,10 +3,11 @@ import { applyNoStore, handleApiError } from "@/lib/server/http";
 import { readOAuthState } from "@/lib/server/accounts/tokens";
 import { fetchGitHubProfile, requireGitHub, sameState, type GitHubConfig } from "@/lib/server/accounts/github";
 import { GitHubAccounts } from "@/lib/server/accounts/githubAccounts";
-import { currentUser, readCookie, setCookie, setSessionCookie } from "@/lib/server/accounts/session";
+import { currentUser, readCookie, setCookie } from "@/lib/server/accounts/session";
 import { BadRequestError, HttpError, UnauthorizedError } from "@/lib/server/errors";
 
-// GitHub sends the browser back here (#268). This is a top-level GET navigation
+// GitHub sends the browser back here (#268), to finish connecting GitHub to the
+// account that started it. This is a top-level GET navigation
 // from github.com, so it can't require a same-site Origin like the account
 // POSTs do. The state, which must match the signed cookie only start sets, and
 // the PKCE verifier, which only that cookie holds, protect it instead: another
@@ -51,14 +52,9 @@ async function finish(request: Request, config: GitHubConfig): Promise<NextRespo
   const profile = await fetchGitHubProfile(config, request, code, saved.verifier);
   if (!profile) throw new GitHubFailedError();
 
-  const accounts = new GitHubAccounts();
-  const back = applyNoStore(NextResponse.redirect(new URL(saved.returnTo, request.url), 302));
-  if (saved.linkUserId) {
-    // The session must still be the one that started linking.
-    const user = await currentUser(request);
-    if (!user || user.id !== saved.linkUserId) throw new UnauthorizedError("Sign in to link a GitHub account");
-    await accounts.link(user.id, profile);
-    return back;
-  }
-  return setSessionCookie(request, back, await accounts.signIn(profile));
+  // The session must still be the one that started linking.
+  const user = await currentUser(request);
+  if (!user || user.id !== saved.linkUserId) throw new UnauthorizedError("Sign in to link a GitHub account");
+  await new GitHubAccounts().link(user.id, profile);
+  return applyNoStore(NextResponse.redirect(new URL(saved.returnTo, request.url), 302));
 }

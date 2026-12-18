@@ -8,8 +8,9 @@ import type { Match, Player, Season } from "@/lib/types";
 
 // The seed datasets' accounts and leagues (#327), read back through the app's
 // own routes: what `pnpm redis:seed` writes is what the account and settings
-// pages show with the accounts toggle on. The accounts are documented in the
-// README and docs/accounts.md; this test keeps those docs honest.
+// pages show with the accounts toggle on. The accounts sign in through Better
+// Auth, which the seed wrote them into (#356). They're documented in the README
+// and docs/accounts.md; this test keeps those docs honest.
 
 const PASSWORD = "ponghub-seed";
 const OFFICE = "legacy";
@@ -118,7 +119,8 @@ describe("stress", () => {
     expect(office.at(-1)).toMatchObject({ name: "Live Sæther", email: "stress-40@example.com", role: "member" });
     expect((await sessionOf(await signedIn("stress-40@example.com"))).name).toBe("Live Sæther");
     expect(roles(ida.memberships)).toEqual(["Tromsø: admin", "Torsdagsligaen for spesielt interesserte bordtennisspillere: member"]);
-  });
+    // Better Auth hashes each of the 47 passwords as sign-up does, on purpose slowly.
+  }, 30_000);
 });
 
 describe("empty", () => {

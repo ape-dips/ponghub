@@ -1,5 +1,6 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
+import { signUpVerified } from "./email";
 import { expectNoA11yViolations } from "../support/axe";
 import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
@@ -23,9 +24,7 @@ let players: [Player, Player];
 async function signUp(request: APIRequestContext, baseURL: string, label: string, inviteCode?: string) {
   const id = unique();
   const data = { email: `e2e-combined-${label}-${id}@example.com`, password: PASSWORD, name: `E2E Combined ${label} ${id}`, inviteCode };
-  const response = await request.post("/backend/auth/signup", { data, headers: { Origin: baseURL } });
-  expect(response.status(), await response.text()).toBe(201);
-  return ((await response.json()) as { user: { id: string } }).user;
+  return signUpVerified(request, data, baseURL);
 }
 
 /** A browser signed in as a new account in no league. */

@@ -18,11 +18,11 @@ function getSigningKey(): string {
 }
 
 /**
- * The secret v2 session keys are derived from (lib/server/accounts/tokens.ts):
- * PONGHUB_AUTH_SECRET, or null when it's unset. Never the shared code: everyone
- * who plays knows it, and a session names one person, so anyone could forge a
- * session for any account (#280). v1 tokens may use it (getSigningKey above)
- * because they only grant what the code itself grants.
+ * The secret the GitHub sign-in state key is derived from
+ * (lib/server/accounts/tokens.ts): PONGHUB_AUTH_SECRET, or null when it's unset.
+ * Never the shared code: everyone who plays knows it, and the state names the
+ * account GitHub is linked to, so anyone could forge it (#280). v1 tokens may
+ * use it (getSigningKey above) because they only grant what the code itself grants.
  */
 export function tokenSecret(): string | null {
   return (process.env.PONGHUB_AUTH_SECRET ?? "").trim() || null;
@@ -32,11 +32,10 @@ const AUTH_TOKEN_TTL_SECONDS = Number.parseInt(
   process.env.PONGHUB_AUTH_TOKEN_TTL_SECONDS ?? "604800",
   10,
 );
+/** How long a shared-code token lasts: PONGHUB_AUTH_TOKEN_TTL_SECONDS, default a week. */
 const TOKEN_TTL = Number.isFinite(AUTH_TOKEN_TTL_SECONDS) && AUTH_TOKEN_TTL_SECONDS > 0
   ? AUTH_TOKEN_TTL_SECONDS
   : 604800;
-/** How long a session lasts: PONGHUB_AUTH_TOKEN_TTL_SECONDS, default a week. */
-export const SESSION_TTL_SECONDS = TOKEN_TTL;
 
 const textEncoder = new TextEncoder();
 

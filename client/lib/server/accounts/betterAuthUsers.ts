@@ -22,6 +22,11 @@ export async function sessionAuthUser(request: Request): Promise<AuthUser | null
   return session ? pick(session.user) : null;
 }
 
+/** Deletes the Better Auth user with this id, their sessions and sign-in methods with them. */
+export async function deleteAuthUser(id: string): Promise<void> {
+  await (await auth.$context).internalAdapter.deleteUser(id);
+}
+
 /** The Better Auth user with this id, or null when Postgres has none. */
 export async function findAuthUser(id: string): Promise<AuthUser | null> {
   const user = await (await auth.$context).internalAdapter.findUserById(id);

@@ -45,7 +45,7 @@ describe("session cookies on writes", () => {
   it("refuses a session from before sign-out everywhere with 401", async () => {
     const angela = await legacyAdmin();
     const oldCookie = angela.cookie!;
-    expect((await angela.post("/backend/auth/signout?everywhere=1")).status).toBe(204);
+    expect((await angela.post("/backend/auth/revoke-sessions", {})).status).toBe(200);
 
     const res = await request("POST", "http://localhost/backend/players", {
       body: { name: "Sindre" },

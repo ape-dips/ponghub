@@ -36,15 +36,16 @@ console.info(`ponghub dev: http://127.0.0.1:${env.port}  redis prefix "${env.key
 // A fresh worktree namespace starts with the sample data. Skipped (with a
 // warning) when Redis isn't running; the app shows the error itself then.
 if (process.env.KV_USE_LOCAL_REDIS === "1") {
+  // The worktree's database and Better Auth's tables, as `pnpm db:migrate` makes
+  // them, first: the seed writes its accounts there.
+  if (!(await prepareDatabase(env.databaseUrl, { env: childEnv }))) {
+    console.warn("Database skipped: is Postgres running? (pnpm redis:up)");
+  }
   const seed = spawnSync(process.execPath, ["scripts/seed-local-redis.mjs", "--if-empty"], {
     env: childEnv,
     stdio: "inherit",
   });
   if (seed.status !== 0) console.warn("Seeding skipped: is Redis running? (pnpm redis:up)");
-  // The worktree's database and Better Auth's tables, as `pnpm db:migrate` makes them.
-  if (!(await prepareDatabase(env.databaseUrl, { env: childEnv }))) {
-    console.warn("Database skipped: is Postgres running? (pnpm redis:up)");
-  }
 }
 
 // One command string: passing args alongside shell:true is deprecated (DEP0190).

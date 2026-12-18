@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
+import { LARS as GITHUB_LARS } from "./harness/github";
+import { seedGitHubAccount } from "./harness/seed";
 import { LARS, createLeague, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
@@ -93,25 +94,17 @@ describe("GET /backend/admin/site-admins", () => {
   });
 
   it("resolves a github: entry, and leaves out entries with no account yet", async () => {
-    configureGitHub();
-    const github = fakeGitHub();
-    try {
-      const lars = await siteAdmin();
-      const larsId = await userId(lars);
-      const gh = browser({ ip: "203.0.113.43" });
-      await signInWithGitHub(gh);
-      vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${larsId},github:${GITHUB_LARS.id},github:999,user:no-such-account`);
+    const lars = await siteAdmin();
+    const larsId = await userId(lars);
+    const gh = seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
+    vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${larsId},github:${GITHUB_LARS.id},github:999,user:no-such-account`);
 
-      const res = await list(lars);
+    const res = await list(lars);
 
-      expect(res.body.siteAdmins).toEqual([
-        { userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true },
-        { userId: await userId(gh), name: GITHUB_LARS.name, email: null, fromEnv: true },
-      ]);
-      expect(await isSiteAdmin(gh)).toBe(true);
-    } finally {
-      github.restore();
-    }
+    expect(res.body.siteAdmins).toEqual([
+      { userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true },
+      { userId: gh, name: GITHUB_LARS.name, email: null, fromEnv: true },
+    ]);
   });
 });
 
@@ -217,32 +210,21 @@ describe("DELETE /backend/admin/site-admins/[userId]", () => {
 });
 
 describe("GET /backend/admin/accounts", () => {
-  beforeEach(() => {
-    configureGitHub();
-  });
-
   it("lists accounts to pick from, by name, filtered by name or email", async () => {
-    const github = fakeGitHub();
-    try {
-      const { lars, larsId, noraId } = await larsAndNora();
-      const gh = browser({ ip: "203.0.113.45" });
-      await signInWithGitHub(gh);
-      const ghId = await userId(gh);
+    const { lars, larsId, noraId } = await larsAndNora();
+    const ghId = seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
 
-      const all = await accounts(lars);
-      expect(all.status).toBe(200);
-      expect(all.body.accounts).toEqual([
-        { id: larsId, name: LARS.name, email: LARS.email },
-        { id: ghId, name: GITHUB_LARS.name, email: null },
-        { id: noraId, name: NORA.name, email: NORA.email },
-      ]);
+    const all = await accounts(lars);
+    expect(all.status).toBe(200);
+    expect(all.body.accounts).toEqual([
+      { id: larsId, name: LARS.name, email: LARS.email },
+      { id: ghId, name: GITHUB_LARS.name, email: null },
+      { id: noraId, name: NORA.name, email: NORA.email },
+    ]);
 
-      expect((await accounts(lars, "NORA")).body.accounts).toEqual([{ id: noraId, name: NORA.name, email: NORA.email }]);
-      expect((await accounts(lars, "lars@")).body.accounts).toEqual([{ id: larsId, name: LARS.name, email: LARS.email }]);
-      expect((await accounts(lars, "nobody")).body.accounts).toEqual([]);
-    } finally {
-      github.restore();
-    }
+    expect((await accounts(lars, "NORA")).body.accounts).toEqual([{ id: noraId, name: NORA.name, email: NORA.email }]);
+    expect((await accounts(lars, "lars@")).body.accounts).toEqual([{ id: larsId, name: LARS.name, email: LARS.email }]);
+    expect((await accounts(lars, "nobody")).body.accounts).toEqual([]);
   });
 });
 

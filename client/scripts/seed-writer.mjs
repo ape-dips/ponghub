@@ -10,58 +10,35 @@
 //
 // Reseeding replaces only the previous seed: accounts and leagues whose ids start
 // with "seed-". Accounts people made themselves keep their records, memberships
-// and site admin rights.
-import crypto from "node:crypto";
+// and site admin rights. The accounts themselves (email, password) are Better
+// Auth's, in Postgres: seed-auth-users.mjs writes them first (#356).
 import { LEGACY_ID, SEED_ID_PREFIX } from "./seed-accounts.mjs";
-
-/** OWASP's baseline, the same as ARGON2ID_POLICY in lib/server/accounts/passwords.ts. */
-const ARGON2ID = { memory: 19456, passes: 2, parallelism: 1 };
-/** SCRYPT_POLICY there, for a Node without Argon2id. */
-const SCRYPT = { ln: 17, r: 8, p: 1 };
-
-const b64 = (bytes) => bytes.toString("base64").replace(/=+$/, "");
-
-/**
- * A PHC string verifyPassword() in lib/server/accounts/passwords.ts accepts:
- * Argon2id where Node has it, scrypt otherwise. `policy` overrides the Argon2id
- * cost (tests use a cheap one).
- */
-export function hashSeedPassword(password, policy = ARGON2ID) {
-  const salt = crypto.randomBytes(16);
-  const message = password.normalize("NFKC");
-  return new Promise((resolve, reject) => {
-    if (typeof crypto.argon2 === "function") {
-      const { memory, passes, parallelism } = policy;
-      crypto.argon2("argon2id", { message, nonce: salt, memory, passes, parallelism, tagLength: 32 }, (error, hash) =>
-        error ? reject(error) : resolve(`$argon2id$v=19$m=${memory},t=${passes},p=${parallelism}$${b64(salt)}$${b64(hash)}`),
-      );
-    } else {
-      const { ln, r, p } = SCRYPT;
-      const N = 2 ** ln;
-      crypto.scrypt(message, salt, 32, { N, r, p, maxmem: 256 * N * r }, (error, hash) =>
-        error ? reject(error) : resolve(`$scrypt$ln=${ln},r=${r},p=${p}$${b64(salt)}$${b64(hash)}`),
-      );
-    }
-  });
-}
 
 const isSeed = (id) => typeof id === "string" && id.startsWith(SEED_ID_PREFIX);
 /** What a league owns in its namespace that the seed writes or a test run may have added. */
 const LEAGUE_KEYS = ["players", "matches", "seasons", "tournaments"];
 
+/** A Better Auth user's record as storage.ts saves it: the email is Postgres'. */
+const userRecord = (user) => {
+  if (!user.betterAuth) return user;
+  const record = { ...user };
+  delete record.email;
+  return record;
+};
+
 /**
  * Writes `accounts` (buildAccounts()) under `prefix` (the environment's or the
- * worktree's), replacing the previous seed's. `passwordHash` is stored on every
- * account with an email.
+ * worktree's), replacing the previous seed's.
  */
-export async function writeAccounts(kv, prefix, accounts, passwordHash) {
+export async function writeAccounts(kv, prefix, accounts) {
   const key = (name) => `${prefix}${name}`;
   const list = async (name) => {
     const value = await kv.get(key(name));
     return Array.isArray(value) ? value : [];
   };
 
-  // The previous seed's accounts, with their indexes where they still point at them.
+  // The previous seed's accounts, with their indexes where they still point at them
+  // (auth:email:* only from seeds before Better Auth).
   const userIds = await list("auth:users");
   for (const id of userIds.filter(isSeed)) {
     const user = await kv.get(key(`auth:user:${id}`));
@@ -89,8 +66,7 @@ export async function writeAccounts(kv, prefix, accounts, passwordHash) {
   if (groups.length || stored.length) await kv.set(key("groups"), groups);
 
   for (const user of accounts.users) {
-    await kv.set(key(`auth:user:${user.id}`), user.email ? { ...user, passwordHash } : user);
-    if (user.email) await kv.set(key(`auth:email:${user.email}`), user.id);
+    await kv.set(key(`auth:user:${user.id}`), userRecord(user));
     if (user.githubId !== undefined) await kv.set(key(`auth:github:${user.githubId}`), user.id);
   }
   await kv.set(key("auth:users"), [...userIds.filter((id) => !isSeed(id)), ...accounts.users.map((u) => u.id)]);

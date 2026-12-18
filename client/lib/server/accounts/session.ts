@@ -2,28 +2,29 @@ import "server-only";
 
 import type { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { SESSION_TTL_SECONDS, tokenSecret } from "@/lib/server/auth";
-import { issueSessionToken, readSessionToken } from "@/lib/server/accounts/tokens";
+import { tokenSecret } from "@/lib/server/auth";
 import { UserService } from "@/lib/server/accounts/users";
 import type { UserRecord } from "@/lib/server/accounts/storage";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/lib/server/errors";
 
-// The browser session (#257): a v2 token in an HttpOnly cookie, so page scripts
-// can't read it. Route handlers read the Cookie header and write Set-Cookie
-// themselves instead of using next/headers, so they run the same in tests.
+// Who a request is signed in as: Better Auth's session (#354; the hand-written
+// session cookie went in #356). Plus our own HttpOnly cookie for GitHub sign-in
+// state (#268) and the same-origin check for our writes. Route handlers read the
+// Cookie header and write Set-Cookie themselves instead of using next/headers,
+// so they run the same in tests.
 
 const isHttps = (request: Request) => new URL(request.url).protocol === "https:";
 
 // __Host- makes the browser insist on Secure, Path=/ and no Domain: no subdomain
 // can set or read it. Plain-HTTP localhost can't have Secure cookies, so it gets
 // the bare name.
-// "session" is the session cookie; "github" holds GitHub sign-in state (#268), in the
-// cookie called ponghub_oauth. The kind isn't named "oauth" on purpose: CodeQL's
-// password heuristics match that word, so it flags the HMAC that checks this
-// cookie as password hashing (js/insufficient-password-hash), which it isn't.
-type CookieKind = "session" | "github";
-const COOKIE_NAMES: Record<CookieKind, string> = { session: "ponghub_session", github: "ponghub_oauth" };
+// "github" holds GitHub sign-in state (#268), in the cookie called ponghub_oauth.
+// The kind isn't named "oauth" on purpose: CodeQL's password heuristics match that
+// word, so it flags the HMAC that checks this cookie as password hashing
+// (js/insufficient-password-hash), which it isn't.
+type CookieKind = "github";
+const COOKIE_NAMES: Record<CookieKind, string> = { github: "ponghub_oauth" };
 const cookieName = (request: Request, kind: CookieKind) => `${isHttps(request) ? "__Host-" : ""}${COOKIE_NAMES[kind]}`;
 
 /** Appends an HttpOnly, SameSite=Lax cookie; a maxAge of 0 clears it. */
@@ -90,37 +91,21 @@ function ownOrigins(request: Request): Set<string> {
   return origins;
 }
 
-export function setSessionCookie(request: Request, response: NextResponse, user: UserRecord): NextResponse {
-  const token = issueSessionToken({ userId: user.id, tokenVersion: user.tokenVersion });
-  return setCookie(request, response, "session", token, SESSION_TTL_SECONDS);
-}
-
-export function clearSessionCookie(request: Request, response: NextResponse): NextResponse {
-  return setCookie(request, response, "session", "", 0);
-}
-
 /**
- * The signed-in user, or null. Better Auth's session comes first (#354): its
- * user's record in Redis, made empty if there is none. Then the hand-written
- * cookie until #356, null for no cookie, a bad or expired token, or one from
- * before "sign out everywhere".
+ * The signed-in user, or null: Better Auth's session user (#354), with their
+ * record in Redis, made empty if there is none. A cookie from the hand-written
+ * sign-in (before #356) signs nobody in.
  */
 export async function currentUser(request: Request, users = new UserService()): Promise<UserRecord | null> {
   const authUser = await betterAuthUser(request);
-  if (authUser) return users.ensureBetterAuthUser(authUser);
-  const token = readCookie(request, "session");
-  const claims = token ? readSessionToken(token) : null;
-  if (!claims) return null;
-  const user = await users.findUser(claims.userId);
-  return user && user.tokenVersion === claims.tokenVersion ? user : null;
+  return authUser ? users.ensureBetterAuthUser(authUser) : null;
 }
 
 /**
  * The user of Better Auth's session, or null. Better Auth is asked only when the
  * request has its session cookie (its getSessionCookie(), which reads no database):
- * every call checks the database schema first, and a deploy without accounts'
- * Postgres (previews until #350) must keep the hand-written sign-in working.
- * Imported here, not at the top: every write route loads this module, and with the
+ * a signed-out visitor costs no database query, and a deploy without accounts'
+ * Postgres (production until #350) answers them without one. Imported here, not at the top: every write route loads this module, and with the
  * toggle off (production) nothing may load Better Auth. Callers check the toggle first.
  */
 async function betterAuthUser(request: Request) {

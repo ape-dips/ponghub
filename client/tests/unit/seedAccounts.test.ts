@@ -1,24 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DATASETS } from "../../scripts/seed-data.mjs";
-import { SEED_PASSWORD, buildAccounts } from "../../scripts/seed-accounts.mjs";
-import { hashSeedPassword } from "../../scripts/seed-writer.mjs";
-import { verifyPassword } from "@/lib/server/accounts/passwords";
+import { buildAccounts } from "../../scripts/seed-accounts.mjs";
+import { authUsersOf } from "../../scripts/seed-auth-users.mjs";
 
 // The seed's accounts (#327). What the app reads back from them is covered over
-// HTTP in tests/integration/seedData.test.ts; this covers what that test can't:
-// the real hash cost, and that the builders leave Math.random alone.
+// HTTP in tests/integration/seedData.test.ts, signing in through Better Auth;
+// this covers which accounts go to Better Auth, and that the builders leave
+// Math.random alone.
 
 const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("seed accounts", () => {
-  it("hashes the seed password at the production cost, so signing in never rehashes it", async () => {
-    const hash = await hashSeedPassword(SEED_PASSWORD);
+  it("makes every account with an email a Better Auth user, and the GitHub account a plain record", () => {
+    const { users } = buildAccounts("office", { now: NOW });
 
-    expect(hash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
-    expect(await verifyPassword(SEED_PASSWORD, hash)).toEqual({ ok: true, needsRehash: false });
-    expect(await verifyPassword("wrong password", hash)).toEqual({ ok: false, needsRehash: false });
+    expect(users.filter((u) => u.betterAuth).map((u) => u.email)).toEqual(users.filter((u) => u.email).map((u) => u.email));
+    expect(users.find((u) => u.id === "seed-kristoffer")).not.toHaveProperty("betterAuth");
+    expect(authUsersOf({ users })).toContainEqual({ id: "seed-ida", name: "Ida", email: "admin@example.com" });
+    for (const user of users) expect(Object.keys(user)).not.toEqual(expect.arrayContaining(["passwordHash"]));
   });
 
   it("never calls Math.random, so the visual suite's seeded legacy data stays the same", () => {

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteAuthUser, migrateAuthDatabase } from "./harness/authDatabase";
 import { fakeMail, linkIn } from "./harness/mail";
@@ -9,8 +10,8 @@ import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // The session comes from Better Auth (#354): our routes read who is signed in
 // from its session, and its user id keys the account's record in Redis
-// (memberships, player links, `user:<id>` site admins). The hand-written cookie
-// keeps working next to it until #356 (accounts.test.ts, roles.test.ts).
+// (memberships, player links, `user:<id>` site admins). The hand-written
+// session cookie it replaced is ignored since #356.
 // Accounts live in Postgres and memberships in Redis, so the two can drift; the
 // consistency rules in #364 say pages skip what's missing instead of breaking.
 
@@ -35,7 +36,7 @@ async function signedInKari(): Promise<Kari> {
 }
 
 /** Our own session route, which the UI reads. */
-const session = (who: Kari) => who.send<AccountBody>("GET", "/backend/auth/session");
+const session = (who: Pick<Kari, "send">) => who.send<AccountBody>("GET", "/backend/auth/session");
 const join = (who: Kari, code: string) => who.send<{ league?: unknown; error?: string }>("POST", "/backend/leagues/join", { code });
 const leagues = (who: Awaited<ReturnType<typeof siteAdmin>>) =>
   who.get<{ leagues?: { id: string; members: number }[] }>("/backend/leagues");
@@ -80,6 +81,30 @@ describe("GET /backend/auth/session", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user!.memberships).toEqual([{ leagueId: harstad.id, name: harstad.name, role: "member" }]);
+  });
+});
+
+/**
+ * A session cookie from the hand-written sign-in (#257, removed in #356): a v2
+ * token for `userId`, signed the way it was, with PONGHUB_AUTH_SECRET (setup.ts).
+ */
+function oldSessionCookie(userId: string): string {
+  const key = Buffer.from(crypto.hkdfSync("sha256", "integration-auth-secret", "ponghub-tokens", "session-v2", 32));
+  const iat = Math.floor(Date.now() / 1000);
+  const payload = { v: 2, type: "session", sub: userId, ver: 0, iat, exp: iat + 3600 };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${encoded}.${crypto.createHmac("sha256", key).update(encoded).digest("base64url")}`;
+}
+
+describe("the hand-written session cookie (#356)", () => {
+  it("signs nobody in: a request with only the old cookie is anonymous", async () => {
+    const kari = await signedInKari();
+    setMembership(kari.id, "legacy", "admin");
+    const old = emailBrowser();
+    old.setCookie("ponghub_session", oldSessionCookie(kari.id));
+
+    expect((await session(old)).body).toEqual({ user: null });
+    expect((await old.send("POST", "/backend/players", { name: "Kari" })).status).toBe(401);
   });
 });
 

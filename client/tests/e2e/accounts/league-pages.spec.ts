@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
+import { signUpVerified } from "./email";
 import { authHeaders, login } from "../support/api";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 
@@ -7,8 +8,7 @@ import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/lea
 // shows that league and nothing else; /league/legacy/... and the old URLs are
 // the legacy league. Mirrors tests/integration/leagueRoutes.test.ts for pages.
 //
-// Serial, with one league and one account for the whole file: each sign-up counts
-// against the server's 10 an hour per IP, which account-ui.spec.ts shares.
+// Serial, with one league and one account for the whole file.
 
 test.describe.configure({ mode: "serial" });
 
@@ -46,13 +46,12 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   // A second league, run by an account that joined it with its invite code.
   league = await registerLeague("pages");
   const id = unique();
-  const signedUp = await post<{ user: { id: string } }>("/backend/auth/signup", {
-    email: `e2e-league-${id}@example.com`,
-    password: PASSWORD,
-    name: `E2E League Admin ${id}`,
-    inviteCode: league.inviteCode,
-  });
-  await makeLeagueAdmin(signedUp.user.id, league.id);
+  const signedUp = await signUpVerified(
+    api,
+    { email: `e2e-league-${id}@example.com`, password: PASSWORD, name: `E2E League Admin ${id}`, inviteCode: league.inviteCode },
+    baseURL,
+  );
+  await makeLeagueAdmin(signedUp.id, league.id);
   const inLeague = `/backend/league/${league.id}`;
   leaguePlayers = [
     await post<Player>(`${inLeague}/players`, { name: `E2E League Ada ${id}` }),

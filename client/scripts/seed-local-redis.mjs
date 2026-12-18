@@ -2,11 +2,16 @@
 // Datasets live in seed-data.mjs. Overwrites players, matches and seasons
 // under PONGHUB_KEY_PREFIX (the per-worktree namespace, see worktree-env.mjs),
 // and replaces the previous seed's accounts and leagues (seed-accounts.mjs,
-// seed-writer.mjs); accounts you made yourself stay.
+// seed-writer.mjs); accounts you made yourself stay. The accounts' emails and
+// passwords go into the worktree's Postgres (DATABASE_URL, else the worktree's
+// database, see worktree-env.mjs) through Better Auth (seed-auth-users.mjs); it
+// needs Better Auth's tables (pnpm db:migrate, which pnpm dev runs first).
 import { createClient } from "redis";
 import { SEED_PASSWORD, buildAccounts } from "./seed-accounts.mjs";
+import { seedAuthUsersAt } from "./seed-auth-users.mjs";
 import { buildDataset } from "./seed-data.mjs";
-import { hashSeedPassword, writeAccounts } from "./seed-writer.mjs";
+import { writeAccounts } from "./seed-writer.mjs";
+import { currentWorktreeEnv } from "./worktree-env.mjs";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
 const KEY_PREFIX = process.env.PONGHUB_KEY_PREFIX ?? process.env.KEY_PREFIX ?? "";
@@ -18,6 +23,22 @@ const DATASET = datasetFlag?.includes("=")
   : datasetFlag
     ? process.argv[process.argv.indexOf(datasetFlag) + 1]
     : "office";
+const DATABASE_URL = process.env.DATABASE_URL?.trim() || currentWorktreeEnv().databaseUrl;
+
+/** Writes the accounts into Postgres; without Postgres the rest of the seed still runs. */
+const seedAuthUsers = async (accounts) => {
+  try {
+    await seedAuthUsersAt(DATABASE_URL, accounts);
+    return true;
+  } catch (error) {
+    const database = new URL(DATABASE_URL).pathname.slice(1);
+    console.warn(
+      `Accounts skipped: could not write them into Postgres database "${database}" (${error?.message || error?.code || error}). ` +
+        "Is Postgres running (pnpm redis:up) with Better Auth's tables (pnpm db:migrate)?",
+    );
+    return false;
+  }
+};
 
 const seed = async () => {
   const { players, matches, seasons } = buildDataset(DATASET);
@@ -43,11 +64,12 @@ const seed = async () => {
       set: (key, value) => client.set(key, JSON.stringify(value)),
       del: (key) => client.del(key),
     };
-    await writeAccounts(kv, KEY_PREFIX, accounts, await hashSeedPassword(SEED_PASSWORD));
+    const signIn = (await seedAuthUsers(accounts)) ? ` (password: ${SEED_PASSWORD})` : " (no sign-in: Postgres skipped)";
+    await writeAccounts(kv, KEY_PREFIX, accounts);
 
     console.info(
       `Seeded ${DATASET}: ${players.length} players and ${matches.length} matches into ${REDIS_URL} (prefix: "${KEY_PREFIX}"), ` +
-        `${accounts.users.length} accounts (password: ${SEED_PASSWORD}) and ${accounts.leagues.length + 1} leagues.`,
+        `${accounts.users.length} accounts${signIn} and ${accounts.leagues.length + 1} leagues.`,
     );
   } finally {
     await client.disconnect();

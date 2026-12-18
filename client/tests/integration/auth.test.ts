@@ -26,13 +26,9 @@ const inLeagueTree = (label: string) => label.includes(` ${LEAGUE_TREE}`);
 
 // Writes that are reachable without a token. Keep this list short and
 // justified; anything not here must reject anonymous callers.
-// The account routes are how you get a session in the first place; they refuse
-// cross-site requests instead (accounts.test.ts).
+// They're how you get a session or a token in the first place.
 const PUBLIC_WRITES = new Set([
   "POST /backend/auth/login",
-  "POST /backend/auth/signup",
-  "POST /backend/auth/signin",
-  "POST /backend/auth/signout",
   // Better Auth (#353): sign-up, sign-in, sign-out and the verification email. It checks
   // the Origin of every write itself and limits sign-up and sign-in per client IP
   // (betterAuthEmail.test.ts); the endpoints we don't use answer 404.

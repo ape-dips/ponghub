@@ -10,7 +10,7 @@ export type Browser = ReturnType<typeof browser>;
 async function signedUp(email: string, ip: string, inviteCode?: string): Promise<{ who: Browser; id: string }> {
   const who = browser({ ip });
   const res = await who.signUp({ email, inviteCode });
-  if (res.status !== 201) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.status !== 200 || !res.body.user) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
   return { who, id: res.body.user!.id };
 }
 

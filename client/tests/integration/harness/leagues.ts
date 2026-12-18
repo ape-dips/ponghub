@@ -11,7 +11,7 @@ export const LARS = { email: "lars@nordlys.test", password: "worlds best boss", 
 export async function siteAdmin(): Promise<Browser> {
   const lars = browser({ ip: "203.0.113.10" });
   const res = await lars.signUp(LARS);
-  if (res.status !== 201) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.status !== 200 || !res.body.user) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
   vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${res.body.user!.id}`);
   return lars;
 }
@@ -33,7 +33,7 @@ export async function memberships(who: Browser) {
 export async function signedUp(account: { email: string; name: string; inviteCode?: string }, ip = "203.0.113.30"): Promise<Browser> {
   const who = browser({ ip });
   const res = await who.signUp(account);
-  if (res.status !== 201) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
+  if (res.status !== 200 || !res.body.user) throw new Error(`sign-up: ${res.status} ${JSON.stringify(res.body)}`);
   return who;
 }
 

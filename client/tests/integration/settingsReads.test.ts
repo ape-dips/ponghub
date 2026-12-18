@@ -65,18 +65,18 @@ describe("GET /backend/auth/me", () => {
     expect((await me(nora)).body.soleAdminOf).toEqual([]);
   });
 
-  it("shows GitHub and its login for an account made with GitHub, with no password", async () => {
+  it("shows GitHub and its login once the account has connected it", async () => {
     configureGitHub();
     const github = fakeGitHub();
-    const lars = browser({ ip: "203.0.113.60" });
-    await signInWithGitHub(lars);
+    const nora = await signedUp(NORA);
+    await signInWithGitHub(nora);
     github.restore();
 
-    const res = await me(lars);
+    const res = await me(nora);
 
-    expect(res.body.signInMethods).toEqual(["github"]);
+    expect(res.body.signInMethods).toEqual(["password", "github"]);
     expect(res.body.github).toEqual({ login: GITHUB_LARS.login });
-    expect(res.body.user).toEqual(expect.objectContaining({ email: null }));
+    expect(res.body.user).toEqual(expect.objectContaining({ email: NORA.email }));
   });
 });
 
