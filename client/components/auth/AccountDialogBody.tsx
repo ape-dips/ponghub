@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Tabs } from "radix-ui";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "./AuthContext";
@@ -29,14 +30,17 @@ export default function AccountDialogBody() {
   const codeOffered = isAuthEnabled && codeWorksIn(leagueId);
   const [current, setCurrent] = useState<SignInTab>(codeOffered ? dialogTab : "account");
   const [mode, setMode] = useState<AccountFormMode>("signin");
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const creating = current === "account" && mode === "create" && !user;
+
+  if (sentTo) return <CheckEmail email={sentTo} />;
 
   const account = user ? (
     <p className="mt-5 text-sm text-muted-foreground">
       Signed in as <span className="font-medium break-words text-foreground">{user.name}</span> ({user.email}).
     </p>
   ) : (
-    <AccountForm mode={mode} onModeChange={setMode} />
+    <AccountForm mode={mode} onModeChange={setMode} onCreated={setSentTo} />
   );
 
   return (
@@ -66,6 +70,34 @@ export default function AccountDialogBody() {
       ) : (
         account
       )}
+    </>
+  );
+}
+
+/**
+ * After Create account (#355): nobody is signed in until the email is verified.
+ * Better Auth says the same whether the email already had an account, so this
+ * does too, and points to the one way to a new link that works either way:
+ * signing in sends one. Done takes focus, since the form that had it is gone;
+ * the dialog is already open, so Done carries the message for screen readers.
+ */
+function CheckEmail({ email }: { email: string }) {
+  const { closeLogin } = useAuth();
+  return (
+    <>
+      <DialogTitle className="text-lg font-semibold text-foreground">Check your email</DialogTitle>
+      <DialogDescription id="check-email-sent" className="mt-1 text-sm text-muted-foreground">
+        We sent a link to <span className="font-medium break-words text-foreground">{email}</span>. Open it to verify your email
+        and sign in.
+      </DialogDescription>
+      <p id="check-email-again" className="mt-3 text-sm text-muted-foreground">
+        No email? Sign in with this email and password to get a new link.
+      </p>
+      <div className="mt-5 flex flex-col sm:flex-row sm:justify-end">
+        <Button type="button" onClick={closeLogin} autoFocus aria-describedby="check-email-sent check-email-again">
+          Done
+        </Button>
+      </div>
     </>
   );
 }

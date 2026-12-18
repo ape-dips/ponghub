@@ -1,5 +1,6 @@
 import "server-only";
 
+import { appendFile } from "node:fs/promises";
 import { Resend } from "resend";
 
 // Account emails (#352), sent through Resend's SDK
@@ -11,12 +12,16 @@ import { Resend } from "resend";
 // Without RESEND_API_KEY (local dev) the message is printed to the terminal
 // instead, so you can open the link. Production refuses to do that: a link in
 // the logs would let anyone who reads them take over the account. Integration
-// tests answer Resend's API with tests/integration/harness/mail.ts.
+// tests answer Resend's API with tests/integration/harness/mail.ts. The e2e
+// servers also set PONGHUB_MAIL_OUTBOX (tests only), a file each unsent email's
+// recipient, subject and link is added to, so a test can open the link (#355).
 
 export const MAIL_FROM = "PongHub <noreply@ponghub.no>";
 
 export type Email = { subject: string; text: string; html: string };
 type Recipient = { user: { email: string }; url: string };
+/** What the e2e outbox keeps of an email: one JSON line each. */
+type OutboxEntry = { to: string; subject: string; url: string };
 
 function escapeHtml(value: string): string {
   return value
@@ -60,13 +65,18 @@ export function resetPasswordEmail(url: string): Email {
   );
 }
 
-async function send(to: string, message: Email): Promise<void> {
+async function send(to: string, message: Email, url: string): Promise<void> {
   const apiKey = (process.env.RESEND_API_KEY ?? "").trim();
   if (!apiKey) {
     if (process.env.VERCEL_ENV === "production") {
       throw new Error("Could not send email: RESEND_API_KEY is not set");
     }
     console.info(`[mail] Not sent (no RESEND_API_KEY). To ${to}: ${message.subject}\n\n${message.text}`);
+    const outbox = process.env.PONGHUB_MAIL_OUTBOX?.trim();
+    if (outbox) {
+      const entry: OutboxEntry = { to, subject: message.subject, url };
+      await appendFile(outbox, `${JSON.stringify(entry)}\n`);
+    }
     return;
   }
   // The SDK reports API errors in `error` rather than throwing.
@@ -76,10 +86,10 @@ async function send(to: string, message: Email): Promise<void> {
 
 /** For Better Auth's emailVerification.sendVerificationEmail. */
 export function sendVerificationEmail({ user, url }: Recipient): Promise<void> {
-  return send(user.email, verificationEmail(url));
+  return send(user.email, verificationEmail(url), url);
 }
 
 /** For Better Auth's emailAndPassword.sendResetPassword. */
 export function sendResetPasswordEmail({ user, url }: Recipient): Promise<void> {
-  return send(user.email, resetPasswordEmail(url));
+  return send(user.email, resetPasswordEmail(url), url);
 }

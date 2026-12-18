@@ -83,13 +83,16 @@ describe("sign-in", () => {
     const verified = await kari.open(linkIn(mail.to(kari.account.email)[0]));
     expect(verified.status).toBe(302);
     expect(verified.headers.get("location")).toBe("/");
-    expect(kari.cookieValue()).toBeNull();
-
-    const res = await kari.signIn();
-    expect(res.status).toBe(200);
+    // Opening the link signs this browser in (#355); a new one signs in with the password.
     expect(kari.cookieValue()).not.toBeNull();
+    const elsewhere = emailBrowser({ account: kari.account });
+    expect(elsewhere.cookieValue()).toBeNull();
 
-    const session = await kari.session();
+    const res = await elsewhere.signIn();
+    expect(res.status).toBe(200);
+    expect(elsewhere.cookieValue()).not.toBeNull();
+
+    const session = await elsewhere.session();
     expect(session.status).toBe(200);
     expect(session.body?.user).toMatchObject({ email: kari.account.email, name: "Kari", emailVerified: true });
   });
@@ -151,7 +154,7 @@ describe("endpoints we don't use yet", () => {
     ["POST", "/backend/auth/update-user"],
     ["POST", "/backend/auth/delete-user"],
     ["GET", "/backend/auth/list-sessions"],
-    ["POST", "/backend/auth/revoke-sessions"],
+    ["POST", "/backend/auth/revoke-other-sessions"],
     ["GET", "/backend/auth/list-accounts"],
     ["POST", "/backend/auth/link-social"],
   ] as const)("%s %s answers 404", async (method, path) => {

@@ -247,6 +247,7 @@ AZURE_OPENAI_DEPLOYMENT=
 SONIOX_API_KEY=           # Local only: pnpm voice:eval also scores Soniox (stt-async-v6) when set
 PONGHUB_VOICE_CLIPS_DIR=  # Local only: keep every voice recording here as WAV + log.jsonl (e.g. voice-clips/session-1, gitignored), and turn on /match/voice/collect
 PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instead of the git history (e2e and visual servers)
+PONGHUB_MAIL_OUTBOX=      # Tests only: without RESEND_API_KEY, also add each account email's {to, subject, url} to this file as a JSON line (the accounts e2e server sets it, tests/e2e/accounts/email.ts reads it)
 NEXT_PUBLIC_TOGGLE_ACCOUNTS=  # true: user accounts (#257). Leave unset in production until the epic ships
 PONGHUB_SITE_ADMINS=      # Always site admins (create leagues, act in any league), next to the ones added in the UI (#324): "user:<account id>,github:<numeric id>". Never emails
 PONGHUB_BACKUP_TOKEN=     # Bearer token for GET /backend/admin/export only (nightly backup); 32+ random characters, also a GitHub secret

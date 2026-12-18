@@ -1,7 +1,7 @@
 // Better Auth (#364), the library that takes over sign-up, sign-in and sessions
 // from the hand-written accounts code. Since #353 it answers email sign-up and
 // sign-in at the catch-all app/backend/auth/[...all] (behind the accounts toggle);
-// nothing in the UI calls it yet. `pnpm db:migrate` creates its tables from this
+// since #355 the sign-in dialog calls it (components/auth/authClient.ts). `pnpm db:migrate` creates its tables from this
 // file (the `auth` CLI reads it).
 //
 // It reads BETTER_AUTH_SECRET and BETTER_AUTH_URL itself. `pnpm dev` and the e2e
@@ -10,6 +10,7 @@
 // to load a config that has one, which is why the mail module is imported where
 // it's used. It's server code all the same (lib/server/).
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
 import { after } from "next/server";
 import { authDatabase } from "@/lib/server/accounts/database";
 
@@ -29,14 +30,14 @@ const UNUSED_PATHS = [
   "/account-info",
   "/get-access-token",
   "/refresh-token",
-  // Password reset (#357) and change, sessions (#358).
+  // Password reset (#357) and change, sessions (#358). /revoke-sessions is on:
+  // the account menu's Sign out everywhere calls it (#355).
   "/request-password-reset",
   "/reset-password",
   "/change-password",
   "/verify-password",
   "/list-sessions",
   "/revoke-session",
-  "/revoke-sessions",
   "/revoke-other-sessions",
   "/update-session",
   // Your account stays on our own routes (/backend/auth/me) for now.
@@ -84,22 +85,38 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    // Signing in before verifying sends a new link, so a lost email isn't a dead end.
+    sendOnSignIn: true,
+    // Opening the link signs the user in and returns them to the page they signed
+    // up on (the dialog sends it as callbackURL).
+    autoSignInAfterVerification: true,
     sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
   },
 
+  // Sign-up checks our name rules and the invite code the dialog sends next to
+  // the account (#355): a wrong code is refused before the account is made.
+  // Imported where it's used, like the mail module (server-only code, see above).
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") return;
+      const { checkSignUp } = await import("@/lib/server/accounts/betterAuthSignUp");
+      return { context: { body: await checkSignUp(ctx.body, ctx.request, ctx.context.password.config) } };
+    }),
+  },
+
   // Every user gets a record in Redis under Better Auth's id (#354): the leagues
-  // they're in, their players there, whether they're a site admin. Empty at first;
-  // currentUser() makes it too, for a user whose record is gone. Imported where
-  // it's used, like the mail module (server-only code, see above).
+  // they're in, their players there, whether they're a site admin. Empty at first,
+  // or in the league of the invite code they signed up with (#355); currentUser()
+  // makes it too, for a user whose record is gone.
   databaseHooks: {
     user: {
       create: {
         // The user is already saved when this runs: a Redis error is logged, not
         // turned into a failed sign-up. currentUser() makes the record on first use.
-        after: async (user) => {
+        after: async (user, ctx) => {
           try {
-            const { UserService } = await import("@/lib/server/accounts/users");
-            await new UserService().ensureBetterAuthUser(user);
+            const { setUpNewUser } = await import("@/lib/server/accounts/betterAuthSignUp");
+            await setUpNewUser(user, ctx?.path === "/sign-up/email" ? ctx.body : undefined);
           } catch (error) {
             console.error("Could not save the account record of a new Better Auth user", error);
           }

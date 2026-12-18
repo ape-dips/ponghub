@@ -82,3 +82,8 @@ export const LOCAL_AUTH_SECRET = "ponghub-local-sessions";
 // set BETTER_AUTH_SECRET. It wants 32+ random characters. Public, so local-only,
 // like the two above.
 export const LOCAL_BETTER_AUTH_SECRET = "local-jpLWRily5Kr2XfYtCuUflB2fqyaX7dtz";
+
+// Where the accounts e2e server writes the emails it doesn't send (PONGHUB_MAIL_OUTBOX,
+// lib/server/accounts/mail.ts), so a test can open the verification link (#355).
+// Relative to client/; each worktree has its own test-results/.
+export const E2E_MAIL_OUTBOX = "test-results/accounts-mail.jsonl";

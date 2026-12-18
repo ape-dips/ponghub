@@ -1,0 +1,65 @@
+import type { AccountField } from "./formErrors";
+
+// Better Auth's answers as the account form shows them (#355). Better Auth sends
+// an error code and its own English message; the form shows our copy (design
+// rubric §5, §6) under the field at fault (#298). Codes our sign-up hooks send
+// (lib/server/accounts/betterAuthSignUp.ts) carry our copy already.
+
+/** What Better Auth's client returns as `error`. `status` 0: the request never got an answer. */
+export type BetterAuthError = { code?: string; message?: string; status: number };
+
+/** A reason for the account form: under `field`, or above the buttons when null. */
+export class AccountFormError extends Error {
+  constructor(
+    message: string,
+    readonly field: AccountField | null,
+  ) {
+    super(message);
+    this.name = "AccountFormError";
+  }
+}
+
+const VALID_EMAIL = "Enter a valid email address";
+const PASSWORD_TOO_SHORT = "Passwords need at least 8 characters";
+
+/** Our copy for Better Auth's own codes. */
+const COPY: Record<string, [AccountField | null, string]> = {
+  INVALID_EMAIL_OR_PASSWORD: ["password", "Wrong email or password"],
+  INVALID_EMAIL: ["email", VALID_EMAIL],
+  PASSWORD_TOO_SHORT: ["password", PASSWORD_TOO_SHORT],
+  PASSWORD_TOO_LONG: ["password", "Passwords can be at most 128 characters"],
+  // Better Auth sent a new link (emailVerification.sendOnSignIn).
+  EMAIL_NOT_VERIFIED: [null, "Verify your email first. A new link is on its way to your inbox."],
+};
+
+/** Our sign-up hooks' codes, whose message is our copy. */
+const OUR_CODES: Record<string, AccountField | null> = {
+  INVALID_NAME: "name",
+  WRONG_INVITE_CODE: "inviteCode",
+  TOO_MANY_INVITE_CODES: null,
+};
+
+/** A body Better Auth refused before its own checks: "[body.email] Invalid email address". */
+const VALIDATION_COPY: Record<string, [AccountField, string]> = {
+  email: ["email", VALID_EMAIL],
+  password: ["password", PASSWORD_TOO_SHORT],
+  name: ["name", "Enter your name"],
+};
+
+const FALLBACK = {
+  signIn: "Could not sign in. Try again.",
+  signUp: "Could not create the account. Try again.",
+};
+
+export function accountFormError(error: BetterAuthError, action: "signIn" | "signUp"): AccountFormError {
+  const code = error.code ?? "";
+  if (code in COPY) return new AccountFormError(COPY[code][1], COPY[code][0]);
+  if (code in OUR_CODES && error.message) return new AccountFormError(error.message, OUR_CODES[code]);
+  if (code === "VALIDATION_ERROR") {
+    const field = /^\[body\.(\w+)\]/.exec(error.message ?? "")?.[1];
+    if (field && field in VALIDATION_COPY) return new AccountFormError(VALIDATION_COPY[field][1], VALIDATION_COPY[field][0]);
+  }
+  // Better Auth's own limit per IP: a few attempts per 10 seconds.
+  if (error.status === 429) return new AccountFormError("Too many attempts. Wait a few seconds and try again.", null);
+  return new AccountFormError(FALLBACK[action], null);
+}

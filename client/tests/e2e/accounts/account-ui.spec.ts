@@ -3,10 +3,13 @@ import { test, expect } from "../support/fixtures";
 import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { ownNetwork } from "./network";
+import { verificationLink } from "./email";
 
 // The account UI (#267), with the `accounts` toggle on: playwright.accounts.config.ts
 // runs this folder against its own toggle-on build and Redis namespace. Every test
 // signs up its own account, so tests don't share state and can run in parallel.
+// Since #355 the dialog signs up and in with Better Auth: a new account verifies
+// its email first, and the link in it signs the user in.
 
 const PASSWORD = "correct-horse-battery";
 
@@ -18,24 +21,32 @@ type Account = ReturnType<typeof newAccount>;
 
 const header = (page: Page) => page.getByRole("banner");
 const signInButton = (page: Page) => header(page).getByRole("button", { name: "Sign in", exact: true });
-const dialog = (page: Page, name: "Sign in" | "Create account" = "Sign in") => page.getByRole("dialog", { name });
+const dialog = (page: Page, name: "Sign in" | "Create account" | "Check your email" = "Sign in") => page.getByRole("dialog", { name });
 const accountButton = (page: Page, account: Account) => header(page).getByRole("button", { name: account.name });
 
-async function openSignIn(page: Page) {
-  await page.goto("/");
+async function openSignIn(page: Page, path = "/") {
+  await page.goto(path);
   await signInButton(page).click();
   await expect(dialog(page)).toBeVisible();
 }
 
-async function signUp(page: Page, account: Account) {
-  await openSignIn(page);
+/** Fills in Create account and submits it, from `path`. */
+async function submitSignUp(page: Page, account: Account, { path = "/", inviteCode = "" } = {}) {
+  await openSignIn(page, path);
   await dialog(page).getByRole("button", { name: "Create account", exact: true }).click();
   const form = dialog(page, "Create account");
   await form.getByLabel("Name").fill(account.name);
   await form.getByLabel("Email").fill(account.email);
   await form.getByLabel("Password").fill(account.password);
+  if (inviteCode) await form.getByLabel("Invite code").fill(inviteCode);
   await form.getByRole("button", { name: "Create account", exact: true }).click();
-  await expectToast(page, "Account created");
+}
+
+/** Creates the account in the dialog and opens the link from the email, which signs in. */
+async function signUp(page: Page, account: Account) {
+  await submitSignUp(page, account);
+  await expect(dialog(page, "Check your email")).toContainText(account.email);
+  await page.goto(await verificationLink(account.email));
   await expect(accountButton(page, account)).toBeVisible();
 }
 
@@ -61,10 +72,25 @@ test.use({ extraHTTPHeaders: async ({}, provide) => provide(ownNetwork()) });
 test.beforeEach(({ page }) => watchToasts(page));
 
 test.describe("accounts", () => {
-  test("sign up signs in, shows the name, survives a reload, and Sign out ends it", async ({ page }) => {
+  test("create account asks to verify the email; the link signs in on the same page, survives a reload, and Sign out ends it", async ({ page }) => {
     const account = newAccount("signup");
-    await signUp(page, account);
-    await expect(dialog(page, "Create account")).toHaveCount(0);
+    await submitSignUp(page, account, { path: "/players" });
+    const sent = dialog(page, "Check your email");
+    await expect(sent).toContainText(`We sent a link to ${account.email}.`);
+    // Focus moves to Done, which carries the message: the dialog was already open, so it isn't read out again.
+    const again = "No email? Sign in with this email and password to get a new link.";
+    await expect(sent).toContainText(again);
+    await expect(sent.getByRole("button", { name: "Done" })).toBeFocused();
+    await expect(sent.getByRole("button", { name: "Done" })).toHaveAccessibleDescription(
+      `We sent a link to ${account.email}. Open it to verify your email and sign in. ${again}`,
+    );
+    await sent.getByRole("button", { name: "Done" }).click();
+    await expect(sent).toHaveCount(0);
+    await expect(signInButton(page)).toBeVisible();
+
+    await page.goto(await verificationLink(account.email));
+    await expect(page).toHaveURL(/\/players$/);
+    await expect(accountButton(page, account)).toBeVisible();
     // Nothing in localStorage: the session is an HttpOnly cookie.
     expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
 
@@ -78,6 +104,18 @@ test.describe("accounts", () => {
     await expect(signInButton(page)).toBeVisible();
     await page.reload();
     await expect(signInButton(page)).toBeVisible();
+  });
+
+  test("signing in before verifying says so and sends a new link, which signs in", async ({ page }) => {
+    const account = newAccount("unverified");
+    await submitSignUp(page, account);
+    await dialog(page, "Check your email").getByRole("button", { name: "Done" }).click();
+
+    await signIn(page, account);
+    await expect(dialog(page).getByRole("alert")).toHaveText("Verify your email first. A new link is on its way to your inbox.");
+
+    await page.goto(await verificationLink(account.email, 2));
+    await expect(accountButton(page, account)).toBeVisible();
   });
 
   test("a wrong password shows the server's reason and keeps the dialog open", async ({ page, browser }) => {
@@ -96,21 +134,19 @@ test.describe("accounts", () => {
     await expect(accountButton(page, account)).toBeVisible();
   });
 
-  test("sign up with a taken email says so", async ({ page, browser }) => {
+  test("create account with a taken email answers like a new one, and the account keeps its password", async ({ page, browser }) => {
     const account = newAccount("taken");
     const other = await freshPage(browser);
     await signUp(other, account);
     await other.context().close();
 
-    await openSignIn(page);
-    await dialog(page).getByRole("button", { name: "Create account", exact: true }).click();
-    const form = dialog(page, "Create account");
-    await form.getByLabel("Name").fill("Someone Else");
-    await form.getByLabel("Email").fill(account.email);
-    await form.getByLabel("Password").fill(PASSWORD);
-    await form.getByRole("button", { name: "Create account", exact: true }).click();
-    await expect(form.getByRole("alert")).toHaveText("An account with that email already exists");
-    await expect(form).toBeVisible();
+    await submitSignUp(page, { ...account, name: "Someone Else", password: "someone-elses-password" });
+    await expect(dialog(page, "Check your email")).toContainText(account.email);
+    await dialog(page, "Check your email").getByRole("button", { name: "Done" }).click();
+
+    await signIn(page, account);
+    await expectToast(page, "Signed in");
+    await expect(accountButton(page, account)).toBeVisible();
   });
 
   test("Sign out everywhere ends the account's sessions on other devices", async ({ page, browser }) => {
@@ -185,9 +221,12 @@ for (const { name, size } of VIEWPORTS) {
       await expectNoA11yViolations(page);
     });
 
-    test("account menu", async ({ page }) => {
+    test("check your email and the account menu", async ({ page }) => {
       const account = newAccount(`a11y-${name}`);
-      await signUp(page, account);
+      await submitSignUp(page, account);
+      await expect(dialog(page, "Check your email")).toContainText(account.email);
+      await expectNoA11yViolations(page);
+      await page.goto(await verificationLink(account.email));
       await accountButton(page, account).click();
       if (name === "desktop") {
         await expect(page.getByRole("menu")).toBeVisible();

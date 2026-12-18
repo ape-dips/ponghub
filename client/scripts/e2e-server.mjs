@@ -13,14 +13,17 @@
 // That namespace is cleared on every start, so each run begins like CI's fresh
 // Redis: its sign-ups would otherwise count against the next run's limit of 10
 // per IP per hour (#294). Its Postgres database (`<worktree database>_accounts`)
-// is recreated on every start for the same reason.
+// is recreated on every start for the same reason. Its unsent emails go to
+// E2E_MAIL_OUTBOX, where the tests find the verification links (#355).
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { clearLocalPrefix } from "./clear-redis-prefix.mjs";
 import { lowerPriority } from "./local-load.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
 import { prepareDatabase } from "./local-db.mjs";
 import {
+  E2E_MAIL_OUTBOX,
   LOCAL_AUTH_SECRET,
   LOCAL_BETTER_AUTH_SECRET,
   LOCAL_SHARED_SECRET,
@@ -46,9 +49,18 @@ const base = {
   BETTER_AUTH_URL: `http://${accounts ? "localhost" : "127.0.0.1"}:${port}`,
   // What's New shows this fixed list instead of the git history (lib/server/changelog.ts).
   PONGHUB_CHANGELOG_FILE: "tests/fixtures/changelog.json",
+  // Never real email from e2e, even with a key in .env.local. The accounts run
+  // writes it to a file its tests read the links from (#355), emptied on every start.
+  RESEND_API_KEY: "",
+  ...(accounts ? { PONGHUB_MAIL_OUTBOX: resolve(E2E_MAIL_OUTBOX) } : {}),
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const env = accounts ? accountsBuildEnv(base) : base;
+
+if (accounts) {
+  mkdirSync(dirname(env.PONGHUB_MAIL_OUTBOX), { recursive: true });
+  rmSync(env.PONGHUB_MAIL_OUTBOX, { force: true });
+}
 
 const run = (command) => {
   const result = spawnSync(command, { env, stdio: "inherit", shell: true });
