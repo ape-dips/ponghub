@@ -119,7 +119,7 @@ describe("account API client", () => {
     await expect(signInWithEmail("henrik@example.com", PASSWORD)).rejects.toMatchObject({
       message: "Verify your email first. Could not send a new link: wait a minute and sign in again.",
       field: null,
-      code: "EMAIL_NOT_VERIFIED",
+      code: "LINK_NOT_SENT",
     });
   });
 

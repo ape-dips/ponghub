@@ -28,8 +28,11 @@ type FormError = { field: AccountField | null; message: string };
 type AccountFormProps = {
   mode: AccountFormMode;
   onModeChange: (mode: AccountFormMode) => void;
-  /** The account was created and the verification email is on its way; what was typed, to come back to (#379). */
-  onCreated: (typed: KeptFields) => void;
+  /**
+   * A verification email is on its way (#379): the account was created, or a
+   * sign-in was refused as unverified and asked for a new link. With what was typed, to come back to.
+   */
+  onLinkSent: (typed: KeptFields) => void;
   /** Forgot password? (#357), with the email typed so far. */
   onForgot: (email: string) => void;
   /** What to start with, and whether the email takes focus (back from Forgot password or Check your email). */
@@ -40,7 +43,7 @@ type AccountFormProps = {
 /** What the dialog keeps of the form when it shows something else: everything but the password. */
 export type KeptFields = Partial<Record<Exclude<AccountField, "password" | "currentPassword">, string>>;
 
-export default function AccountForm({ mode, onModeChange, onCreated, onForgot, initial = {}, focusEmail = false }: AccountFormProps) {
+export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, initial = {}, focusEmail = false }: AccountFormProps) {
   const { closeLogin } = useAuth();
   const { signIn, signUp } = useAccount();
   const formErrorId = useId();
@@ -76,9 +79,10 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
       const { name, email, password, inviteCode } = values;
       if (creating) {
         await signUp(name, email, password, inviteCode);
-        onCreated({ name, email: email.trim(), inviteCode });
+        onLinkSent({ name, email: email.trim(), inviteCode });
       } else await signIn(email, password);
     } catch (caught) {
+      if (caught instanceof AccountFormError && caught.code === "EMAIL_NOT_VERIFIED") return onLinkSent({ email: values.email.trim() });
       const message = errorMessage(caught);
       const field = caught instanceof AccountFormError ? caught.field : null;
       setError({ field, message });
