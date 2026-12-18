@@ -35,7 +35,7 @@ All commands run from the `client/` directory using `pnpm`:
 ```bash
 pnpm dev                    # Dev server on this worktree's port (main checkout: :3000), seeds its Redis namespace if empty
 pnpm redis:up               # Start local Redis and Postgres via Podman or Docker (run this before pnpm dev)
-pnpm db:migrate             # Create this worktree's Postgres database and Better Auth's tables (pnpm dev and the e2e servers do it themselves)
+pnpm db:migrate             # Create this worktree's Postgres database and Better Auth's tables (pnpm dev and the e2e servers do it themselves; on Vercel the build does it, see docs/accounts.md)
 pnpm redis:seed             # Seed sample data into local Redis (a sample league with Norwegian names, plus accounts and a second league, password ponghub-seed, see README; local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
 pnpm test:unit              # Vitest: unit + integration projects
@@ -223,6 +223,7 @@ KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
 DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). Unset in production until #350. Local: pnpm dev and the e2e servers set it per worktree (scripts/worktree-env.mjs)
+DATABASE_URL_UNPOOLED=    # Neon's direct connection (its Vercel integration sets it). The Vercel build migrates Better Auth's tables over it, else over DATABASE_URL (#372)
 BETTER_AUTH_SECRET=       # Better Auth's signing key, 32+ random characters. Local dev/e2e default in scripts/worktree-env.mjs
 BETTER_AUTH_URL=          # The app's base URL for Better Auth. Local dev/e2e: set to the server's own URL
 PONGHUB_AUTH_SECRET=      # Signs account sessions; required for accounts (#280). Shared-code tokens use it too, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
