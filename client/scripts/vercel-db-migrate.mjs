@@ -10,8 +10,18 @@
 // integration sets next to DATABASE_URL) because migrations through the pooler
 // are discouraged. Local builds and CI skip it with one line; a failed migration
 // fails the build.
+//
+// The CLI loads betterAuth.ts outside the app, where next.config.ts hasn't built
+// in the committed .env.vercel.<env> values, so they're passed to it here
+// (production's BETTER_AUTH_URL, #373; without it Better Auth logs "Base URL is
+// not set"). A value set in the Vercel project still wins. lib/vercelEnv.ts is
+// imported only then: Node warns about its module type, and local builds and CI
+// skip the step.
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { migrate } from "./local-db.mjs";
+
+const readCommitted = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 const PREFIX = "Better Auth tables:";
 
@@ -21,8 +31,8 @@ export function migrationUrl(env) {
   return env.DATABASE_URL_UNPOOLED?.trim() || env.DATABASE_URL?.trim() || null;
 }
 
-/** Runs the step. Returns the exit code: 0 when migrated or skipped, 1 when the migration failed. */
-export function runVercelMigration(env, { migrate: run = migrate, log = console.log } = {}) {
+/** Runs the step. Resolves to the exit code: 0 when migrated or skipped, 1 when the migration failed. */
+export async function runVercelMigration(env, { migrate: run = migrate, log = console.log } = {}) {
   if (!env.VERCEL_ENV) {
     log(`${PREFIX} skipped, not a Vercel build`);
     return 0;
@@ -33,11 +43,12 @@ export function runVercelMigration(env, { migrate: run = migrate, log = console.
     return 0;
   }
   log(`${PREFIX} migrating the ${env.VERCEL_ENV} database at ${new URL(url).host}`);
-  if (run(url, env)) return 0;
+  const { vercelEnvFor } = await import("../lib/vercelEnv.ts");
+  if (run(url, { ...env, ...vercelEnvFor(env, readCommitted) })) return 0;
   log(`${PREFIX} the migration failed, so the build stops (see the output above)`);
   return 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  process.exitCode = runVercelMigration(process.env, { log: (line) => console.log(line) });
+  process.exitCode = await runVercelMigration(process.env, { log: (line) => console.log(line) });
 }

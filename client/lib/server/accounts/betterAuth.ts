@@ -4,14 +4,16 @@
 // since #355 the sign-in dialog calls it (components/auth/authClient.ts). `pnpm db:migrate` creates its tables from this
 // file (the `auth` CLI reads it).
 //
-// It reads BETTER_AUTH_SECRET and BETTER_AUTH_URL itself. `pnpm dev` and the e2e
-// servers set local defaults (scripts/worktree-env.mjs); deploys set them in Vercel.
+// It reads BETTER_AUTH_SECRET itself; the base URL comes from betterAuthBaseURL.ts.
+// `pnpm dev` and the e2e servers set local defaults (scripts/worktree-env.mjs);
+// deploys set the secret in Vercel.
 // No "server-only" import here, not even through another module: the CLI refuses
 // to load a config that has one, which is why the mail module is imported where
 // it's used. It's server code all the same (lib/server/).
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { after } from "next/server";
+import { authBaseURL } from "@/lib/server/accounts/betterAuthBaseURL";
 import { authDatabase } from "@/lib/server/accounts/database";
 
 /**
@@ -71,6 +73,16 @@ function trustedOrigins(): string[] {
 }
 
 export const auth = betterAuth({
+  // Passed in rather than left to Better Auth: it reads BETTER_AUTH_URL from the
+  // environment at runtime, and on Vercel production's value is built into the app
+  // from .env.vercel.production (next.config.ts), so only process.env.NAME written
+  // out here has it. Previews follow the request's host (#373).
+  baseURL: authBaseURL({
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_URL: process.env.VERCEL_URL,
+    VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+  }),
   // Our API lives under /backend, not Better Auth's default /api.
   basePath: "/backend/auth",
   database: authDatabase(),

@@ -5,15 +5,16 @@ import { migrationUrl, runVercelMigration } from "@/scripts/vercel-db-migrate.mj
 const NEON_POOLED = "postgresql://u:p@ep-x-pooler.eu-central-1.aws.neon.tech/neondb";
 const NEON_DIRECT = "postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb";
 
-/** Runs the step with a fake migration, recording the URL it was given and what was logged. */
-function run(env: Record<string, string>, migrated = true) {
+/** Runs the step with a fake migration, recording the URL and environment it was given and what was logged. */
+async function run(env: Record<string, string>, migrated = true) {
   const urls: string[] = [];
+  const envs: Record<string, string | undefined>[] = [];
   const lines: string[] = [];
-  const code = runVercelMigration(env, {
-    migrate: (url: string) => (urls.push(url), migrated),
+  const code = await runVercelMigration(env, {
+    migrate: (url: string, migrateEnv: Record<string, string | undefined> = {}) => (urls.push(url), envs.push(migrateEnv), migrated),
     log: (line: string) => lines.push(line),
   });
-  return { code, urls, lines };
+  return { code, urls, lines, envs };
 }
 
 describe("migrationUrl", () => {
@@ -37,32 +38,49 @@ describe("migrationUrl", () => {
 });
 
 describe("runVercelMigration", () => {
-  it("skips outside Vercel with one line and succeeds", () => {
-    expect(run({ DATABASE_URL: NEON_POOLED })).toEqual({
+  it("skips outside Vercel with one line and succeeds", async () => {
+    expect(await run({ DATABASE_URL: NEON_POOLED })).toEqual({
       code: 0,
       urls: [],
+      envs: [],
       lines: ["Better Auth tables: skipped, not a Vercel build"],
     });
   });
 
-  it("skips a Vercel build without a database URL with one line and succeeds", () => {
-    expect(run({ VERCEL_ENV: "production" })).toEqual({
+  it("skips a Vercel build without a database URL with one line and succeeds", async () => {
+    expect(await run({ VERCEL_ENV: "production" })).toEqual({
       code: 0,
       urls: [],
+      envs: [],
       lines: ["Better Auth tables: skipped, no DATABASE_URL_UNPOOLED or DATABASE_URL on this production build"],
     });
   });
 
-  it("migrates over the direct connection on a Vercel build and names the host, not the credentials", () => {
-    expect(run({ VERCEL_ENV: "preview", DATABASE_URL: NEON_POOLED, DATABASE_URL_UNPOOLED: NEON_DIRECT })).toEqual({
+  it("migrates over the direct connection on a Vercel build and names the host, not the credentials", async () => {
+    const { envs, ...rest } = await run({ VERCEL_ENV: "preview", DATABASE_URL: NEON_POOLED, DATABASE_URL_UNPOOLED: NEON_DIRECT });
+    expect(rest).toEqual({
       code: 0,
       urls: [NEON_DIRECT],
       lines: ["Better Auth tables: migrating the preview database at ep-x.eu-central-1.aws.neon.tech"],
     });
+    expect(envs[0]).toMatchObject({ VERCEL_ENV: "preview", DATABASE_URL: NEON_POOLED, DATABASE_URL_UNPOOLED: NEON_DIRECT });
   });
 
-  it("fails the build when the migration fails", () => {
-    const { code, lines } = run({ VERCEL_ENV: "preview", DATABASE_URL: NEON_POOLED }, false);
+  // The `auth` CLI loads lib/server/accounts/betterAuth.ts outside the app, where
+  // next.config.ts hasn't built the committed values in (#373). Without
+  // BETTER_AUTH_URL Better Auth logs "Base URL is not set".
+  it("gives the migration the committed .env.vercel.<env> values, so production's base URL is set", async () => {
+    const { envs } = await run({ VERCEL_ENV: "production", DATABASE_URL: NEON_POOLED });
+    expect(envs[0]).toMatchObject({ VERCEL_ENV: "production", DATABASE_URL: NEON_POOLED, BETTER_AUTH_URL: "https://ponghub.no" });
+  });
+
+  it("lets a value set in the Vercel project win over the committed file", async () => {
+    const { envs } = await run({ VERCEL_ENV: "production", DATABASE_URL: NEON_POOLED, BETTER_AUTH_URL: "https://override.example" });
+    expect(envs[0].BETTER_AUTH_URL).toBe("https://override.example");
+  });
+
+  it("fails the build when the migration fails", async () => {
+    const { code, lines } = await run({ VERCEL_ENV: "preview", DATABASE_URL: NEON_POOLED }, false);
     expect(code).toBe(1);
     expect(lines.at(-1)).toBe("Better Auth tables: the migration failed, so the build stops (see the output above)");
   });
