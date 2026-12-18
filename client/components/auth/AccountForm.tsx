@@ -28,20 +28,23 @@ type FormError = { field: AccountField | null; message: string };
 type AccountFormProps = {
   mode: AccountFormMode;
   onModeChange: (mode: AccountFormMode) => void;
-  /** The account was created and the verification email is on its way to `email`. */
-  onCreated: (email: string) => void;
+  /** The account was created and the verification email is on its way; what was typed, to come back to (#379). */
+  onCreated: (typed: KeptFields) => void;
   /** Forgot password? (#357), with the email typed so far. */
   onForgot: (email: string) => void;
-  /** The email to start with, and whether it takes focus (back from Forgot password). */
-  initialEmail?: string;
+  /** What to start with, and whether the email takes focus (back from Forgot password or Check your email). */
+  initial?: KeptFields;
   focusEmail?: boolean;
 };
 
-export default function AccountForm({ mode, onModeChange, onCreated, onForgot, initialEmail = "", focusEmail = false }: AccountFormProps) {
+/** What the dialog keeps of the form when it shows something else: everything but the password. */
+export type KeptFields = Partial<Record<Exclude<AccountField, "password" | "currentPassword">, string>>;
+
+export default function AccountForm({ mode, onModeChange, onCreated, onForgot, initial = {}, focusEmail = false }: AccountFormProps) {
   const { closeLogin } = useAuth();
   const { signIn, signUp } = useAccount();
   const formErrorId = useId();
-  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: initialEmail, currentPassword: "", password: "", inviteCode: "" });
+  const [values, setValues] = useState<Record<AccountField, string>>({ name: "", email: "", currentPassword: "", inviteCode: "", ...initial, password: "" });
   const [error, setError] = useState<FormError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -73,7 +76,7 @@ export default function AccountForm({ mode, onModeChange, onCreated, onForgot, i
       const { name, email, password, inviteCode } = values;
       if (creating) {
         await signUp(name, email, password, inviteCode);
-        onCreated(email.trim());
+        onCreated({ name, email: email.trim(), inviteCode });
       } else await signIn(email, password);
     } catch (caught) {
       const message = errorMessage(caught);

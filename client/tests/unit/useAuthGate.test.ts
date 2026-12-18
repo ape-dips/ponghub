@@ -48,6 +48,7 @@ const account = (overrides: Partial<ReturnType<typeof AccountContextModule.useAc
     refresh: vi.fn(),
     replaceUser: vi.fn(),
     dialogTab: "code" as const,
+    notice: null as string | null,
     ...overrides,
   };
   vi.spyOn(AccountContextModule, "useAccount").mockReturnValue(value);

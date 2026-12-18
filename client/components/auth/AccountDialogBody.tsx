@@ -7,7 +7,7 @@ import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "./AuthContext";
 import { useAccount, type SignInTab } from "./AccountContext";
 import { ACCESS_CODE_HINT, AccessCodeForm } from "./AccessCodeForm";
-import AccountForm, { type AccountFormMode } from "./AccountForm";
+import AccountForm, { type AccountFormMode, type KeptFields } from "./AccountForm";
 import ForgotPasswordForm, { NO_EMAIL, RESET_HINT, ResetLinkSent } from "./ForgotPasswordForm";
 import { codeWorksIn } from "./writeAccess";
 import { useLeagueId } from "@/components/league/useLeague";
@@ -25,34 +25,37 @@ const tab =
  */
 export default function AccountDialogBody() {
   const { isAuthEnabled } = useAuth();
-  const { dialogTab, user } = useAccount();
+  const { dialogTab, user, notice } = useAccount();
   // No shared secret on the server: writes are open, so there is no code to enter.
   const leagueId = useLeagueId();
   const codeOffered = isAuthEnabled && codeWorksIn(leagueId);
   const [current, setCurrent] = useState<SignInTab>(codeOffered ? dialogTab : "account");
   const [mode, setMode] = useState<AccountFormMode>("signin");
-  // Forgot password (#357) in place of Sign in, and the email carried between the two.
+  // Forgot password (#357) in place of Sign in, and what's typed carried between the forms (#379).
   const [forgot, setForgot] = useState(false);
-  const [email, setEmail] = useState("");
+  const [kept, setKept] = useState<KeptFields>({});
   const [switched, setSwitched] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const onAccount = current === "account" && !user;
   const creating = onAccount && mode === "create";
   const resetting = onAccount && forgot;
 
-  const switchTo = (toForgot: boolean) => (typed: string) => {
-    setEmail(typed);
+  const switchTo = (toForgot: boolean) => (email: string) => {
+    setKept((current) => ({ ...current, email }));
     setForgot(toForgot);
     setSwitched(true);
   };
 
   if (sent) {
-    // Back from a reset link: the form again, with the address, to fix it or send another.
+    // Back: the form again, with the address, to fix it or send another link.
+    // After Create account (#379) that's Create account, with the name and invite code too.
     const back = () => {
       setSent(null);
-      switchTo(true)(sent.email);
+      if (sent.kind === "reset") return switchTo(true)(sent.email);
+      setKept(sent.typed);
+      setSwitched(true);
     };
-    return <CheckEmail sent={sent} onBack={sent.kind === "reset" ? back : undefined} />;
+    return <CheckEmail sent={sent} onBack={back} />;
   }
 
   const account = user ? (
@@ -62,7 +65,7 @@ export default function AccountDialogBody() {
   ) : forgot ? (
     <div className="mt-5">
       <ForgotPasswordForm
-        initialEmail={email}
+        initialEmail={kept.email}
         autoFocus
         onSent={(to) => setSent({ kind: "reset", email: to })}
         onBack={switchTo(false)}
@@ -72,9 +75,9 @@ export default function AccountDialogBody() {
     <AccountForm
       mode={mode}
       onModeChange={setMode}
-      onCreated={(to) => setSent({ kind: "verify", email: to })}
+      onCreated={(typed) => setSent({ kind: "verify", email: typed.email ?? "", typed })}
       onForgot={switchTo(true)}
-      initialEmail={email}
+      initial={kept}
       focusEmail={switched}
     />
   );
@@ -85,7 +88,7 @@ export default function AccountDialogBody() {
         {creating ? "Create account" : resetting ? "Reset password" : "Sign in"}
       </DialogTitle>
       <DialogDescription className="mt-1 text-sm text-muted-foreground">
-        {current === "code" ? ACCESS_CODE_HINT : resetting ? RESET_HINT : ACCOUNT_HINT}
+        {current === "code" ? ACCESS_CODE_HINT : resetting ? RESET_HINT : (onAccount && !creating && notice) || ACCOUNT_HINT}
       </DialogDescription>
       {/* Resetting is about the account alone: no Access code tab beside it. */}
       {codeOffered && !resetting ? (
@@ -113,18 +116,18 @@ export default function AccountDialogBody() {
   );
 }
 
-/** An email is on its way: the link to verify a new account, or to choose a new password. */
-type Sent = { kind: "verify" | "reset"; email: string };
+/** An email is on its way: the link to verify a new account (with the form as typed), or to choose a new password. */
+type Sent = { kind: "verify"; email: string; typed: KeptFields } | { kind: "reset"; email: string };
 
 /**
  * After Create account (#355): nobody is signed in until the email is verified.
  * Better Auth says the same whether the email already had an account, so this
  * does too, and points to the one way to a new link that works either way:
- * signing in sends one. After Forgot password (#357) the same, for the reset
- * link, with Back to fix the address. Done takes focus, since the form that had it is gone; the dialog is
+ * signing in sends one, and Back to fix a mistyped address (#379). After Forgot
+ * password (#357) the same, for the reset link. Done takes focus, since the form that had it is gone; the dialog is
  * already open, so Done carries the message for screen readers.
  */
-function CheckEmail({ sent: { kind, email }, onBack }: { sent: Sent; onBack?: () => void }) {
+function CheckEmail({ sent: { kind, email }, onBack }: { sent: Sent; onBack: () => void }) {
   const { closeLogin } = useAuth();
   const verifying = kind === "verify";
   return (
@@ -144,11 +147,9 @@ function CheckEmail({ sent: { kind, email }, onBack }: { sent: Sent; onBack?: ()
         {verifying ? "No email? Sign in with this email and password to get a new link." : NO_EMAIL}
       </p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
-        {onBack ? (
-          <Button type="button" variant="ghost" onClick={onBack}>
-            Back
-          </Button>
-        ) : null}
+        <Button type="button" variant="ghost" onClick={onBack}>
+          Back
+        </Button>
         <Button type="button" onClick={closeLogin} autoFocus aria-describedby="check-email-sent check-email-again">
           Done
         </Button>
