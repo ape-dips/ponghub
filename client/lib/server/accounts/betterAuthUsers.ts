@@ -27,3 +27,16 @@ export async function findAuthUser(id: string): Promise<AuthUser | null> {
   const user = await (await auth.$context).internalAdapter.findUserById(id);
   return user ? pick(user) : null;
 }
+
+/** Which of these ids Postgres still has a Better Auth user for (#375), in one query. */
+export async function existingAuthUserIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const users = await (await auth.$context).adapter.findMany<{ id: string }>({
+    model: "user",
+    where: [{ field: "id", operator: "in", value: ids }],
+    select: ["id"],
+    // findMany returns at most 100 rows unless told otherwise.
+    limit: ids.length,
+  });
+  return new Set(users.map((user) => user.id));
+}
