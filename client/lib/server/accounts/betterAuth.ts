@@ -13,6 +13,7 @@
 // it's used. It's server code all the same (lib/server/).
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
+import { haveIBeenPwned } from "better-auth/plugins";
 import { after } from "next/server";
 import { authBaseURL } from "@/lib/server/accounts/betterAuthBaseURL";
 import { authDatabase } from "@/lib/server/accounts/database";
@@ -33,9 +34,8 @@ const UNUSED_PATHS = [
   "/account-info",
   "/get-access-token",
   "/refresh-token",
-  // Password change and sessions (#358). /revoke-sessions is on: the account
-  // menu's Sign out everywhere calls it (#355). Password reset is on (#357).
-  "/change-password",
+  // Sessions one by one. /revoke-sessions is on: Sign out everywhere calls it
+  // (#355). Password reset (#357) and change (#358) are on.
   "/verify-password",
   "/list-sessions",
   "/revoke-session",
@@ -47,6 +47,9 @@ const UNUSED_PATHS = [
   "/delete-user",
   "/delete-user/callback",
 ];
+
+/** What the password field says about a leaked password (#358). */
+const LEAKED_PASSWORD = "This password is in a known data breach. Choose a different one.";
 
 /** How long a password reset link works: an hour, Better Auth's default. The email says so. */
 const RESET_LINK_SECONDS = 60 * 60;
@@ -143,8 +146,14 @@ export const auth = betterAuth({
   // Sign-up checks our name rules and the invite code the dialog sends next to
   // the account (#355): a wrong code is refused before the account is made.
   // Imported where it's used, like the mail module (server-only code, see above).
+  // A new password always ends the user's other sessions (#358), whatever the
+  // request asks: whoever knew the old one is signed out. This browser gets a new session.
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/change-password") {
+        const body: unknown = ctx.body;
+        return { context: { body: { ...(body && typeof body === "object" ? body : {}), revokeOtherSessions: true } } };
+      }
       if (ctx.path !== "/sign-up/email") return;
       const { checkSignUp } = await import("@/lib/server/accounts/betterAuthSignUp");
       return { context: { body: await checkSignUp(ctx.body, ctx.request, ctx.context.password.config) } };
@@ -171,6 +180,12 @@ export const auth = betterAuth({
       },
     },
   },
+
+  // Leaked passwords are refused (#358) at sign-up, password change and reset
+  // (the plugin's default paths). Have I Been Pwned is sent only the first 5
+  // characters of the password's SHA-1 hash. When it can't be reached no new
+  // password is accepted (500); signing in never asks it.
+  plugins: [haveIBeenPwned({ customPasswordCompromisedMessage: LEAKED_PASSWORD })],
 
   // Limits per client IP, counted in Postgres so every Vercel instance shares them:
   // Better Auth's defaults (sign-up and sign-in 3 per 10 seconds, the verification and reset

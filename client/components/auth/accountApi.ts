@@ -110,6 +110,16 @@ export async function resetPassword(token: string, newPassword: string): Promise
 }
 
 /**
+ * Changes the signed-in user's password (#358). Every other session ends (the
+ * server insists, whatever this sends) and this browser gets a new one, so it
+ * stays signed in. Throws an AccountFormError with our copy for the form.
+ */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { error } = await (await betterAuth()).changePassword({ currentPassword, newPassword, revokeOtherSessions: true });
+  if (error) throw accountFormError(error, "changePassword");
+}
+
+/**
  * Ends this browser's session with Better Auth, or with `everywhere` every
  * session the user has. revoke-sessions answers 401 when the session has already
  * ended, which is as good as done.

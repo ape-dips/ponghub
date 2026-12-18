@@ -30,13 +30,20 @@ const COPY: Record<string, [AccountField | null, string]> = {
   PASSWORD_TOO_LONG: ["password", "Passwords can be at most 128 characters"],
   // Better Auth sent a new link (emailVerification.sendOnSignIn).
   EMAIL_NOT_VERIFIED: [null, "Verify your email first. A new link is on its way to your inbox."],
+  // Changing the password (#358).
+  INVALID_PASSWORD: ["currentPassword", "Wrong password"],
+  CREDENTIAL_ACCOUNT_NOT_FOUND: [null, "This account signs in without a password."],
 };
 
-/** Our sign-up hooks' codes, whose message is our copy. */
+/**
+ * Codes whose message is our copy: our sign-up hooks' (betterAuthSignUp.ts), and
+ * the leaked-password check's, whose message betterAuth.ts sets (#358).
+ */
 const OUR_CODES: Record<string, AccountField | null> = {
   INVALID_NAME: "name",
   WRONG_INVITE_CODE: "inviteCode",
   TOO_MANY_INVITE_CODES: null,
+  PASSWORD_COMPROMISED: "password",
 };
 
 /** A body Better Auth refused before its own checks: "[body.email] Invalid email address". */
@@ -52,6 +59,8 @@ const FALLBACK = {
   // Forgot password (#357): asking for the link, and saving the new password.
   requestReset: "Could not send the link. Try again.",
   resetPassword: "Could not save the password. Try again.",
+  // Settings > Privacy (#358).
+  changePassword: "Could not change the password. Try again.",
 };
 
 export type AccountAction = keyof typeof FALLBACK;
@@ -65,6 +74,12 @@ const TOO_MANY: Record<AccountAction, string> = {
   signUp: "Too many attempts. Wait a few seconds and try again.",
   requestReset: "Too many links asked for. Wait a minute and try again.",
   resetPassword: "Too many attempts. Wait a few seconds and try again.",
+  changePassword: "Too many attempts. Wait a few seconds and try again.",
+};
+
+/** A session that ended (signed out elsewhere) while the form was open. */
+const SIGNED_OUT: Partial<Record<AccountAction, string>> = {
+  changePassword: "You are signed out. Sign in again to change your password.",
 };
 
 export function accountFormError(error: BetterAuthError, action: AccountAction): AccountFormError {
@@ -76,5 +91,6 @@ export function accountFormError(error: BetterAuthError, action: AccountAction):
     if (field && field in VALIDATION_COPY) return new AccountFormError(VALIDATION_COPY[field][1], VALIDATION_COPY[field][0]);
   }
   if (error.status === 429) return new AccountFormError(TOO_MANY[action], null);
+  if (error.status === 401 && SIGNED_OUT[action]) return new AccountFormError(SIGNED_OUT[action], null);
   return new AccountFormError(FALLBACK[action], null);
 }

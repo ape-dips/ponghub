@@ -148,7 +148,6 @@ describe("rate limits", () => {
 describe("endpoints we don't use yet", () => {
   it.each([
     ["POST", "/backend/auth/sign-in/social"],
-    ["POST", "/backend/auth/change-password"],
     ["POST", "/backend/auth/change-email"],
     ["POST", "/backend/auth/update-user"],
     ["POST", "/backend/auth/delete-user"],

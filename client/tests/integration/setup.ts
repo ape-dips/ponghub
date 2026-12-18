@@ -3,6 +3,7 @@ import { SHARED_SECRET } from "./harness/api";
 import { resetAuthDatabase } from "./harness/authDatabase";
 import { fakeRedisStore } from "./harness/fakeRedis";
 import { outbox } from "./harness/outbox";
+import { answerPwnedPasswords, pwnedPasswords } from "./harness/pwnedPasswords";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 vi.mock("@/lib/server/redis", () => import("./harness/fakeRedis"));
@@ -57,8 +58,14 @@ vi.mock("@/lib/server/accounts/mail", async (importOriginal) => {
   };
 });
 
+// Better Auth checks every new password with Have I Been Pwned (#358); the fake
+// answers instead (harness/pwnedPasswords.ts). Any other URL goes on as before.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => answerPwnedPasswords(input, init) ?? realFetch(input, init);
+
 beforeEach(async () => {
   fakeRedisStore.clear();
+  pwnedPasswords.reset();
   await resetAuthDatabase();
   outbox.length = 0;
   vi.stubEnv("PONGHUB_SHARED_SECRET", SHARED_SECRET);

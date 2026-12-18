@@ -7,6 +7,7 @@ import { useAccount } from "@/components/auth/AccountContext";
 import { useAuth } from "@/components/auth/AuthContext";
 import { errorMessage } from "@/components/auth/formErrors";
 import { API_BASE_URL } from "@/lib/config";
+import { ChangePasswordRow } from "./ChangePasswordRow";
 import { DeleteForm } from "./DeleteForm";
 import { SettingsSection } from "./SettingsFrame";
 import { Row, RowActions, RowList, RowText } from "./parts";
@@ -14,7 +15,10 @@ import { deleteAccount } from "./settingsApi";
 
 const toastOptions = { className: "text-base", duration: 2000 };
 
-/** Settings > Privacy (#325): download your data, sign out everywhere, delete the account. */
+/**
+ * Settings > Privacy (#325): change your password (#358; accounts with an email
+ * have one), sign out everywhere, download your data, delete the account.
+ */
 export default function PrivacySection() {
   const { user, signOut } = useAccount();
   if (!user) return null;
@@ -27,6 +31,15 @@ export default function PrivacySection() {
   return (
     <SettingsSection title="Privacy">
       <RowList>
+        {user.email && <ChangePasswordRow email={user.email} />}
+        <Row>
+          <RowText title="Sign out everywhere" detail="Ends your session on every phone and computer, this one too." />
+          <RowActions>
+            <Button size="sm" variant="outline" onClick={signOutEverywhere}>
+              Sign out everywhere
+            </Button>
+          </RowActions>
+        </Row>
         <Row>
           <RowText title="Download your data" detail="Your account, your leagues and how you sign in, as JSON." />
           <RowActions>
@@ -34,14 +47,6 @@ export default function PrivacySection() {
               <a href={`${API_BASE_URL}/auth/me/export`} download>
                 Download
               </a>
-            </Button>
-          </RowActions>
-        </Row>
-        <Row>
-          <RowText title="Sign out everywhere" detail="Ends your session on every phone and computer, this one too." />
-          <RowActions>
-            <Button size="sm" variant="outline" onClick={signOutEverywhere}>
-              Sign out everywhere
             </Button>
           </RowActions>
         </Row>

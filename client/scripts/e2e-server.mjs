@@ -14,10 +14,12 @@
 // Redis: its sign-ups would otherwise count against the next run's limit of 10
 // per IP per hour (#294). Its Postgres database (`<worktree database>_accounts`)
 // is recreated on every start for the same reason. Its unsent emails go to
-// E2E_MAIL_OUTBOX, where the tests find the verification links (#355).
+// E2E_MAIL_OUTBOX, where the tests find the verification links (#355). Its
+// leaked-password checks go to a fake Have I Been Pwned (fake-pwned-passwords.mjs, #358).
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { clearLocalPrefix } from "./clear-redis-prefix.mjs";
 import { lowerPriority } from "./local-load.mjs";
 import { accountsBuildEnv, ensureBuild } from "./prod-build.mjs";
@@ -80,4 +82,10 @@ if (env.KV_USE_LOCAL_REDIS === "1") {
   run("node scripts/seed-local-redis.mjs --if-empty");
 }
 await ensureBuild(env);
+if (accounts) {
+  // Preloaded into the server only: the build and the seed never check passwords.
+  const fake = pathToFileURL(resolve("scripts/fake-pwned-passwords.mjs")).href;
+  env.NODE_OPTIONS = [process.env.NODE_OPTIONS, `--import=${fake}`].filter(Boolean).join(" ");
+  env.PONGHUB_FAKE_PWNED_PASSWORDS = "1";
+}
 run(`next start --port ${port}`);

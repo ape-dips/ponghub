@@ -1,10 +1,12 @@
 // A fake Resend for account emails (#352): answers POST https://api.resend.com/emails
-// the way Resend does, keeps every message the app sent, and refuses any other
-// URL so a test never reaches the real network. The app's mail module runs for
-// real, Resend SDK included; only the HTTP call is answered here, as github.ts
+// the way Resend does, keeps every message the app sent, passes Have I Been
+// Pwned's URLs on to its fake (pwnedPasswords.ts) and refuses any other URL so a
+// test never reaches the real network. The app's mail module runs for real,
+// Resend SDK included; only the HTTP call is answered here, as github.ts
 // does for GitHub. Don't combine it with fakeGitHub() in one test: both answer
 // fetch.
 import { vi } from "vitest";
+import { answerPwnedPasswords } from "./pwnedPasswords";
 
 export const RESEND_API_KEY = "re_test_key";
 const EMAILS_URL = "https://api.resend.com/emails";
@@ -26,6 +28,8 @@ export function fakeMail(initial: Options = {}) {
 
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
+    const pwned = answerPwnedPasswords(input, init);
+    if (pwned) return pwned;
     if (url !== EMAILS_URL || init?.method !== "POST") {
       throw new Error(`Unexpected fetch in a test: ${url}`);
     }

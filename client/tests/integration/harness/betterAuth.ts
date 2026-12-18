@@ -50,6 +50,11 @@ export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip, rea
     /** Sets a new password with the token from the reset link. */
     resetPassword: <T = { status: boolean }>(token: string, newPassword: string) =>
       page.send<T>("POST", "/backend/auth/reset-password", { token, newPassword }, headers),
+    /** Changes the signed-in user's password (#358). The server always ends their other sessions. */
+    changePassword: <T = { token: string | null }>(currentPassword: string, newPassword: string, extras: { revokeOtherSessions?: boolean } = {}) =>
+      page.send<T>("POST", "/backend/auth/change-password", { currentPassword, newPassword, ...extras }, headers),
+    /** Ends every session the user has, this one too: Sign out everywhere. */
+    revokeSessions: () => page.send<{ status: boolean }>("POST", "/backend/auth/revoke-sessions", {}, headers),
     session: () => page.send<SessionBody>("GET", "/backend/auth/get-session", undefined, headers),
     /** Opens a link from an email, as the user would. */
     open: (link: string) => page.send("GET", link, undefined, headers),
