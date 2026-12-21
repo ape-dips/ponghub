@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import PageWrapper from "@/components/PageWrapper";
+import { SOURCE_URL } from "@/components/shell/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Privacy | PongHub",
@@ -110,7 +111,13 @@ export default function PrivacyPage() {
 
         <Section id="contact" title="Contact">
           <p>Your league&apos;s admin can answer questions about the league.</p>
-          <p>Contact: TODO(owner)</p>
+          <p>
+            For anything else, open an issue on{" "}
+            <a href={`${SOURCE_URL}/issues`} className="font-medium text-highlight underline underline-offset-4">
+              PongHub&apos;s GitHub page
+            </a>
+            . Issues are public, so leave out your email address and anything else private, and say which league you play in.
+          </p>
         </Section>
       </div>
     </PageWrapper>
