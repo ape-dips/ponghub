@@ -117,13 +117,25 @@ export function TournamentView({ initialTournament, players, createdLabel }: Tou
         </Link>
       </div>
 
-      {championName && <ChampionBanner name={championName} />}
+      {/* Capped like Up next, so the two share a right edge on a wide screen. */}
+      {championName && <div className="lg:max-w-2xl"><ChampionBanner name={championName} /></div>}
 
-      <UpNext matches={next} names={names} canRecord={canRecord} onOpen={openMatch} totalRounds={rounds.length} />
-
-      {mounted && !gate.signedIn && tournament.status === "active" && (
-        <p className="text-sm text-muted-foreground">Sign in to record match results.</p>
-      )}
+      {/* The hint sits with the matches it's about, and its Sign in opens the dialog right here (#419). */}
+      <div className="space-y-3">
+        <UpNext matches={next} names={names} canRecord={canRecord} onOpen={openMatch} totalRounds={rounds.length} />
+        {mounted && !gate.signedIn && tournament.status === "active" && (
+          <p className="text-sm text-muted-foreground">
+            <button
+              type="button"
+              onClick={() => gate.ensureAllowed("tournamentMatch.record")}
+              className="-my-3 inline-flex min-h-11 items-center rounded-sm font-medium text-highlight underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-6"
+            >
+              Sign in
+            </button>
+            {" to record match results."}
+          </p>
+        )}
+      </div>
 
       <section aria-labelledby="stage-heading" className="space-y-4">
         {isGroups ? (

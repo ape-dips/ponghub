@@ -28,6 +28,8 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
   // Until the group has a result, the order is only the draw: nobody is through yet.
   const started = rows.some((row) => row.played > 0);
   const full = compact ? "hidden" : "hidden sm:table-cell";
+  // Phones keep four columns (docs/design-principles.md): rank, player, won and point difference.
+  const wide = "hidden sm:table-cell";
   return (
     <table className="w-full table-fixed text-sm">
       <caption className="sr-only">{t.caption(copy.groupName(group))}</caption>
@@ -40,7 +42,7 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
           <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.played[1]} className="no-underline">{t.played[0]}</abbr></th>
           <th scope="col" className={`${num} w-10 font-medium`}><abbr title={t.won[1]} className="no-underline">{t.won[0]}</abbr></th>
           <th scope="col" className={`${num} ${full} w-10 font-medium`}><abbr title={t.lost[1]} className="no-underline">{t.lost[0]}</abbr></th>
-          <th scope="col" className={`${num} w-12 font-medium`}><abbr title={t.games[1]} className="no-underline">{t.games[0]}</abbr></th>
+          <th scope="col" className={`${num} ${wide} w-12 font-medium`}><abbr title={t.games[1]} className="no-underline">{t.games[0]}</abbr></th>
           <th scope="col" className={`${num} w-14 pr-3 font-medium`}><abbr title={t.points[1]} className="no-underline">{t.points[0]}</abbr></th>
         </tr>
       </thead>
@@ -51,14 +53,14 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
           return (
             <tr key={row.playerId} data-player-id={row.playerId} data-advancing={through || undefined} className="relative h-14 border-b border-border last:border-0 lg:h-11">
               <td className={`pr-3 text-right font-stats ${through ? "text-highlight" : "text-muted-foreground"}`}>
-                {through && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary" />}
+                {through && <span role="img" aria-label={t.advancing} title={t.advancing} className="absolute inset-y-2 left-0 w-1 rounded-r bg-primary" />}
                 {row.rank}
               </td>
               <td className="truncate pl-1 text-base text-foreground lg:text-sm" title={name}>{name}</td>
               <td className={`${num} ${full} text-muted-foreground`}>{row.played}</td>
               <td className={`${num} text-foreground`}>{row.won}</td>
               <td className={`${num} ${full} text-muted-foreground`}>{row.lost}</td>
-              <td className={`${num} text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
+              <td className={`${num} ${wide} text-muted-foreground`}>{signed(row.gamesWon - row.gamesLost)}</td>
               <td className={`${num} pr-3 text-muted-foreground`}>{signed(row.pointsWon - row.pointsLost)}</td>
             </tr>
           );
@@ -70,13 +72,17 @@ export function GroupTable({ tournament, group, names, compact = false }: { tour
 
 /** One section per group: its table, then its matches. */
 export function GroupStage({ tournament, names, canRecord, onOpen }: GroupStageProps) {
+  const t = useTournamentCopy().table;
   const groups = tournament.groups ?? [];
   const advance = tournament.advancePerGroup ?? 2;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
         {advance === 1 ? "Group winners advance." : `Top ${advance} in each group advance.`}
-        {tournament.anyOrder && " Group matches can be played in any order."}
+        {tournament.anyOrder && " Group matches can be played in any order."}{" "}
+        {/* The headers' own abbreviations, spelled out: a title alone is hover-only. */}
+        <span data-key="phone" className="sm:hidden">{`${t.points[0]} is ${t.points[1].toLowerCase()}.`}</span>
+        <span data-key="wide" className="hidden sm:inline">{`${t.games[0]} is ${t.games[1].toLowerCase()}, ${t.points[0]} ${t.points[1].toLowerCase()}.`}</span>
       </p>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-6">
         {groups.map((group) => {
