@@ -50,7 +50,7 @@ export const startGitHub = (action: SocialAction, returnTo: string, options: { i
 const GITHUB_VERIFY_EMAIL = "Add and verify an email in your GitHub settings, then try again.";
 // Connecting in Settings (#361): Better Auth links only an email the provider verified.
 // Microsoft's never counts as verified (lib/server/accounts/betterAuth.ts), so it's always refused.
-export const MICROSOFT_REFUSED = "Microsoft can't be connected to an account that already exists.";
+export const MICROSOFT_REFUSED = "Microsoft sign-in works only for accounts made with Microsoft.";
 const UNABLE_TO_LINK = (name: string, where: string) => `${name} hasn't verified that account's email. Verify it in ${where}, then try again.`;
 const REASONS: Record<SocialProvider, Record<string, string>> = {
   github: {

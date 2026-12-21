@@ -19,17 +19,13 @@ export default function ProfileSection() {
   return (
     <SettingsSection title="Profile">
       <NameForm user={user} />
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">Email</p>
-        {user.email ? (
-          <>
-            <p className="break-words">{user.email}</p>
-            <p className={HELP}>Used to sign in. Only admins of your leagues see it.</p>
-          </>
-        ) : (
-          <p className="text-muted-foreground">No email. You sign in with GitHub.</p>
-        )}
-      </div>
+      {user.email && (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">Email</p>
+          <p className="break-words">{user.email}</p>
+          <p className={HELP}>Used to sign in. Only admins of your leagues see it.</p>
+        </div>
+      )}
       <SignInMethods />
     </SettingsSection>
   );

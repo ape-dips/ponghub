@@ -17,7 +17,7 @@ describe("methodRows", () => {
         name: "Microsoft",
         accountId: null,
         action: null,
-        reason: "Microsoft can't be connected to an account that already exists.",
+        reason: "Microsoft sign-in works only for accounts made with Microsoft.",
       },
       { method: "github", name: "GitHub", accountId: "acc-github", action: "disconnect", reason: null },
     ]);

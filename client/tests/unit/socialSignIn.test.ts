@@ -128,7 +128,7 @@ describe("socialReturn", () => {
   it.each([
     ["google", "Google hasn't verified that account's email. Verify it in your Google account, then try again."],
     ["github", "GitHub hasn't verified that account's email. Verify it in your GitHub settings, then try again."],
-    ["microsoft", "Microsoft can't be connected to an account that already exists."],
+    ["microsoft", "Microsoft sign-in works only for accounts made with Microsoft."],
   ])("says why connecting %s was refused (#361)", (provider, reason) => {
     expect(socialReturn(`http://localhost:3000/settings/profile?${provider}=connect&error=unable_to_link_account`)).toEqual({
       outcome: "failed",

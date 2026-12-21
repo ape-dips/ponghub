@@ -18,9 +18,9 @@ type Loaded = { listed: ListedMethod[]; githubLogin: string | null };
 /**
  * Settings > Profile's sign-in methods (#361): the password and each social
  * sign-in that's set up, with Connect or Disconnect. The last one can't be
- * disconnected, and Microsoft can't be connected (signInMethods.ts says why).
+ * disconnected, and Microsoft can't be connected (methodRows.ts says why).
  * Connect goes to the provider and back here, where AccountProvider says how it
- * went; Set password emails the reset link, which adds a password.
+ * went; Add password emails the reset link, which adds a password.
  */
 export function SignInMethods() {
   const { user } = useAccount();
@@ -50,7 +50,8 @@ export function SignInMethods() {
       setLoaded((current) => current && { ...current, listed: current.listed.filter((account) => account.id !== row.accountId) });
       confirm.done();
       setStatus({ message: row.method === "password" ? "Password removed" : `${row.name} disconnected`, error: false });
-      setTimeout(focusSectionHeading);
+      // The row stays, now with Connect (or Add password): focus moves there, next to the status.
+      setTimeout(() => focusRowButton(row.method));
     } catch (failure) {
       confirm.cancel();
       setStatus({ message: `Could not ${what}. ${errorMessage(failure)}`, error: true });
@@ -71,7 +72,7 @@ export function SignInMethods() {
       }
       if (!user?.email) return;
       await requestPasswordReset(user.email);
-      setStatus({ message: `Link sent to ${user.email}. Open it to set your password. It works for 1 hour.`, error: false });
+      setStatus({ message: `Link sent to ${user.email}. Open it to add your password. It works for 1 hour.`, error: false });
     } catch (failure) {
       const what = row.method === "password" ? "send the link" : `connect ${row.name}`;
       setStatus({ message: `Could not ${what}. ${errorMessage(failure)}`, error: true });
@@ -96,7 +97,7 @@ export function SignInMethods() {
               <RowActions>
                 <MethodButton row={row} pending={pending} canSetPassword={!!user?.email} onConnect={connect} onDisconnect={confirm.ask} />
               </RowActions>
-              {row.reason && <Reason id={reasonId(row)}>{row.reason}</Reason>}
+              {reasonOf(row, !!user?.email) && <Reason id={reasonId(row)}>{reasonOf(row, !!user?.email)}</Reason>}
               {confirm.open === row.method && (
                 <ConfirmRow
                   action={row.method === "password" ? "Remove" : "Disconnect"}
@@ -119,9 +120,23 @@ export function SignInMethods() {
 }
 
 const reasonId = (row: MethodRow) => `sign-in-${row.method}-reason`;
+const buttonId = (method: Method) => `sign-in-${method}-button`;
+
+/** Focus a row's button after it changed, or the section's heading when the row has none. */
+function focusRowButton(method: Method) {
+  const button = document.getElementById(buttonId(method));
+  if (button) button.focus();
+  else focusSectionHeading();
+}
+
+/** Adding a password emails a link, so an account without an email can't have one. */
+const NO_EMAIL_FOR_PASSWORD = "Your account has no email, so it can't have a password.";
+
+const reasonOf = (row: MethodRow, hasEmail: boolean) =>
+  row.method === "password" && row.action === "connect" && !hasEmail ? NO_EMAIL_FOR_PASSWORD : row.reason;
 
 function detailOf(row: MethodRow, githubLogin: string | null): string {
-  if (row.method === "password") return row.accountId ? "Set" : "Not set";
+  if (row.method === "password") return row.accountId ? "Added" : "Not added";
   if (!row.accountId) return "Not connected";
   return row.method === "github" && githubLogin ? `Connected as ${githubLogin}` : "Connected";
 }
@@ -143,13 +158,14 @@ function MethodButton({ row, pending, canSetPassword, onConnect, onDisconnect }:
     const busy = pending === row.method;
     return (
       <Button
+        id={buttonId(row.method)}
         size="sm"
         variant="outline"
         aria-label={isPassword ? undefined : `Connect ${row.name}`}
         aria-disabled={busy || undefined}
         onClick={() => void onConnect(row)}
       >
-        {busy ? (isPassword ? "Sending…" : "Connecting…") : isPassword ? "Set password" : "Connect"}
+        {busy ? (isPassword ? "Sending…" : "Connecting…") : isPassword ? "Add password" : "Connect"}
       </Button>
     );
   }
@@ -157,6 +173,7 @@ function MethodButton({ row, pending, canSetPassword, onConnect, onDisconnect }:
   const kept = row.action === "keep";
   return (
     <Button
+      id={buttonId(row.method)}
       size="sm"
       variant="ghost"
       aria-label={isPassword ? "Remove password" : `Disconnect ${row.name}`}

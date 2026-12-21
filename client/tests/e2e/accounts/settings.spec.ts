@@ -48,7 +48,7 @@ test.describe("settings, desktop", () => {
 
     const profile = section(page, "Profile");
     await expect(profile).toContainText(account.email);
-    await expect(profile.getByText("Set", { exact: true })).toBeVisible();
+    await expect(profile.getByText("Added", { exact: true })).toBeVisible();
     await expectNoA11yViolations(page);
 
     const renamed = `${account.name} R`;

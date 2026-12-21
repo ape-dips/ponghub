@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AuthLayer from "@/components/auth/AuthLayer";
 import { SignInMethods } from "@/components/settings/SignInMethods";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
@@ -77,7 +77,7 @@ describe("the sign-in methods list", () => {
     const list = await show();
 
     expect(within(list).getAllByRole("listitem").map((row) => row.querySelector("span")!.textContent)).toEqual(["Password", "Google", "Microsoft", "GitHub"]);
-    expect(rowOf(list, "Password")).toHaveTextContent("Set");
+    expect(rowOf(list, "Password")).toHaveTextContent("Added");
     expect(within(rowOf(list, "Password")).getByRole("button", { name: "Remove password" })).toBeEnabled();
     expect(within(rowOf(list, "Google")).getByRole("button", { name: "Connect Google" })).toBeVisible();
     expect(rowOf(list, "GitHub")).toHaveTextContent("Connected as henrikh");
@@ -89,7 +89,7 @@ describe("the sign-in methods list", () => {
     const microsoft = rowOf(await show(), "Microsoft");
 
     expect(microsoft).toHaveTextContent("Not connected");
-    expect(microsoft).toHaveTextContent("Microsoft can't be connected to an account that already exists.");
+    expect(microsoft).toHaveTextContent("Microsoft sign-in works only for accounts made with Microsoft.");
     expect(within(microsoft).queryByRole("button")).toBeNull();
   });
 
@@ -119,7 +119,10 @@ describe("the sign-in methods list", () => {
 
     expect(await screen.findByText("Google disconnected")).toBeVisible();
     expect(unlinked).toEqual([{ accountId: "a-g" }]);
-    expect(within(rowOf(list, "Google")).getByRole("button", { name: "Connect Google" })).toBeVisible();
+    const connect = within(rowOf(list, "Google")).getByRole("button", { name: "Connect Google" });
+    expect(connect).toBeVisible();
+    // Focus stays on the row, next to the status, not back at the top of the page.
+    await waitFor(() => expect(connect).toHaveFocus());
   });
 
   it("says why Better Auth refused, and the method stays", async () => {
