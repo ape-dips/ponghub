@@ -97,7 +97,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `app/backend/` | API route handlers (auth, matches, players, seasons, tournaments, matchup, admin); the league routes again per league under `app/backend/league/[league]/`; leagues themselves (create, join, invite, members) under `app/backend/leagues/` |
 | `app/league/[league]/` | The league pages per league id (#266, #323): one-line re-exports of the legacy pages, plus a layout that 404s unknown ids and the toggle off |
 | `components/settings/` | The settings pages (#325): `SettingsFrame`, the sections' building blocks (`parts.tsx`) and the sections under `/settings`; a league's settings (#326) reuse the frame from `league/` |
-| `components/league/` | `useLeagueId`, `useLeagueHref`, `useLeagueApi`, `useLeaguePath`: the current league, from the URL; `LeagueSwitcher` in the header (#267) |
+| `components/league/` | `useLeagueId`, `useLeagueHref`, `useLeagueApi`, `useLeaguePath`: the current league, from the URL; `useNavLeague`: where the nav goes on `/` and your settings, which have no league (#339); `LeagueSwitcher` in the header (#267) |
 | `lib/server/routes/` | The league route handlers, shared by `/backend/...` and `/backend/league/[league]/...` (`scope.ts`, `leagueScope.ts`: how a route gets its league) |
 | `app/` | Next.js page routes (match, players, standings, history, tournament) |
 | `lib/server/` | Server-only code — services, storage, auth |

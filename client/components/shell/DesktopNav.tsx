@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useLeagueHref, useLeaguePath } from "@/components/league/useLeague";
+import { useLeaguePath } from "@/components/league/useLeague";
+import { useNavLeague } from "@/components/league/useNavLeague";
 import { history, isActive, isMoreActive, leaderboard, moreItems, tournaments } from "./navItems";
 
 const link =
@@ -12,14 +13,19 @@ const link =
 /** The top nav from `lg`: the same pages as the tab bar, in the same order, with no descriptions. */
 export default function DesktopNav() {
   // Inside a league (/league/<id>/...) the links stay in it and "active" ignores the prefix (#266).
+  // On a page of no league they go to the user's league and say so (#339).
   const pathname = useLeaguePath();
-  const toHref = useLeagueHref();
+  const { toHref, nameFor } = useNavLeague();
   return (
     <nav aria-label="Main" className="hidden lg:block">
       <ul className="flex items-center gap-1">
         {[leaderboard, history, tournaments].map((item) => (
           <li key={item.href}>
-            <Link href={toHref(item.href)} aria-current={isActive(item, pathname) ? "page" : undefined} className={link}>
+            <Link
+              href={toHref(item.href)}
+              aria-label={nameFor(item.label, item.href)}
+              title={nameFor(item.label, item.href)}
+              aria-current={isActive(item, pathname) ? "page" : undefined} className={link}>
               {item.label}
             </Link>
           </li>
@@ -38,6 +44,7 @@ export default function DesktopNav() {
                   <DropdownMenuItem key={item.href} asChild>
                     <Link
                       href={toHref(item.href)}
+                      aria-label={nameFor(item.label, item.href)}
                       aria-current={isActive(item, pathname) ? "page" : undefined}
                       className="gap-3 py-2 aria-[current=page]:text-highlight"
                     >

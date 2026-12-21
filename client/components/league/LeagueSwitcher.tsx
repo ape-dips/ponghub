@@ -15,10 +15,13 @@ import {
 import { useAccount } from "@/components/auth/AccountContext";
 import type { AccountUser } from "@/components/auth/accountApi";
 import { LEGACY_LEAGUE_ID, switchLeagueHref } from "@/lib/leaguePaths";
+import { isAccountPage } from "@/lib/navLeague";
 import { useLeagueId } from "./useLeague";
 
-// The trigger as a round icon button, where the header has no room for the name.
-const ICON_ONLY = "max-sm:size-11 max-sm:px-0 lg:max-xl:size-10 lg:max-xl:px-0 lg:max-xl:pl-0";
+// The trigger as a round icon button next to the top nav, where the header has no room for the name.
+const ICON_ONLY = "lg:max-xl:size-10 lg:max-xl:px-0 lg:max-xl:pl-0";
+// On phones the name stays, so you can tell All leagues from a league (#339), and gives way to the logo and sign-in.
+const PHONE = "max-sm:min-w-0 max-sm:shrink max-sm:pr-3.5";
 const ITEM = "min-h-11 gap-3 py-2 lg:min-h-0";
 
 // The league's admins and site admins manage a league (#326).
@@ -27,8 +30,6 @@ const canManage = (user: AccountUser, leagueId: string) =>
 
 /** `/`, the combined Leaderboard (#333). */
 const ALL_LEAGUES = "All leagues";
-
-const isAccountPage = (pathname: string) => pathname === "/settings" || pathname.startsWith("/settings/");
 
 /** A league's settings page. Kept here, not imported from components/settings, so the header doesn't load the settings pages. */
 const settingsHref = (leagueId: string) => `/league/${encodeURIComponent(leagueId)}/settings`;
@@ -42,8 +43,8 @@ const settingsHref = (leagueId: string) => `/league/${encodeURIComponent(leagueI
  * and inside a league League settings is there for its admins and site admins.
  * A Radix menu, so it's keyboard first: Enter or the arrows open it, the arrows
  * move, Enter picks, Escape closes, and focus goes back to the trigger.
- * Below `sm`, and from `lg` until `xl` (next to the top nav), the trigger is the
- * icon alone, so the header fits in one row.
+ * From `lg` until `xl` (next to the top nav) the trigger is the icon alone, so
+ * the header fits in one row. Below `sm` it keeps the name and drops the chevron (#339).
  */
 export default function LeagueSwitcher() {
   const { enabled, user } = useAccount();
@@ -63,10 +64,10 @@ export default function LeagueSwitcher() {
           size="sm"
           aria-label={`${label}: switch league`}
           title={label}
-          className={`shrink-0 rounded-full sm:max-w-40 sm:pl-2.5 ${ICON_ONLY}`}
+          className={`rounded-full pl-2.5 sm:max-w-40 sm:shrink-0 ${PHONE} ${ICON_ONLY}`}
         >
           <UsersRound className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate max-sm:hidden lg:max-xl:hidden">{label}</span>
+          <span className="truncate lg:max-xl:hidden">{label}</span>
           <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden lg:max-xl:hidden" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

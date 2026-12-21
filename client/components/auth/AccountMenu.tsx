@@ -68,9 +68,16 @@ function Identity({ state, className }: { state: AccountMenuState; className: st
 
 function Trigger({ label, ...props }: { label: string } & ComponentProps<typeof Button>) {
   return (
-    <Button variant="outline" size="sm" className={`${pill} max-w-[min(11rem,100%)] pl-2.5`} title={label} {...props}>
+    // Below `sm` a round icon: the header's room goes to the league switcher's name, the scope (#339). The menu shows who you are.
+    <Button
+      variant="outline"
+      size="sm"
+      className={`${pill} max-w-[min(11rem,100%)] shrink-0 pl-2.5 max-sm:size-11 max-sm:px-0`}
+      title={label}
+      {...props}
+    >
       <UserRound className="size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate">{label}</span>
+      <span className="truncate max-sm:sr-only">{label}</span>
     </Button>
   );
 }

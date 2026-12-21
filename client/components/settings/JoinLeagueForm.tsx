@@ -14,9 +14,18 @@ import { joinLeague } from "./settingsApi";
  * Joining a league with its invite code (POST /backend/leagues/join): the field,
  * the reason under it when the code is wrong, and once joined a way to the
  * league. In Settings > Your leagues and, for someone in no league, above the
- * combined Leaderboard (#333). The caller gives it its heading.
+ * combined Leaderboard (#333). The caller gives it its heading, and may give the
+ * field a description (`describedBy`, an element's id).
  */
-export default function JoinLeagueForm({ user, onJoined }: { user: AccountUser; onJoined: (leagueId: string) => Promise<void> }) {
+export default function JoinLeagueForm({
+  user,
+  onJoined,
+  describedBy,
+}: {
+  user: AccountUser;
+  onJoined: (leagueId: string) => Promise<void>;
+  describedBy?: string;
+}) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +40,13 @@ export default function JoinLeagueForm({ user, onJoined }: { user: AccountUser; 
   const join = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    // Record match on `/` focuses this field for someone in no league (#339): Enter on it empty isn't a wrong code.
+    if (code.trim() === "") {
+      setResult(null);
+      setError("Enter the invite code");
+      input.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       const league = await joinLeague(code);
@@ -64,7 +80,7 @@ export default function JoinLeagueForm({ user, onJoined }: { user: AccountUser; 
             spellCheck={false}
             onChange={(event) => setCode(event.target.value)}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "join-code-error" : undefined}
+            aria-describedby={[describedBy, error ? "join-code-error" : null].filter(Boolean).join(" ") || undefined}
             className="font-stats lg:h-10 lg:text-sm"
           />
           <FieldError id="join-code-error" message={error} />
