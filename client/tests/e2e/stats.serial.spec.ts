@@ -45,9 +45,9 @@ test.describe("Hall of Fame", () => {
     }
     const upsets = stats.mostUpsets;
     await expect(card(page, "Most upsets")).toContainText(
-      upsets ? `${upsets.upsetCount} upset${upsets.upsetCount === 1 ? "" : "s"}` : "No data yet",
+      upsets ? `${upsets.upsetCount} upset${upsets.upsetCount === 1 ? "" : "s"}` : "No record yet.",
     );
-    await expect(page.getByText("No data yet")).toHaveCount(upsets ? 0 : 1);
+    await expect(page.getByText("No record yet.")).toHaveCount(upsets ? 0 : 1);
   });
 
   test("a more lopsided win takes over 'Most lopsided win'", async ({ page, players, record }) => {

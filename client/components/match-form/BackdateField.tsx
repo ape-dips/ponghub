@@ -17,7 +17,7 @@ export default function BackdateField({ onChange }: { onChange: (playedAt: strin
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:min-h-9"
+        className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
         aria-expanded={isOpen}
         aria-controls="backdate-panel"
       >

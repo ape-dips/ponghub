@@ -42,7 +42,7 @@ export const nameIndex = (...players: ApiPlayer[]) => new Map(players.map((p) =>
  */
 export const expectRows = async (page: Page, allMatches: Match[], names: Map<number, string>) => {
   if (allMatches.length === 0) {
-    await expect(page.getByText("No matches found for the selected players.")).toBeVisible();
+    await expect(page.getByText("No matches for these filters.")).toBeVisible();
     await expect(historyRows(page)).toHaveCount(0);
     return;
   }

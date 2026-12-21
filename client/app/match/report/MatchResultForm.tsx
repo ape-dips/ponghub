@@ -224,7 +224,11 @@ export default function MatchResultForm({
 
       <BackdateField onChange={setPlayedAt} />
 
-      {submitError && <p className="text-sm text-warning">{submitError}</p>}
+      {submitError && (
+        <p role="alert" className="text-sm text-warning">
+          {submitError}
+        </p>
+      )}
 
       <div className="flex flex-col gap-2">
         <Button type="submit" className="h-12 w-full text-base" disabled={isSubmitting || !hasPair || isTied}>
