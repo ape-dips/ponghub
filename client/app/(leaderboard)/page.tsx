@@ -11,12 +11,11 @@ import SeasonRecapBanner from "@/components/SeasonRecap";
 import { computeSeasonRecap } from "@/lib/seasonRecap";
 import CombinedLeaderboard from "./CombinedLeaderboard";
 import { leaderboardDisplay, type SearchParams } from "./displaySettings";
+import { homeMetadata } from "./metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Leaderboard | PongHub",
-};
+export const metadata: Metadata = homeMetadata;
 
 export default async function LeaderboardPage({
   params,

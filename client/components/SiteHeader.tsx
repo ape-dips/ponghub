@@ -4,6 +4,8 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLeagueHref, useLeaguePath } from "@/components/league/useLeague";
+import { useNavLeague, useRememberLeague } from "@/components/league/useNavLeague";
+import { joinFirstLink } from "@/components/league/joinFirst";
 import AuthControls from "./AuthControls";
 import LeagueSwitcher from "./league/LeagueSwitcher";
 import PongHubLogo from "./PongHubLogo";
@@ -19,6 +21,11 @@ import { isActive, record } from "./shell/navItems";
 export default function SiteHeader() {
   const pathname = useLeaguePath();
   const toHref = useLeagueHref();
+  useRememberLeague();
+  // Record match follows the user's league on a page of no league; in no league it points at joining one (#339).
+  const nav = useNavLeague();
+  const joinFirst = nav.target.kind === "join";
+  const recordName = nav.nameFor(record.name ?? record.label, record.href);
   const RecordIcon = record.icon;
   return (
     <header className="sticky top-0 z-40 w-full border-b border-primary/40 bg-background pt-[env(safe-area-inset-top)]">
@@ -34,9 +41,13 @@ export default function SiteHeader() {
         <DesktopNav />
         <div className="ml-auto flex min-w-0 items-center gap-3">
           <Link
-            href={toHref(record.href)}
+            href={nav.toHref(record.href)}
+            aria-label={recordName}
+            title={recordName}
+            {...(joinFirst ? joinFirstLink : {})}
             aria-current={isActive(record, pathname) ? "page" : undefined}
-            className={cn(buttonVariants({ size: "sm" }), "hidden rounded-full pl-3 lg:inline-flex")}
+            // In no league, Join above the table is the one filled action (design-principles, Mobile first §7).
+            className={cn(buttonVariants({ size: "sm", variant: joinFirst ? "outline" : "default" }), "hidden rounded-full pl-3 lg:inline-flex")}
           >
             <RecordIcon className="size-4" aria-hidden="true" strokeWidth={2.5} />
             {record.name}
