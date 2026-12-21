@@ -175,7 +175,7 @@ function SignInMethods() {
           </Row>
           {(hasGitHub || githubOffered) && (
           <Row>
-            <RowText title="GitHub" detail={hasGitHub ? "Connected" : "Not connected"} />
+            <RowText title="GitHub" detail={hasGitHub ? (details.githubLogin ? `Connected as ${details.githubLogin}` : "Connected") : "Not connected"} />
             <RowActions>
               {hasGitHub ? (
                 <Button

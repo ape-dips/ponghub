@@ -52,6 +52,7 @@ describe("GET /backend/auth/me", () => {
     expect(res.body).toEqual({
       user: expect.objectContaining({ id: await userId(lars), name: "Lars", siteAdmin: true }),
       signInMethods: ["password"],
+      githubLogin: null,
       soleAdminOf: [harstad.id],
     });
   });

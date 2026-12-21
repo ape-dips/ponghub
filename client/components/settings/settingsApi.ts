@@ -14,6 +14,8 @@ import { readUser, type AccountMembership, type AccountUser } from "@/components
 export type AccountDetails = {
   user: AccountUser;
   signInMethods: ("password" | "github")[];
+  /** The connected GitHub account's login, null when GitHub didn't say (#392). */
+  githubLogin: string | null;
   soleAdminOf: string[];
 };
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
@@ -58,6 +60,7 @@ export async function fetchAccountDetails(): Promise<AccountDetails> {
   return {
     user,
     signInMethods: Array.isArray(body.signInMethods) ? body.signInMethods : [],
+    githubLogin: typeof body.githubLogin === "string" ? body.githubLogin : null,
     soleAdminOf: Array.isArray(body.soleAdminOf) ? body.soleAdminOf : [],
   };
 }

@@ -31,6 +31,8 @@ export type AccountExport = {
 /** What the settings pages show of your own account (#325), beyond the session. */
 export type AccountOverview = {
   signInMethods: AccountExport["signInMethods"];
+  /** The login of the connected GitHub account (#392), or null: none connected, or GitHub didn't answer. */
+  githubLogin: string | null;
   /** The ids of the leagues where you're the only admin, so you can't leave them yet. */
   soleAdminOf: string[];
 };
@@ -88,9 +90,12 @@ export class SelfService {
     };
   }
 
-  async overview(user: UserRecord): Promise<AccountOverview> {
+  async overview(request: Request, user: UserRecord): Promise<AccountOverview> {
+    const accounts = await this.storage.authAccounts(user);
+    const github = accounts.find((a) => a.providerId === "github");
     return {
-      signInMethods: methodsOf(await this.storage.authAccounts(user)),
+      signInMethods: methodsOf(accounts),
+      githubLogin: github ? await (await betterAuthUsers()).githubLoginOf(request, github.id) : null,
       soleAdminOf: await this.soleAdminOf(user),
     };
   }

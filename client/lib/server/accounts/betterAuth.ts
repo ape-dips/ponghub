@@ -31,6 +31,8 @@ const UNUSED_PATHS = [
   // (DELETE /backend/auth/github), which calls Better Auth's unlinkAccount.
   "/unlink-account",
   "/list-accounts",
+  // Off over HTTP only: the server calls auth.api.accountInfo for the GitHub login
+  // in GET /backend/auth/me (#392), which disabledPaths doesn't affect.
   "/account-info",
   "/get-access-token",
   "/refresh-token",
