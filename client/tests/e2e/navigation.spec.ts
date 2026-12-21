@@ -30,6 +30,16 @@ test.describe("navigation", () => {
     }
   });
 
+  test("an unknown URL answers 404 with PongHub's own page and a way back to the Leaderboard", async ({ page }) => {
+    const response = await page.goto("/no-such-page", { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle("Page Not Found | PongHub");
+    await expect(page.getByRole("heading", { level: 1, name: "Could not find this page" })).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "Go to the Leaderboard" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
+  });
+
   test("legacy /standings redirects to the leaderboard", async ({ page }) => {
     await page.goto("/standings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");

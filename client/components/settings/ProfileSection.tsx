@@ -20,7 +20,8 @@ export default function ProfileSection() {
     <SettingsSection title="Profile">
       <NameForm user={user} />
       {user.email && (
-        <div className="flex flex-col gap-1">
+        // mt-2: a step more than the section's gap, so Email doesn't read as part of the name's Save.
+        <div className="mt-2 flex flex-col gap-1">
           <p className="text-sm font-medium">Email</p>
           <p className="break-words">{user.email}</p>
           <p className={HELP}>Used to sign in. Only admins of your leagues see it.</p>
