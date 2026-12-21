@@ -291,6 +291,9 @@ test.describe("tournament bracket", () => {
     await expect(page.getByText("Sign in to record match results.")).toBeVisible();
     await expectNotPlayable(card(page, s1, s4));
     await expect(page.getByRole("button", { name: "Delete tournament" })).toHaveCount(0);
+    // The hint's Sign in opens the sign-in dialog, so a phone needn't go back up to the header (#419).
+    await page.getByRole("main").getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 
   test("tapping a score selects it, so typing replaces the prefilled number", async ({
