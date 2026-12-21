@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { localWorkers, lowerPriority } from "@/scripts/local-load.mjs";
+import { localWorkers, lowerPriority, vitestWorkers } from "@/scripts/local-load.mjs";
 import { endTree, playwrightArgs, withBrowserSlot } from "@/scripts/run-playwright.mjs";
 
 describe("playwrightArgs", () => {
@@ -53,6 +53,24 @@ describe("localWorkers", () => {
 
   it("leaves CI to the config", () => {
     expect(localWorkers({ CI: "true", PONGHUB_LOCAL_WORKERS: "3" })).toBeUndefined();
+  });
+});
+
+describe("vitestWorkers", () => {
+  it("is 6 locally by default (#407: a thread per core peaked at 8.8 GB)", () => {
+    expect(vitestWorkers({})).toBe(6);
+  });
+
+  it("takes PONGHUB_VITEST_WORKERS", () => {
+    expect(vitestWorkers({ PONGHUB_VITEST_WORKERS: "10" })).toBe(10);
+  });
+
+  it.each(["0", "-1", "six", ""])("ignores PONGHUB_VITEST_WORKERS=%j", (value) => {
+    expect(vitestWorkers({ PONGHUB_VITEST_WORKERS: value })).toBe(6);
+  });
+
+  it("leaves CI to Vitest's default", () => {
+    expect(vitestWorkers({ CI: "true", PONGHUB_VITEST_WORKERS: "3" })).toBeUndefined();
   });
 });
 

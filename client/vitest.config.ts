@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+import { vitestWorkers } from "./scripts/local-load.mjs";
 
 export default defineConfig({
   resolve: {
@@ -22,6 +23,9 @@ export default defineConfig({
     // Worker threads instead of child processes: the full suite runs in ~12s
     // instead of ~60s on Windows, fast enough for agent hooks to run it all.
     pool: "threads",
+    // Locally at most PONGHUB_VITEST_WORKERS threads (default 6): one per core
+    // peaked at 8.8 GB with two agents on the laptop (#407).
+    maxWorkers: vitestWorkers(),
     coverage: {
       provider: "v8",
       include: ["app/**", "components/**", "lib/**", "features/**"],
