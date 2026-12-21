@@ -147,7 +147,7 @@ test.describe("settings, desktop", () => {
     await leagues.getByRole("button", { name: "Create league" }).click();
     await expect(leagues.getByText("Enter a name for the league")).toBeVisible();
     const name = `E2E Created ${unique()}`;
-    await leagues.getByLabel("Name").fill(name);
+    await leagues.getByLabel("Name", { exact: true }).fill(name);
     await leagues.getByRole("button", { name: "Create league" }).click();
     await expect(leagues.getByRole("status").filter({ hasText: `Created ${name}. You're its admin. Invite code:` })).toBeVisible();
     await expect(leagues.getByRole("link", { name: "Open its settings" })).toBeFocused();
