@@ -17,6 +17,7 @@ const ROUTES: { path: string; heading: RegExp; level?: number }[] = [
   { path: "/history", heading: /Match History/ },
   { path: "/stats", heading: /Hall of Fame/ },
   { path: "/whats-new", heading: /What's New/ },
+  { path: "/privacy", heading: /Privacy/ },
   { path: "/tournament", heading: /Tournaments/ },
 ];
 

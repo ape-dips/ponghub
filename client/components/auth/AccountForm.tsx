@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./AuthContext";
 import { useAccount } from "./AccountContext";
@@ -160,6 +161,17 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
         </Button>
       </div>
       <SocialSignInButtons providers={providers} opening={opening} busy={isSubmitting} onPick={(provider) => void continueWith(provider)} />
+      {providers.length > 0 ? (
+        <p className="text-center text-sm">
+          <Link
+            href="/privacy"
+            onClick={closeLogin}
+            className="inline-flex min-h-6 items-center text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            What PongHub stores about you
+          </Link>
+        </p>
+      ) : null}
       <p className="flex flex-wrap items-center justify-center gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground">
         {creating ? "Have an account?" : "No account yet?"}
         <Button type="button" variant="link" size="sm" className="px-1" onClick={switchMode} disabled={isSubmitting}>

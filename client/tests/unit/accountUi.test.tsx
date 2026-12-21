@@ -175,6 +175,30 @@ describe("with the accounts toggle on", () => {
     expect(within(dialog).queryByRole("button", { name: "Continue with GitHub" })).not.toBeInTheDocument();
   });
 
+  it("links to the privacy page where the provider buttons are, and closes the dialog on the way (#422)", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password", "google"] }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    await within(dialog).findByRole("button", { name: "Continue with Google" });
+    const link = within(dialog).getByRole("link", { name: "What PongHub stores about you" });
+    expect(link).toHaveAttribute("href", "/privacy");
+
+    fireEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("shows no privacy link without provider buttons", async () => {
+    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password"] }), "/backend/auth/session": () => json({ user: null }) });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    await waitFor(() => expect(within(dialog).getByLabelText("Email")).toBeInTheDocument());
+    expect(within(dialog).queryByRole("link", { name: "What PongHub stores about you" })).not.toBeInTheDocument();
+  });
+
   it("signs in with GitHub through Better Auth, back to this page (#359)", async () => {
     window.history.replaceState(null, "", "/players?season=2");
     let started: unknown = null;

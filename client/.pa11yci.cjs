@@ -23,6 +23,7 @@ const paths = [
   "/history",
   "/stats",
   "/whats-new",
+  "/privacy",
   "/tournament",
 ];
 
