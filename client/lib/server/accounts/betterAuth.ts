@@ -167,8 +167,8 @@ export const auth = betterAuth({
 
   // Every user gets a record in Redis under Better Auth's id (#354): the leagues
   // they're in, their players there, whether they're a site admin. Empty at first,
-  // or in the league of the invite code they signed up with (#355); currentUser()
-  // makes it too, for a user whose record is gone.
+  // or in the league of the invite code they signed up with, by email (#355) or
+  // GitHub (#393); currentUser() makes it too, for a user whose record is gone.
   databaseHooks: {
     user: {
       create: {
@@ -176,8 +176,8 @@ export const auth = betterAuth({
         // turned into a failed sign-up. currentUser() makes the record on first use.
         after: async (user, ctx) => {
           try {
-            const { setUpNewUser } = await import("@/lib/server/accounts/betterAuthSignUp");
-            await setUpNewUser(user, ctx?.path === "/sign-up/email" ? ctx.body : undefined);
+            const { newUserInvite, setUpNewUser } = await import("@/lib/server/accounts/betterAuthSignUp");
+            await setUpNewUser(user, await newUserInvite(ctx));
           } catch (error) {
             console.error("Could not save the account record of a new Better Auth user", error);
           }

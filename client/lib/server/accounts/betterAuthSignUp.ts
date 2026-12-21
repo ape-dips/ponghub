@@ -1,6 +1,6 @@
 import "server-only";
 
-import { APIError } from "better-auth/api";
+import { APIError, getOAuthState } from "better-auth/api";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
 import { GroupService } from "@/lib/server/groupService";
 import { UserService, parseName } from "@/lib/server/accounts/users";
@@ -8,11 +8,14 @@ import { clientIp } from "@/lib/server/services/loginAttempts";
 import { BadRequestError, TooManyRequestsError } from "@/lib/server/errors";
 import type { AuthUser } from "@/lib/server/accounts/betterAuthUsers";
 
-// What Better Auth's email sign-up does besides making the account (#355),
-// called from its hooks in betterAuth.ts: our name rules, and the invite code
-// the sign-up form sends next to the account. A wrong code is refused before the
-// account is made and counted against the IP, with joining a league (#262); a
-// right one joins that league once Better Auth has saved the user.
+// What Better Auth's sign-up does besides making the account (#355), called
+// from its hooks in betterAuth.ts: our name rules, and the invite code Create
+// account sends. At email sign-up the code comes next to the account: a wrong one
+// is refused before the account is made and counted against the IP, with joining
+// a league (#262); a right one joins that league once Better Auth has saved the
+// user. With GitHub (#393) it comes through the OAuth state (`additionalData`),
+// and GitHub has made the account by the time it's read: a wrong code is counted
+// the same way and joins nothing, and the dialog says so on the way back.
 
 /** The sign-up body as these hooks read it. Better Auth passes on fields it doesn't know. */
 type SignUpBody = Record<string, unknown> & { name?: unknown; password?: unknown; inviteCode?: unknown };
@@ -77,17 +80,48 @@ export async function checkSignUp(
   return { ...body, name };
 }
 
+/** Where a new user's invite code came from: checked already (email sign-up), or not yet (GitHub). */
+export type NewUserInvite = { code: string; checked: true } | { code: string; checked: false; request: Request | undefined };
+
+/**
+ * The invite code of the sign-up that made this user: the email sign-up's body,
+ * or what the dialog sent through GitHub's OAuth state (read in Better Auth's
+ * callback, `/callback/:id`). Better Auth's docs call
+ * that client data, so it's checked like any typed code. A blank code is none.
+ */
+export async function newUserInvite(ctx: { path?: string; body?: unknown; request?: Request } | null | undefined): Promise<NewUserInvite | null> {
+  if (ctx?.path === "/sign-up/email") {
+    const code = inviteCodeIn(ctx.body as SignUpBody | undefined);
+    return code ? { code, checked: true } : null;
+  }
+  // Only an OAuth callback has OAuth state; anywhere else getOAuthState() throws.
+  if (!ctx?.path?.startsWith("/callback/")) return null;
+  const code = inviteCodeIn((await getOAuthState()) ?? undefined);
+  return code ? { code, checked: false, request: ctx.request } : null;
+}
+
+/** The league a GitHub sign-up's code joins, counting a wrong one against the IP; null for a wrong code or a blocked IP. */
+async function checkedLeague(invite: NewUserInvite) {
+  if (invite.checked) return new GroupRegistry().findByInviteCode(invite.code);
+  try {
+    return await new GroupService().checkInviteCode(invite.code, invite.request ? clientIp(invite.request) : "unknown");
+  } catch (error) {
+    if (error instanceof BadRequestError || error instanceof TooManyRequestsError) return null;
+    throw error;
+  }
+}
+
 /**
  * After Better Auth saved a new user: their record in Redis (#354) and, with an
  * invite code, membership of that league with a player named after them (#332).
- * Only for a real new account: signing up with an email that has one makes no
- * user, so the existing account joins nothing. The code was checked a moment ago;
- * if the league changed it since, the account joins nothing.
+ * Only for a real new account: signing up with an email that has one, or GitHub
+ * signing in to an account that exists, makes no user, so that account joins
+ * nothing and the code isn't looked at. An email sign-up's code was checked a
+ * moment ago; if the league changed it since, the account joins nothing.
  */
-export async function setUpNewUser(user: AuthUser, body: SignUpBody | undefined): Promise<void> {
+export async function setUpNewUser(user: AuthUser, invite: NewUserInvite | null): Promise<void> {
   const record = await new UserService().ensureBetterAuthUser(user);
-  const code = inviteCodeIn(body);
-  if (!code) return;
-  const group = await new GroupRegistry().findByInviteCode(code);
+  if (!invite) return;
+  const group = await checkedLeague(invite);
   if (group) await new GroupService().join(record, group);
 }

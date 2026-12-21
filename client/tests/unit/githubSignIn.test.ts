@@ -35,6 +35,32 @@ describe("startGitHub", () => {
     });
   });
 
+  it("sends Create account's invite code through Better Auth's OAuth state, and marks a new account's return (#393)", async () => {
+    answers({ url: "https://github.com/login/oauth/authorize?state=s", redirect: true });
+
+    await startGitHub("signin", "/players", { inviteCode: " k7f2-abcd " });
+
+    expect(await sent()).toEqual({
+      path: "/backend/auth/sign-in/social",
+      method: "POST",
+      body: {
+        provider: "github",
+        callbackURL: "/players?github=signin",
+        errorCallbackURL: "/players?github=signin",
+        newUserCallbackURL: "/players?github=invite",
+        additionalData: { inviteCode: "k7f2-abcd" },
+      },
+    });
+  });
+
+  it("sends no invite code when the field is blank", async () => {
+    answers({ url: "https://github.com/login/oauth/authorize?state=s", redirect: true });
+
+    await startGitHub("signin", "/players", { inviteCode: "  " });
+
+    expect((await sent()).body).toEqual({ provider: "github", callbackURL: "/players?github=signin", errorCallbackURL: "/players?github=signin" });
+  });
+
   it("connects GitHub to the signed-in account", async () => {
     answers({ url: "https://github.com/login/oauth/authorize?state=s", redirect: true });
 
@@ -59,6 +85,15 @@ describe("githubReturn", () => {
       outcome: "done",
       title: "Signed in",
       href: "/players?season=2",
+    });
+  });
+
+  it("reads a new account made with an invite code, which the page checks against the session (#393)", () => {
+    expect(githubReturn("http://localhost:3000/players?github=invite")).toEqual({
+      outcome: "done",
+      title: "Signed in",
+      href: "/players",
+      withInviteCode: true,
     });
   });
 

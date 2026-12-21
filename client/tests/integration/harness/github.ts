@@ -77,14 +77,23 @@ export function configureGitHub() {
 type Browser = ReturnType<typeof makeBrowser>;
 type StartBody = { url?: string; redirect?: boolean; code?: string; message?: string };
 
+type StartOptions = {
+  link?: boolean;
+  callbackURL?: string;
+  /** Where Better Auth sends a new account instead of callbackURL. */
+  newUserCallbackURL?: string;
+  /** What the dialog sends through the OAuth state: Create account's invite code (#393). */
+  additionalData?: Record<string, unknown>;
+};
+
 /**
  * Starts GitHub sign-in as the dialog does (`signIn.social`), or connecting GitHub
  * to the signed-in account as Settings does (`linkSocial`), and returns where
  * Better Auth sends the browser.
  */
-export async function startGitHub(b: Browser, { link = false, callbackURL = "/settings/profile" } = {}) {
+export async function startGitHub(b: Browser, { link = false, callbackURL = "/settings/profile", ...extra }: StartOptions = {}) {
   const path = link ? "/backend/auth/link-social" : "/backend/auth/sign-in/social";
-  const res = await b.post<StartBody>(path, { provider: "github", callbackURL });
+  const res = await b.post<StartBody>(path, { provider: "github", callbackURL, ...extra });
   return { res, authorize: res.body?.url ? new URL(res.body.url) : null };
 }
 
@@ -95,7 +104,7 @@ export function returnFromGitHub(b: Browser, authorize: URL, code = "the-code") 
 }
 
 /** The whole round trip: start, GitHub approves, the callback. The answer is the callback's redirect. */
-export async function signInWithGitHub(b: Browser, options: { link?: boolean; callbackURL?: string } = {}) {
+export async function signInWithGitHub(b: Browser, options: StartOptions = {}) {
   const { res, authorize } = await startGitHub(b, options);
   if (!authorize) throw new Error(`GitHub sign-in didn't start: ${res.status} ${JSON.stringify(res.body)}`);
   return returnFromGitHub(b, authorize);

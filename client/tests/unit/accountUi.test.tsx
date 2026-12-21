@@ -219,16 +219,36 @@ describe("with the accounts toggle on", () => {
     expect(fetch.mock.calls.slice(before).map(([input]) => pathOf(input))).not.toContain("/backend/auth/status");
   });
 
-  it("says GitHub skips the invite code when creating an account", async () => {
-    serve({ "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }), "/backend/auth/session": () => json({ user: null }) });
+  it("sends the invite code typed in Create account with GitHub, and no hint under the button (#393)", async () => {
+    window.history.replaceState(null, "", "/players");
+    let started: unknown = null;
+    serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github"] }),
+      "/backend/auth/session": () => json({ user: null }),
+      "/backend/auth/sign-in/social": (init) => {
+        started = JSON.parse(String(init?.body));
+        return json({ url: "https://github.com/login/oauth/authorize", redirect: false });
+      },
+    });
     renderShell();
 
     fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign in" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Create account" }));
+    fireEvent.change(await within(dialog).findByLabelText("Invite code"), { target: { value: "k7f2-abcd" } });
+    const github = within(dialog).getByRole("button", { name: "Continue with GitHub" });
+    expect(github).not.toHaveAccessibleDescription();
+    fireEvent.click(github);
 
-    const github = await within(dialog).findByRole("button", { name: "Continue with GitHub" });
-    expect(github).toHaveAccessibleDescription("With GitHub, enter your invite code after signing in.");
+    await waitFor(() =>
+      expect(started).toEqual({
+        provider: "github",
+        callbackURL: "/players?github=signin",
+        errorCallbackURL: "/players?github=signin",
+        newUserCallbackURL: "/players?github=invite",
+        additionalData: { inviteCode: "k7f2-abcd" },
+      }),
+    );
   });
 
   it("takes GitHub's error out of the address it came back to", async () => {
