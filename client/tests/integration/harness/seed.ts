@@ -189,3 +189,18 @@ export async function holdWriteLock(groupId?: string): Promise<() => Promise<voi
 export function storedMoveMarker(): unknown {
   return fakeRedisStore.getRaw("groups:legacy-move");
 }
+
+/**
+ * The state a move of the legacy league leaves (#413, docs/move-legacy-league.md):
+ * its record of the move (`groups:legacy-move`) and the new league in the
+ * registry, with a first season. Without `finished`, a move still running.
+ */
+export function seedLegacyMove(id: string, { finished = true, name = "Tromsø" } = {}) {
+  const at = "2026-12-21T12:00:00.000Z";
+  fakeRedisStore.setRaw("groups:legacy-move", { id, name, inviteCode: "moved23code", startedAt: at, finishedAt: finished ? at : null });
+  const groups = ((fakeRedisStore.getRaw("groups") as { id: string }[] | undefined) ?? []).filter((g) => g.id !== "legacy");
+  fakeRedisStore.setRaw("groups", [...groups, { id, keyPrefix: `g:${id}:`, name, inviteCode: "moved23code", createdAt: at }]);
+  fakeRedisStore.setRaw(`g:${id}:seasons`, [
+    { id: 1, name: null, startDate: at, endDate: null, isActive: true, mmr: makeMmrConfig() },
+  ]);
+}

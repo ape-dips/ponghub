@@ -30,7 +30,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   expect: { timeout: 10_000 },
   outputDir: "test-results/accounts",
-  projects: [{ name: "accounts" }],
+  // Specs that change state every other spec sees (the legacy league's move,
+  // #414) are named *.serial.spec.ts and run alone afterwards, as in the main config.
+  projects: [
+    { name: "accounts", testIgnore: /\.serial\.spec\.ts$/ },
+    { name: "accounts-serial", testMatch: /\.serial\.spec\.ts$/, dependencies: ["accounts"], workers: 1 },
+  ],
   use: {
     baseURL,
     trace: "retain-on-failure",

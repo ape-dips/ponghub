@@ -10,7 +10,7 @@ import { currentWorktreeEnv } from "../../../scripts/worktree-env.mjs";
 // its admin or its creator, and makes an account a site admin (auth:site-admins, as the
 // Site admins settings page would, #325). Storage still says group (the `groups` registry, `g:<id>:` keys,
 // memberships' `groupId`). Everything else goes through the API. The only other e2e file that
-// knows storage keys.
+// knows storage keys. finishLegacyMove() records a finished move of the legacy league (#414).
 
 const redisUrl = () => process.env.REDIS_URL?.trim() || "redis://localhost:6379";
 /** The accounts e2e server's namespace (scripts/e2e-server.mjs --accounts). */
@@ -102,4 +102,27 @@ export async function makeSiteAdmin(userId: string): Promise<void> {
     ...(admins ?? []).filter((admin) => admin.userId !== userId),
     { userId, addedBy: "e2e", addedAt: new Date().toISOString() },
   ]);
+}
+
+const LEGACY_MOVE = "groups:legacy-move";
+
+/**
+ * Records a finished move of the legacy league to `league` (#413's script,
+ * docs/move-legacy-league.md), as the script leaves it: from now on every
+ * legacy league URL leads to `league` (#414). Only in *.serial.spec.ts, and
+ * undone with undoLegacyMove() afterwards.
+ */
+export async function finishLegacyMove(league: TestLeague): Promise<void> {
+  const at = new Date().toISOString();
+  await setJson(`${prefix()}${LEGACY_MOVE}`, { id: league.id, name: league.name, inviteCode: league.inviteCode, startedAt: at, finishedAt: at });
+}
+
+/** Forgets the move again: the legacy league is back where it was for the other specs. */
+export async function undoLegacyMove(): Promise<void> {
+  const client = await connect();
+  try {
+    await client.del(`${prefix()}${LEGACY_MOVE}`);
+  } finally {
+    await client.quit();
+  }
 }

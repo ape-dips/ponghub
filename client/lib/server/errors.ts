@@ -59,3 +59,13 @@ export class ServiceUnavailableError extends HttpError {
     super(503, message);
   }
 }
+
+/** 410: the legacy league moved to league `league` (#414). Its old routes answer this until #334 removes them. */
+export class GoneError extends HttpError {
+  league: string;
+
+  constructor(league: string) {
+    super(410, `This league has moved to /league/${league}. Reload the page.`);
+    this.league = league;
+  }
+}

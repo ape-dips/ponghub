@@ -29,10 +29,12 @@ league id and changes nothing. Run again after it stopped half way, it finishes 
 
 ## Before you start
 
-- **Ship the code that reads the new league.** Until #334 drops the legacy league from the code, the
-  app still shows an empty legacy league next to the moved one, the old URLs show nothing, and a
-  match recorded there lands in the old keys again. So run the move in the same quiet window as the
-  #334 deploy. The new league's id is in `groups:legacy-move` once the move starts.
+- **Ship the code that follows the move (#414) first.** With it, once the move has finished (and the
+  `accounts` toggle is on), the old URLs redirect (308) to the same page in the new league, the old
+  `/backend/...` league routes answer 410 so nothing lands in the old keys, and the legacy league is
+  gone from the switcher, the combined Leaderboard and the league lists. Without it the app would
+  still show an empty legacy league next to the moved one. #334 later drops the legacy league from
+  the code. The new league's id is in `groups:legacy-move` once the move starts.
 - **The backup must follow the data.** `kv-backup.yml` exports the legacy league
   (`GET /backend/admin/export`). After the move that's empty, and the nightly backup would write an
   empty `data_archive/season-unknown/`. Until #334 changes the export, disable the workflow after
@@ -78,7 +80,8 @@ All commands run from `client/`.
    ```
    It ends with `Done: the legacy league is now <id>.` Note the id.
 
-5. **Deploy #334** (the redirects and the code without the legacy league), if it isn't out yet.
+5. **Check the redirects** (#414, deployed before you start): `https://ponghub.no/players` opens
+   `/league/<id>/players`, and `/` is still the combined Leaderboard, without the legacy league.
 
 6. **Check.**
    - `pnpm league:move-legacy -- --target production` says it was already moved to `<id>` and
