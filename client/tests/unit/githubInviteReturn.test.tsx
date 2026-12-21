@@ -48,10 +48,12 @@ afterEach(() => {
 });
 
 describe("back from a GitHub sign-up with an invite code", () => {
-  it("says signed in when the account joined the league, and takes the mark out of the address", async () => {
+  it("says the account was made and joined the league, and takes the mark out of the address", async () => {
     backFromGitHub("/players?github=invite", [harstad]);
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed in", expect.objectContaining({ id: "social-return" })));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Account created", expect.objectContaining({ id: "social-return", description: "Signed in as lars@github.test." })),
+    );
     expect(toast.error).not.toHaveBeenCalled();
     expect(`${window.location.pathname}${window.location.search}`).toBe("/players");
   });
@@ -62,17 +64,57 @@ describe("back from a GitHub sign-up with an invite code", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not join the league", {
         id: "social-return",
-        description: "You're signed in. Check the invite code with your league's admin and enter it again under Join a league on the Leaderboard.",
+        description:
+          "Account created for lars@github.test, but the invite code joined no league. Check it with your league's admin and enter it again under Join a league on the Leaderboard.",
         duration: 10000,
       }),
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
+});
 
-  it("doesn't look at leagues after a plain GitHub sign-in", async () => {
+// A first sign-in with a provider from either mode of the dialog makes an account (#423): the
+// return is marked `<provider>=new`, whether or not a code was typed.
+describe("back from a first sign-in with a provider, no invite code", () => {
+  it.each(["github", "google", "microsoft"])("says an account was made with %s, and where to join a league", async (provider) => {
+    backFromGitHub(`/players?${provider}=new`, []);
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Account created",
+        expect.objectContaining({
+          id: "social-return",
+          description: "Signed in as lars@github.test. To join a league, use an invite code under Join a league on the Leaderboard.",
+          duration: 10000,
+        }),
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(`${window.location.pathname}${window.location.search}`).toBe("/players");
+  });
+
+  it("doesn't send anyone to a league prompt they don't need when the account is already in one", async () => {
+    backFromGitHub("/players?github=new", [harstad]);
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Account created", expect.objectContaining({ description: "Signed in as lars@github.test." })),
+    );
+  });
+});
+
+describe("back from a sign-in or Connect that made no account", () => {
+  it("says only Signed in after a returning sign-in, even in no league", async () => {
     backFromGitHub("/players?github=signin", []);
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed in", expect.anything()));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed in", expect.objectContaining({ id: "social-return" })));
+    expect(vi.mocked(toast.success).mock.calls[0][1]).not.toHaveProperty("description");
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("says GitHub connected, not Account created, after Connect in Settings", async () => {
+    backFromGitHub("/settings/profile?github=connect", []);
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("GitHub connected", expect.anything()));
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 });

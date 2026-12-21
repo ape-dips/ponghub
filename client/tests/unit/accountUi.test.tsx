@@ -198,6 +198,7 @@ describe("with the accounts toggle on", () => {
         provider: "github",
         callbackURL: "/players?season=2&github=signin",
         errorCallbackURL: "/players?season=2&github=signin",
+        newUserCallbackURL: "/players?season=2&github=new",
       }),
     );
   });
@@ -272,7 +273,12 @@ describe("with the accounts toggle on", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Continue with Microsoft" }));
     await waitFor(() =>
-      expect(started).toEqual({ provider: "microsoft", callbackURL: "/players?microsoft=signin", errorCallbackURL: "/players?microsoft=signin" }),
+      expect(started).toEqual({
+        provider: "microsoft",
+        callbackURL: "/players?microsoft=signin",
+        errorCallbackURL: "/players?microsoft=signin",
+        newUserCallbackURL: "/players?microsoft=new",
+      }),
     );
     const opening = within(dialog).getByRole("button", { name: "Opening Microsoft…" });
     expect(opening.querySelector("svg")?.getAttribute("class")).toContain("motion-safe:animate-spin");

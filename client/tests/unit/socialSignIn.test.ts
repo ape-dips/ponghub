@@ -31,7 +31,12 @@ describe("startGitHub", () => {
     expect(await sent()).toEqual({
       path: "/backend/auth/sign-in/social",
       method: "POST",
-      body: { provider: "github", callbackURL: "/players?season=2&github=signin", errorCallbackURL: "/players?season=2&github=signin" },
+      body: {
+        provider: "github",
+        callbackURL: "/players?season=2&github=signin",
+        errorCallbackURL: "/players?season=2&github=signin",
+        newUserCallbackURL: "/players?season=2&github=new",
+      },
     });
   });
 
@@ -53,12 +58,25 @@ describe("startGitHub", () => {
     });
   });
 
-  it("sends no invite code when the field is blank", async () => {
+  it("sends no invite code when the field is blank, and still marks a new account's return (#423)", async () => {
     answers({ url: "https://github.com/login/oauth/authorize?state=s", redirect: true });
 
     await startGitHub("signin", "/players", { inviteCode: "  " });
 
-    expect((await sent()).body).toEqual({ provider: "github", callbackURL: "/players?github=signin", errorCallbackURL: "/players?github=signin" });
+    expect((await sent()).body).toEqual({
+      provider: "github",
+      callbackURL: "/players?github=signin",
+      errorCallbackURL: "/players?github=signin",
+      newUserCallbackURL: "/players?github=new",
+    });
+  });
+
+  it.each(["google", "microsoft"] as const)("marks a new %s account's return the same way (#423)", async (provider) => {
+    answers({ url: "https://provider.test/authorize?state=s", redirect: true });
+
+    await startSocial(provider, "signin", "/players");
+
+    expect((await sent()).body).toMatchObject({ provider, newUserCallbackURL: `/players?${provider}=new` });
   });
 
   it("connects GitHub to the signed-in account", async () => {
@@ -91,9 +109,19 @@ describe("socialReturn", () => {
   it("reads a new account made with an invite code, which the page checks against the session (#393)", () => {
     expect(socialReturn("http://localhost:3000/players?github=invite")).toEqual({
       outcome: "done",
-      title: "Signed in",
+      title: "Account created",
       href: "/players",
+      created: true,
       withInviteCode: true,
+    });
+  });
+
+  it("reads a new account made without an invite code (#423)", () => {
+    expect(socialReturn("http://localhost:3000/players?season=2&microsoft=new")).toEqual({
+      outcome: "done",
+      title: "Account created",
+      href: "/players?season=2",
+      created: true,
     });
   });
 

@@ -93,6 +93,28 @@ describe("a GitHub sign-up with an invite code", () => {
   });
 });
 
+describe("the return of a GitHub sign-in without an invite code (#423)", () => {
+  // Every start asks for a new account's return marked `github=new`, so the page can say an account was made.
+  const START = { callbackURL: "/players?github=signin", newUserCallbackURL: "/players?github=new" };
+
+  it("sends a new account to the new-account mark", async () => {
+    const who = browser({ ip: IP });
+
+    const res = await signInWithGitHub(who, START);
+
+    expect(res.headers.get("location")).toBe("/players?github=new");
+    expect(await memberships(who)).toEqual([]);
+  });
+
+  it("sends an account that exists to the plain sign-in mark", async () => {
+    await signInWithGitHub(browser(), START);
+
+    const res = await signInWithGitHub(browser({ ip: IP }), START);
+
+    expect(res.headers.get("location")).toBe("/players?github=signin");
+  });
+});
+
 describe("a GitHub sign-in to an account that exists", () => {
   it("doesn't join the league of the code typed in Create account", async () => {
     const harstad = await createLeague(await siteAdmin());
