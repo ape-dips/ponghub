@@ -6,7 +6,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { createStore, useStore, type Store } from "@/lib/store";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
-import { githubReturn } from "./githubSignIn";
+import { INVITE_UNUSED, githubReturn, type GitHubReturn } from "./githubSignIn";
 import { AccountFormError } from "./authErrors";
 import { VERIFY_NOTICES, verifyReturn, type VerifyNotice } from "./emailVerification";
 
@@ -67,6 +67,17 @@ export function useAccount(): AccountContextValue {
 }
 
 const toastOptions = { className: "text-base", duration: 2000 };
+
+/**
+ * Signed in with GitHub (#359). A new account made with an invite code (#393)
+ * joined that league, or nothing for a wrong code: then it says why, and where
+ * to enter the code again.
+ */
+function sayGitHubWorked(back: Extract<GitHubReturn, { outcome: "done" }>, user: AccountUser) {
+  if (back.withInviteCode && user.memberships.length === 0) {
+    toast.error(INVITE_UNUSED.title, { id: "github-return", description: INVITE_UNUSED.reason, duration: 10000 });
+  } else toast.success(back.title, { ...toastOptions, id: "github-return" });
+}
 
 /** This page, where a verification link returns to. */
 const here = () => `${window.location.pathname}${window.location.search}`;
@@ -129,7 +140,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!live) return;
         store.set({ user: current, status: "ready" });
         // Only a session says it worked; the mark alone is just an address.
-        if (current && fromGitHub?.outcome === "done") toast.success(fromGitHub.title, { ...toastOptions, id: "github-return" });
+        if (current && fromGitHub?.outcome === "done") sayGitHubWorked(fromGitHub, current);
         // The link signs in the browser that opens it. Opened before or in
         // another browser, it has verified the email but signed nobody in here.
         if (fromEmail?.outcome === "done") {

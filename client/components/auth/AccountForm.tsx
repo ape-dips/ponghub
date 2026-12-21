@@ -23,7 +23,8 @@ type FormError = { field: AccountField | null; message: string };
  * duplicate its rules. Its reason shows under the field at fault, which
  * takes focus (#298); a reason about no field shows above the buttons.
  * Continue with GitHub (#359), where the server offers it, signs in or creates
- * the account on GitHub and comes back to this page.
+ * the account on GitHub and comes back to this page. On Create account it takes
+ * the invite code along (#393): a new account joins that league.
  */
 type AccountFormProps = {
   mode: AccountFormMode;
@@ -53,7 +54,6 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
   const form = useRef<HTMLFormElement>(null);
   const creating = mode === "create";
   const githubOffered = useGitHubOffered();
-  const githubHintId = useId();
   const [openingGitHub, setOpeningGitHub] = useState(false);
 
   // Stays busy until the browser has left for GitHub.
@@ -62,7 +62,7 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
     setIsSubmitting(true);
     setOpeningGitHub(true);
     try {
-      await startGitHub("signin", `${window.location.pathname}${window.location.search}`);
+      await startGitHub("signin", `${window.location.pathname}${window.location.search}`, { inviteCode: creating ? values.inviteCode : "" });
     } catch {
       setError({ field: null, message: "Could not sign in with GitHub. Try again." });
       setIsSubmitting(false);
@@ -157,16 +157,10 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
             className="w-full"
             onClick={() => void continueWithGitHub()}
             aria-disabled={isSubmitting || undefined}
-            aria-describedby={creating ? githubHintId : undefined}
           >
             <GitHubMark />
             {openingGitHub ? "Opening GitHub…" : "Continue with GitHub"}
           </Button>
-          {creating ? (
-            <p id={githubHintId} className="text-sm text-muted-foreground">
-              With GitHub, enter your invite code after signing in.
-            </p>
-          ) : null}
         </div>
       ) : null}
       <p className="flex flex-wrap items-center justify-center gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground">
