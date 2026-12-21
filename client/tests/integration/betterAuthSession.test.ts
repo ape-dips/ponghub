@@ -80,7 +80,7 @@ describe("GET /backend/auth/session", () => {
     const res = await session(kari);
 
     expect(res.status).toBe(200);
-    expect(res.body.user!.memberships).toEqual([{ leagueId: harstad.id, name: harstad.name, role: "member" }]);
+    expect(res.body.user!.memberships).toEqual([{ leagueId: harstad.id, name: harstad.name, role: "member", playerId: expect.any(Number) }]);
   });
 });
 
@@ -133,7 +133,7 @@ describe("the account record in Redis", () => {
       memberships: [],
     });
     expect((await join(kari, harstad.inviteCode)).status).toBe(200);
-    expect((await session(kari)).body.user!.memberships).toEqual([{ leagueId: harstad.id, name: harstad.name, role: "member" }]);
+    expect((await session(kari)).body.user!.memberships).toEqual([{ leagueId: harstad.id, name: harstad.name, role: "member", playerId: expect.any(Number) }]);
   });
 
   it("is what PONGHUB_SITE_ADMINS names with user:<Better Auth id>", async () => {

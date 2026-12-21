@@ -28,7 +28,7 @@ describe("joining a league", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.body).toEqual({ league: { leagueId: harstad.id, name: "Harstad", role: "member" } });
-    expect(await memberships(nora)).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member" }]);
+    expect(await memberships(nora)).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member", playerId: expect.any(Number) }]);
   });
 
   it("does nothing more when the user is already in the league, and keeps an admin an admin", async () => {
@@ -88,7 +88,7 @@ describe("signing up with an invite code", () => {
     const res = await nora.signUp({ inviteCode: harstad.inviteCode });
 
     expect(res.status).toBe(200);
-    expect(res.body.user?.memberships).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member" }]);
+    expect(res.body.user?.memberships).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member", playerId: expect.any(Number) }]);
     expect(await memberships(nora)).toEqual(res.body.user?.memberships);
   });
 

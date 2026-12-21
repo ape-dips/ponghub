@@ -3,6 +3,10 @@
 import { useState } from "react";
 import type { MmrConfig } from "@/lib/types";
 import { leaderboardRowKey, type CombinedLeague } from "@/lib/leaderboardRows";
+import { useSignedInUser } from "@/components/auth/AccountContext";
+import { useLeagueId } from "@/components/league/useLeague";
+import { LEGACY_LEAGUE_ID } from "@/lib/leaguePaths";
+import { phoneShownKeys, yourRowKeys } from "@/lib/leaderboardYou";
 import { DEFAULT_SORT, nextSort, sortRows, type SortKey } from "@/lib/leaderboardSort";
 import { cn } from "@/lib/utils";
 import LeaderboardRow from "./LeaderboardRow";
@@ -21,7 +25,7 @@ type LeaderboardTableProps = {
   leagues?: CombinedLeague[];
 };
 
-/** Phones show this many rows until "Show all", so recent matches sit near the top. */
+/** Phones show this many rows until "Show all", so recent matches sit near the top (and your own row, after them, #312). */
 export const PHONE_TOP = 10;
 
 const headClass = "font-stats text-xs uppercase tracking-widest text-muted-foreground [&>th]:py-2 [&>th]:font-medium";
@@ -45,6 +49,11 @@ export default function LeaderboardTable({
   const [expanded, setExpanded] = useState(false);
   const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const sorted = sortRows(rows, sort);
+  // Your own row (#312): from the session, so only once it has loaded; nothing for signed out or accounts off.
+  const user = useSignedInUser();
+  const leagueId = useLeagueId() ?? LEGACY_LEAGUE_ID;
+  const yours = yourRowKeys(user?.memberships ?? null, leagues ? null : leagueId);
+  const phoneShown = phoneShownKeys(sorted.map(leaderboardRowKey), yours, PHONE_TOP);
   const header = { sort, onSort };
   const mmrByLeague = new Map(leagues?.map((league) => [league.id, league.mmrConfig ?? undefined]));
 
@@ -79,16 +88,18 @@ export default function LeaderboardTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {sorted.map((row, index) => {
+          {sorted.map((row) => {
+            const key = leaderboardRowKey(row);
             const lastPlayed = row.lastPlayedAt ? new Date(row.lastPlayedAt).getTime() : null;
             const recentlyActive = lastPlayed !== null && lastPlayed >= lastPlayedCutoff;
             return (
               <LeaderboardRow
-                key={leaderboardRowKey(row)}
+                key={key}
                 row={row}
-                className={cn(index >= PHONE_TOP && !expanded && "max-sm:hidden")}
+                isYou={yours.has(key)}
+                className={cn(!phoneShown.has(key) && !expanded && "max-sm:hidden")}
                 onHotStreak={row.currentWinStreak >= streakThreshold && recentlyActive}
-                seasonWins={seasonWinsByPlayerId[leaderboardRowKey(row)] ?? []}
+                seasonWins={seasonWinsByPlayerId[key] ?? []}
                 totalsVisible={totalsVisible}
                 mmrConfig={row.league && leagues ? mmrByLeague.get(row.league.id) : mmrConfig}
                 showLeague={leagues !== undefined}

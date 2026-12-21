@@ -13,7 +13,7 @@ beforeAll(migrateAuthDatabase);
 import { linkSince, outboxSize } from "./outbox";
 import { testPassword } from "../../fixtures/passwords";
 
-export type Membership = { leagueId: string; name: string; role: "admin" | "member" };
+export type Membership = { leagueId: string; name: string; role: "admin" | "member"; playerId?: number };
 export type AccountUser = { id: string; name: string; email: string | null; siteAdmin: boolean; memberships: Membership[] };
 export type AccountBody = { user?: AccountUser | null; error?: string };
 /** What Better Auth answers when it refuses: its error code and message. */
