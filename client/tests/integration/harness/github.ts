@@ -34,6 +34,8 @@ export function fakeGitHub(initial: Options = {}) {
   let options: Options = { user: LARS, emails: LARS_EMAILS, ...initial };
   const tokenRequests: URLSearchParams[] = [];
   let profileRequests = 0;
+  // A fake set up before this one (fakeOidc, for a test with every provider) answers the URLs that aren't GitHub's.
+  const earlier = vi.isMockFunction(globalThis.fetch) ? vi.mocked(globalThis.fetch).getMockImplementation() : undefined;
 
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const pwned = answerPwnedPasswords(input, init);
@@ -51,6 +53,7 @@ export function fakeGitHub(initial: Options = {}) {
       return Response.json({ ...options.user, avatar_url: "https://avatars.test/1" });
     }
     if (url.href === "https://api.github.com/user/emails") return Response.json(options.emails ?? []);
+    if (earlier) return earlier(input, init);
     throw new Error(`Unexpected fetch in a test: ${url.href}`);
   });
 

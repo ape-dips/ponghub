@@ -27,11 +27,10 @@ import { providerCredentials } from "@/lib/server/accounts/socialProviders";
 const CLIENT_IP_HEADER = "x-vercel-forwarded-for";
 
 /** What Better Auth's endpoints we don't use yet answer: 404. Each comes back with its issue. */
+// Your sign-in methods (#361) are on: Settings > Profile lists them (/list-accounts),
+// connects one (/link-social) and disconnects one (/unlink-account, never the last,
+// and only from a session signed in within the last day).
 const UNUSED_PATHS = [
-  // Your sign-in methods (#361). Disconnecting GitHub is our own route for now
-  // (DELETE /backend/auth/github), which calls Better Auth's unlinkAccount.
-  "/unlink-account",
-  "/list-accounts",
   // Off over HTTP only: the server calls auth.api.accountInfo for the GitHub login
   // in GET /backend/auth/me (#392), which disabledPaths doesn't affect.
   "/account-info",

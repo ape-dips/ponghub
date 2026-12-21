@@ -7,10 +7,11 @@ import { isSiteAdmin } from "@/lib/server/accounts/siteAdmins";
 import { AccountStorage, type AuthAccount, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
 import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
-import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from "@/lib/server/errors";
+import { BadRequestError, ConflictError, UnauthorizedError } from "@/lib/server/errors";
 
-// Your own account (#324): what you can download about it, disconnecting GitHub
-// and deleting it. Renaming is in UserService (users.ts).
+// Your own account (#324): what you can download about it and deleting it.
+// Renaming is in UserService (users.ts). Your sign-in methods (#361) are Better
+// Auth's own endpoints (list-accounts, link-social, unlink-account).
 
 export type AccountExport = {
   exportedAt: string;
@@ -100,19 +101,6 @@ export class SelfService {
       githubLogin: github ? await (await betterAuthUsers()).githubLoginOf(request, github.id) : null,
       soleAdminOf: await this.soleAdminOf(user),
     };
-  }
-
-  /**
-   * Disconnects GitHub from the request's signed-in user (#324, #359): 404 when
-   * none is connected, 409 when it's their only way to sign in. Better Auth's
-   * unlinkAccount removes it.
-   */
-  async disconnectGitHub(request: Request, user: UserRecord): Promise<void> {
-    const accounts = await this.storage.authAccounts(user);
-    const github = accounts.find((a) => a.providerId === "github");
-    if (!github) throw new NotFoundError("No GitHub account is connected");
-    if (accounts.length === 1) throw new ConflictError("GitHub is the only way to sign in to this account");
-    await (await betterAuthUsers()).unlinkAuthAccount(request, github.id);
   }
 
   /**

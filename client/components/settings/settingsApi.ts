@@ -67,8 +67,6 @@ export async function fetchAccountDetails(): Promise<AccountDetails> {
 
 export const renameAccount = (name: string) => withUser(call("PATCH", "/auth/me", "Could not save your name", { name }));
 
-export const disconnectGitHub = () => withUser(call("DELETE", "/auth/github", "Could not disconnect GitHub"));
-
 export const deleteAccount = (confirm: string) => call<void>("DELETE", "/auth/me", "Could not delete the account", { confirm });
 
 export const leaveLeague = (leagueId: string, userId: string) =>

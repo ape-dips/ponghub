@@ -3,8 +3,8 @@
 import { useAuth } from "./AuthContext";
 
 /**
- * Sign in with Google, Microsoft (#360) or GitHub (#359), and connecting GitHub
- * in Settings, through Better Auth's client
+ * Sign in with Google, Microsoft (#360) or GitHub (#359), and connecting one
+ * in Settings (#361), through Better Auth's client
  * (https://better-auth.com/docs/concepts/oauth). Its client sends the browser on
  * to the provider, and the provider back to `returnTo`, marked
  * `<provider>=<action>` (`github=signin`); a failure adds Better Auth's `error`
@@ -48,19 +48,26 @@ export const startGitHub = (action: SocialAction, returnTo: string, options: { i
 // Better Auth's codes (better-auth/dist/oauth2/errors.mjs). account_not_linked
 // says nothing about whether the email has an account here, and neither do we.
 const GITHUB_VERIFY_EMAIL = "Add and verify an email in your GitHub settings, then try again.";
+// Connecting in Settings (#361): Better Auth links only an email the provider verified.
+// Microsoft's never counts as verified (lib/server/accounts/betterAuth.ts), so it's always refused.
+export const MICROSOFT_REFUSED = "Microsoft can't be connected to an account that already exists.";
+const UNABLE_TO_LINK = (name: string, where: string) => `${name} hasn't verified that account's email. Verify it in ${where}, then try again.`;
 const REASONS: Record<SocialProvider, Record<string, string>> = {
   github: {
     account_not_linked: "Verify your email on GitHub, or sign in with your email and password and connect GitHub in Settings > Profile.",
     email_not_found: GITHUB_VERIFY_EMAIL,
     email_not_verified: GITHUB_VERIFY_EMAIL,
+    unable_to_link_account: UNABLE_TO_LINK("GitHub", "your GitHub settings"),
   },
   google: {
     account_not_linked: "Verify your email in your Google account, or sign in with your password or the button you used before.",
+    unable_to_link_account: UNABLE_TO_LINK("Google", "your Google account"),
   },
   // Microsoft never links by email (#364): its email is never verified by Microsoft.
   microsoft: {
     account_not_linked: "Microsoft can't sign in to an account made another way. Sign in with your password or the button you used before.",
     email_not_found: "Your Microsoft account has no email address. Sign in another way.",
+    unable_to_link_account: MICROSOFT_REFUSED,
   },
 };
 
@@ -116,9 +123,4 @@ export function socialReturn(href: string): SocialReturn | null {
 export function useOfferedProviders(): SocialProvider[] {
   const methods = useAuth().signInMethods;
   return SOCIAL_PROVIDERS.filter((provider) => methods.includes(provider));
-}
-
-/** Whether the server offers GitHub sign-in. */
-export function useGitHubOffered(): boolean {
-  return useAuth().signInMethods.includes("github");
 }

@@ -153,7 +153,6 @@ describe("endpoints we don't use yet", () => {
     ["POST", "/backend/auth/delete-user"],
     ["GET", "/backend/auth/list-sessions"],
     ["POST", "/backend/auth/revoke-other-sessions"],
-    ["GET", "/backend/auth/list-accounts"],
     ["POST", "/backend/auth/link-social"],
   ] as const)("%s %s answers 404", async (method, path) => {
     const res = await emailBrowser().send(method, path, method === "GET" ? undefined : {});

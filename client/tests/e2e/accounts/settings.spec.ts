@@ -68,6 +68,23 @@ test.describe("settings, desktop", () => {
     }
   });
 
+  test("sign-in methods: an account's only method can't be removed, and says why (#361)", async ({ page, baseURL }) => {
+    await signUp(page, baseURL!, "methods");
+    await page.goto("/settings/profile");
+
+    // No social sign-in is set up on this server: the list is the password alone.
+    const methods = section(page, "Profile").getByRole("list");
+    await expect(methods.getByRole("listitem")).toHaveCount(1);
+    const remove = methods.getByRole("button", { name: "Remove password" });
+    await expect(remove).toHaveAttribute("aria-disabled", "true");
+    await expect(remove).toHaveAccessibleDescription("Your password is your only way to sign in, so it stays.");
+    // Playwright won't click an aria-disabled button; a keyboard user can still press it.
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await expect(methods.getByRole("group")).toHaveCount(0);
+    await expectNoA11yViolations(page);
+  });
+
   test("appearance picks a theme for this device", async ({ page, baseURL }) => {
     await signUp(page, baseURL!, "theme");
     await page.goto("/settings/appearance");
