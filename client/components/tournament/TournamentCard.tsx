@@ -38,7 +38,7 @@ export function TournamentCard({ tournament, players }: TournamentCardProps) {
             <span className="min-w-0 truncate" title={winner}>{`Winner: ${winner}`}</span>
           </p>
         ) : (
-          playable.length > 0 && <p className="font-stats text-xs text-muted-foreground">{`${played}/${playable.length} played`}</p>
+          playable.length > 0 && <p className="font-stats text-xs leading-5 text-muted-foreground">{`${played}/${playable.length} played`}</p>
         )}
       </div>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />

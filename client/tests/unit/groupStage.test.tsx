@@ -50,3 +50,26 @@ describe("GroupTable columns", () => {
     expect(cells(1)).toEqual(["2", "Ida", "0", "0", "0", "0", "0"]);
   });
 });
+
+describe("GroupTable on a phone and for screen readers (#419)", () => {
+  it("keeps four columns on a phone: rank, player, won and point difference", () => {
+    renderGroup(1);
+    const phone = [...document.querySelectorAll("thead th")].filter((th) => !th.classList.contains("hidden"));
+    expect(phone.map((th) => th.textContent)).toEqual(["#", "Player", "W", "P±"]);
+  });
+
+  it("names the qualifying-place mark for screen readers and in a tooltip", () => {
+    const rows = [...renderGroup(1)];
+    const marks = rows.map((row) => row.querySelector('[role="img"]'));
+    expect(marks.map((mark) => [mark?.getAttribute("aria-label"), mark?.getAttribute("title")])).toEqual([
+      ["In a qualifying place", "In a qualifying place"],
+      ["In a qualifying place", "In a qualifying place"],
+    ]);
+  });
+
+  it("says what the difference columns mean, phones only the one they show", () => {
+    renderGroup(1);
+    expect(document.querySelector("[data-key='phone']")?.textContent).toBe("P± is point difference.");
+    expect(document.querySelector("[data-key='wide']")?.textContent).toBe("G± is game difference, P± point difference.");
+  });
+});
