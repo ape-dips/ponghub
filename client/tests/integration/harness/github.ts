@@ -24,6 +24,8 @@ type Options = {
   emails?: GitHubEmail[];
   /** Body of the token endpoint's answer when it refuses the code. */
   tokenError?: Record<string, string>;
+  /** How GET /user fails after sign-in (#392): an HTTP status, or "hang" for no answer at all. */
+  profileFailure?: number | "hang";
 };
 
 const urlOf = (input: Parameters<typeof fetch>[0]) => new URL(input instanceof Request ? input.url : String(input));
@@ -31,6 +33,7 @@ const urlOf = (input: Parameters<typeof fetch>[0]) => new URL(input instanceof R
 export function fakeGitHub(initial: Options = {}) {
   let options: Options = { user: LARS, emails: LARS_EMAILS, ...initial };
   const tokenRequests: URLSearchParams[] = [];
+  let profileRequests = 0;
 
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const pwned = answerPwnedPasswords(input, init);
@@ -41,13 +44,22 @@ export function fakeGitHub(initial: Options = {}) {
       if (options.tokenError) return Response.json(options.tokenError);
       return Response.json({ access_token: `gho_${options.user!.id}`, token_type: "bearer", scope: "read:user,user:email" });
     }
-    if (url.href === "https://api.github.com/user") return Response.json({ ...options.user, avatar_url: "https://avatars.test/1" });
+    if (url.href === "https://api.github.com/user") {
+      profileRequests += 1;
+      if (options.profileFailure === "hang") return new Promise<Response>(() => {});
+      if (options.profileFailure) return Response.json({ message: "Bad credentials" }, { status: options.profileFailure });
+      return Response.json({ ...options.user, avatar_url: "https://avatars.test/1" });
+    }
     if (url.href === "https://api.github.com/user/emails") return Response.json(options.emails ?? []);
     throw new Error(`Unexpected fetch in a test: ${url.href}`);
   });
 
   return {
     tokenRequests,
+    /** How many times the app has asked GET /user. */
+    get profileRequests() {
+      return profileRequests;
+    },
     /** Changes who GitHub answers as from now on. */
     set(next: Options) {
       options = { user: LARS, emails: LARS_EMAILS, ...next };

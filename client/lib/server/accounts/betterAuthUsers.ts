@@ -46,6 +46,38 @@ export async function authAccountsOf(userId: string): Promise<AuthAccount[]> {
   return accounts.map(({ id, providerId, accountId }) => ({ id, providerId, accountId }));
 }
 
+/** How long Settings waits for GitHub to name the connected account (#392). */
+export const GITHUB_LOGIN_TIMEOUT_MS = 3000;
+
+/**
+ * The GitHub login of one of the request's signed-in user's GitHub sign-in
+ * methods (`accountId` is Better Auth's id for the account row, not GitHub's),
+ * or null when GitHub doesn't say. Better Auth's accountInfo asks GitHub for the
+ * profile with the stored access token, so a login renamed on GitHub shows up.
+ * Its own /account-info endpoint stays off (disabledPaths); this is the server API.
+ * A refused token, a GitHub error and no answer within the timeout are all null:
+ * the page says "Connected" then. The late request is left to finish by itself,
+ * since accountInfo takes no abort signal.
+ */
+export async function githubLoginOf(request: Request, accountId: string): Promise<string | null> {
+  const asked = auth.api
+    .accountInfo({ headers: request.headers, query: { accountId } })
+    .then((info) => {
+      const login = (info.data as { login?: unknown } | null)?.login;
+      return typeof login === "string" && login !== "" ? login : null;
+    })
+    .catch(() => null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), GITHUB_LOGIN_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([asked, timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The id of the user who signs in with this provider account (a GitHub id), or null. */
 export async function userIdOfAuthAccount(providerId: string, accountId: string): Promise<string | null> {
   const account = await (await auth.$context).internalAdapter.findAccountByKey({ providerId, accountId });
