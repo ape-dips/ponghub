@@ -43,9 +43,10 @@ describe("CompareTable", () => {
     render(<CompareTable a={a} b={b} headToHead={noHeadToHead} />);
     const winRate = screen.getByRole("rowheader", { name: "Win rate" }).closest("tr")!;
     const [left, right] = within(winRate).getAllByRole("cell");
-    expect(left).toHaveTextContent("100% (leads)");
-    expect(within(left).getByText("(leads)")).toHaveClass("sr-only");
-    expect(right).not.toHaveTextContent("(leads)");
+    // The visible text stays the value; the name screen readers get adds who leads.
+    expect(left).toHaveTextContent(/^100%$/);
+    expect(left).toHaveAccessibleName("100% (leads)");
+    expect(right).not.toHaveAccessibleName(/leads/);
   });
 
   it("sets the tier, a word, in the text face", () => {

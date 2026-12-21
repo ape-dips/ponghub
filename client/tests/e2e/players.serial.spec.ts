@@ -83,7 +83,7 @@ test.describe("players page", () => {
 
     await expect(page).toHaveURL(`/players/insights?player=${stored.id}`);
     await expect(page.getByText("Current ELO", { exact: true }).locator("xpath=..")).toContainText(rivalry.elo("dee"));
-    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("No matches in past 7 days.");
+    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("No matches in the last 7 days");
   });
 
   test("a player who has won a match shows that record on their page", async ({ page, request, players, record, loggedIn }) => {

@@ -44,9 +44,12 @@ export default function CompareTable({ a, b, headToHead, mmrConfig }: CompareTab
   const cell = (side: Side, row: StatRow, other: Side, align: "left" | "right") => {
     const leads = side && other && row.score ? row.score(side) > row.score(other) : false;
     return (
-      <td className={cn("h-14 text-base sm:h-12", row.text ? "font-sans" : "font-stats", align === "left" ? "pr-2 text-left" : "pl-2 text-right", leads ? "text-highlight" : side ? "text-foreground" : "text-muted-foreground")}>
+      <td
+        // The name adds who leads, so colour isn't the only cue; the cell text stays the bare value.
+        aria-label={leads && side ? `${row.value(side)} (leads)` : undefined}
+        className={cn("h-14 text-base sm:h-12", row.text ? "font-sans" : "font-stats", align === "left" ? "pr-2 text-left" : "pl-2 text-right", leads ? "text-highlight" : side ? "text-foreground" : "text-muted-foreground")}
+      >
         {side ? row.value(side) : "—"}
-        {leads ? <span className="sr-only"> (leads)</span> : null}
       </td>
     );
   };

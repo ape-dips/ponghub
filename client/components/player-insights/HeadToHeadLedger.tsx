@@ -112,7 +112,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                 <td className="pl-1 text-right">
                   <Link
                     href={toHref(`/matchup?a=${playerId}&b=${row.opponentId}`)}
-                    aria-label={`Full head-to-head with ${row.opponentName}`}
+                    aria-label={`H2H: full head-to-head with ${row.opponentName}`}
                     className="inline-flex min-h-11 min-w-11 items-center justify-end rounded-sm text-sm font-semibold text-highlight underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
                   >
                     H2H

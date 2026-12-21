@@ -88,7 +88,7 @@ describe("HeadToHeadLedger", () => {
   it("names the opponent link by the opponent, and the head-to-head link by both", () => {
     renderLedger();
     expect(screen.getByRole("link", { name: "Ola" })).toHaveAttribute("href", "/players/insights?player=2&sort=games");
-    expect(screen.getByRole("link", { name: "Full head-to-head with Ola" })).toHaveAttribute("href", "/matchup?a=1&b=2");
+    expect(screen.getByRole("link", { name: "H2H: full head-to-head with Ola" })).toHaveAttribute("href", "/matchup?a=1&b=2");
   });
 
   it("shows a focus ring on the sort buttons and both links", () => {
@@ -96,7 +96,7 @@ describe("HeadToHeadLedger", () => {
     const focusables = [
       screen.getByRole("button", { name: /matches/i }),
       screen.getByRole("link", { name: "Ola" }),
-      screen.getByRole("link", { name: "Full head-to-head with Ola" }),
+      screen.getByRole("link", { name: "H2H: full head-to-head with Ola" }),
     ];
     for (const element of focusables) {
       expect(element).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");

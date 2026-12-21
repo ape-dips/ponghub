@@ -43,7 +43,7 @@ test.describe("player insights", () => {
     await openInsights(page, rivalry.dee.id);
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("dee"));
-    await expect(stat(page, "Win rate")).toContainText("No matches in past 7 days.");
+    await expect(stat(page, "Win rate")).toContainText("No matches in the last 7 days");
     await expect(page.getByText("No head-to-head records yet.")).toBeVisible();
   });
 
@@ -73,7 +73,7 @@ test.describe("player insights", () => {
 
   test("switching player in the selector replaces the stats", async ({ page, rivalry }) => {
     await openInsights(page, rivalry.dee.id);
-    await expect(stat(page, "Win rate")).toContainText("No matches in past 7 days.");
+    await expect(stat(page, "Win rate")).toContainText("No matches in the last 7 days");
 
     await page.getByRole("combobox", { name: "Player" }).click();
     await page.keyboard.type(rivalry.ada.name);
