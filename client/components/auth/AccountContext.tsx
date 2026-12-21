@@ -6,7 +6,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { createStore, useStore, type Store } from "@/lib/store";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
-import { INVITE_UNUSED, socialReturn, type SocialReturn } from "./socialSignIn";
+import { accountCreated, inviteUnused, socialReturn, type SocialReturn } from "./socialSignIn";
 import { AccountFormError } from "./authErrors";
 import { VERIFY_NOTICES, verifyReturn, type VerifyNotice } from "./emailVerification";
 
@@ -81,13 +81,19 @@ export function useSignedInUser(): AccountUser | null {
 const toastOptions = { className: "text-base", duration: 2000 };
 
 /**
- * Signed in with Google, Microsoft (#360) or GitHub (#359). A new account made with an invite code (#393)
- * joined that league, or nothing for a wrong code: then it says why, and where
- * to enter the code again.
+ * Signed in with Google, Microsoft (#360) or GitHub (#359). A new account (#423)
+ * says so, with the email, and where to join a league when it's in none. One
+ * made with an invite code (#393) joined that league, or nothing for a wrong
+ * code: then it says why, and where to enter the code again.
  */
 function saySocialWorked(back: Extract<SocialReturn, { outcome: "done" }>, user: AccountUser) {
-  if (back.withInviteCode && user.memberships.length === 0) {
-    toast.error(INVITE_UNUSED.title, { id: "social-return", description: INVITE_UNUSED.reason, duration: 10000 });
+  const inLeague = user.memberships.length > 0;
+  const who = user.email ?? user.name; // no email for an account made with GitHub before #356 or hiding it
+  if (back.withInviteCode && !inLeague) {
+    const unused = inviteUnused(who);
+    toast.error(unused.title, { id: "social-return", description: unused.reason, duration: 10000 });
+  } else if (back.created) {
+    toast.success(back.title, { ...toastOptions, id: "social-return", ...accountCreated(who, inLeague) });
   } else toast.success(back.title, { ...toastOptions, id: "social-return" });
 }
 

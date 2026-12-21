@@ -11,11 +11,15 @@ import { useAuth } from "./AuthContext";
  * code (`errorCallbackURL`). AccountProvider reads the mark with socialReturn()
  * and says how it went.
  *
+ * Every sign-in also asks for `newUserCallbackURL`, so a new account comes back
+ * marked `<provider>=new` and the page says "Account created" (#423): the
+ * buttons sit under both modes of the dialog, and Sign in makes accounts too.
+ * Signing in to an account that exists comes back as a plain sign-in.
+ *
  * Create account's invite code (#393) goes through Better Auth's OAuth state
  * (`additionalData`), and a new account comes back marked `<provider>=invite`
- * (`newUserCallbackURL`): the server joins that league or, for a wrong code,
- * nothing, and the page tells which from the session. Signing in to an account
- * that exists comes back as a plain sign-in; the code isn't used.
+ * instead: the server joins that league or, for a wrong code, nothing, and the
+ * page tells which from the session. For an account that exists the code isn't used.
  */
 export type SocialProvider = "google" | "microsoft" | "github";
 export type SocialAction = "signin" | "connect";
@@ -24,7 +28,8 @@ export type SocialAction = "signin" | "connect";
 export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ["google", "microsoft", "github"];
 export const PROVIDER_NAMES: Record<SocialProvider, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
 
-/** A new account made with an invite code. */
+/** A new account made without an invite code, and one made with it. */
+const NEW_ACCOUNT = "new";
 const INVITE = "invite";
 
 const withMark = (returnTo: string, provider: SocialProvider, mark: string) =>
@@ -36,8 +41,11 @@ export async function startSocial(provider: SocialProvider, action: SocialAction
   const back = withMark(returnTo, provider, action);
   const options = { provider, callbackURL: back, errorCallbackURL: back };
   const code = inviteCode.trim();
-  const invite = code ? { newUserCallbackURL: withMark(returnTo, provider, INVITE), additionalData: { inviteCode: code } } : {};
-  const { error } = action === "connect" ? await authClient.linkSocial(options) : await authClient.signIn.social({ ...options, ...invite });
+  const created = withMark(returnTo, provider, code ? INVITE : NEW_ACCOUNT);
+  const { error } =
+    action === "connect"
+      ? await authClient.linkSocial(options)
+      : await authClient.signIn.social({ ...options, newUserCallbackURL: created, ...(code ? { additionalData: { inviteCode: code } } : {}) });
   if (error) throw new Error("Try again.");
 }
 
@@ -82,21 +90,29 @@ const reasonFor = (provider: SocialProvider, code: string) => {
 /** The providers' own code when someone presses Cancel there: their choice, not a failure. */
 const CANCELLED = "access_denied";
 
+const JOIN_SECTION = "Join a league on the Leaderboard";
+
 /**
  * A new account whose invite code joined no league: wrong, changed since, or
  * too many wrong codes from this address. The account is made and signed in.
  */
-export const INVITE_UNUSED = {
+export const inviteUnused = (email: string) => ({
   title: "Could not join the league",
-  reason: "You're signed in. Check the invite code with your league's admin and enter it again under Join a league on the Leaderboard.",
-};
+  reason: `Account created for ${email}, but the invite code joined no league. Check it with your league's admin and enter it again under ${JOIN_SECTION}.`,
+});
+
+/** The toast for a new account, by whether it's in a league: where to join one if not. */
+export const accountCreated = (email: string, inLeague: boolean) =>
+  inLeague
+    ? { description: `Signed in as ${email}.` }
+    : { description: `Signed in as ${email}. To join a league, use an invite code under ${JOIN_SECTION}.`, duration: 10000 };
 
 export type SocialReturn =
-  | { outcome: "done"; title: string; href: string; withInviteCode?: true }
+  | { outcome: "done"; title: string; href: string; created?: true; withInviteCode?: true }
   | { outcome: "failed"; title: string; reason: string; href: string }
   | { outcome: "cancelled"; href: string };
 
-const MARKS = new Set(["signin", "connect", INVITE]);
+const MARKS = new Set(["signin", "connect", NEW_ACCOUNT, INVITE]);
 
 /** How a social sign-in or Connect went, if `href` is where it came back to, and the address without its marks. */
 export function socialReturn(href: string): SocialReturn | null {
@@ -105,14 +121,15 @@ export function socialReturn(href: string): SocialReturn | null {
   if (!provider) return null;
   const mark = url.searchParams.get(provider);
   const name = PROVIDER_NAMES[provider];
-  // Better Auth sends only a new account to newUserCallbackURL, so a failure never carries this mark.
+  // Better Auth sends only a new account to newUserCallbackURL, so a failure never carries these marks.
+  const created = mark === NEW_ACCOUNT || mark === INVITE;
   const action: SocialAction = mark === "connect" ? "connect" : "signin";
   const code = url.searchParams.get("error");
   for (const param of [provider, "error", "error_description"]) url.searchParams.delete(param);
   const back = `${url.pathname}${url.search}${url.hash}`;
   if (!code) {
-    const title = action === "connect" ? `${name} connected` : "Signed in";
-    return { outcome: "done", title, href: back, ...(mark === INVITE ? { withInviteCode: true as const } : {}) };
+    const title = action === "connect" ? `${name} connected` : created ? "Account created" : "Signed in";
+    return { outcome: "done", title, href: back, ...(created ? { created: true as const } : {}), ...(mark === INVITE ? { withInviteCode: true as const } : {}) };
   }
   if (code === CANCELLED) return { outcome: "cancelled", href: back };
   const title = action === "connect" ? `Could not connect ${name}` : `Could not sign in with ${name}`;
