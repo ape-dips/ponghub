@@ -125,6 +125,19 @@ describe("socialReturn", () => {
     });
   });
 
+  it.each([
+    ["google", "Google hasn't verified that account's email. Verify it in your Google account, then try again."],
+    ["github", "GitHub hasn't verified that account's email. Verify it in your GitHub settings, then try again."],
+    ["microsoft", "Microsoft sign-in works only for accounts made with Microsoft."],
+  ])("says why connecting %s was refused (#361)", (provider, reason) => {
+    expect(socialReturn(`http://localhost:3000/settings/profile?${provider}=connect&error=unable_to_link_account`)).toEqual({
+      outcome: "failed",
+      title: `Could not connect ${provider === "github" ? "GitHub" : provider[0].toUpperCase() + provider.slice(1)}`,
+      reason,
+      href: "/settings/profile",
+    });
+  });
+
   it.each(["email_not_found", "email_not_verified"])("asks for a verified email on GitHub (%s)", (code) => {
     expect(socialReturn(`http://localhost:3000/?github=signin&error=${code}`)).toEqual(
       expect.objectContaining({ outcome: "failed", reason: "Add and verify an email in your GitHub settings, then try again." }),

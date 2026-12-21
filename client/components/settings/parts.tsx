@@ -43,7 +43,7 @@ export function RowActions({ children }: { children: ReactNode }) {
 /** Why a control can't be used, on its own line in the row. The control points at it with aria-describedby. */
 export function Reason({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="w-full text-sm text-muted-foreground">
+    <p id={id} className="w-full text-pretty text-sm text-muted-foreground">
       {children}
     </p>
   );
