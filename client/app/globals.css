@@ -107,10 +107,13 @@ html {
   --tab-bar-height: 4rem;
   /* The sticky header's bar (components/SiteHeader.tsx), without its border and the safe-area inset. */
   --header-height: 3.5rem;
+  /* Where toasts sit (components/ui/sonner.tsx): at the bottom, clear of the tab bar below lg and its safe area. */
+  --toast-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 0.75rem);
 }
 @media (width >= 64rem) {
   :root {
     --header-height: 4rem;
+    --toast-bottom: 1.5rem;
   }
 }
 
