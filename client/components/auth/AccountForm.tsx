@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./AuthContext";
@@ -56,6 +56,18 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
   const creating = mode === "create";
   const providers = useOfferedProviders();
   const [opening, setOpening] = useState<SocialProvider | null>(null);
+
+  // A browser that keeps the page (Safari's back-forward cache) brings it back
+  // still "Opening Google…" when the visitor comes Back from the provider.
+  useEffect(() => {
+    const wake = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setIsSubmitting(false);
+      setOpening(null);
+    };
+    window.addEventListener("pageshow", wake);
+    return () => window.removeEventListener("pageshow", wake);
+  }, []);
 
   // Stays busy until the browser has left for the provider.
   const continueWith = async (provider: SocialProvider) => {

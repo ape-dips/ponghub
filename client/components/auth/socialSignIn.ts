@@ -55,11 +55,11 @@ const REASONS: Record<SocialProvider, Record<string, string>> = {
     email_not_verified: GITHUB_VERIFY_EMAIL,
   },
   google: {
-    account_not_linked: "Verify your email in your Google account, or sign in the way you did before.",
+    account_not_linked: "Verify your email in your Google account, or sign in with your password or the button you used before.",
   },
   // Microsoft never links by email (#364): its email is never verified by Microsoft.
   microsoft: {
-    account_not_linked: "Microsoft can't sign in to an account made another way. Sign in the way you did before.",
+    account_not_linked: "Microsoft can't sign in to an account made another way. Sign in with your password or the button you used before.",
     email_not_found: "Your Microsoft account has no email address. Sign in another way.",
   },
 };

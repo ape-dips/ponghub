@@ -192,7 +192,7 @@ describe("Google and Microsoft (#360)", () => {
     expect(socialReturn("http://localhost:3000/?microsoft=signin&error=account_not_linked")).toEqual({
       outcome: "failed",
       title: "Could not sign in with Microsoft",
-      reason: "Microsoft can't sign in to an account made another way. Sign in the way you did before.",
+      reason: "Microsoft can't sign in to an account made another way. Sign in with your password or the button you used before.",
       href: "/",
     });
   });
@@ -205,7 +205,7 @@ describe("Google and Microsoft (#360)", () => {
 
   it("asks for a verified email at Google when Google hadn't verified it", () => {
     expect(socialReturn("http://localhost:3000/?google=signin&error=account_not_linked")).toEqual(
-      expect.objectContaining({ reason: "Verify your email in your Google account, or sign in the way you did before." }),
+      expect.objectContaining({ reason: "Verify your email in your Google account, or sign in with your password or the button you used before." }),
     );
   });
 
