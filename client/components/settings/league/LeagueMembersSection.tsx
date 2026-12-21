@@ -21,6 +21,7 @@ import {
 } from "../settingsApi";
 import { MemberRow, removeButton, roleButton, type Role, type RowMessage } from "./MemberRow";
 import { PlayerLinkPanel, linkButton } from "./PlayerLinkPanel";
+import { SameNameLinks } from "./SameNameLinks";
 import type { Player } from "@/lib/types";
 import { useLeagueSettings } from "./LeagueSettingsShell";
 
@@ -35,6 +36,7 @@ const roleName = (role: Role) => (role === "admin" ? "an admin" : "a member");
  * admin, takes you to Your leagues. Removing moves focus to the next row.
  * Link player (#332) opens a panel under the row to pick the member's player;
  * Unlink (#343) asks, then leaves the member with no player and focus on Link player.
+ * Link people to players with the same name (#340) reviews every exact-name pair at once.
  */
 export default function LeagueMembersSection() {
   const { id: leagueId, name: leagueName } = useLeagueSettings();
@@ -150,6 +152,13 @@ export default function LeagueMembersSection() {
     }
   };
 
+  /** After linking people in one go (#340): the players made at join may be gone and the linked ones renamed, and a refused pair means the lists were out of date. */
+  const applyLinks = async () => {
+    const [list, linked] = await Promise.all([fetchMembers(leagueId).catch(() => members), fetchLeaguePlayers(leagueId).catch(() => players)]);
+    setMembers(list);
+    setPlayers(linked);
+  };
+
   const unlink = async (member: LeagueMember) => {
     setBusy(true);
     try {
@@ -201,6 +210,9 @@ export default function LeagueMembersSection() {
         </p>
       )}
       <Status message={status?.message ?? null} error={status?.error} />
+      {members && (
+        <SameNameLinks leagueId={leagueId} members={members} players={players} busy={busy} onSaving={setBusy} onApplied={applyLinks} />
+      )}
       {members === null ? (
         !status?.error && <p className="text-muted-foreground">Loading…</p>
       ) : (

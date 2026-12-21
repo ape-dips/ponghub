@@ -7,6 +7,7 @@ import { FieldError } from "@/components/auth/FieldError";
 import { freePlayerName } from "@/lib/listedPlayers";
 import type { Player } from "@/lib/types";
 import type { LeagueMember } from "../settingsApi";
+import { suggestedPlayer } from "./sameNamePairs";
 
 // Linking a member to a player (#332), under their row in League settings >
 // Members: pick one of the league's players and Link. The player takes the
@@ -57,9 +58,7 @@ export function PlayerLinkPanel({
   }, [members, member.userId, players]);
 
   // A free player with the member's own name is most likely theirs from before.
-  const sameName = players?.find(
-    (p) => p.id !== member.player?.id && p.name.toLowerCase() === member.name.toLowerCase() && offered.some((o) => o.id === p.id),
-  );
+  const sameName = suggestedPlayer(member, members, players ?? []);
   const picked = chosen ?? sameName?.id ?? member.player?.id ?? "";
 
   useEffect(() => field.current?.focus(), [players]);
