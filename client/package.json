@@ -13,6 +13,7 @@
     "redis:seed": "node ./scripts/seed-local-redis.mjs",
     "db:migrate": "node ./scripts/db-migrate.mjs",
     "redis:seed:preview": "node --env-file=.env.production.local ./scripts/seed-preview-upstash.mjs",
+    "league:move-legacy": "node --env-file-if-exists=.env.production.local ./scripts/move-legacy-league.mjs",
     "build": "node ./scripts/vercel-db-migrate.mjs && next build",
     "build:prod": "node ./scripts/prod-build.mjs",
     "start": "next start",

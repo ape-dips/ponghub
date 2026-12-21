@@ -94,3 +94,31 @@ export const fakeRedisStore = {
     expiresAt.delete(key);
   },
 };
+
+/**
+ * The fake as scripts/move-legacy-league-steps.mjs talks to Redis (#413): the
+ * stored text as is, COPY, TYPE and the same lock the app takes.
+ */
+export const fakeRedisCommands = {
+  type: (key: string) => client.type(key),
+  get: async (key: string): Promise<string | null> => {
+    expire(key);
+    return store.get(key) ?? null;
+  },
+  set: async (key: string, text: string): Promise<void> => {
+    store.set(key, text);
+    expiresAt.delete(key);
+  },
+  // COPY from to REPLACE
+  copy: async (from: string, to: string): Promise<boolean> => {
+    expire(from);
+    const text = store.get(from);
+    if (text === undefined) return false;
+    store.set(to, text);
+    expiresAt.delete(to);
+    return true;
+  },
+  del: (key: string) => client.del(key),
+  acquireLock: (key: string, token: string, ttlMs: number) => client.acquireLock(key, token, ttlMs),
+  releaseLock: (key: string, token: string) => client.releaseLock(key, token),
+};
