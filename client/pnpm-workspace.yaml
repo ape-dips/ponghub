@@ -13,3 +13,7 @@ ignoredBuiltDependencies:
 overrides:
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
+  # esbuild is pulled in through vite (vitest peer): alert esbuild < 0.28.1 (low). Drop once vite itself requires 0.28+.
+  esbuild@>=0.27.3 <0.28.1: ^0.28.1
+  # pa11y-ci > cheerio > css-select: no release uses css-what 8 yet (alert: css-what < 8.1.0, moderate).
+  css-what@<8.1.0: ^8.1.0
