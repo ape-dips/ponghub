@@ -20,6 +20,7 @@ describe("seasonStatus", () => {
   it("counts down while the season runs", () => {
     expect(seasonStatus(makeSeason({ endDate: "2026-02-13T13:00:00Z" }), leader, names)).toEqual({
       kind: "countdown",
+      seasonNumber: 1,
       text: "10 days left",
     });
   });

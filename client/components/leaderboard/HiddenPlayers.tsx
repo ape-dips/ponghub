@@ -7,7 +7,7 @@ const SHOW_ALL =
 
 /**
  * The display settings are remembered for a year, so say when they hide
- * anyone: "3 players hidden · Show all". With everyone hidden it replaces
+ * anyone: "3 players hidden · Show hidden". With everyone hidden it replaces
  * the table.
  */
 export default function HiddenPlayers({ hiddenCount, shownCount }: { hiddenCount: number; shownCount: number }) {
@@ -15,7 +15,7 @@ export default function HiddenPlayers({ hiddenCount, shownCount }: { hiddenCount
   if (hiddenCount === 0) return null;
   const button = (
     <button type="button" onClick={showAll} className={SHOW_ALL}>
-      Show all
+      Show hidden
     </button>
   );
   if (shownCount === 0) {

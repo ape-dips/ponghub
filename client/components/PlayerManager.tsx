@@ -32,6 +32,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
 
   const handleAddPlayer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isAdding) return;
     const trimmed = newPlayerName.trim();
     if (!trimmed) {
       toast.error("Enter a name before adding");
@@ -90,7 +91,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
 
   const handleUpdatePlayer = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (editingPlayerId === null) {
+    if (editingPlayerId === null || savingPlayerId !== null) {
       return;
     }
 
@@ -144,7 +145,7 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
 
   const handleDeletePlayer = async (playerId: number) => {
     const player = players.find((item) => item.id === playerId);
-    if (!player) {
+    if (!player || deletingPlayerId !== null) {
       return;
     }
 
@@ -169,7 +170,9 @@ export default function PlayerManager({ initialPlayers }: PlayerManagerProps) {
       }
 
       setPlayers((prev) => prev.filter((item) => item.id !== playerId));
-      toast.success(`Removed ${player.name}`, { className: "text-base", duration: 2500 });
+      // Closing the edit lets PlayerList move focus to the next player.
+      cancelEditing();
+      toast.success(`Deleted ${player.name}`, { className: "text-base", duration: 2500 });
     } catch (error) {
       toast.error("Could not delete player", {
         description: error instanceof Error ? error.message : "Unexpected error",

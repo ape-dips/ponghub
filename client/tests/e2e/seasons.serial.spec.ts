@@ -36,7 +36,7 @@ test.describe("seasons on the leaderboard", () => {
     await record(players[0], players[1], [11, 5]);
     await seed({ id: CURRENT, isActive: true, endDate: new Date(Date.now() + 10.5 * DAY).toISOString() });
     await page.goto("/");
-    await expect(page.getByText("10 days left", { exact: true })).toBeVisible();
+    await expect(page.getByText(`Season ${CURRENT} · 10 days left`, { exact: true })).toBeVisible();
   });
 
   test("a season past its end date names its winner, linking to the Hall of Fame", async ({ page, players, record }) => {

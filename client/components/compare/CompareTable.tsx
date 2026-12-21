@@ -18,6 +18,8 @@ type StatRow = {
   value: (side: PlayerInsights) => string;
   /** Higher wins the row; the leader's value is highlighted. */
   score?: (side: PlayerInsights) => number;
+  /** A word, not a number: set in the text face. */
+  text?: boolean;
 };
 
 const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, useGrouping: false });
@@ -29,7 +31,7 @@ const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 
 export default function CompareTable({ a, b, headToHead, mmrConfig }: CompareTableProps) {
   const rows: StatRow[] = [
     { label: "ELO", value: (s) => numberFormatter.format(s.currentRating), score: (s) => s.currentRating },
-    { label: "Tier", value: (s) => getRatingTier(s.currentRating, mmrConfig).label },
+    { label: "Tier", value: (s) => getRatingTier(s.currentRating, mmrConfig).label, text: true },
     { label: "Win rate", value: (s) => formatPercent(s.winRate), score: (s) => s.winRate },
     { label: "Record", value: (s) => `${s.wins}W ${s.losses}L` },
     {
@@ -42,8 +44,9 @@ export default function CompareTable({ a, b, headToHead, mmrConfig }: CompareTab
   const cell = (side: Side, row: StatRow, other: Side, align: "left" | "right") => {
     const leads = side && other && row.score ? row.score(side) > row.score(other) : false;
     return (
-      <td className={cn("h-14 font-stats text-base sm:h-12", align === "left" ? "pr-2 text-left" : "pl-2 text-right", leads ? "text-highlight" : side ? "text-foreground" : "text-muted-foreground")}>
+      <td className={cn("h-14 text-base sm:h-12", row.text ? "font-sans" : "font-stats", align === "left" ? "pr-2 text-left" : "pl-2 text-right", leads ? "text-highlight" : side ? "text-foreground" : "text-muted-foreground")}>
         {side ? row.value(side) : "—"}
+        {leads ? <span className="sr-only"> (leads)</span> : null}
       </td>
     );
   };

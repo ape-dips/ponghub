@@ -17,7 +17,7 @@ test.describe("player insights", () => {
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ada"));
     await expect(stat(page, "Win rate")).toContainText("75%");
-    await expect(stat(page, "Win rate")).toContainText("Last 7d: 3-1");
+    await expect(stat(page, "Win rate")).toContainText("Last 7 days: 3–1");
     await expect(stat(page, "Longest streak")).toContainText("2");
   });
 
@@ -26,9 +26,9 @@ test.describe("player insights", () => {
 
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ben"));
     await expect(stat(page, "Win rate")).toContainText("33%");
-    await expect(stat(page, "Win rate")).toContainText("Last 7d: 1-2");
+    await expect(stat(page, "Win rate")).toContainText("Last 7 days: 1–2");
     await expect(stat(page, "Longest streak")).toContainText("1");
-    await expect(stat(page, "Longest streak")).toContainText("Single win");
+    await expect(stat(page, "Longest streak")).toContainText("1 win");
   });
 
   test("a player who lost their only match has no streak", async ({ page, rivalry }) => {
@@ -36,7 +36,7 @@ test.describe("player insights", () => {
 
     await expect(stat(page, "Win rate")).toContainText("0%");
     await expect(stat(page, "Longest streak")).toContainText("—");
-    await expect(stat(page, "Longest streak")).toContainText("Log wins to build streak data.");
+    await expect(stat(page, "Longest streak")).toContainText("No wins yet");
   });
 
   test("a player without matches starts at the initial rating with no rivalries", async ({ page, rivalry }) => {
@@ -61,7 +61,7 @@ test.describe("player insights", () => {
   test("the ledger links each opponent to their full head-to-head page", async ({ page, rivalry }) => {
     await openInsights(page, rivalry.ada.id);
 
-    await page.getByRole("link", { name: `View full head-to-head between you and ${rivalry.ben.name}` }).click();
+    await page.getByRole("link", { name: `Full head-to-head with ${rivalry.ben.name}` }).click();
 
     // /matchup renders on the server, and Next changes the URL only once that
     // arrives. With four agents building, that took longer than an expect's 10s

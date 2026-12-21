@@ -2,7 +2,7 @@
 
 import type { PlayerInsights } from "@/lib/playerStats";
 import type { RatingTier } from "@/lib/ratingTiers";
-import { formatPercent } from "@/lib/formatters";
+import { formatPercent, formatRecord } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import InsightStat from "./InsightStat";
 import { describeStreak, numberFormatter } from "./formatters";
@@ -48,12 +48,12 @@ export default function InsightsSummary({ insights, ratingTier, totalsVisible }:
         <InsightStat
           label="Win rate"
           value={formatPercent(insights.winRate)}
-          helper={recent.matches > 0 ? `Last 7d: ${recent.wins}-${recent.losses}` : "No matches in past 7 days."}
+          helper={recent.matches > 0 ? `Last 7 days: ${formatRecord(recent.wins, recent.losses)}` : "No matches in the last 7 days"}
         />
         {totalsVisible ? (
           <InsightStat
             label="Match record"
-            value={`${n(insights.wins)}-${n(insights.losses)}`}
+            value={formatRecord(insights.wins, insights.losses)}
             helper={`${n(insights.totalMatches)} matches · ${n(insights.uniqueOpponents)} ${insights.uniqueOpponents === 1 ? "opponent" : "opponents"}`}
           />
         ) : null}
@@ -70,14 +70,14 @@ export default function InsightsSummary({ insights, ratingTier, totalsVisible }:
             <InsightStat
               label="Nemesis"
               value={<span className="font-sans text-lg font-semibold">{nemesis.opponentName}</span>}
-              helper={`${nemesis.losses}–${nemesis.wins} against you`}
+              helper={`Won ${nemesis.wins}, lost ${nemesis.losses}`}
             />
           ) : null}
           {victim ? (
             <InsightStat
               label="Favourite victim"
               value={<span className="font-sans text-lg font-semibold">{victim.opponentName}</span>}
-              helper={`${victim.wins}–${victim.losses} for you`}
+              helper={`Won ${victim.wins}, lost ${victim.losses}`}
             />
           ) : null}
         </div>

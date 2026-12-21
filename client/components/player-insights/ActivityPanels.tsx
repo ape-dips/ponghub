@@ -79,14 +79,15 @@ function ActivityPanel({ id, title, buckets, summary, labelBars, isMounted }: {
 
 /** When the player plays: weekdays and the hours of the day they play in. */
 export default function ActivityPanels({ insights, isMounted }: { insights: PlayerInsights; isMounted: boolean }) {
+  // Monday to Friday, plus a weekend day when the player has matches on it.
   const weekdays = useMemo<Bucket[]>(
     () =>
-      WEEKDAY_DISPLAY_ORDER.filter((day) => day >= 1 && day <= 5).map((day) => ({
+      WEEKDAY_DISPLAY_ORDER.map((day) => ({
         key: day,
         label: formatWeekday(day, "long"),
         tick: formatWeekday(day, "short"),
         count: insights.dayOfWeekCounts?.find((item) => item.day === day)?.count ?? 0,
-      })),
+      })).filter((bucket) => (bucket.key >= 1 && bucket.key <= 5) || bucket.count > 0),
     [insights],
   );
   const allHours = useMemo<Bucket[]>(
@@ -94,7 +95,7 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
       Array.from({ length: 24 }, (_, hour) => ({
         key: hour,
         label: formatHour(hour),
-        tick: formatHour(hour).replace(/\s?([AP])M$/, (_match, half: string) => half.toLowerCase()),
+        tick: formatHour(hour).slice(0, 2),
         count: insights.hourlyDistribution?.find((bucket) => bucket.hour === hour)?.count ?? 0,
       })),
     [insights],
@@ -107,7 +108,7 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
     <div className="grid min-w-0 gap-8 md:gap-6 lg:grid-cols-2">
       <ActivityPanel
         id="weekly-cadence"
-        title="Weekly cadence"
+        title="Matches by weekday"
         buckets={weekdays}
         summary={(days) => `Most matches land on ${days}.`}
         labelBars
@@ -115,7 +116,7 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
       />
       <ActivityPanel
         id="daily-rhythm"
-        title="Daily rhythm"
+        title="Matches by hour"
         buckets={shownHours}
         summary={(times) => `Busiest around ${times}.`}
         labelBars={false}

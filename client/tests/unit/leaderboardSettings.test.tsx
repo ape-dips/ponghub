@@ -19,14 +19,14 @@ vi.mock("next/navigation", () => ({
 describe("LeaderboardSettings dropdown", () => {
   it("renders the settings trigger button", () => {
     render(<LeaderboardSettings placementRulesActive={false} />);
-    expect(screen.getByRole("button", { name: /leaderboard settings/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /display settings/i })).toBeInTheDocument();
   });
 
   it("opens the dropdown and shows Hide inactive players item", async () => {
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={false} />);
 
-    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
+    await user.click(screen.getByRole("button", { name: /display settings/i }));
 
     expect(screen.getByText("Hide inactive players")).toBeInTheDocument();
     expect(screen.queryByText("Hide players in placement")).not.toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("LeaderboardSettings dropdown", () => {
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={true} />);
 
-    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
+    await user.click(screen.getByRole("button", { name: /display settings/i }));
 
     expect(screen.getByText("Hide inactive players")).toBeInTheDocument();
     expect(screen.getByText("Hide players in placement")).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe("LeaderboardSettings dropdown", () => {
   it("has the Leaderboard's filters only, not the site-wide theme", async () => {
     const user = userEvent.setup();
     render(<LeaderboardSettings placementRulesActive={true} />);
-    await user.click(screen.getByRole("button", { name: /leaderboard settings/i }));
+    await user.click(screen.getByRole("button", { name: /display settings/i }));
     expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual([
       "Hide inactive players",
       "Hide players in placement",
