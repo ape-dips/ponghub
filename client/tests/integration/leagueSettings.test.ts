@@ -102,7 +102,7 @@ describe("renaming a league", () => {
       { ...harstad, keyPrefix: `g:${harstad.id}:`, name: "Harstad Bordtennis" },
       expect.objectContaining({ name: "Narvik" }),
     ]);
-    expect(await memberships(nora)).toEqual([{ leagueId: harstad.id, name: "Harstad Bordtennis", role: "member" }]);
+    expect(await memberships(nora)).toEqual([{ leagueId: harstad.id, name: "Harstad Bordtennis", role: "member", playerId: expect.any(Number) }]);
     expect((await invite(lars, harstad.id)).body.inviteCode).toBe(harstad.inviteCode);
   });
 
@@ -194,7 +194,7 @@ describe("deleting a league", () => {
     expect(storedGroups()).toEqual([expect.objectContaining({ id: narvik.id })]);
     expect(groupKeys(harstad.id)).toEqual([]);
     expect(memberIndex(harstad.id)).toBeUndefined();
-    expect(await memberships(nora)).toEqual([{ leagueId: narvik.id, name: "Narvik", role: "member" }]);
+    expect(await memberships(nora)).toEqual([{ leagueId: narvik.id, name: "Narvik", role: "member", playerId: expect.any(Number) }]);
     expect((await memberships(lars))?.map((m) => m.leagueId)).toEqual([narvik.id]);
     expect(storedMemberships(await userId(nora))).toEqual([{ groupId: narvik.id, role: "member", playerId: expect.any(Number), createdForAccount: true }]);
 

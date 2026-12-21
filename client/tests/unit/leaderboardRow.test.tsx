@@ -76,3 +76,28 @@ describe("LeaderboardRow indicators and focus (#310)", () => {
     expect(container.querySelector("tr")!.className.split(/\s+/)).toContain("focus-within:bg-muted/60");
   });
 });
+
+describe("LeaderboardRow, your own row (#312, WCAG 1.4.1)", () => {
+  const renderYou = (isYou: boolean) =>
+    render(
+      <table>
+        <tbody>
+          <LeaderboardRow row={row()} onHotStreak={false} seasonWins={[]} totalsVisible isYou={isYou} />
+        </tbody>
+      </table>,
+    );
+
+  it("says You in text and marks the row as current, not only a tint", () => {
+    renderYou(true);
+    const mine = screen.getByRole("row");
+    expect(mine).toHaveAttribute("aria-current", "true");
+    expect(screen.getByTitle("This is you")).toHaveTextContent("You");
+    expect(mine.className.split(/\s+/)).toContain("bg-primary/10");
+  });
+
+  it("is an ordinary row for everyone else", () => {
+    renderYou(false);
+    expect(screen.getByRole("row")).not.toHaveAttribute("aria-current");
+    expect(screen.queryByText("You")).toBeNull();
+  });
+});

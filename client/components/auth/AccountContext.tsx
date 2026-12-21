@@ -66,6 +66,18 @@ export function useAccount(): AccountContextValue {
   return { ...context.actions, enabled: context.enabled, status, user, dialogTab: requestedTab ?? "code", notice };
 }
 
+const NO_ACCOUNTS = createStore<AccountState>({ status: "ready", user: null, requestedTab: null, notice: null });
+
+/**
+ * The signed-in user, or null: signed out, still loading, accounts off or no
+ * provider around (a component test). For display only, like the Leaderboard's
+ * own row (#312), where "not known yet" and "nobody" look the same.
+ */
+export function useSignedInUser(): AccountUser | null {
+  const context = useContext(AccountContext);
+  return useStore(context?.store ?? NO_ACCOUNTS).user;
+}
+
 const toastOptions = { className: "text-base", duration: 2000 };
 
 /**

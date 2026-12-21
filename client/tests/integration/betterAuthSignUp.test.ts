@@ -44,7 +44,7 @@ describe("an invite code at sign-up", () => {
     expect(res.status).toBe(200);
     await verifyAndSignIn(kari);
 
-    expect((await session(kari)).body.user?.memberships).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member" }]);
+    expect((await session(kari)).body.user?.memberships).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member", playerId: expect.any(Number) }]);
     const kariMember = (await members(lars, harstad.id)).body.members?.find((m) => m.userId === res.body.user.id);
     expect(kariMember).toMatchObject({ name: "Kari", role: "member", player: { name: "Kari", createdForAccount: true } });
   });

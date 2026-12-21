@@ -53,7 +53,7 @@ describe("a GitHub sign-up with an invite code", () => {
     const { who, res } = fromCreateAccount(` ${harstad.inviteCode} `);
 
     expect((await res).headers.get("location")).toBe(NEW_USER);
-    expect(await memberships(who)).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member" }]);
+    expect(await memberships(who)).toEqual([{ leagueId: harstad.id, name: "Harstad", role: "member", playerId: expect.any(Number) }]);
     const id = (await who.session()).body.user!.id;
     const member = (await members(lars, harstad.id)).body.members?.find((m) => m.userId === id);
     expect(member).toMatchObject({ name: LARS.name, role: "member", player: { name: LARS.name, createdForAccount: true } });

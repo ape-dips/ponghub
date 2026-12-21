@@ -3,8 +3,8 @@ import type { GroupRole } from "@/lib/permissions";
 import { AccountFormError, LINK_NOT_SENT, accountFormError } from "./authErrors";
 import { verifyCallback } from "./emailVerification";
 
-/** A league the user belongs to, and their role in it. */
-export type AccountMembership = { leagueId: string; name: string; role: GroupRole };
+/** A league the user belongs to, their role in it and, once linked, the league player they play as (#312). */
+export type AccountMembership = { leagueId: string; name: string; role: GroupRole; playerId?: number };
 
 /** What the account routes show of a user. `email` is null for accounts made with GitHub (#268). */
 export type AccountUser = {
@@ -26,8 +26,9 @@ export type AccountUser = {
 
 const isMembership = (value: unknown): value is AccountMembership => {
   if (!value || typeof value !== "object") return false;
-  const { leagueId, name, role } = value as Record<string, unknown>;
-  return typeof leagueId === "string" && typeof name === "string" && (role === "admin" || role === "member");
+  const { leagueId, name, role, playerId } = value as Record<string, unknown>;
+  const playerOk = playerId === undefined || (typeof playerId === "number" && Number.isInteger(playerId));
+  return typeof leagueId === "string" && typeof name === "string" && (role === "admin" || role === "member") && playerOk;
 };
 
 /** The user from a `{ user }` body, or null when it holds none. Malformed memberships are left out. */

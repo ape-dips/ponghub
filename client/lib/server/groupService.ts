@@ -17,7 +17,8 @@ import type { Season } from "@/lib/types";
 // Server code calls a league a group; the API and the UI say league.
 
 /** A league as its members see it, by id (#323): never its invite code or key prefix. */
-export type MembershipView = { leagueId: string; name: string; role: GroupRole };
+/** `playerId` (#312): the league player the account plays as, left out while it has none. Only the session shows it. */
+export type MembershipView = { leagueId: string; name: string; role: GroupRole; playerId?: number };
 /**
  * What the API shows of a user. Never a password hash, token version or invite
  * code. `email` is null for accounts made with GitHub (#268).
@@ -46,9 +47,9 @@ export class GroupService {
 
   async sessionUser(user: UserRecord): Promise<SessionUser> {
     const groups = new Map((await this.registry.list()).map((g) => [g.id, g]));
-    const memberships = user.memberships.flatMap(({ groupId, role }) => {
+    const memberships = user.memberships.flatMap(({ groupId, role, playerId }) => {
       const group = groups.get(groupId);
-      return group ? [view(group, role)] : [];
+      return group ? [{ ...view(group, role), ...(playerId === undefined ? {} : { playerId }) }] : [];
     });
     return { id: user.id, name: user.name, email: user.email ?? null, siteAdmin: await isSiteAdmin(user), memberships };
   }

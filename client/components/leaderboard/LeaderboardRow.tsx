@@ -23,6 +23,8 @@ type LeaderboardRowProps = {
   mmrConfig?: MmrConfig;
   /** The combined Leaderboard (#333): a League column from `sm`, the league under the name on phones. */
   showLeague?: boolean;
+  /** The signed-in user's own row (#312). */
+  isYou?: boolean;
 };
 
 const deltaFormatter = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
@@ -63,6 +65,7 @@ export default function LeaderboardRow({
   totalsVisible,
   mmrConfig,
   showLeague = false,
+  isYou = false,
 }: LeaderboardRowProps) {
   const router = useRouter();
   const toHref = useLeagueHref();
@@ -78,7 +81,12 @@ export default function LeaderboardRow({
   return (
     // The name link is the keyboard and screen-reader path; the row click is a bigger target for touch and mouse.
     <tr
-      className={cn("cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60", className)}
+      className={cn(
+        "cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60",
+        isYou && "bg-primary/10 focus-within:bg-primary/15 hover:bg-primary/15",
+        className,
+      )}
+      aria-current={isYou ? "true" : undefined}
       onClick={() => router.push(href)}
     >
       <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{row.rank}</td>
@@ -98,6 +106,15 @@ export default function LeaderboardRow({
             {row.name}
           </Link>
           <span className="sr-only">{tier.label} tier</span>
+          {isYou ? (
+            // Text, not just the tint, says whose row it is (WCAG 1.4.1).
+            <span
+              title="This is you"
+              className="shrink-0 rounded-sm border border-primary px-1.5 font-stats text-xs font-semibold uppercase tracking-widest text-highlight"
+            >
+              You
+            </span>
+          ) : null}
           {seasonWins.map((seasonId) => (
             <Indicator key={seasonId} label={`Season ${seasonId} winner`} className="text-highlight">
               <FaAward className="size-4" aria-hidden="true" />
