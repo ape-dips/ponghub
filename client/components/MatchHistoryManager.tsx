@@ -7,6 +7,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import type { Match, Player, UpdateMatchRequest } from "@/lib/types";
 import { useAuthGate } from "@/components/auth/useAuthGate";
 import { validateScores } from "@/features/matches/domain/matchRules";
+import FilterStatus from "@/components/match-history/FilterStatus";
 import MatchHistoryFilters from "@/components/match-history/MatchHistoryFilters";
 import MatchHistoryList from "@/components/match-history/MatchHistoryList";
 import type { DayFilterValue, MatchDraft } from "@/components/match-history/types";
@@ -351,17 +352,13 @@ export default function MatchHistoryManager({
         hasActiveFilters={hasActiveFilters}
       />
 
-      {leaderboardTotalsVisible ? (
-        <p className="text-sm text-muted-foreground">
-          {filteredMatches.length} {filteredMatches.length === 1 ? "match" : "matches"} match the current filters.
-        </p>
-      ) : null}
+      <FilterStatus
+        count={filteredMatches.length}
+        hasActiveFilters={hasActiveFilters}
+        showCount={leaderboardTotalsVisible}
+      />
 
-      {filteredMatches.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No matches found for the selected players. Try updating the filters above.
-        </p>
-      ) : (
+      {filteredMatches.length === 0 ? null : (
         <MatchHistoryList
           key={`${filterPlayerOneId}-${filterPlayerTwoId}-${dayFilter}`}
           matches={filteredMatches}

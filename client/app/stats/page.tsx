@@ -35,7 +35,7 @@ function StatCard({ label, icon: Icon, playerName, value, detail }: StatCardProp
         </h2>
       </div>
       {playerName === null || value === null ? (
-        <p className="text-sm text-muted-foreground">No data yet</p>
+        <p className="text-sm text-muted-foreground">No record yet.</p>
       ) : (
         <>
           <p className="break-words">
@@ -116,11 +116,16 @@ export default async function StatsPage({ params }: { params?: PageParams }) {
 
   return (
     <PageWrapper title="Hall of Fame" className="max-w-6xl">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => (
-          <StatCard key={card.label} {...card} />
-        ))}
-      </div>
+      {/* Seven cards that all say "No record yet." would repeat one message seven times. */}
+      {matches.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No matches recorded yet.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {cards.map((card) => (
+            <StatCard key={card.label} {...card} />
+          ))}
+        </div>
+      )}
     </PageWrapper>
   );
 }
