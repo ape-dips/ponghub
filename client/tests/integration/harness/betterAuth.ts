@@ -43,6 +43,9 @@ export function emailBrowser({ account = newKari(), origin = APP_ORIGIN, ip, rea
       page.send<T>("POST", "/backend/auth/sign-up/email", { ...account, ...changes }, headers),
     signIn: <T = SignUpBody>(email = account.email, password = account.password) =>
       page.send<T>("POST", "/backend/auth/sign-in/email", { email, password }, headers),
+    /** Asks for a new verification link (#379), as the dialog does after an unverified sign-in. */
+    resendVerification: <T = { status: boolean }>(callbackURL: string, email = account.email) =>
+      page.send<T>("POST", "/backend/auth/send-verification-email", { email, callbackURL }, headers),
     signOut: () => page.send("POST", "/backend/auth/sign-out", {}, headers),
     /** Asks for a password reset link (#357), which returns to `redirectTo`. */
     requestPasswordReset: <T = { status: boolean; message: string }>(email = account.email, redirectTo = "/reset-password") =>

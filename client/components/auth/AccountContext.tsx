@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { createStore, useStore, type Store } from "@/lib/store";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
 import { githubReturn } from "./githubSignIn";
+import { AccountFormError } from "./authErrors";
+import { VERIFY_NOTICES, verifyReturn, type VerifyNotice } from "./emailVerification";
 
 /** Which part of the sign-in dialog opens first. */
 export type SignInTab = "account" | "code";
@@ -16,6 +18,8 @@ type AccountState = {
   user: AccountUser | null;
   /** The tab the next dialog opens on, until it closes. */
   requestedTab: SignInTab | null;
+  /** What the next dialog says first, until it closes: back from a verification link that didn't sign in (#379). */
+  notice: VerifyNotice | null;
 };
 
 type AccountActions = {
@@ -47,6 +51,7 @@ type AccountContextValue = AccountActions & {
    * the access code, which writes there; anything else opens it on the account.
    */
   dialogTab: SignInTab;
+  notice: VerifyNotice | null;
 };
 
 /** Never changes after mount, so loading the session doesn't touch pages still streaming in (#386, lib/store.ts). */
@@ -57,11 +62,14 @@ const AccountContext = createContext<AccountContextHandle | undefined>(undefined
 export function useAccount(): AccountContextValue {
   const context = useContext(AccountContext);
   if (!context) throw new Error("useAccount must be used within an AccountProvider");
-  const { status, user, requestedTab } = useStore(context.store);
-  return { ...context.actions, enabled: context.enabled, status, user, dialogTab: requestedTab ?? "code" };
+  const { status, user, requestedTab, notice } = useStore(context.store);
+  return { ...context.actions, enabled: context.enabled, status, user, dialogTab: requestedTab ?? "code", notice };
 }
 
 const toastOptions = { className: "text-base", duration: 2000 };
+
+/** This page, where a verification link returns to. */
+const here = () => `${window.location.pathname}${window.location.search}`;
 
 /**
  * The account session (#267), read from GET /backend/auth/session. Signing in,
@@ -74,17 +82,28 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const enabled = isFeatureEnabled("accounts");
   const { isLoginOpen, openLogin, closeLogin, logout } = useAuth();
   const [store] = useState(() =>
-    createStore<AccountState>({ status: enabled ? "loading" : "ready", user: null, requestedTab: null }),
+    createStore<AccountState>({ status: enabled ? "loading" : "ready", user: null, requestedTab: null, notice: null }),
   );
 
   // Forget the requested tab once the dialog closes, so the next write gate opens on the code.
   useEffect(() => {
-    if (!isLoginOpen) store.set({ requestedTab: null });
+    if (!isLoginOpen) store.set({ requestedTab: null, notice: null });
   }, [isLoginOpen, store]);
+
+  /** Opens the dialog on the account, saying `notice` first. */
+  const openWithNotice = useCallback(
+    (notice: VerifyNotice) => {
+      store.set({ requestedTab: "account", notice });
+      openLogin();
+    },
+    [openLogin, store],
+  );
 
   // Back from GitHub sign-in or Connect (#359), read once: the effects below
   // take the marks out of the address, and may run twice in development.
   const [fromGitHub] = useState(() => (enabled && typeof window !== "undefined" ? githubReturn(window.location.href) : null));
+  // Back from the verification link (#379), read once the same way.
+  const [fromEmail] = useState(() => (enabled && typeof window !== "undefined" ? verifyReturn(window.location.href) : null));
 
   useEffect(() => {
     if (!fromGitHub) return;
@@ -93,6 +112,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       toast.error(fromGitHub.title, { id: "github-return", description: fromGitHub.reason, duration: 10000 });
     }
   }, [fromGitHub]);
+
+  // An expired or broken link: the dialog says so, on the sign-in that sends a new one.
+  useEffect(() => {
+    if (!fromEmail) return;
+    window.history.replaceState(window.history.state, "", fromEmail.href);
+    if (fromEmail.outcome === "failed") openWithNotice(fromEmail.notice);
+  }, [fromEmail, openWithNotice]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -104,24 +130,69 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         store.set({ user: current, status: "ready" });
         // Only a session says it worked; the mark alone is just an address.
         if (current && fromGitHub?.outcome === "done") toast.success(fromGitHub.title, { ...toastOptions, id: "github-return" });
+        // The link signs in the browser that opens it. Opened before or in
+        // another browser, it has verified the email but signed nobody in here.
+        if (fromEmail?.outcome === "done") {
+          if (current) toast.success("Email verified", { ...toastOptions, id: "email-verified" });
+          else openWithNotice(VERIFY_NOTICES.signIn);
+        }
       });
     return () => {
       live = false;
     };
-  }, [enabled, fromGitHub, store]);
+  }, [enabled, fromGitHub, fromEmail, openWithNotice, store]);
+
+  // A verification link is on its way (#379). On a phone it often opens in
+  // another tab, which signs that tab's browser in; this tab reads the session
+  // again each time it's shown, until someone is signed in. Nothing listens
+  // until this tab has asked for a link.
+  const stopWaiting = useRef<(() => void) | null>(null);
+  const awaitVerification = useCallback(() => {
+    if (stopWaiting.current) return;
+    const stop = () => {
+      document.removeEventListener("visibilitychange", onShown);
+      stopWaiting.current = null;
+    };
+    function onShown() {
+      if (document.visibilityState !== "visible") return;
+      if (store.get().user) return stop();
+      void fetchSession()
+        .catch(() => null)
+        .then((current) => {
+          if (!current || store.get().user || !stopWaiting.current) return;
+          stop();
+          store.set({ user: current });
+          closeLogin();
+          toast.success("Email verified", { ...toastOptions, id: "email-verified" });
+        });
+    }
+    document.addEventListener("visibilitychange", onShown);
+    stopWaiting.current = stop;
+  }, [closeLogin, store]);
+  useEffect(() => () => stopWaiting.current?.(), []);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      store.set({ user: await signInWithEmail(email, password) });
+      try {
+        store.set({ user: await signInWithEmail(email, password, here()) });
+      } catch (caught) {
+        // Unverified: a new link is on its way, or an earlier one still works.
+        if (caught instanceof AccountFormError && (caught.code === "EMAIL_NOT_VERIFIED" || caught.code === "LINK_NOT_SENT")) awaitVerification();
+        throw caught;
+      }
       closeLogin();
       toast.success("Signed in", toastOptions);
     },
-    [closeLogin, store],
+    [awaitVerification, closeLogin, store],
   );
 
-  const signUp = useCallback(async (name: string, email: string, password: string, inviteCode?: string) => {
-    await createAccount(name, email, password, inviteCode, `${window.location.pathname}${window.location.search}`);
-  }, []);
+  const signUp = useCallback(
+    async (name: string, email: string, password: string, inviteCode?: string) => {
+      await createAccount(name, email, password, inviteCode, here());
+      awaitVerification();
+    },
+    [awaitVerification],
+  );
 
   const signOut = useCallback(
     async ({ everywhere = false }: { everywhere?: boolean } = {}) => {

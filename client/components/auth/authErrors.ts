@@ -13,6 +13,8 @@ export class AccountFormError extends Error {
   constructor(
     message: string,
     readonly field: AccountField | null,
+    /** Better Auth's code, for callers that act on it (an unverified email, #379). */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "AccountFormError";
@@ -28,7 +30,7 @@ const COPY: Record<string, [AccountField | null, string]> = {
   INVALID_EMAIL: ["email", VALID_EMAIL],
   PASSWORD_TOO_SHORT: ["password", PASSWORD_TOO_SHORT],
   PASSWORD_TOO_LONG: ["password", "Passwords can be at most 128 characters"],
-  // Better Auth sent a new link (emailVerification.sendOnSignIn).
+  // signInWithEmail has asked for a new link (#379).
   EMAIL_NOT_VERIFIED: [null, "Verify your email first. A new link is on its way to your inbox."],
   // Changing the password (#358).
   INVALID_PASSWORD: ["currentPassword", "Wrong password"],
@@ -82,9 +84,16 @@ const SIGNED_OUT: Partial<Record<AccountAction, string>> = {
   changePassword: "You are signed out. Sign in again to change your password.",
 };
 
+/** An unverified sign-in whose new verification link couldn't be sent (Better Auth allows 3 a minute). */
+export const LINK_NOT_SENT = new AccountFormError(
+  "Verify your email first. Could not send a new link: wait a minute and sign in again.",
+  null,
+  "LINK_NOT_SENT",
+);
+
 export function accountFormError(error: BetterAuthError, action: AccountAction): AccountFormError {
   const code = error.code ?? "";
-  if (code in COPY) return new AccountFormError(COPY[code][1], COPY[code][0]);
+  if (code in COPY) return new AccountFormError(COPY[code][1], COPY[code][0], code);
   if (code in OUR_CODES && error.message) return new AccountFormError(error.message, OUR_CODES[code]);
   if (code === "VALIDATION_ERROR") {
     const field = /^\[body\.(\w+)\]/.exec(error.message ?? "")?.[1];

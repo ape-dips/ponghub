@@ -119,8 +119,11 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
-    // Signing in before verifying sends a new link, so a lost email isn't a dead end.
-    sendOnSignIn: true,
+    // Signing in before verifying answers EMAIL_NOT_VERIFIED, and the dialog then
+    // asks for a new link (sendVerificationEmail with its page as callbackURL, #379).
+    // Sign-in's own link would return to "/": a callbackURL on sign-in makes Better
+    // Auth's client navigate on every successful sign-in.
+    sendOnSignIn: false,
     // Opening the link signs the user in and returns them to the page they signed
     // up on (the dialog sends it as callbackURL).
     autoSignInAfterVerification: true,

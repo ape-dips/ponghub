@@ -9,7 +9,7 @@ import { testPassword } from "../fixtures/passwords";
 // What the sign-in dialog needs from Better Auth's sign-up and sign-in (#355):
 // an invite code that joins a league, refused before the account is made when
 // it's wrong and counted against the IP like joining (leagueJoin.test.ts), our
-// own name rules, a new link for an unverified sign-in, and a verification link
+// own name rules, a new link for an unverified sign-in that returns to its page, and a verification link
 // that signs the user in on the page they signed up from.
 
 let mail: ReturnType<typeof fakeMail>;
@@ -138,7 +138,10 @@ describe("the name", () => {
 });
 
 describe("verifying the email", () => {
-  it("sends a new link when an unverified user signs in", async () => {
+  // #379: sign-in's own link (sendOnSignIn) would return to "/", since a callbackURL
+  // on sign-in makes Better Auth's client navigate on every success. The dialog
+  // asks for the new link with sendVerificationEmail instead, returning to its page.
+  it("refuses an unverified sign-in without sending a link itself", async () => {
     const kari = emailBrowser();
     expect((await kari.signUp()).status).toBe(200);
 
@@ -146,7 +149,45 @@ describe("verifying the email", () => {
 
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(mail.to(kari.account.email)).toHaveLength(1);
+  });
+
+  it("sends a new link on request that signs the user in on the page they were on", async () => {
+    const kari = emailBrowser();
+    expect((await kari.signUp()).status).toBe(200);
+    expect((await kari.signIn()).status).toBe(403);
+
+    const res = await kari.resendVerification("/players?verify=email");
+
+    expect(res.status).toBe(200);
     expect(mail.to(kari.account.email)).toHaveLength(2);
+    const opened = await kari.open(linkIn(mail.to(kari.account.email)[1]));
+    expect(opened.status).toBe(302);
+    expect(opened.headers.get("Location")).toBe("/players?verify=email");
+    expect((await session(kari)).body.user?.name).toBe("Kari");
+  });
+
+  it("returns an expired link to its page with TOKEN_EXPIRED, signing nobody in", async () => {
+    const kari = emailBrowser();
+    expect((await kari.signUp({ callbackURL: "/players?verify=email" })).status).toBe(200);
+    const link = linkIn(mail.to(kari.account.email)[0]);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61 * 60 * 1000 });
+
+    const opened = await kari.open(link);
+
+    expect(opened.status).toBe(302);
+    expect(opened.headers.get("Location")).toBe("/players?verify=email&error=TOKEN_EXPIRED");
+    expect(kari.cookieValue()).toBeNull();
+  });
+
+  it("returns a broken link to its page with INVALID_TOKEN", async () => {
+    const kari = emailBrowser();
+
+    const opened = await kari.open(`/backend/auth/verify-email?token=nonsense&callbackURL=${encodeURIComponent("/players?verify=email")}`);
+
+    expect(opened.status).toBe(302);
+    expect(opened.headers.get("Location")).toBe("/players?verify=email&error=INVALID_TOKEN");
+    expect(kari.cookieValue()).toBeNull();
   });
 
   it("signs the user in and returns them to the page they signed up on", async () => {

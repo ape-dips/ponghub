@@ -101,13 +101,36 @@ describe("account API client", () => {
     expect(caught).toMatchObject({ message: "Wrong email or password", field: "password" });
   });
 
+  // #379: Better Auth's own link on sign-in would return to "/", so the client asks for one that returns here.
+  it("asks for a new verification link back to this page when the email isn't verified yet", async () => {
+    const fetch = mockFetchSequence(json({ code: "EMAIL_NOT_VERIFIED", message: "Email not verified" }, 403), json({ status: true }));
+    const caught = await signInWithEmail("henrik@example.com", PASSWORD, "/players").catch((error: unknown) => error);
+    expect(caught).toMatchObject({ message: "Verify your email first. A new link is on its way to your inbox.", field: null, code: "EMAIL_NOT_VERIFIED" });
+    expect(await requestOf(fetch, 1)).toEqual({
+      method: "POST",
+      url: "http://localhost:3000/backend/auth/send-verification-email",
+      body: { email: "henrik@example.com", callbackURL: "/players?verify=email" },
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("says so when the new verification link can't be sent", async () => {
+    mockFetchSequence(json({ code: "EMAIL_NOT_VERIFIED", message: "Email not verified" }, 403), json({ message: "Too many requests" }, 429));
+    await expect(signInWithEmail("henrik@example.com", PASSWORD)).rejects.toMatchObject({
+      message: "Verify your email first. Could not send a new link: wait a minute and sign in again.",
+      field: null,
+      code: "LINK_NOT_SENT",
+    });
+  });
+
   it("creates an account that returns to this page once verified, and signs nobody in", async () => {
     const fetch = mockFetchSequence(json({ token: null, user: { id: "u1" } }));
     await expect(createAccount("Henrik Haugen", "henrik@example.com", PASSWORD, "", "/players?x=1")).resolves.toBeUndefined();
     expect(await requestOf(fetch, 0)).toEqual({
       method: "POST",
       url: "http://localhost:3000/backend/auth/sign-up/email",
-      body: { name: "Henrik Haugen", email: "henrik@example.com", password: PASSWORD, callbackURL: "/players?x=1" },
+      // Marked, so the page can say how the link went (#379, emailVerification.ts).
+      body: { name: "Henrik Haugen", email: "henrik@example.com", password: PASSWORD, callbackURL: "/players?x=1&verify=email" },
     });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
