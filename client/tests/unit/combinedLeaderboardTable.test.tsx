@@ -51,7 +51,7 @@ function renderBoard(rows: LeaderboardRowData[], combined: { leagues?: CombinedL
       tableRows={rows}
       hiddenCount={0}
       seasonStatus={null}
-      note={combined.leagues ? "Ratings are per league, so the order across leagues is just for fun." : undefined}
+      note={combined.leagues ? "Ratings are per league, so ranks across leagues don't compare." : undefined}
       leaderboardTotalsVisible={false}
       placementRulesActive={true}
       streakThreshold={3}
@@ -79,11 +79,11 @@ describe("combined Leaderboard table", () => {
     renderBoard([row(1, "Ada", 1, 800, HARSTAD)], { leagues: LEAGUES });
     const [ada] = bodyRows();
     // A long league name truncates before the record does, and keeps its full name in a tooltip.
-    const league = within(ada).getByText("Harstad", { selector: "span" });
+    const league = within(ada).getByText("Harstad", { selector: "p > span" });
     expect(league).toHaveAttribute("title", "Harstad");
     expect(league).toHaveClass("shrink-0", "truncate");
     expect(league.parentElement).toHaveClass("lg:hidden");
-    expect(league.parentElement?.textContent).toBe("Harstad· 7W 3L · 70%");
+    expect(league.parentElement?.textContent).toBe("Harstad· 7W 3L7 wins, 3 losses · 70%");
     expect(screen.getByRole("columnheader", { name: "League" })).toHaveClass("hidden", "lg:table-cell");
     // The tier stays for screen readers only ("<tier> tier"), no longer as visible text.
     expect(within(ada).queryByText(getRatingTier(800).label, { exact: true })).not.toBeInTheDocument();
@@ -101,9 +101,9 @@ describe("combined Leaderboard table", () => {
     expect(within(bo).queryByText(/winner/)).not.toBeInTheDocument();
   });
 
-  it("says the order across leagues is only for fun, in place of the season's status", () => {
+  it("says ranks across leagues do not compare, in place of the season's status", () => {
     renderBoard([row(1, "Ada", 1, 800, HARSTAD)], { leagues: LEAGUES });
-    expect(screen.getByText("Ratings are per league, so the order across leagues is just for fun.")).toBeInTheDocument();
+    expect(screen.getByText("Ratings are per league, so ranks across leagues don't compare.")).toBeInTheDocument();
   });
 
   it("has no League column on a league's own Leaderboard", () => {

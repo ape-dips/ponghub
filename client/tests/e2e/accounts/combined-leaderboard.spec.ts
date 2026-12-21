@@ -79,7 +79,7 @@ test.describe("combined Leaderboard", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
-    await expect(main(page).getByText("Ratings are per league, so the order across leagues is just for fun.")).toBeVisible();
+    await expect(main(page).getByText("Ratings are per league, so ranks across leagues don't compare.")).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "League" })).toBeVisible();
 
     const [ada, bo] = players;

@@ -80,7 +80,7 @@ test.describe("Leaderboard on desktop", () => {
 
   test("links to how ratings work", async ({ page }) => {
     await open(page);
-    await expect(page.getByRole("link", { name: "How ratings work" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "How ratings work (on GitHub)" })).toHaveAttribute(
       "href",
       /docs\/how-it-works\.md#elo-ratings$/,
     );

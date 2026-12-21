@@ -49,7 +49,7 @@ test.describe("matchup page", () => {
 
     await expect(page.getByText("0–0", { exact: true })).toBeVisible();
     await expect(page.getByText("No matches recorded yet.")).toBeVisible();
-    await expect(page.getByText("No matches recorded between these players yet.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Match history" })).toHaveCount(0);
   });
 
   test("asks for two different players when the pair is incomplete or identical", async ({ page, rivalry }) => {

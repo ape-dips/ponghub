@@ -28,9 +28,9 @@ describe("formatSeasonCountdown", () => {
     expect(formatSeasonCountdown("2026-02-03T08:00:00Z")).toBe("8 hours left");
   });
 
-  it("returns hh:mm left for short windows", () => {
+  it("returns hours and minutes left for short windows, not a clock time", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-03T00:00:00Z"));
-    expect(formatSeasonCountdown("2026-02-03T02:30:00Z")).toBe("2:30 left");
+    expect(formatSeasonCountdown("2026-02-03T02:30:00Z")).toBe("2 h 30 min left");
   });
 });

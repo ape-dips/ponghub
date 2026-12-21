@@ -45,7 +45,7 @@ const linkFocus = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ri
 /** Recent results, oldest first: a filled dot for a win, a hollow ring for a loss, so colour isn't the only cue (WCAG 1.4.1). */
 function Form({ results }: { results: boolean[] }) {
   if (results.length === 0) return <span className="text-muted-foreground">—</span>;
-  const label = `Last ${results.length}: ${results.map((win) => (win ? "W" : "L")).join(" ")}`;
+  const label = `Last ${results.length}, oldest first: ${results.map((win) => (win ? "W" : "L")).join(" ")}`;
   return (
     <span role="img" aria-label={label} title={label} className="inline-flex gap-1">
       {results.map((win, i) => (
@@ -56,6 +56,20 @@ function Form({ results }: { results: boolean[] }) {
 }
 
 const stop = (event: MouseEvent) => event.stopPropagation();
+
+/** "7W 3L" on screen, "7 wins, 3 losses" to a screen reader. */
+function Record({ wins, losses }: { wins: number; losses: number }) {
+  return (
+    <>
+      <span aria-hidden="true">
+        {wins}W {losses}L
+      </span>
+      <span className="sr-only">
+        {wins} {wins === 1 ? "win" : "wins"}, {losses} {losses === 1 ? "loss" : "losses"}
+      </span>
+    </>
+  );
+}
 
 export default function LeaderboardRow({
   row,
@@ -87,7 +101,16 @@ export default function LeaderboardRow({
         className,
       )}
       aria-current={isYou ? "true" : undefined}
-      onClick={() => router.push(href)}
+      onClick={(event) => {
+        // A click that ends a text selection (copying a name or a number) stays put.
+        if (window.getSelection()?.toString()) return;
+        // Ctrl/Cmd/Shift-click opens a new tab, as it would on the name link.
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          window.open(href, "_blank", "noopener");
+          return;
+        }
+        router.push(href);
+      }}
     >
       <td className={cn("h-14 pl-1 pr-2 text-center tabular-nums sm:h-12 sm:px-3", rankStyle.size, rankStyle.text)}>{row.rank}</td>
       <td className="min-w-0 py-2 pr-2 sm:px-3">
@@ -139,14 +162,14 @@ export default function LeaderboardRow({
               {league.name}
             </span>
             <span className="min-w-0 truncate font-stats sm:hidden">
-              · {row.wins}W {row.losses}L · {formatPercent(row.winRate)}
+              · <Record wins={row.wins} losses={row.losses} /> · {formatPercent(row.winRate)}
             </span>
           </p>
         ) : (
           // The tier by name where a tooltip can't reach it (touch); from lg the dot's tooltip names it.
           <p className="mt-0.5 text-sm text-muted-foreground lg:hidden">
             <span className="font-stats sm:hidden">
-              {row.wins}W {row.losses}L · {formatPercent(row.winRate)} ·{" "}
+              <Record wins={row.wins} losses={row.losses} /> · {formatPercent(row.winRate)} ·{" "}
             </span>
             {/* Screen readers hear the tier once, after the name. */}
             <span aria-hidden="true">{tier.label}</span>
@@ -154,14 +177,15 @@ export default function LeaderboardRow({
         )}
       </td>
       {league ? (
-        <td className="hidden min-w-0 px-3 lg:table-cell">
+        <td className="hidden min-w-0 px-3 py-0 lg:table-cell">
+          {/* The link fills the cell's height, so a click just above or below the name opens the league, not the player. */}
           <Link
             href={leagueHref(league.id, "/")}
             title={league.name}
             onClick={stop}
-            className={cn("block truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", linkFocus)}
+            className={cn("flex h-12 min-w-0 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline", linkFocus)}
           >
-            {league.name}
+            <span className="truncate">{league.name}</span>
           </Link>
         </td>
       ) : null}

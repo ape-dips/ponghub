@@ -83,7 +83,7 @@ test.describe("players page", () => {
 
     await expect(page).toHaveURL(`/players/insights?player=${stored.id}`);
     await expect(page.getByText("Current ELO", { exact: true }).locator("xpath=..")).toContainText(rivalry.elo("dee"));
-    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("No matches in past 7 days.");
+    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("No matches in the last 7 days");
   });
 
   test("a player who has won a match shows that record on their page", async ({ page, request, players, record, loggedIn }) => {
@@ -98,8 +98,8 @@ test.describe("players page", () => {
     await page.goto(`/players/insights?player=${stored.id}`, { waitUntil: "networkidle" });
 
     await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("100%");
-    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("Last 7d: 1-0");
-    await expect(page.getByText("Longest streak", { exact: true }).locator("xpath=..")).toContainText("Single win");
+    await expect(page.getByText("Win rate", { exact: true }).locator("xpath=..")).toContainText("Last 7 days: 1–0");
+    await expect(page.getByText("Longest streak", { exact: true }).locator("xpath=..")).toContainText("1 win");
   });
 
   test("an empty name is rejected without calling the server", async ({ page, loggedIn }) => {
@@ -215,7 +215,7 @@ test.describe("players page", () => {
     await expect(page.getByRole("button", { name: `Delete ${name}` })).toHaveCount(0);
     await page.getByRole("button", { name: `Edit ${name}` }).click();
     await page.getByRole("button", { name: `Delete ${name}` }).click();
-    await expect(page.getByText(`Removed ${name}`)).toBeVisible();
+    await expect(page.getByText(`Deleted ${name}`)).toBeVisible();
     await expect(row(page, name)).toHaveCount(0);
 
     await page.getByRole("button", { name: `Edit ${players[0].name}` }).click();

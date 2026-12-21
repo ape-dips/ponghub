@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { MmrConfig } from "@/lib/types";
 import { leaderboardRowKey, type CombinedLeague } from "@/lib/leaderboardRows";
 import { useSignedInUser } from "@/components/auth/AccountContext";
@@ -47,6 +47,12 @@ export default function LeaderboardTable({
 }: LeaderboardTableProps) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [expanded, setExpanded] = useState(false);
+  const tableRef = useRef<HTMLTableElement>(null);
+  // Collapsing a long list would leave a phone far down the page (Safari has no scroll anchoring), so go back to the table.
+  const toggleExpanded = () => {
+    if (expanded) tableRef.current?.scrollIntoView({ block: "start" });
+    setExpanded(!expanded);
+  };
   const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const sorted = sortRows(rows, sort);
   // Your own row (#312): from the session, so only once it has loaded; nothing for signed out or accounts off.
@@ -59,7 +65,7 @@ export default function LeaderboardTable({
 
   return (
     <>
-      <table className="w-full table-fixed" id="leaderboard-rankings">
+      <table ref={tableRef} className="w-full table-fixed" id="leaderboard-rankings">
         <thead className="border-b border-border">
           <tr className={headClass}>
             <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-14 sm:px-3">
@@ -113,7 +119,7 @@ export default function LeaderboardTable({
           type="button"
           aria-expanded={expanded}
           aria-controls="leaderboard-rankings"
-          onClick={() => setExpanded((open) => !open)}
+          onClick={toggleExpanded}
           className="flex min-h-11 w-full items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
         >
           {expanded ? `Show top ${PHONE_TOP}` : `Show all ${rows.length} players`}

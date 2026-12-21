@@ -73,7 +73,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                       type="button"
                       onClick={() => toggle(key)}
                       className={cn(
-                        "inline-flex min-h-11 items-center gap-1 uppercase tracking-widest lg:min-h-8",
+                        "inline-flex min-h-11 items-center gap-1 rounded-sm uppercase tracking-widest outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8",
                         active ? "text-foreground" : "hover:text-foreground",
                       )}
                     >
@@ -95,8 +95,7 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                   <Link
                     href={toHref(`/players/insights?player=${row.opponentId}&sort=${totalsVisible ? sort.key : "winRate"}`)}
                     title={row.opponentName}
-                    aria-label={`View ${row.opponentName}'s head-to-head ledger`}
-                    className="flex min-h-11 items-center text-base font-semibold text-foreground underline-offset-4 hover:underline"
+                    className="flex min-h-11 items-center rounded-sm text-base font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span className="min-w-0 truncate">{row.opponentName}</span>
                   </Link>
@@ -113,8 +112,8 @@ export default function HeadToHeadLedger({ playerId, entries, initialSort, total
                 <td className="pl-1 text-right">
                   <Link
                     href={toHref(`/matchup?a=${playerId}&b=${row.opponentId}`)}
-                    aria-label={`H2H: view full head-to-head between you and ${row.opponentName}`}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-semibold text-highlight underline-offset-4 hover:underline lg:min-h-8"
+                    aria-label={`H2H: full head-to-head with ${row.opponentName}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-end rounded-sm text-sm font-semibold text-highlight underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
                   >
                     H2H
                   </Link>
