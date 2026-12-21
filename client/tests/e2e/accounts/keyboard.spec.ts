@@ -282,6 +282,9 @@ test.describe("account menu with the keyboard", () => {
       await openSignInFromHeader(page);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
+      // Show password (#391) sits inside the password field, after it.
+      await expect(dialog(page).getByRole("button", { name: "Show password" })).toBeFocused();
+      await page.keyboard.press("Tab");
       // Forgot password? (#357) sits under the password field, before the buttons.
       await expect(dialog(page).getByRole("button", { name: "Forgot password?" })).toBeFocused();
       await page.keyboard.press("Tab");
