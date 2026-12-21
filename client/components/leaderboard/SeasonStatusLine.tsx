@@ -7,7 +7,7 @@ import { useLeagueHref } from "@/components/league/useLeague";
 
 /** Digits in the stats face, words in the body face: "10 days left". */
 function WithNumbers({ text }: { text: string }) {
-  return text.split(/(\d+(?::\d+)?)/).map((part, i) =>
+  return text.split(/(\d+)/).map((part, i) =>
     /^\d/.test(part) ? (
       <span key={i} className="font-stats">
         {part}
@@ -18,14 +18,17 @@ function WithNumbers({ text }: { text: string }) {
   );
 }
 
-/** Time left in the season or, once it's over, who won it. Plain text, not a chip. */
+/** Links here get the keyboard focus ring from docs/design-principles.md (Keyboard). */
+const linkFocus = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** Which season and the time left in it or, once it's over, who won it. Plain text, not a chip. */
 export default function SeasonStatusLine({ status }: { status: SeasonStatus | null }) {
   const toHref = useLeagueHref();
   if (!status) return null;
   if (status.kind === "countdown") {
     return (
-      <p className="text-sm text-muted-foreground">
-        <WithNumbers text={status.text} />
+      <p className="min-w-0 text-sm text-muted-foreground">
+        Season <span className="font-stats">{status.seasonNumber}</span> · <WithNumbers text={status.text} />
       </p>
     );
   }
@@ -37,7 +40,7 @@ export default function SeasonStatusLine({ status }: { status: SeasonStatus | nu
           {" · "}
           <Link
             href={toHref("/stats")}
-            className="text-foreground underline-offset-4 hover:underline focus-visible:underline"
+            className={`text-foreground underline-offset-4 hover:underline focus-visible:underline ${linkFocus}`}
           >
             Winner: {status.winnerName}
           </Link>

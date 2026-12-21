@@ -29,7 +29,8 @@ export default function LeaderboardSettings({
           variant="ghost"
           size="icon"
           className="size-11 lg:size-10"
-          aria-label="Leaderboard settings"
+          aria-label="Display settings"
+          title="Display settings"
         >
           <Settings className="h-5 w-5" />
         </Button>

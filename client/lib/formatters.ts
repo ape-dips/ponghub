@@ -28,7 +28,7 @@ export const formatSeasonCountdown = (endDate: string | null): string | null => 
 
   const hours = Math.max(totalHours, 0);
   const minutes = Math.max(totalMinutes - hours * 60, 0);
-  return `${hours}:${String(minutes).padStart(2, "0")} left`;
+  return `${hours} h ${minutes} min left`;
 };
 
 /**
@@ -41,3 +41,6 @@ export const formatPercent = (ratio: number): string => {
   const whole = Math.min(Math.max(Math.round(ratio * 100), 1), 99);
   return `${whole}%`;
 };
+
+/** A wins–losses record with an en dash, as typeset elsewhere ("12–5"). */
+export const formatRecord = (wins: number, losses: number): string => `${wins}–${losses}`;

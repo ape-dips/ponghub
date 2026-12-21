@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { useIsMounted } from "@/lib/useIsMounted";
@@ -21,6 +22,9 @@ import {
 import ChartLegendItem from "@/components/compare/ChartLegendItem";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useLeagueHref } from "@/components/league/useLeague";
+
+const nameLink = "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 type Props = {
   playerA: Player;
@@ -76,6 +80,8 @@ export default function MatchupClient({
   filteredMatches,
 }: Props) {
   const isMounted = useIsMounted();
+  const toHref = useLeagueHref();
+  const insightsHref = (player: Player) => toHref(`/players/insights?player=${player.id}`);
 
   const winsA = h2hStats.playerOneWins ?? 0;
   const winsB = h2hStats.playerTwoWins ?? 0;
@@ -108,13 +114,13 @@ export default function MatchupClient({
         {/* Stacked on phones so long names get the full width; across from sm. */}
         <div className="grid w-full grid-cols-1 items-center gap-1 text-center sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6">
           <span className="break-words font-display text-2xl leading-tight text-foreground sm:text-right sm:text-4xl">
-            {playerA.name}
+            <Link href={insightsHref(playerA)} className={nameLink}>{playerA.name}</Link>
           </span>
-          <span className="font-stats text-4xl text-highlight sm:text-5xl">
+          <span className={cn("font-stats text-4xl sm:text-5xl", total === 0 ? "text-muted-foreground" : "text-highlight")}>
             {winsA}–{winsB}
           </span>
           <span className="break-words font-display text-2xl leading-tight text-foreground sm:text-left sm:text-4xl">
-            {playerB.name}
+            <Link href={insightsHref(playerB)} className={nameLink}>{playerB.name}</Link>
           </span>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -125,7 +131,7 @@ export default function MatchupClient({
       </section>
 
       <section aria-labelledby="matchup-elo" className={cn(panelStyle, "flex min-w-0 flex-col gap-3")}>
-        <h2 id="matchup-elo" className={sectionHeadingStyle}>ELO over time</h2>
+        <h2 id="matchup-elo" className={sectionHeadingStyle}>ELO history</h2>
         <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <ChartLegendItem swatch="bg-chart-1" name={playerA.name} />
           <ChartLegendItem swatch="bg-chart-2" name={playerB.name} />
@@ -166,10 +172,10 @@ export default function MatchupClient({
                             {formatDateTime(d.playedAt)}
                           </p>
                           <p className="font-semibold text-foreground">
-                            {playerA.name}: {Math.round(d.ratingA ?? 0)}
+                            {playerA.name}: {d.ratingA === null ? "—" : Math.round(d.ratingA)}
                           </p>
                           <p className="font-semibold text-foreground">
-                            {playerB.name}: {Math.round(d.ratingB ?? 0)}
+                            {playerB.name}: {d.ratingB === null ? "—" : Math.round(d.ratingB)}
                           </p>
                         </div>
                       );
@@ -206,13 +212,10 @@ export default function MatchupClient({
         )}
       </section>
 
-      <section aria-labelledby="matchup-history" className={cn(panelStyle, "flex flex-col gap-1")}>
-        <h2 id="matchup-history" className={sectionHeadingStyle}>Match history</h2>
-        {sortedMatches.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
-            No matches recorded between these players yet.
-          </p>
-        ) : (
+      {/* Players who never met: the score card already says so. */}
+      {sortedMatches.length > 0 ? (
+        <section aria-labelledby="matchup-history" className={cn(panelStyle, "flex flex-col gap-1")}>
+          <h2 id="matchup-history" className={sectionHeadingStyle}>Match history</h2>
           <ul className="divide-y divide-border">
             {sortedMatches.map((match) => {
               const [idOne] = match.playerIds;
@@ -240,8 +243,8 @@ export default function MatchupClient({
               );
             })}
           </ul>
-        )}
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

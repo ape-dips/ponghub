@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import CollapsiblePanel from "@/components/CollapsiblePanel";
 import type { Match } from "@/lib/types";
 import { useLeagueHref } from "@/components/league/useLeague";
@@ -9,6 +10,9 @@ type ActivityFeedProps = {
   matches: Match[];
   playerNames: Record<number, string>;
 };
+
+/** Matches a phone shows; wider screens show all of them. */
+const PHONE_RECENT = 5;
 
 function formatRelativeTime(iso: string): string {
   const now = Date.now();
@@ -22,7 +26,7 @@ function formatRelativeTime(iso: string): string {
   if (diffMinutes < 1) return "just now";
   if (diffMinutes < 60) return `${diffMinutes} min ago`;
   if (diffHours < 24) return `${diffHours} h ago`;
-  if (diffDays === 1) return "Yesterday";
+  if (diffDays === 1) return "yesterday";
   if (diffDays < 7) return `${diffDays} days ago`;
   if (diffDays < 14) return "1 week ago";
   return `${Math.floor(diffDays / 7)} weeks ago`;
@@ -35,7 +39,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
   return (
     <CollapsiblePanel title="Recent activity" defaultOpen>
       <ul className="divide-y divide-border border-t border-border">
-        {matches.map((match) => {
+        {matches.map((match, index) => {
           const [p1id, p2id] = match.playerIds;
           const winnerId = match.winnerId;
           const loserId = p1id === winnerId ? p2id : p1id;
@@ -45,7 +49,11 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
           const loseScore = match.scores[match.playerIds.indexOf(loserId)] ?? 0;
 
           return (
-            <li key={match.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
+            // Phones show five, so the page below the table stays short; History has the rest.
+            <li
+              key={match.id}
+              className={cn("flex min-h-14 items-center justify-between gap-3 py-2", index >= PHONE_RECENT && "max-sm:hidden")}
+            >
               <div className="min-w-0">
                 <p className="break-words text-base text-foreground">
                   <span className="font-semibold">{winnerName}</span>
@@ -63,7 +71,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
       </ul>
       <Link
         href={toHref("/history")}
-        className="mt-1 flex min-h-11 items-center border-t border-border text-sm font-semibold text-highlight underline-offset-4 hover:underline"
+        className="mt-1 flex min-h-11 items-center rounded-sm border-t border-border text-sm font-semibold text-highlight underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         All matches in History
       </Link>

@@ -46,7 +46,7 @@ test("hiding players in placement keeps every other rank and says how many are h
   expect(before.has(a) && before.has(b)).toBe(true);
   await expect(page.getByText(/hidden$/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Leaderboard settings" }).click();
+  await page.getByRole("button", { name: "Display settings" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Hide players in placement" }).click();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/hidePlacement=true/);
@@ -64,7 +64,7 @@ test("hiding players in placement keeps every other rank and says how many are h
   await expect(page.getByText(`${hidden} players hidden`, { exact: true })).toBeVisible();
 
   await waitForHydration(page);
-  await page.getByRole("button", { name: "Show all", exact: true }).click();
+  await page.getByRole("button", { name: "Show hidden", exact: true }).click();
   await expect(page).toHaveURL(/hidePlacement=false/);
   await expect(page.getByText(/players? hidden$/)).toHaveCount(0);
   await expect(page.locator("#leaderboard-rankings").getByRole("link", { name: a, exact: true })).toHaveCount(1);

@@ -118,9 +118,26 @@ describe("Leaderboard table", () => {
     expect(screen.queryByRole("button", { name: /^Show all/ })).not.toBeInTheDocument();
   });
 
-  it("links to how ratings work", () => {
+  it("scrolls back to the table when the phone list collapses", async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderBoard(Array.from({ length: 12 }, (_, i) => row(i + 1, `Player ${i + 1}`, i + 1, 900 - i)));
+    await user.click(screen.getByRole("button", { name: "Show all 12 players" }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Show top 10" }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("table"));
+  });
+
+  it("names the display settings button as its menu is named, with a tooltip", () => {
     renderBoard([row(1, "Ada", 1, 800)]);
-    expect(screen.getByRole("link", { name: "How ratings work" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Display settings" })).toHaveAttribute("title", "Display settings");
+  });
+
+  it("links to how ratings work, saying it leaves for GitHub", () => {
+    renderBoard([row(1, "Ada", 1, 800)]);
+    expect(screen.getByRole("link", { name: "How ratings work (on GitHub)" })).toHaveAttribute(
       "href",
       "https://github.com/ape-dips/ponghub/blob/main/docs/how-it-works.md#elo-ratings",
     );
@@ -128,12 +145,12 @@ describe("Leaderboard table", () => {
 });
 
 describe("Leaderboard display settings", () => {
-  it("says how many players the settings hide, and Show all clears them", async () => {
+  it("says how many players the settings hide, and Show hidden clears them", async () => {
     const user = userEvent.setup();
     renderBoard([row(1, "Ada", 1, 800)], { hiddenCount: 3 });
     expect(screen.getByText(/players hidden/).textContent).toBe("3 players hidden");
 
-    await user.click(screen.getByRole("button", { name: "Show all" }));
+    await user.click(screen.getByRole("button", { name: "Show hidden" }));
     expect(replace).toHaveBeenCalledWith("/?hideInactive=false&hidePlacement=false", { scroll: false });
   });
 
@@ -145,7 +162,7 @@ describe("Leaderboard display settings", () => {
   it("says no players match, not that no matches exist, when everyone is hidden", () => {
     renderBoard([], { hiddenCount: 5 });
     expect(screen.getByText(/No players match the display settings/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show all" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show hidden" })).toBeInTheDocument();
     expect(screen.queryByText("No matches recorded yet.")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
@@ -157,9 +174,9 @@ describe("Leaderboard display settings", () => {
 });
 
 describe("Season status", () => {
-  it("shows the time left as plain text", () => {
-    renderBoard([row(1, "Ada", 1, 800)], { seasonStatus: { kind: "countdown", text: "10 days left" } });
-    expect(screen.getByText("days left", { exact: false }).textContent).toBe("10 days left");
+  it("shows which season and the time left, as plain text", () => {
+    renderBoard([row(1, "Ada", 1, 800)], { seasonStatus: { kind: "countdown", seasonNumber: 2, text: "10 days left" } });
+    expect(screen.getByText("days left", { exact: false }).textContent).toBe("Season 2 · 10 days left");
   });
 
   it("names the winner of a finished season, linking to the Hall of Fame", () => {
@@ -167,5 +184,6 @@ describe("Season status", () => {
     const winner = screen.getByRole("link", { name: "Winner: Kari" });
     expect(winner).toHaveAttribute("href", "/stats");
     expect(winner.parentElement?.textContent).toBe("Season 4 complete · Winner: Kari");
+    expect(winner.className.split(/\s+/)).toEqual(expect.arrayContaining(["focus-visible:ring-2", "focus-visible:ring-ring"]));
   });
 });

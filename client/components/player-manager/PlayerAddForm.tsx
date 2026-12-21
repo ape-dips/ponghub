@@ -24,7 +24,8 @@ export default function PlayerAddForm({ value, onChange, onSubmit, isAdding }: P
           className="h-12 px-3 lg:h-11"
         />
       </label>
-      <Button type="submit" className="h-12 shrink-0 lg:h-11" disabled={isAdding}>
+      {/* Not disabled while adding: a disabled button drops the keyboard focus (#298). */}
+      <Button type="submit" className="h-12 shrink-0 lg:h-11" aria-busy={isAdding}>
         {isAdding ? "Adding…" : "Add player"}
       </Button>
     </form>

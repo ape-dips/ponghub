@@ -25,7 +25,7 @@ export default async function CombinedLeaderboard({ searchParams }: { searchPara
       tableRows={tableRows}
       hiddenCount={hiddenCount}
       seasonStatus={null}
-      note="Ratings are per league, so the order across leagues is just for fun."
+      note="Ratings are per league, so ranks across leagues don't compare."
       leaderboardTotalsVisible={display.leaderboardTotalsVisible}
       placementRulesActive={display.placementRulesActive}
       streakThreshold={display.streakThreshold}

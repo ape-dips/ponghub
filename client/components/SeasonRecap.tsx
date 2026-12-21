@@ -29,7 +29,7 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
 
   const label = title ?? (seasonName ?? `Season ${seasonNumber}`) + " so far";
   const rankMove = (from: number | null, to: number) => (
-    <span className="text-muted-foreground"> · {from === null ? `#${to}` : `#${from} → #${to}`}</span>
+    <span className="text-muted-foreground"> · {from === null ? `new → #${to}` : `#${from} → #${to}`}</span>
   );
 
   return (
@@ -65,7 +65,8 @@ export default function SeasonRecapBanner({ recap, seasonName, seasonNumber, tit
             name={mostActive.name}
             value={
               <span className="text-muted-foreground">
-                {mostActive.matchCount} {mostActive.matchCount === 1 ? "match" : "matches"}
+                <span className="font-stats">{mostActive.matchCount}</span>{" "}
+                <span className="font-sans">{mostActive.matchCount === 1 ? "match" : "matches"}</span>
               </span>
             }
           />

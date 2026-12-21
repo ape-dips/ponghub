@@ -77,11 +77,10 @@ function EloTooltip({ value, data }: { value: number; data: EloChartDatum }) {
 
 type EloHistoryPanelProps = {
   history: EloTimelinePoint[];
-  playerName: string;
   isMounted: boolean;
 };
 
-export default function EloHistoryPanel({ history, playerName, isMounted }: EloHistoryPanelProps) {
+export default function EloHistoryPanel({ history, isMounted }: EloHistoryPanelProps) {
   const [limit, setLimit] = useState<EloHistoryLimit>(ELO_CHART_MATCH_LIMIT);
   const [range, setRange] = useState<EloHistoryRange>("all");
 
@@ -108,16 +107,12 @@ export default function EloHistoryPanel({ history, playerName, isMounted }: EloH
         <h2 id="elo-history" className={sectionHeadingStyle}>
           ELO history
         </h2>
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          {hasTimeline ? (
-            <>
-              <TrendIcon className={cn("size-4", delta >= 0 ? "text-win" : "text-loss")} aria-hidden="true" />
-              <span className="font-stats">{eloDeltaFormatter.format(Math.round(delta))}</span> over this span
-            </>
-          ) : (
-            `Record a match to plot ${playerName}'s rating.`
-          )}
-        </p>
+        {hasTimeline ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <TrendIcon className={cn("size-4", delta >= 0 ? "text-win" : "text-loss")} aria-hidden="true" />
+            <span className="font-stats">{eloDeltaFormatter.format(Math.round(delta))}</span> over this span
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <Toggle label="Last matches" options={LIMITS} value={limit} onChange={setLimit} />
@@ -125,7 +120,7 @@ export default function EloHistoryPanel({ history, playerName, isMounted }: EloH
       </div>
       {!hasTimeline ? (
         <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">
-          Not enough matches yet to chart rating movement.
+          {history.length <= 1 ? "No matches recorded yet." : "No matches in this period."}
         </div>
       ) : !isMounted ? (
         <div className="h-56 w-full" aria-hidden="true" />

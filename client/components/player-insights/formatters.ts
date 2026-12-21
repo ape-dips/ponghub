@@ -30,8 +30,11 @@ const weekdayFormatterShort = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
   timeZone: "UTC",
 });
 
-const hourFormatter = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-  hour: "numeric",
+/** Hours on the 24-hour clock ("15:00"), as Norwegian players read them. */
+const hourFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
   timeZone: "UTC",
 });
 
@@ -80,19 +83,10 @@ export function formatDateRangeSummary(start: string | null, end: string | null)
 
 export function describeStreak(count: number, start: string | null, end: string | null) {
   if (count === 0) {
-    return "Log wins to build streak data.";
+    return "No wins yet";
   }
 
+  const wins = count === 1 ? "1 win" : `${count} wins`;
   const rangeSummary = formatDateRangeSummary(start, end);
-  if (!rangeSummary) {
-    return count === 1 ? "Single win recorded." : `${count} wins captured.`;
-  }
-
-  if (count === 1) {
-    return `Single win on ${rangeSummary.label}.`;
-  }
-
-  return rangeSummary.isRange
-    ? `${count} wins between ${rangeSummary.label}.`
-    : `${count} wins on ${rangeSummary.label}.`;
+  return rangeSummary ? `${wins}, ${rangeSummary.label}` : wins;
 }

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import { SOURCE_URL } from "@/components/shell/SiteFooter";
 
 /** The rating rules in plain language (docs/how-it-works.md). */
@@ -6,7 +6,8 @@ export const HOW_RATINGS_WORK_URL = `${SOURCE_URL}/blob/main/docs/how-it-works.m
 
 /**
  * A quiet line under the table: on phones, what the arrows under each ELO
- * mean (wider screens have the "7 days" column), and where the rules are.
+ * mean (wider screens have the "7 days" column), and where the rules are
+ * (on GitHub, so the link says it leaves PongHub).
  */
 export default function LeaderboardKey() {
   return (
@@ -20,7 +21,9 @@ export default function LeaderboardKey() {
         href={HOW_RATINGS_WORK_URL}
         className="inline-flex min-h-11 items-center underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:min-h-6"
       >
-        How ratings work
+        How ratings work{" "}
+        <span className="sr-only">(on GitHub)</span>
+        <ArrowUpRight className="size-3" aria-hidden="true" />
       </a>
     </p>
   );

@@ -50,7 +50,7 @@ export default function PlayerCompareClient({
     router.push(toHref(`/players/compare?${params.toString()}`), { scroll: false });
   };
 
-  const selector = (key: "a" | "b", label: string, value: number | undefined) => (
+  const selector = (key: "a" | "b", label: string, value: number | undefined, other: number | undefined) => (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="text-sm text-muted-foreground" aria-hidden="true">
         {label}
@@ -59,10 +59,10 @@ export default function PlayerCompareClient({
         players={players}
         value={value ?? ""}
         onChange={choose(key)}
-        placeholder={`Search ${label}`}
         ariaLabel={label}
         allowEmptyOption
-        emptyOptionLabel="Select player"
+        // The other side's player can't be compared with themselves.
+        excludedIds={other != null ? [other] : undefined}
       />
     </div>
   );
@@ -70,8 +70,8 @@ export default function PlayerCompareClient({
   return (
     <div className="flex flex-col gap-8 md:gap-6">
       <div className="flex flex-col gap-3 sm:flex-row">
-        {selector("a", "Player A", playerAId)}
-        {selector("b", "Player B", playerBId)}
+        {selector("a", "Player A", playerAId, playerBId)}
+        {selector("b", "Player B", playerBId, playerAId)}
       </div>
 
       {insightsA || insightsB ? (

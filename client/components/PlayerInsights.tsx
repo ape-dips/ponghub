@@ -90,7 +90,7 @@ export default function PlayerInsights({
   );
 
   if (players.length === 0) {
-    return <p className="text-sm text-muted-foreground">Add a player to see insights.</p>;
+    return <p className="text-sm text-muted-foreground">No players yet.</p>;
   }
 
   return (
@@ -100,7 +100,6 @@ export default function PlayerInsights({
           players={sortedPlayers}
           value={selectedPlayerId}
           onChange={handlePlayerChange}
-          placeholder="Search player"
           ariaLabel="Player"
           allowEmptyOption
           emptyOptionLabel="Pick a player"
@@ -115,7 +114,6 @@ export default function PlayerInsights({
           />
           <EloHistoryPanel
             history={insights.eloHistory ?? []}
-            playerName={insights.player.name}
             isMounted={isMounted}
           />
           <ActivityPanels insights={insights} isMounted={isMounted} />
