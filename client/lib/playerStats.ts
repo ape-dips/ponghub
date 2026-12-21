@@ -1,4 +1,5 @@
 import { INITIAL_RATING, calculateEloRatings } from "./elo";
+import { localDayAndHour } from "./dates";
 import type {
   HeadToHeadStats,
   Match,
@@ -251,8 +252,8 @@ export function computePlayerInsights(
     const playedDate = new Date(match.recordedAt);
     const playedTime = playedDate.getTime();
     if (!Number.isNaN(playedTime)) {
-      const dayIndex = playedDate.getDay();
-      const hourIndex = playedDate.getHours();
+      // The league's weekday and hour, not the viewer's or the server's.
+      const { day: dayIndex, hour: hourIndex } = localDayAndHour(playedDate);
       if (dayIndex >= 0 && dayIndex < dayBuckets.length) {
         dayBuckets[dayIndex] += 1;
       }

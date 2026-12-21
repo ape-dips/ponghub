@@ -25,15 +25,22 @@ const names = { 1: "Ada", 2: "Bo" };
 
 describe("Recent activity", () => {
   it("says yesterday in lower case, like the other times", () => {
-    vi.useFakeTimers({ now: NOW });
     const yesterday = new Date(NOW.getTime() - 30 * 3_600_000).toISOString();
-    render(<ActivityFeed matches={[makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1, recordedAt: yesterday })]} playerNames={names} />);
+    render(<ActivityFeed now={NOW.getTime()} matches={[makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1, recordedAt: yesterday })]} playerNames={names} />);
     expect(screen.getByText("yesterday")).toBeInTheDocument();
+  });
+
+  it("reads the time the server passed in, never the browser's clock, so both render the same", () => {
+    // The browser's clock is a week later than the server's when it hydrates.
+    vi.useFakeTimers({ now: NOW.getTime() + 7 * 24 * 3_600_000 });
+    const fiveMinutesBefore = new Date(NOW.getTime() - 5 * 60_000).toISOString();
+    render(<ActivityFeed now={NOW.getTime()} matches={[makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1, recordedAt: fiveMinutesBefore })]} playerNames={names} />);
+    expect(screen.getByText("5 min ago")).toBeInTheDocument();
   });
 
   it("shows five matches on phones and all ten from sm", () => {
     const matches = Array.from({ length: 10 }, (_, i) => makeMatch({ id: i + 1, playerIds: [1, 2], winnerId: 1 }));
-    render(<ActivityFeed matches={matches} playerNames={names} />);
+    render(<ActivityFeed now={NOW.getTime()} matches={matches} playerNames={names} />);
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(10);
     expect(rows.filter((r) => r.className.split(/\s+/).includes("max-sm:hidden"))).toHaveLength(5);
@@ -41,7 +48,7 @@ describe("Recent activity", () => {
   });
 
   it("gives the History link a focus ring", () => {
-    render(<ActivityFeed matches={[makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1 })]} playerNames={names} />);
+    render(<ActivityFeed now={NOW.getTime()} matches={[makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1 })]} playerNames={names} />);
     const link = screen.getByRole("link", { name: "All matches in History" });
     expect(link.className.split(/\s+/)).toEqual(expect.arrayContaining(["focus-visible:ring-2", "focus-visible:ring-ring"]));
   });
