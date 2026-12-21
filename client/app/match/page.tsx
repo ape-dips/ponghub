@@ -5,6 +5,7 @@ import MatchResultForm from "./report/MatchResultForm";
 import PageWrapper from "@/components/PageWrapper";
 import { buttonVariants } from "@/components/ui/button";
 import { getServices } from "@/lib/server/services/factory";
+import { leagueHref } from "@/lib/leaguePaths";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import type { MmrConfig } from "@/lib/types";
 
@@ -26,8 +27,7 @@ export default async function MatchPage({
   const defaultP2 = typeof resolved.p2 === "string" ? Number(resolved.p2) || null : null;
 
   const { playerService, seasonsService } = await getServices(await pageLeague(params));
-  // Voice recording has no league-scoped API yet (#301), so only the legacy league's URLs offer it.
-  const inLeague = (await params)?.league !== undefined;
+  const leagueId = (await params)?.league;
   const [players, season] = await Promise.all([
     playerService.listPlayers(),
     seasonsService.getActiveSeason(),
@@ -36,12 +36,13 @@ export default async function MatchPage({
 
   return (
     <PageWrapper title="Record Match" className="max-w-xl">
-      {inLeague ? null : (
-        <Link href="/match/voice" className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>
-          <Mic className="size-4" aria-hidden="true" />
-          Record by voice
-        </Link>
-      )}
+      <Link
+        href={leagueHref(typeof leagueId === "string" ? leagueId : null, "/match/voice")}
+        className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}
+      >
+        <Mic className="size-4" aria-hidden="true" />
+        Record by voice
+      </Link>
       <MatchResultForm
         players={players}
         mmrConfig={mmrConfig}

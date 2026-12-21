@@ -183,11 +183,11 @@ test.describe("league pages", () => {
 
     await banner.getByRole("link", { name: "Record match" }).click();
     await expect(page).toHaveURL(`${base}/match`);
-    // Voice recording has no league-scoped API yet: not offered inside a league.
-    await expect(page.getByRole("link", { name: "Record by voice" })).toHaveCount(0);
+    // Voice recording works inside a league too (#301): the link stays in it.
+    await expect(page.getByRole("link", { name: "Record by voice" })).toHaveAttribute("href", `${base}/match/voice`);
 
     await banner.getByRole("button", { name: "More" }).click();
-    await expect(page.getByRole("menuitem", { name: "Record by Voice" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Record by Voice" })).toHaveAttribute("href", `${base}/match/voice`);
     await page.getByRole("menuitem", { name: "Players" }).click();
     await expect(page).toHaveURL(`${base}/players`);
 
@@ -196,6 +196,15 @@ test.describe("league pages", () => {
 
     await banner.getByRole("link", { name: "PongHub home" }).click();
     await expect(page).toHaveURL(base);
+  });
+
+  test("recording by voice is there, and leads back into the league", async ({ page }) => {
+    const base = `/league/${league.id}`;
+    const response = await page.goto(`${base}/match/voice`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Record by Voice" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Record Match" })).toHaveAttribute("href", `${base}/match`);
   });
 
   test("the access code doesn't write from a league's pages: they ask for an account and send nothing", async ({ page, loggedIn }) => {

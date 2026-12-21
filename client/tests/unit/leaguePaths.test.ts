@@ -70,8 +70,8 @@ describe("switchLeagueHref", () => {
     expect(switchLeagueHref("/standings", "k7f2x9")).toBe("/league/k7f2x9");
   });
 
-  it("leaves voice recording, which only the legacy league has, for the match page", () => {
-    expect(switchLeagueHref("/match/voice", "k7f2x9")).toBe("/league/k7f2x9/match");
+  it("keeps voice recording, which every league has", () => {
+    expect(switchLeagueHref("/match/voice", "k7f2x9")).toBe("/league/k7f2x9/match/voice");
   });
 
   it("takes the league out of the URL from inside a league", () => {

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useKeyboardOpen } from "./useKeyboardOpen";
-import { useLeagueHref, useLeagueId, useLeaguePath } from "@/components/league/useLeague";
-import { history, isActive, isMoreActive, leaderboard, moreItemsFor, record, tournaments, type NavItem } from "./navItems";
+import { useLeagueHref, useLeaguePath } from "@/components/league/useLeague";
+import { history, isActive, isMoreActive, leaderboard, moreItems, record, tournaments, type NavItem } from "./navItems";
 
 const tab =
   "group flex min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-highlight data-[active=true]:text-highlight";
@@ -46,7 +46,6 @@ function RecordTab({ pathname }: { pathname: string }) {
 function MoreTab({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const toHref = useLeagueHref();
-  const leagueId = useLeagueId();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className={tab} data-active={isMoreActive(pathname) || open}>
@@ -58,7 +57,7 @@ function MoreTab({ pathname }: { pathname: string }) {
       <SheetContent aria-describedby={undefined}>
         <SheetTitle className="px-4 pt-5 pb-2">More</SheetTitle>
         <ul className="flex flex-col px-2 pb-4">
-          {moreItemsFor(leagueId).map((item) => {
+          {moreItems.map((item) => {
             const Icon = item.icon;
             const current = isActive(item, pathname);
             return (
