@@ -9,6 +9,10 @@
 //   competing with them. PONGHUB_PRIORITY=normal turns it off.
 // - localWorkers(): Playwright workers for e2e, the accounts e2e, the layout
 //   checks and design shots when not in CI, PONGHUB_LOCAL_WORKERS (default 2).
+// - vitestWorkers(): Vitest's worker threads when not in CI,
+//   PONGHUB_VITEST_WORKERS (default 6). Uncapped it starts one per core: on the
+//   owner's 20-thread laptop the suite peaked at 8.8 GB and timed out under
+//   load, and every agent's Stop hook runs it (#407). 6 workers: 3.2 GB.
 //
 // No import.meta here, so the Playwright configs (loaded as CommonJS) can import it.
 import os from "node:os";
@@ -37,7 +41,25 @@ export function lowerPriority(pid = 0, env = process.env, setPriority = os.setPr
  * @param {Record<string, string | undefined>} [env]
  */
 export function localWorkers(env = process.env) {
+  return workers(env, "PONGHUB_LOCAL_WORKERS", 2);
+}
+
+/**
+ * Vitest workers for a local run: PONGHUB_VITEST_WORKERS, default 6.
+ * Undefined in CI, so Vitest's own default applies.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function vitestWorkers(env = process.env) {
+  return workers(env, "PONGHUB_VITEST_WORKERS", 6);
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {string} name
+ * @param {number} fallback
+ */
+function workers(env, name, fallback) {
   if (env.CI) return undefined;
-  const wanted = Number(env.PONGHUB_LOCAL_WORKERS);
-  return Number.isInteger(wanted) && wanted > 0 ? wanted : 2;
+  const wanted = Number(env[name]);
+  return Number.isInteger(wanted) && wanted > 0 ? wanted : fallback;
 }

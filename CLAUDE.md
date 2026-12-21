@@ -238,6 +238,7 @@ PONGHUB_KEY_PREFIX=       # Local only: Redis namespace (pnpm dev sets it per wo
 PONGHUB_BUILD_SLOTS=3     # Local only: max concurrent production builds across all worktrees
 PONGHUB_BROWSER_SLOTS=1   # Local only: how many Playwright runs (e2e, layout, design shots, verify's browser steps) may run at once across worktrees
 PONGHUB_LOCAL_WORKERS=2   # Local only: Playwright workers for e2e, accounts e2e, layout checks and design shots (CI keeps its own)
+PONGHUB_VITEST_WORKERS=6  # Local only: Vitest worker threads (unit + integration, the Stop hook too); uncapped it took one per core, 8.8 GB (#407). CI keeps Vitest's default
 PONGHUB_PRIORITY=normal   # Local only: don't lower builds, test runs and agents to below-normal priority
 PONGHUB_KEEP_AWAKE=0      # Local only (Windows): don't hold off Modern Standby during verify, Playwright runs and agents
 AZURE_SPEECH_ENDPOINT=    # Voice recording (docs/voice-recording.md): Speech resource; unset = /backend/voice answers 503
