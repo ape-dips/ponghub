@@ -7,4 +7,4 @@ export const leagueMetadata: Metadata = {
 };
 
 /** `/`: with accounts on it's every league (#333), and its title says so (#339), for the browser tab on a phone. */
-export const homeMetadata: Metadata = isFeatureEnabled("accounts") ? { title: "All Leagues Leaderboard | PongHub" } : leagueMetadata;
+export const homeMetadata: Metadata = isFeatureEnabled("accounts") ? { title: "All leagues Leaderboard | PongHub" } : leagueMetadata;

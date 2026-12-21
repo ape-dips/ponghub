@@ -114,7 +114,7 @@ test.describe("the scope on a phone", () => {
   test("the header and title say All leagues on / and the league's name inside it", async ({ browser, baseURL }) => {
     const page = await signedIn(browser, baseURL!, { width: 320, height: 700 }, [oslo]);
     await page.goto("/");
-    await expect(page).toHaveTitle("All Leagues Leaderboard | PongHub");
+    await expect(page).toHaveTitle("All leagues Leaderboard | PongHub");
     const switcher = page.getByRole("banner").getByRole("button", { name: "All leagues: switch league" });
     await expect(switcher.getByText("All leagues", { exact: true })).toBeVisible();
     await expectNoA11yViolations(page);
