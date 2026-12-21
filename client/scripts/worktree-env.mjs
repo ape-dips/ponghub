@@ -87,3 +87,12 @@ export const LOCAL_BETTER_AUTH_SECRET = "local-jpLWRily5Kr2XfYtCuUflB2fqyaX7dtz"
 // lib/server/accounts/mail.ts), so a test can open the verification link (#355).
 // Relative to client/; each worktree has its own test-results/.
 export const E2E_MAIL_OUTBOX = "test-results/accounts-mail.jsonl";
+
+// Where `pnpm redis:seed` writes (scripts/seed-local-redis.mjs): this worktree's
+// Redis prefix and Postgres database (#336), unless PONGHUB_KEY_PREFIX (or the
+// older KEY_PREFIX) and DATABASE_URL say otherwise. `worktree` is what
+// resolveWorktreeEnv() returned for `env`.
+export const seedTarget = (env, worktree) => ({
+  keyPrefix: env.PONGHUB_KEY_PREFIX ?? env.KEY_PREFIX ?? worktree.keyPrefix,
+  databaseUrl: worktree.databaseUrl,
+});

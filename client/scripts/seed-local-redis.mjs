@@ -1,6 +1,7 @@
 // Seeds local Redis: `pnpm redis:seed [-- --dataset <office|stress|empty>] [--if-empty]`.
 // Datasets live in seed-data.mjs. Overwrites players, matches and seasons
-// under PONGHUB_KEY_PREFIX (the per-worktree namespace, see worktree-env.mjs),
+// under the worktree's key prefix (PONGHUB_KEY_PREFIX, else the derived one, see
+// worktree-env.mjs: none in the main checkout, "wt-<folder>:" in a linked worktree),
 // and replaces the previous seed's accounts and leagues (seed-accounts.mjs,
 // seed-writer.mjs); accounts you made yourself stay. The accounts' emails and
 // passwords go into the worktree's Postgres (DATABASE_URL, else the worktree's
@@ -11,10 +12,12 @@ import { SEED_PASSWORD, buildAccounts } from "./seed-accounts.mjs";
 import { seedAuthUsersAt } from "./seed-auth-users.mjs";
 import { buildDataset } from "./seed-data.mjs";
 import { writeAccounts } from "./seed-writer.mjs";
-import { currentWorktreeEnv } from "./worktree-env.mjs";
+import { currentWorktreeEnv, seedTarget } from "./worktree-env.mjs";
 
 const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
-const KEY_PREFIX = process.env.PONGHUB_KEY_PREFIX ?? process.env.KEY_PREFIX ?? "";
+// This worktree's prefix and database (none and "ponghub" in the main checkout, #336);
+// PONGHUB_KEY_PREFIX and DATABASE_URL override them.
+const { keyPrefix: KEY_PREFIX, databaseUrl: DATABASE_URL } = seedTarget(process.env, currentWorktreeEnv());
 // --if-empty: leave existing data alone (used by scripts/dev.mjs on startup).
 const IF_EMPTY = process.argv.includes("--if-empty");
 const datasetFlag = process.argv.find((arg) => arg.startsWith("--dataset"));
@@ -23,7 +26,6 @@ const DATASET = datasetFlag?.includes("=")
   : datasetFlag
     ? process.argv[process.argv.indexOf(datasetFlag) + 1]
     : "office";
-const DATABASE_URL = process.env.DATABASE_URL?.trim() || currentWorktreeEnv().databaseUrl;
 
 /** Writes the accounts into Postgres; without Postgres the rest of the seed still runs. */
 const seedAuthUsers = async (accounts) => {
@@ -68,7 +70,7 @@ const seed = async () => {
     await writeAccounts(kv, KEY_PREFIX, accounts);
 
     console.info(
-      `Seeded ${DATASET}: ${players.length} players and ${matches.length} matches into ${REDIS_URL} (prefix: "${KEY_PREFIX}"), ` +
+      `Seeded ${DATASET}: ${players.length} players and ${matches.length} matches into ${REDIS_URL} (prefix: "${KEY_PREFIX}", Postgres database "${new URL(DATABASE_URL).pathname.slice(1)}"), ` +
         `${accounts.users.length} accounts${signIn} and ${accounts.leagues.length + 1} leagues.`,
     );
   } finally {

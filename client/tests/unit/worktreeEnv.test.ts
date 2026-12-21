@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCAL_DATABASE_SERVER, databaseWithSuffix, resolveWorktreeEnv } from "@/scripts/worktree-env.mjs";
+import { LOCAL_DATABASE_SERVER, databaseWithSuffix, resolveWorktreeEnv, seedTarget } from "@/scripts/worktree-env.mjs";
 
 const main = { toplevel: "C:/code/ponghub", gitDir: "C:/code/ponghub/.git", commonDir: "C:/code/ponghub/.git" };
 const wt = (name: string) => ({
@@ -66,5 +66,35 @@ describe("databaseWithSuffix", () => {
     expect(databaseWithSuffix("postgres://u:p@db:5432/x?sslmode=require", "_accounts")).toBe(
       "postgres://u:p@db:5432/x_accounts?sslmode=require",
     );
+  });
+});
+
+describe("seedTarget (pnpm redis:seed)", () => {
+  it("seeds a linked worktree's own prefix and database, not the main checkout's", () => {
+    expect(seedTarget({}, resolveWorktreeEnv(wt("feature-a"), {}))).toEqual({
+      keyPrefix: "wt-feature-a:",
+      databaseUrl: `${LOCAL_DATABASE_SERVER}/ponghub_wt_feature_a`,
+    });
+  });
+
+  it("seeds the main checkout unprefixed, as before", () => {
+    expect(seedTarget({}, resolveWorktreeEnv(main, {}))).toEqual({
+      keyPrefix: "",
+      databaseUrl: `${LOCAL_DATABASE_SERVER}/ponghub`,
+    });
+  });
+
+  it("lets PONGHUB_KEY_PREFIX, KEY_PREFIX and DATABASE_URL override the worktree's", () => {
+    const env = { PONGHUB_KEY_PREFIX: "x:", DATABASE_URL: "postgres://u:p@db:5432/x" };
+    expect(seedTarget(env, resolveWorktreeEnv(wt("feature-a"), env))).toEqual({
+      keyPrefix: "x:",
+      databaseUrl: "postgres://u:p@db:5432/x",
+    });
+    expect(seedTarget({ KEY_PREFIX: "old:" }, resolveWorktreeEnv(wt("feature-a"), {})).keyPrefix).toBe("old:");
+  });
+
+  it("lets an empty PONGHUB_KEY_PREFIX mean no prefix inside a worktree", () => {
+    const env = { PONGHUB_KEY_PREFIX: "" };
+    expect(seedTarget(env, resolveWorktreeEnv(wt("feature-a"), env)).keyPrefix).toBe("");
   });
 });
