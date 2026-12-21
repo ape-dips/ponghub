@@ -38,6 +38,7 @@ pnpm redis:up               # Start local Redis and Postgres via Podman or Docke
 pnpm db:migrate             # Create this worktree's Postgres database and Better Auth's tables (pnpm dev and the e2e servers do it themselves; on Vercel the build does it, see docs/accounts.md)
 pnpm redis:seed             # Seed sample data into this worktree's Redis prefix and Postgres database (main checkout: no prefix; prints both) (a sample league with Norwegian names, plus accounts and a second league, password ponghub-seed, see README; local only; -- --dataset stress|empty for awkward or no data)
 pnpm redis:seed:preview     # Seed preview:* keys in production Upstash (see Redis Environments below)
+pnpm league:move-legacy -- --target <local|preview|production> [--apply]   # Move the legacy league to a normal league (#413, once at #334's rollout; dry run without --apply; runbook: docs/move-legacy-league.md)
 pnpm test:unit              # Vitest: unit + integration projects
 pnpm test:unit:watch        # Watch mode
 pnpm test:e2e               # Playwright e2e against a production build of the current code, rebuilt only when app code changed (PLAYWRIGHT_DEV=1: dev server)
@@ -272,7 +273,7 @@ deployments from sharing production data:
 | Vercel preview | `preview` | `preview:` | `preview:tournaments` |
 | Vercel production | `production` | _(none)_ | `tournaments` |
 
-**Leagues (#257, #323).** Each league's keys get a second prefix after the environment's, `g:<id>:` (`groupRef(id)` in `lib/server/groups.ts`), e.g. `preview:g:k7f2:tournaments`. The legacy league (`LEGACY_GROUP`) has an empty prefix, so backups, `data_archive/` and the rating oracle are unaffected. `getServices(group)` and `withWriteLock(write, group)` take a `GroupRef` with no default. Accounts (`auth:*`), the league registry (`groups`) and the attempt counters stay global. More: `docs/accounts.md`, League keys in Redis.
+**Leagues (#257, #323).** Each league's keys get a second prefix after the environment's, `g:<id>:` (`groupRef(id)` in `lib/server/groups.ts`), e.g. `preview:g:k7f2:tournaments`. The legacy league (`LEGACY_GROUP`) has an empty prefix, so backups, `data_archive/` and the rating oracle are unaffected. `getServices(group)` and `withWriteLock(write, group)` take a `GroupRef` with no default. Accounts (`auth:*`), the league registry (`groups`) and the attempt counters stay global. The keys a league owns are listed once, in `lib/server/groupKeys.mjs` (`GROUP_DATA_KEYS`): a new one goes there, or deleting a league and the legacy league move leave it behind (`tests/unit/groupKeys.test.ts`). More: `docs/accounts.md`, League keys in Redis.
 
 **Seeding preview data** (run whenever you need fresh preview data):
 ```bash

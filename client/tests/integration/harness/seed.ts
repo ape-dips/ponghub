@@ -7,7 +7,8 @@ import { buildAccounts } from "../../../scripts/seed-accounts.mjs";
 import { authUsersOf, seedAuth } from "../../../scripts/seed-auth-users.mjs";
 import { writeAccounts } from "../../../scripts/seed-writer.mjs";
 import { authDatabase, migrateAuthDatabase } from "./authDatabase";
-import { fakeRedisStore } from "./fakeRedis";
+import { fakeRedisCommands, fakeRedisStore } from "./fakeRedis";
+import { GROUP_DATA_KEYS } from "../../../lib/server/groupKeys.mjs";
 import type { MmrConfig } from "@/lib/types";
 
 type SeasonSeed = {
@@ -155,4 +156,36 @@ export async function seedSampleData(dataset: "office" | "stress" | "empty", now
   await migrateAuthDatabase();
   await seedAuth(authDatabase()).replaceUsers(authUsersOf(accounts));
   await writeAccounts(kv, "", accounts);
+}
+
+/** Every stored key and its text, sorted by key: to check a step changed nothing. */
+export async function storeSnapshot(): Promise<[string, string | null][]> {
+  const keys = fakeRedisStore.keys().sort();
+  return Promise.all(keys.map(async (key) => [key, await fakeRedisCommands.get(key)] as [string, string | null]));
+}
+
+/**
+ * The text of each key a league owns (GROUP_DATA_KEYS), by name, as stored:
+ * the legacy league's unprefixed keys without an id, else `g:<id>:`'s. Missing keys are left out.
+ */
+export async function leagueKeyTexts(groupId?: string): Promise<Record<string, string>> {
+  const prefix = groupId ? `g:${groupId}:` : "";
+  const texts: Record<string, string> = {};
+  for (const name of GROUP_DATA_KEYS) {
+    const text = await fakeRedisCommands.get(`${prefix}${name}`);
+    if (text !== null) texts[name] = text;
+  }
+  return texts;
+}
+
+/** Holds a league's write lock as a write in progress would (the legacy league's without an id). Answers its release. */
+export async function holdWriteLock(groupId?: string): Promise<() => Promise<void>> {
+  const key = `${groupId ? `g:${groupId}:` : ""}lock:writes`;
+  if (!(await fakeRedisCommands.acquireLock(key, "a-write-in-progress", 60_000))) throw new Error(`${key} is already held`);
+  return () => fakeRedisCommands.releaseLock(key, "a-write-in-progress");
+}
+
+/** The move's own record of where it is (#413), or undefined before it ran. */
+export function storedMoveMarker(): unknown {
+  return fakeRedisStore.getRaw("groups:legacy-move");
 }

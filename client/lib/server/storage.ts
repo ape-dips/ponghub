@@ -5,6 +5,7 @@ import { kvDebug } from "@/lib/server/redis";
 import { ServerError, ServiceUnavailableError } from "@/lib/server/errors";
 import type { Match, Season, Tournament } from "@/lib/types";
 import type { PlayerRecord } from "@/lib/server/types";
+import { GROUP_DATA_KEYS, GROUP_KEY, GROUP_WRITE_LOCK } from "@/lib/server/groupKeys.mjs";
 
 // Vercel previews share production's Redis, so they get their own namespace.
 // Locally, each git worktree gets one too (PONGHUB_KEY_PREFIX, set by
@@ -16,19 +17,14 @@ const KEY_PREFIX = process.env.VERCEL_ENV
 /** A key outside any group (accounts, counters) with the environment's prefix. */
 export const envKey = (name: string): string => `${KEY_PREFIX}${name}`;
 
-// Keys a group owns. Each is stored at KEY_PREFIX + the group's namespace + name;
+// Keys a group owns (lib/server/groupKeys.mjs). Each is stored at KEY_PREFIX + the group's namespace + name;
 // the legacy group's namespace is "", so its keys are the same as before groups.
-const PLAYERS = "players";
-const MATCHES = "matches";
-const SEASONS = "seasons";
-const TOURNAMENTS = "tournaments";
-// The highest match id ever handed out (#139), as a one-item list: the client reads and writes lists.
-const LAST_MATCH_ID = "matches:lastId";
+const { players: PLAYERS, matches: MATCHES, seasons: SEASONS, tournaments: TOURNAMENTS, lastMatchId: LAST_MATCH_ID } = GROUP_KEY;
 // Every write loads whole lists, changes them and saves them back, often
 // across several keys (a match also rewrites players' stats). One lock per
 // group serializes those writes so they can't overwrite each other (#140),
 // while writes to different groups don't wait for each other.
-const WRITE_LOCK = "lock:writes";
+const WRITE_LOCK = GROUP_WRITE_LOCK;
 // Wrong sign-in codes per IP, counted for the login attempt limit. Global, not per group.
 const loginFailuresKey = (ip: string) => `${KEY_PREFIX}login-failures:${ip}`;
 
@@ -210,7 +206,7 @@ export class KvStorage {
   async deleteGroupData(): Promise<void> {
     if (!this.lockToken) throw new ServerError("Refusing to delete a group's data outside withWriteLock()");
     if (!this.namespace) throw new ServerError("Refusing to delete the legacy group's data");
-    for (const name of [PLAYERS, MATCHES, LAST_MATCH_ID, SEASONS, TOURNAMENTS]) await this.client.deleteKey(this.key(name));
+    for (const name of GROUP_DATA_KEYS) await this.client.deleteKey(this.key(name));
   }
 
   async loadTournaments(): Promise<Tournament[]> {

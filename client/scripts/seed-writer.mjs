@@ -15,10 +15,9 @@
 // Auth's, in Postgres: seed-auth-users.mjs writes them first (#356).
 import { LEGACY_ID, SEED_ID_PREFIX } from "./seed-accounts.mjs";
 import { buildDataset } from "./seed-data.mjs";
+import { GROUP_DATA_KEYS } from "../lib/server/groupKeys.mjs";
 
 const isSeed = (id) => typeof id === "string" && id.startsWith(SEED_ID_PREFIX);
-/** What a league owns in its namespace that the seed writes or a test run may have added. */
-const LEAGUE_KEYS = ["players", "matches", "seasons", "tournaments"];
 
 /** A Better Auth user's record as storage.ts saves it: the email is Postgres'. */
 const userRecord = (user) => {
@@ -53,7 +52,7 @@ async function deleteSeedUsers(kv, key, userIds) {
 /** Deletes the previous seed's leagues among `stored` (the registry): their data and member indexes. */
 async function deleteSeedLeagues(kv, key, stored) {
   for (const { id } of stored.filter((g) => isSeed(g?.id))) {
-    for (const name of LEAGUE_KEYS) await kv.del(key(`g:${id}:${name}`));
+    for (const name of GROUP_DATA_KEYS) await kv.del(key(`g:${id}:${name}`));
     await kv.del(key(`auth:group-members:${id}`));
   }
 }
