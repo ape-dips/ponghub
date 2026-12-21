@@ -26,7 +26,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-muted-foreground";
 export default function PrivacyPage() {
   return (
     <PageWrapper title="Privacy" className="max-w-2xl">
-      <div className="flex flex-col gap-8 break-words">
+      <div className="flex flex-col gap-8 break-words text-pretty">
         <Section id="stores" title="What PongHub stores">
           <p>Matches, players, ratings and tournaments belong to a league. Anyone can read them, signed in or not.</p>
           <p>An account adds:</p>
