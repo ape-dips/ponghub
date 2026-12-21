@@ -43,10 +43,11 @@ const UNUSED_PATHS = [
   "/revoke-session",
   "/revoke-other-sessions",
   "/update-session",
-  // Your account stays on our own routes (/backend/auth/me) for now.
+  // Your account stays on our own routes (/backend/auth/me) for now. Deleting it is
+  // /delete-user (#433), with the password or from a fresh session; there's no
+  // confirmation email, so no link for /delete-user/callback.
   "/update-user",
   "/change-email",
-  "/delete-user",
   "/delete-user/callback",
 ];
 
@@ -155,6 +156,21 @@ export const auth = betterAuth({
     // up on (the dialog sends it as callbackURL).
     autoSignInAfterVerification: true,
     sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
+  },
+
+  // Deleting your account (#433): the password, or without one a session signed in
+  // within the last day (session.freshAge, Better Auth's default), so an account
+  // with no password (GitHub, Google, Microsoft) signs in again first. No
+  // confirmation email (sendDeleteAccountVerification): Better Auth would send it
+  // to every account, password or not, and some GitHub accounts have no email.
+  // Our refusals (only admin of a league, last site admin: 409) run before Better
+  // Auth deletes anything; our records in Redis go after (betterAuthDeletion.ts).
+  user: {
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => (await import("@/lib/server/accounts/betterAuthDeletion")).beforeDeleteUser(user),
+      afterDelete: async (user) => (await import("@/lib/server/accounts/betterAuthDeletion")).afterDeleteUser(user),
+    },
   },
 
   socialProviders: socialProviders(),

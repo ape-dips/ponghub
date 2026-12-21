@@ -34,7 +34,7 @@ export default function PrivacySection() {
   return (
     <SettingsSection title="Privacy">
       <RowList>
-        {user.email && hasPassword && <ChangePasswordRow email={user.email} />}
+        {user.email && hasPassword === true && <ChangePasswordRow email={user.email} />}
         <Row>
           <RowText title="Sign out everywhere" detail="Ends your session on every phone and computer, this one too." />
           <RowActions>
@@ -54,19 +54,19 @@ export default function PrivacySection() {
           </RowActions>
         </Row>
       </RowList>
-      <DeleteAccount name={user.name} />
+      {hasPassword !== null && <DeleteAccount name={user.name} hasPassword={hasPassword} />}
     </SettingsSection>
   );
 }
 
-/** Whether the account signs in with a password; false until /auth/me answers. */
+/** Whether the account signs in with a password; null until /auth/me answers, false if it fails. */
 function useHasPassword() {
-  const [hasPassword, setHasPassword] = useState(false);
+  const [hasPassword, setHasPassword] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     fetchAccountDetails()
       .then((details) => live && setHasPassword(details.signInMethods.includes("password")))
-      .catch(() => undefined);
+      .catch(() => live && setHasPassword(false));
     return () => {
       live = false;
     };
@@ -74,13 +74,17 @@ function useHasPassword() {
   return hasPassword;
 }
 
-function DeleteAccount({ name }: { name: string }) {
+/**
+ * Better Auth deletes it (#433): with the password, or for an account without
+ * one, from a session signed in within the last day.
+ */
+function DeleteAccount({ name, hasPassword }: { name: string; hasPassword: boolean }) {
   const { replaceUser } = useAccount();
   const { logout } = useAuth();
   const router = useRouter();
 
   const remove = async (typed: string) => {
-    await deleteAccount(typed);
+    await deleteAccount(hasPassword ? typed : undefined);
     replaceUser(null);
     logout();
     toast.success("Account deleted", toastOptions);
@@ -88,8 +92,9 @@ function DeleteAccount({ name }: { name: string }) {
   };
 
   return (
-    <DeleteForm title="Delete account" name={name} busyLabel="Deleting…" onDelete={remove}>
+    <DeleteForm title="Delete account" name={name} busyLabel="Deleting…" password={hasPassword} onDelete={remove}>
       Your sign-in, email and name are deleted, and you leave every league. The matches you played stay, so nobody&apos;s rating changes.
+      {!hasPassword && " You need to have signed in within the last day."}
     </DeleteForm>
   );
 }

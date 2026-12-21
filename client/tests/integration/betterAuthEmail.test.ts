@@ -150,7 +150,8 @@ describe("endpoints we don't use yet", () => {
     ["POST", "/backend/auth/sign-in/social"],
     ["POST", "/backend/auth/change-email"],
     ["POST", "/backend/auth/update-user"],
-    ["POST", "/backend/auth/delete-user"],
+    // Deleting the account (#433) is on, without the emailed link (deleteAccount.test.ts).
+    ["GET", "/backend/auth/delete-user/callback?token=anything"],
     ["GET", "/backend/auth/list-sessions"],
     ["POST", "/backend/auth/revoke-other-sessions"],
     ["POST", "/backend/auth/link-social"],

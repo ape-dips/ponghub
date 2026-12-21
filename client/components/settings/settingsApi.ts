@@ -67,7 +67,25 @@ export async function fetchAccountDetails(): Promise<AccountDetails> {
 
 export const renameAccount = (name: string) => withUser(call("PATCH", "/auth/me", "Could not save your name", { name }));
 
-export const deleteAccount = (confirm: string) => call<void>("DELETE", "/auth/me", "Could not delete the account", { confirm });
+/** Our copy for Better Auth's refusals to delete the account (#433); a 409 is our own reason. */
+const DELETE_REFUSALS: Record<string, string> = {
+  INVALID_PASSWORD: "Wrong password",
+  SESSION_EXPIRED: "You signed in more than a day ago. Sign out, sign in again, then try again.",
+};
+
+/**
+ * Deletes your account through Better Auth's deleteUser (#433): with the
+ * password, or without one from a session signed in within the last day.
+ */
+export async function deleteAccount(password?: string): Promise<void> {
+  const { authClient } = await import("@/components/auth/authClient");
+  const { error } = await authClient.deleteUser(password ? { password } : {});
+  if (!error) return;
+  const refusal = error.code ? DELETE_REFUSALS[error.code] : undefined;
+  if (refusal) throw new Error(refusal);
+  if (error.status === 409 && error.message) throw new Error(error.message);
+  throw new Error(error.status === 401 ? "You are signed out. Sign in again." : "Could not delete the account. Try again.");
+}
 
 export const leaveLeague = (leagueId: string, userId: string) =>
   call<void>("DELETE", `/leagues/${encodeURIComponent(leagueId)}/members/${encodeURIComponent(userId)}`, "Could not leave the league");
