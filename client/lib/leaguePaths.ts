@@ -58,3 +58,18 @@ export function switchLeagueHref(pathname: string, leagueId: string | null, canM
     "/";
   return leagueHref(leagueId, page);
 }
+
+// A tournament's pages: /tournament/<id> and its TV display.
+const TOURNAMENT_PAGE = /^\/tournament\/[^/]+(\/display)?$/;
+
+/**
+ * The page path inside the legacy league for one of its URLs, or null for any
+ * other URL (#414): the old URLs of the pages every league has (not `/`, the
+ * combined Leaderboard with accounts on) and anything under /league/legacy.
+ */
+export function legacyLeaguePath(pathname: string): string | null {
+  const { leagueId, path } = splitLeaguePath(pathname);
+  if (leagueId === LEGACY_LEAGUE_ID) return path;
+  if (leagueId !== null || path === "/") return null;
+  return LEAGUE_PAGES.includes(path) || TOURNAMENT_PAGE.test(path) ? path : null;
+}

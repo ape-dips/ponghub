@@ -5,6 +5,7 @@ import { UpstashRedisClient, type RedisClient } from "@/lib/server/redis-client"
 import { KvStorage, envKey } from "@/lib/server/storage";
 import { LEGACY_GROUP_ID, LEGACY_NAME, groupRef, type GroupRef } from "@/lib/server/groups";
 import { BadRequestError, ServerError } from "@/lib/server/errors";
+import { legacyMovedTo } from "@/lib/server/legacyMove";
 
 // The league registry (#257): one global list of every league, at the key
 // "groups" (after the environment prefix). A league is addressed by its id and
@@ -12,7 +13,8 @@ import { BadRequestError, ServerError } from "@/lib/server/errors";
 // drop it. The legacy group (today's league)
 // exists even when the list doesn't mention it, so deploying this writes
 // nothing to production. Its record is stored only once something about it
-// changes, such as its own invite code (#264).
+// changes, such as its own invite code (#264). Once the legacy group has moved
+// to a normal league (#413), it is left out of every list (#414).
 
 export type GroupRecord = GroupRef & {
   name: string;
@@ -111,14 +113,17 @@ export class GroupRegistry {
     return ((await this.client.get<unknown>(envKey(GROUPS))) ?? []).map(validate);
   }
 
-  /** Every group, the legacy one included whether or not it is stored. */
+  /** Every group, the legacy one included whether or not it is stored, until it has moved. */
   async list(): Promise<GroupRecord[]> {
-    const stored = await this.loadStored();
+    const [stored, movedTo] = await Promise.all([this.loadStored(), legacyMovedTo(this.client)]);
+    if (movedTo) return stored.filter((g) => g.id !== LEGACY_GROUP_ID);
     return stored.some((g) => g.id === LEGACY_GROUP_ID) ? stored : [LEGACY_RECORD, ...stored];
   }
 
+  /** Reads whether the legacy group moved only when asked for it. */
   async findById(id: string): Promise<GroupRecord | null> {
-    return (await this.list()).find((g) => g.id === id) ?? null;
+    const groups = id === LEGACY_GROUP_ID ? await this.list() : await this.loadStored();
+    return groups.find((g) => g.id === id) ?? null;
   }
 
   /** The group `code` joins, or null. Checks every group, so the time taken doesn't depend on which one matched. */

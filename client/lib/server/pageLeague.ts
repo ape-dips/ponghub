@@ -1,8 +1,8 @@
 import "server-only";
 
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { isFeatureEnabled } from "@/lib/featureToggles";
-import { NotFoundError } from "@/lib/server/errors";
+import { GoneError, NotFoundError } from "@/lib/server/errors";
 import { LEGACY_GROUP, type GroupRef } from "@/lib/server/groups";
 import { leagueById } from "@/lib/server/routes/leagueScope";
 
@@ -12,7 +12,9 @@ import { leagueById } from "@/lib/server/routes/leagueScope";
 // - no `league` param (the old URLs): the legacy league, exactly as before leagues;
 // - `league` with the accounts toggle off: 404, so production has no league pages;
 // - `league` = "legacy": the legacy league; any other known id: that league;
-//   an unknown id: 404.
+//   an unknown id: 404. Once the legacy league has moved (#414), proxy.ts sends
+//   its URLs to the new league before any page renders; "legacy" here
+//   (a prefetch, which skips the proxy) goes to the new league's Leaderboard.
 
 export type PageParams = Promise<Record<string, string | string[] | undefined>> | undefined;
 
@@ -25,6 +27,7 @@ export async function pageLeague(params: PageParams): Promise<GroupRef> {
     return await leagueById(leagueId);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
+    if (error instanceof GoneError) permanentRedirect(`/league/${error.league}`);
     throw error;
   }
 }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { requireRole, type Action } from "@/lib/server/accounts/permissions";
 import { LEGACY_GROUP, type GroupRef } from "@/lib/server/groups";
+import { refuseIfLegacyMoved } from "@/lib/server/legacyMove";
 
 // How a league route finds its group (#265). Every league route exists twice:
 // at /backend/... for the legacy group (unchanged, whatever the accounts
@@ -20,10 +21,18 @@ export type GroupScope = {
   write(request: Request, params: RouteParams, action: Action): Promise<GroupRef>;
 };
 
-/** /backend/...: the legacy group, exactly as before groups. */
+/**
+ * /backend/...: the legacy group, exactly as before groups. Once it has moved
+ * to a normal league (#413), 410 for reads and writes alike, before anything
+ * else (#414); with the accounts toggle off that check reads nothing.
+ */
 export const legacyScope: GroupScope = {
-  read: async () => LEGACY_GROUP,
+  read: async () => {
+    await refuseIfLegacyMoved();
+    return LEGACY_GROUP;
+  },
   write: async (request, _params, action) => {
+    await refuseIfLegacyMoved();
     await requireRole(request, LEGACY_GROUP, action);
     return LEGACY_GROUP;
   },
