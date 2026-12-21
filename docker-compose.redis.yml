@@ -2,7 +2,7 @@
 # `pnpm redis:up` starts both from the images pinned here; CI starts this file.
 services:
   redis:
-    image: redis:8.10-alpine
+    image: redis:8.12-alpine
     container_name: ponghub-redis
     ports:
       - "6379:6379"
