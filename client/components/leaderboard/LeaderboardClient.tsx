@@ -14,6 +14,8 @@ import SeasonStatusLine from "./SeasonStatusLine";
 import type { LeaderboardRowData } from "./types";
 
 type LeaderboardClientProps = {
+  /** A league's own Leaderboard (`/league/<id>`) names its league under the heading (#425). */
+  leagueName?: string;
   tableRows: LeaderboardRowData[];
   /** Players the display settings hide. */
   hiddenCount: number;
@@ -33,6 +35,7 @@ type LeaderboardClientProps = {
 };
 
 export default function LeaderboardClient({
+  leagueName,
   tableRows,
   hiddenCount,
   seasonStatus,
@@ -104,7 +107,7 @@ export default function LeaderboardClient({
     </div>
   );
   return (
-    <PageWrapper title="Leaderboard" className="max-w-6xl">
+    <PageWrapper title="Leaderboard" leagueName={leagueName} className="max-w-6xl">
       {aboveTable ? (
         <div className="flex flex-col gap-6">
           {aboveTable}

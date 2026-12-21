@@ -1,4 +1,9 @@
 // /history for the league in the URL (#266): one implementation, see lib/server/pageLeague.ts.
-export { default, metadata } from "@/app/history/page";
+import { leagueTitle } from "@/lib/server/leagueTitle";
+export { default } from "@/app/history/page";
+
+// The league's name goes in front of the page's, in its own `generateMetadata` (#425): no loading.tsx
+// above league pages, so the title still lands in the head (CLAUDE.md, Loading and error pages).
+export const generateMetadata = leagueTitle("Match History");
 
 export const dynamic = "force-dynamic";

@@ -119,6 +119,25 @@ test.describe("league pages", () => {
     for (const player of legacyPlayers) await expect(page.getByText(player.name)).toHaveCount(0);
   });
 
+  test("each page names its league near the heading and in the tab title", async ({ page }) => {
+    const pages = [
+      { path: "", heading: "Leaderboard", title: "Leaderboard" },
+      { path: "/history", heading: "Match History", title: "Match History" },
+      { path: "/players", heading: "Players", title: "Players" },
+      { path: "/tournament", heading: "Tournaments", title: "Tournaments" },
+    ];
+    for (const { path, heading, title } of pages) {
+      await page.goto(`/league/${league.id}${path}`);
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(page.getByTestId("league-name")).toHaveText(league.name);
+      await expect(page).toHaveTitle(`${league.name} ${title} | PongHub`);
+    }
+    // The old URLs have no league in them: nothing new on the page or in the title.
+    await page.goto("/players");
+    await expect(page.getByTestId("league-name")).toHaveCount(0);
+    await expect(page).toHaveTitle("Players | PongHub");
+  });
+
   test("the head-to-head and insights pages read the league's players", async ({ page }) => {
     const [ada, bo] = leaguePlayers;
     await page.goto(`/league/${league.id}/matchup?a=${ada.id}&b=${bo.id}`);
