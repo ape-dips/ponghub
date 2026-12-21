@@ -6,6 +6,7 @@ import PageWrapper from "@/components/PageWrapper";
 import { buttonVariants } from "@/components/ui/button";
 import { getServices } from "@/lib/server/services/factory";
 import { leagueHref } from "@/lib/leaguePaths";
+import { listedPlayers } from "@/lib/listedPlayers";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 import type { MmrConfig } from "@/lib/types";
 
@@ -36,19 +37,26 @@ export default async function MatchPage({
 
   return (
     <PageWrapper title="Record Match" className="max-w-xl">
-      <Link
-        href={leagueHref(typeof leagueId === "string" ? leagueId : null, "/match/voice")}
-        className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}
-      >
-        <Mic className="size-4" aria-hidden="true" />
-        Record by voice
-      </Link>
-      <MatchResultForm
-        players={players}
-        mmrConfig={mmrConfig}
-        initialPlayerOneId={defaultP1 ?? undefined}
-        initialPlayerTwoId={defaultP2 ?? undefined}
-      />
+      {/* Until the league has two players, neither way of recording can be sent: say what's missing instead. */}
+      {listedPlayers(players).length < 2 ? (
+        <p className="text-sm text-muted-foreground">Add players on the Players page to record a match.</p>
+      ) : (
+        <>
+          <Link
+            href={leagueHref(typeof leagueId === "string" ? leagueId : null, "/match/voice")}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}
+          >
+            <Mic className="size-4" aria-hidden="true" />
+            Record by voice
+          </Link>
+          <MatchResultForm
+            players={players}
+            mmrConfig={mmrConfig}
+            initialPlayerOneId={defaultP1 ?? undefined}
+            initialPlayerTwoId={defaultP2 ?? undefined}
+          />
+        </>
+      )}
     </PageWrapper>
   );
 }

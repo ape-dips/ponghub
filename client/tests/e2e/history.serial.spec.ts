@@ -115,7 +115,7 @@ test.describe("match history", () => {
     await page.getByRole("option", { name: "Last 30 days" }).click();
 
     await expect(
-      page.getByText("No matches found for the selected players. Try updating the filters above."),
+      page.getByText("No matches for these filters."),
     ).toBeVisible();
     await expect(historyRows(page)).toHaveCount(0);
   });
