@@ -10,8 +10,6 @@ export type NavItem = {
   icon: LucideIcon;
   /** Extra path prefixes that count as this page. */
   also?: string[];
-  /** Only in the legacy league: its API has no league-scoped twin yet (#301). */
-  legacyOnly?: boolean;
 };
 
 /** The tabs (phone and tablet) and top-nav links (desktop), in order. Record is the primary action. */
@@ -27,12 +25,8 @@ export const moreItems: NavItem[] = [
   { label: "Compare", href: "/players/compare", icon: GitCompareArrows },
   { label: "Hall of Fame", href: "/stats", icon: Crown },
   // Full screen, made for the wall tablet by the table.
-  { label: "Record by Voice", href: "/match/voice", icon: Mic, legacyOnly: true },
+  { label: "Record by Voice", href: "/match/voice", icon: Mic },
 ];
-
-/** The More items on a page of league `leagueId` (null: the legacy league's old URLs, which have them all). */
-export const moreItemsFor = (leagueId: string | null) =>
-  leagueId === null ? moreItems : moreItems.filter((item) => !item.legacyOnly);
 
 /** Whether `pathname` is on `item`'s page or below it. "/" only matches itself. */
 export function isActive(item: NavItem, pathname: string): boolean {

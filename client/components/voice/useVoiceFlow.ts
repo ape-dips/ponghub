@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuthGate } from "@/components/auth/useAuthGate";
-import { API_BASE_URL } from "@/lib/config";
+import { useLeagueApi } from "@/components/league/useLeague";
 import { readErrorMessage } from "@/lib/responseError";
 import type { Interpretation } from "@/lib/server/voice/interpret";
 import type { Match } from "@/lib/types";
@@ -39,12 +39,15 @@ const MUTED: Problem = { title: "The microphone is muted", hint: "It recorded no
 const TOAST = { duration: 2500, className: "text-base" };
 
 /**
- * Speak, check, save: record what was said, send it to /backend/voice, show
- * the matches heard on a countdown, then record them in order with POST
- * /backend/matches and go straight back to Record. Undo removes the lot.
+ * Speak, check, save: record what was said, send it to /backend/voice (the
+ * league's own inside a league), show the matches heard on a countdown, then
+ * record them in order with POST /backend/matches and go straight back to
+ * Record. Undo removes the lot.
  */
 export function useVoiceFlow() {
   const { ensureAllowed, authHeaders, handleUnauthorized } = useAuthGate("Sign in to record matches");
+  // The league's own API (#301): its players are the names to hear, its matches the ones saved.
+  const api = useLeagueApi();
   const [phase, setPhase] = useState<Phase>({ kind: "ready" });
   const [saved, setSaved] = useState<Saved | null>(null);
   // A fresh key per result remounts its card (restarting the countdown) and per save restarts Undo's timer.
@@ -61,7 +64,7 @@ export function useVoiceFlow() {
     }
     setPhase({ kind: "reading" });
     try {
-      const response = await fetch(`${API_BASE_URL}/voice`, {
+      const response = await fetch(`${api}/voice`, {
         method: "POST",
         headers: { "Content-Type": "audio/wav", ...authHeaders },
         body: recording.wav,
@@ -102,7 +105,7 @@ export function useVoiceFlow() {
     setPhase({ kind: "saving", count: proposals.length });
     const matches: Match[] = [];
     for (const [i, proposal] of proposals.entries()) {
-      const outcome = await postMatch(proposal, authHeaders);
+      const outcome = await postMatch(api, proposal, authHeaders);
       if (outcome.ok) {
         matches.push(outcome.match);
         continue;
@@ -123,7 +126,7 @@ export function useVoiceFlow() {
 
   const undo = async (matches: Match[]) => {
     setSaved(null);
-    const { removed, unauthorized, message } = await deleteMatches(matches, authHeaders);
+    const { removed, unauthorized, message } = await deleteMatches(api, matches, authHeaders);
     if (unauthorized) handleUnauthorized();
     if (removed === matches.length) {
       toast.success(removed === 1 ? "Match removed" : `${removed} matches removed`, TOAST);

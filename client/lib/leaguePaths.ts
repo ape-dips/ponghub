@@ -34,7 +34,7 @@ export function leagueApiBase(leagueId: string | null): string {
 }
 
 /** League pages without a dynamic part: every league has them. */
-const LEAGUE_PAGES = ["/", "/history", "/match", "/matchup", "/players", "/players/compare", "/players/insights", "/stats", "/tournament"];
+const LEAGUE_PAGES = ["/", "/history", "/match", "/match/voice", "/matchup", "/players", "/players/compare", "/players/insights", "/stats", "/tournament"];
 
 /** A league's settings sections (#326), under /league/<id>/settings. */
 export const LEAGUE_SETTINGS_PAGES = ["/settings", "/settings/general", "/settings/members", "/settings/invite"];

@@ -70,9 +70,8 @@ const MEMBER_WRITES = new Set([
     "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
   ]),
   // Recording by voice proposes a match (saving is POST /backend/matches), and costs an Azure call.
-  // Legacy league only for now: no league-tree twin yet (#301).
-  "POST /backend/voice",
-  "POST /backend/voice/interpret",
+  ...withLeagueTwins(["POST /backend/voice", "POST /backend/voice/interpret"]),
+  // Local-only clip collection: the legacy league only, no league-tree twin.
   "POST /backend/voice/collect",
 ]);
 const ADMIN_WRITES = new Set(
@@ -155,6 +154,8 @@ describe("auth sweep over every route", () => {
         "PATCH /backend/tournaments/[tournamentId]",
         "DELETE /backend/tournaments/[tournamentId]",
         "PUT /backend/tournaments/[tournamentId]/matches/[matchId]",
+        "POST /backend/voice",
+        "POST /backend/voice/interpret",
       ].sort(),
     );
   });

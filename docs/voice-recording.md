@@ -10,6 +10,14 @@ Anyone can open it from **More → Record by Voice** or the **Record by voice**
 button on Record Match. It is full screen, so a **Record Match** link at the
 bottom leads back to the site.
 
+**Inside a league** (accounts toggle on) the same page lives at
+`/league/<id>/match/voice`. It reads sentences against that league's players,
+needs the `match.record` role there, and saves through that league's
+`/backend/league/<id>/matches`; the link back stays in the league. The league
+routes `/backend/league/<id>/voice` and `/voice/interpret` are built from the
+same handler as the legacy ones (`lib/server/routes/voice.ts`). A tablet for a
+league starts at `https://ponghub.no/league/<id>/match/voice`.
+
 ## How it works
 
 ```

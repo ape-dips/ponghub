@@ -4,7 +4,8 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { VoiceRecorder } from "@/components/voice/VoiceRecorder";
 import { getServices } from "@/lib/server/services/factory";
-import { LEGACY_GROUP } from "@/lib/server/groups";
+import { leagueHref } from "@/lib/leaguePaths";
+import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,10 @@ export const metadata: Metadata = {
   title: "Record by Voice | PongHub",
 };
 
-/** The wall tablet by the table: full screen, no site header or nav (AppShell leaves them out here). */
-export default async function VoicePage() {
-  const { playerService, seasonsService } = await getServices(LEGACY_GROUP);
+/** The wall tablet by the table: full screen, no site header or nav (AppShell leaves them out here). Also inside a league (#301). */
+export default async function VoicePage({ params }: { params?: PageParams }) {
+  const { playerService, seasonsService } = await getServices(await pageLeague(params));
+  const leagueId = (await params)?.league;
   const [players, season] = await Promise.all([playerService.listPlayers(), seasonsService.getActiveSeason()]);
 
   return (
@@ -22,7 +24,7 @@ export default async function VoicePage() {
       <h1 className="font-display text-4xl uppercase tracking-wide text-foreground lg:text-6xl">Record by Voice</h1>
       <VoiceRecorder players={players} mmrConfig={season?.mmr} />
       {/* The way back to the site: this page has no header or nav. */}
-      <Link href="/match" className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-auto text-muted-foreground" })}>
+      <Link href={leagueHref(typeof leagueId === "string" ? leagueId : null, "/match")} className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-auto text-muted-foreground" })}>
         <ArrowLeft className="size-4" aria-hidden="true" />
         Record Match
       </Link>
