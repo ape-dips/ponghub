@@ -19,7 +19,7 @@ Preview deploys never get them, as with GitHub: their URLs change with every dep
 2. **Google Auth Platform → Branding** (the OAuth consent screen):
    - App name: `PongHub`
    - User support email: yours
-   - App domain: home page `https://ponghub.no`. Google also asks for a privacy policy link; PongHub has no privacy page yet ([#422](https://github.com/ape-dips/ponghub/issues/422)). Leave it empty; if Google won't publish the app without one, publishing waits for that issue.
+   - App domain: home page `https://ponghub.no`, privacy policy `https://ponghub.no/privacy` (#422; public, also with the `accounts` toggle off). Microsoft's app registration has an optional privacy statement URL under **Branding & properties**: the same address.
    - Authorized domain: `ponghub.no`
    - Developer contact: your email
 3. **Audience**: User type **External**, then **Publish app** so anyone can sign in. In testing mode only the test users you list can. The app asks only for `openid`, `email` and `profile`, which need no verification by Google.

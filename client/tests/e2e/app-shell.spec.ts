@@ -164,14 +164,15 @@ test.describe("app shell on a laptop", () => {
     await expect(heading(page, "Record Match")).toBeVisible();
   });
 
-  test("More lists only the app's pages; the footer links to What's New and the code on GitHub", async ({ page }) => {
+  test("More lists only the app's pages; the footer links to What's New, Privacy and the code on GitHub", async ({ page }) => {
     await page.goto("/");
     await banner(page).getByRole("button", { name: "More" }).click();
     await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText(MORE.map((item) => item.link));
     await page.keyboard.press("Escape");
 
     const footer = page.getByRole("contentinfo");
-    await expect(footer.getByRole("link")).toHaveCount(2);
+    await expect(footer.getByRole("link")).toHaveCount(3);
+    await expect(footer.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
     await expect(footer.getByRole("link", { name: "PongHub on GitHub" })).toHaveAttribute("href", "https://github.com/ape-dips/ponghub");
     await footer.getByRole("link", { name: "What's New" }).click();
     await expect(page).toHaveURL(/\/whats-new$/);
