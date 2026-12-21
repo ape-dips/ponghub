@@ -6,7 +6,7 @@ import { isFeatureEnabled } from "@/lib/featureToggles";
 import { createStore, useStore, type Store } from "@/lib/store";
 import { useAuth } from "./AuthContext";
 import { createAccount, fetchSession, signInWithEmail, signOutOfAccount, type AccountUser } from "./accountApi";
-import { INVITE_UNUSED, githubReturn, type GitHubReturn } from "./githubSignIn";
+import { INVITE_UNUSED, socialReturn, type SocialReturn } from "./socialSignIn";
 import { AccountFormError } from "./authErrors";
 import { VERIFY_NOTICES, verifyReturn, type VerifyNotice } from "./emailVerification";
 
@@ -81,14 +81,14 @@ export function useSignedInUser(): AccountUser | null {
 const toastOptions = { className: "text-base", duration: 2000 };
 
 /**
- * Signed in with GitHub (#359). A new account made with an invite code (#393)
+ * Signed in with Google, Microsoft (#360) or GitHub (#359). A new account made with an invite code (#393)
  * joined that league, or nothing for a wrong code: then it says why, and where
  * to enter the code again.
  */
-function sayGitHubWorked(back: Extract<GitHubReturn, { outcome: "done" }>, user: AccountUser) {
+function saySocialWorked(back: Extract<SocialReturn, { outcome: "done" }>, user: AccountUser) {
   if (back.withInviteCode && user.memberships.length === 0) {
-    toast.error(INVITE_UNUSED.title, { id: "github-return", description: INVITE_UNUSED.reason, duration: 10000 });
-  } else toast.success(back.title, { ...toastOptions, id: "github-return" });
+    toast.error(INVITE_UNUSED.title, { id: "social-return", description: INVITE_UNUSED.reason, duration: 10000 });
+  } else toast.success(back.title, { ...toastOptions, id: "social-return" });
 }
 
 /** This page, where a verification link returns to. */
@@ -122,19 +122,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     [openLogin, store],
   );
 
-  // Back from GitHub sign-in or Connect (#359), read once: the effects below
+  // Back from a social sign-in or Connect (#359, #360), read once: the effects below
   // take the marks out of the address, and may run twice in development.
-  const [fromGitHub] = useState(() => (enabled && typeof window !== "undefined" ? githubReturn(window.location.href) : null));
+  const [fromSocial] = useState(() => (enabled && typeof window !== "undefined" ? socialReturn(window.location.href) : null));
   // Back from the verification link (#379), read once the same way.
   const [fromEmail] = useState(() => (enabled && typeof window !== "undefined" ? verifyReturn(window.location.href) : null));
 
   useEffect(() => {
-    if (!fromGitHub) return;
-    window.history.replaceState(window.history.state, "", fromGitHub.href);
-    if (fromGitHub.outcome === "failed") {
-      toast.error(fromGitHub.title, { id: "github-return", description: fromGitHub.reason, duration: 10000 });
+    if (!fromSocial) return;
+    window.history.replaceState(window.history.state, "", fromSocial.href);
+    if (fromSocial.outcome === "failed") {
+      toast.error(fromSocial.title, { id: "social-return", description: fromSocial.reason, duration: 10000 });
     }
-  }, [fromGitHub]);
+  }, [fromSocial]);
 
   // An expired or broken link: the dialog says so, on the sign-in that sends a new one.
   useEffect(() => {
@@ -152,7 +152,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!live) return;
         store.set({ user: current, status: "ready" });
         // Only a session says it worked; the mark alone is just an address.
-        if (current && fromGitHub?.outcome === "done") sayGitHubWorked(fromGitHub, current);
+        if (current && fromSocial?.outcome === "done") saySocialWorked(fromSocial, current);
         // The link signs in the browser that opens it. Opened before or in
         // another browser, it has verified the email but signed nobody in here.
         if (fromEmail?.outcome === "done") {
@@ -163,7 +163,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [enabled, fromGitHub, fromEmail, openWithNotice, store]);
+  }, [enabled, fromSocial, fromEmail, openWithNotice, store]);
 
   // A verification link is on its way (#379). On a phone it often opens in
   // another tab, which signs that tab's browser in; this tab reads the session

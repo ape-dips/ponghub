@@ -55,11 +55,19 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           setupFiles: ["tests/integration/setup.ts"],
-          // Better Auth registers its GitHub provider when the app's instance is
-          // built, from these (#359; fake values, GitHub is tests/integration/harness/github.ts).
-          // setup.ts clears them before every test, so GitHub is off unless a test
-          // turns it on with configureGitHub().
-          env: { GITHUB_CLIENT_ID: "gh-client-id", GITHUB_CLIENT_SECRET: "gh-client-secret" },
+          // Better Auth registers its social providers when the app's instance is
+          // built, from these (#359, #360; fake values, the providers are
+          // tests/integration/harness/github.ts and oidc.ts). setup.ts clears them
+          // before every test, so each is off unless a test turns it on with
+          // configureGitHub() or configureOidc().
+          env: {
+            GITHUB_CLIENT_ID: "gh-client-id",
+            GITHUB_CLIENT_SECRET: "gh-client-secret",
+            GOOGLE_CLIENT_ID: "google-client-id",
+            GOOGLE_CLIENT_SECRET: "google-client-secret",
+            MICROSOFT_CLIENT_ID: "microsoft-client-id",
+            MICROSOFT_CLIENT_SECRET: "microsoft-client-secret",
+          },
         },
       },
     ],

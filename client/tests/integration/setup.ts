@@ -71,9 +71,12 @@ beforeEach(async () => {
   vi.stubEnv("PONGHUB_SHARED_SECRET", SHARED_SECRET);
   // Accounts need it (#280).
   vi.stubEnv("PONGHUB_AUTH_SECRET", "integration-auth-secret");
-  // GitHub sign-in is off unless a test turns it on (configureGitHub() in harness/github.ts, #359).
-  vi.stubEnv("GITHUB_CLIENT_ID", "");
-  vi.stubEnv("GITHUB_CLIENT_SECRET", "");
+  // Social sign-in is off unless a test turns it on: configureGitHub() in
+  // harness/github.ts (#359), configureOidc() in harness/oidc.ts (#360).
+  for (const provider of ["GITHUB", "GOOGLE", "MICROSOFT"]) {
+    vi.stubEnv(`${provider}_CLIENT_ID`, "");
+    vi.stubEnv(`${provider}_CLIENT_SECRET`, "");
+  }
   // Accounts are off in production (lib/featureToggles.ts); the suite tests them on,
   // and accounts.test.ts checks that turning them off hides every account route.
   vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "true");

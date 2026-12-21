@@ -51,7 +51,7 @@ describe("back from a GitHub sign-up with an invite code", () => {
   it("says signed in when the account joined the league, and takes the mark out of the address", async () => {
     backFromGitHub("/players?github=invite", [harstad]);
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed in", expect.objectContaining({ id: "github-return" })));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Signed in", expect.objectContaining({ id: "social-return" })));
     expect(toast.error).not.toHaveBeenCalled();
     expect(`${window.location.pathname}${window.location.search}`).toBe("/players");
   });
@@ -61,7 +61,7 @@ describe("back from a GitHub sign-up with an invite code", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not join the league", {
-        id: "github-return",
+        id: "social-return",
         description: "You're signed in. Check the invite code with your league's admin and enter it again under Join a league on the Leaderboard.",
         duration: 10000,
       }),

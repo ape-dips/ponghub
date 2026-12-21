@@ -2,7 +2,8 @@
 // from the hand-written accounts code. Since #353 it answers email sign-up and
 // sign-in at the catch-all app/backend/auth/[...all] (behind the accounts toggle);
 // since #355 the sign-in dialog calls it (components/auth/authClient.ts); since
-// #359 it signs in with GitHub. `pnpm db:migrate` creates its tables from this
+// #359 it signs in with GitHub, since #360 with Google and Microsoft.
+// `pnpm db:migrate` creates its tables from this
 // file (the `auth` CLI reads it).
 //
 // It reads BETTER_AUTH_SECRET itself; the base URL comes from betterAuthBaseURL.ts.
@@ -17,7 +18,7 @@ import { haveIBeenPwned } from "better-auth/plugins";
 import { after } from "next/server";
 import { authBaseURL } from "@/lib/server/accounts/betterAuthBaseURL";
 import { authDatabase } from "@/lib/server/accounts/database";
-import { githubConfig } from "@/lib/server/accounts/githubConfig";
+import { providerCredentials } from "@/lib/server/accounts/socialProviders";
 
 /**
  * The client's IP as Vercel sets it. Vercel overwrites X-Forwarded-For too, but
@@ -80,13 +81,38 @@ function trustedOrigins(): string[] {
 }
 
 /**
- * Sign in with GitHub (#359), where GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are
- * set and never on previews (githubConfig.ts). Read once, when the instance is
- * built; betterAuthRoute.ts also answers 404 for GitHub's endpoints whenever
- * githubConfig() is null. The default scopes (read:user, user:email) let the
- * provider read whether GitHub verified the email, which linking needs.
+ * Sign in with Google, Microsoft (#360) and GitHub (#359), each where its client
+ * id and secret are set and never on previews (socialProviders.ts). Read once,
+ * when the instance is built; betterAuthRoute.ts also answers 404 for a provider's
+ * endpoints whenever it's off.
  */
-const github = githubConfig();
+function socialProviders() {
+  const google = providerCredentials("google");
+  const microsoft = providerCredentials("microsoft");
+  // GitHub's default scopes (read:user, user:email) let the provider read whether
+  // GitHub verified the email, which linking needs.
+  const github = providerCredentials("github");
+  return {
+    ...(google ? { google } : {}),
+    ...(microsoft
+      ? {
+          microsoft: {
+            ...microsoft,
+            // Personal accounts and any organisation's (#364).
+            tenantId: "common",
+            // Microsoft's email claim is set by the account's directory and "never
+            // verified by Microsoft" (Better Auth's Microsoft docs), so it never
+            // counts as verified: Better Auth then never links a Microsoft sign-in to
+            // an account by email (account_not_linked). Owner's decision in #364.
+            mapProfileToUser: () => ({ emailVerified: false }),
+            // We show no profile pictures; this saves a Graph call per sign-in.
+            disableProfilePhoto: true,
+          },
+        }
+      : {}),
+    ...(github ? { github } : {}),
+  };
+}
 
 export const auth = betterAuth({
   // Passed in rather than left to Better Auth: it reads BETTER_AUTH_URL from the
@@ -132,15 +158,21 @@ export const auth = betterAuth({
     sendVerificationEmail: async (data) => (await import("@/lib/server/accounts/mail")).sendVerificationEmail(data),
   },
 
-  socialProviders: github ? { github } : {},
+  socialProviders: socialProviders(),
   account: {
     accountLinking: {
       enabled: true,
-      // #364's rule: a GitHub sign-in whose email has an account links to it only
-      // when GitHub verified that email, and only onto an account whose own email
-      // is verified (Better Auth's defaults). A trusted provider would link even
-      // on an unverified email, so none is.
+      // #364's rule: a social sign-in whose email has an account links to it only
+      // when the provider verified that email (Better Auth's default): Google and
+      // GitHub, never Microsoft (see socialProviders above). A trusted provider would
+      // link even on an unverified email, so none is.
       trustedProviders: [],
+      // Better Auth would refuse the link when the account's own email isn't
+      // verified. We link, and the account.create hook below first takes away
+      // whatever it signed in with until now (#360). Deprecated in 1.7: Better Auth
+      // means to make the refusal unconditional in the next minor, which the guard
+      // tests in tests/integration/oidcSignIn.test.ts would catch.
+      requireLocalEmailVerified: false,
       // Connecting GitHub in Settings (linkSocial) needs a live session, so it may
       // be a GitHub account with another email. Signing in never links on a
       // different email: that's matched by email.
@@ -170,6 +202,15 @@ export const auth = betterAuth({
   // or in the league of the invite code they signed up with, by email (#355) or
   // GitHub (#393); currentUser() makes it too, for a user whose record is gone.
   databaseHooks: {
+    account: {
+      create: {
+        // Linking onto an account whose email was never verified (#360): see betterAuthLinking.ts.
+        before: async (account, ctx) => {
+          const { takeOverUnverifiedAccount } = await import("@/lib/server/accounts/betterAuthLinking");
+          await takeOverUnverifiedAccount(account, ctx);
+        },
+      },
+    },
     user: {
       create: {
         // The user is already saved when this runs: a Redis error is logged, not

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AuthLayer from "@/components/auth/AuthLayer";
 import AuthControls from "@/components/AuthControls";
 import { useAuth } from "@/components/auth/AuthContext";
@@ -249,6 +249,56 @@ describe("with the accounts toggle on", () => {
         additionalData: { inviteCode: "k7f2-abcd" },
       }),
     );
+  });
+
+  it("shows one button per configured provider, Google, Microsoft, GitHub, and signs in with the one pressed (#360)", async () => {
+    window.history.replaceState(null, "", "/players");
+    let started: unknown = null;
+    serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github", "microsoft", "google"] }),
+      "/backend/auth/session": () => json({ user: null }),
+      "/backend/auth/sign-in/social": (init) => {
+        started = JSON.parse(String(init?.body));
+        return json({ url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", redirect: false });
+      },
+    });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    await within(dialog).findByRole("button", { name: "Continue with Google" });
+    const names = within(dialog).getAllByRole("button", { name: /^Continue with / }).map((button) => button.textContent);
+    expect(names).toEqual(["Continue with Google", "Continue with Microsoft", "Continue with GitHub"]);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continue with Microsoft" }));
+    await waitFor(() =>
+      expect(started).toEqual({ provider: "microsoft", callbackURL: "/players?microsoft=signin", errorCallbackURL: "/players?microsoft=signin" }),
+    );
+    const opening = within(dialog).getByRole("button", { name: "Opening Microsoft…" });
+    expect(opening.querySelector("svg")?.getAttribute("class")).toContain("motion-safe:animate-spin");
+  });
+
+  it("wakes the dialog up again when the browser comes Back from the provider to a page it kept (#360)", async () => {
+    window.history.replaceState(null, "", "/players");
+    serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "google"] }),
+      "/backend/auth/session": () => json({ user: null }),
+      "/backend/auth/sign-in/social": () => json({ url: "https://accounts.google.com/o/oauth2/v2/auth", redirect: false }),
+    });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Continue with Google" }));
+    await within(dialog).findByRole("button", { name: "Opening Google…" });
+
+    const back = new Event("pageshow");
+    Object.defineProperty(back, "persisted", { value: true });
+    act(() => void window.dispatchEvent(back));
+
+    const google = await within(dialog).findByRole("button", { name: "Continue with Google" });
+    expect(google).not.toHaveAttribute("aria-disabled");
+    expect(within(dialog).getByLabelText("Email")).not.toHaveAttribute("readonly");
   });
 
   it("takes GitHub's error out of the address it came back to", async () => {

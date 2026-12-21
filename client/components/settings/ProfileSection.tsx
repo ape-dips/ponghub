@@ -7,7 +7,7 @@ import { useAccount } from "@/components/auth/AccountContext";
 import { FieldError } from "@/components/auth/FieldError";
 import { errorMessage } from "@/components/auth/formErrors";
 import type { AccountUser } from "@/components/auth/accountApi";
-import { startGitHub, useGitHubOffered } from "@/components/auth/githubSignIn";
+import { startGitHub, useGitHubOffered } from "@/components/auth/socialSignIn";
 import { SettingsSection } from "./SettingsFrame";
 import { focusSectionHeading } from "./focus";
 import { ConfirmRow, HELP, Reason, Row, RowActions, RowList, RowText, Status, SubHeading, useConfirm } from "./parts";
@@ -161,7 +161,7 @@ function SignInMethods() {
 
   const hasPassword = details?.signInMethods.includes("password") ?? false;
   const hasGitHub = details?.signInMethods.includes("github") ?? false;
-  const onlyGitHub = hasGitHub && !hasPassword;
+  const onlyGitHub = hasGitHub && details?.signInMethods.length === 1;
 
   return (
     <>
@@ -206,7 +206,7 @@ function SignInMethods() {
                 onConfirm={() => void disconnect()}
                 onCancel={confirm.cancel}
               >
-                Disconnect GitHub? You&apos;ll sign in with your email and password.
+                Disconnect GitHub?{hasPassword ? " You'll sign in with your email and password." : ""}
               </ConfirmRow>
             )}
           </Row>

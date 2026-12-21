@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./AuthContext";
@@ -9,8 +9,8 @@ import { errorMessage, type AccountField } from "./formErrors";
 import { AccountFormError } from "./authErrors";
 import { FieldError } from "./FieldError";
 import { Field } from "./Field";
-import { startGitHub, useGitHubOffered } from "./githubSignIn";
-import GitHubMark from "@/components/shell/GitHubMark";
+import { PROVIDER_NAMES, startSocial, useOfferedProviders, type SocialProvider } from "./socialSignIn";
+import SocialSignInButtons from "./SocialSignInButtons";
 
 export type AccountFormMode = "signin" | "create";
 
@@ -22,9 +22,10 @@ type FormError = { field: AccountField | null; message: string };
  * to fix (authErrors.ts maps its codes to our copy), so the form doesn't
  * duplicate its rules. Its reason shows under the field at fault, which
  * takes focus (#298); a reason about no field shows above the buttons.
- * Continue with GitHub (#359), where the server offers it, signs in or creates
- * the account on GitHub and comes back to this page. On Create account it takes
- * the invite code along (#393): a new account joins that league.
+ * Continue with Google, Microsoft (#360) or GitHub (#359), where the server
+ * offers them, signs in or creates the account there and comes back to this
+ * page. On Create account it takes the invite code along (#393): a new account
+ * joins that league.
  */
 type AccountFormProps = {
   mode: AccountFormMode;
@@ -53,20 +54,32 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const creating = mode === "create";
-  const githubOffered = useGitHubOffered();
-  const [openingGitHub, setOpeningGitHub] = useState(false);
+  const providers = useOfferedProviders();
+  const [opening, setOpening] = useState<SocialProvider | null>(null);
 
-  // Stays busy until the browser has left for GitHub.
-  const continueWithGitHub = async () => {
+  // A browser that keeps the page (Safari's back-forward cache) brings it back
+  // still "Opening Google…" when the visitor comes Back from the provider.
+  useEffect(() => {
+    const wake = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setIsSubmitting(false);
+      setOpening(null);
+    };
+    window.addEventListener("pageshow", wake);
+    return () => window.removeEventListener("pageshow", wake);
+  }, []);
+
+  // Stays busy until the browser has left for the provider.
+  const continueWith = async (provider: SocialProvider) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
-    setOpeningGitHub(true);
+    setOpening(provider);
     try {
-      await startGitHub("signin", `${window.location.pathname}${window.location.search}`, { inviteCode: creating ? values.inviteCode : "" });
+      await startSocial(provider, "signin", `${window.location.pathname}${window.location.search}`, { inviteCode: creating ? values.inviteCode : "" });
     } catch {
-      setError({ field: null, message: "Could not sign in with GitHub. Try again." });
+      setError({ field: null, message: `Could not sign in with ${PROVIDER_NAMES[provider]}. Try again.` });
       setIsSubmitting(false);
-      setOpeningGitHub(false);
+      setOpening(null);
     }
   };
 
@@ -146,23 +159,7 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
           {submitLabel}
         </Button>
       </div>
-      {githubOffered ? (
-        <div className="space-y-2">
-          <p className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-            or
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={() => void continueWithGitHub()}
-            aria-disabled={isSubmitting || undefined}
-          >
-            <GitHubMark />
-            {openingGitHub ? "Opening GitHub…" : "Continue with GitHub"}
-          </Button>
-        </div>
-      ) : null}
+      <SocialSignInButtons providers={providers} opening={opening} busy={isSubmitting} onPick={(provider) => void continueWith(provider)} />
       <p className="flex flex-wrap items-center justify-center gap-x-1 border-t border-border pt-3 text-sm text-muted-foreground">
         {creating ? "Have an account?" : "No account yet?"}
         <Button type="button" variant="link" size="sm" className="px-1" onClick={switchMode} disabled={isSubmitting}>

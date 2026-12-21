@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { githubReturn, startGitHub } from "@/components/auth/githubSignIn";
+import { socialReturn, startGitHub, startSocial } from "@/components/auth/socialSignIn";
 
-// Signing in with GitHub and connecting it in Settings go through Better Auth's
-// client (#359), which answers with GitHub's address. A failure comes back to the
+// Signing in with Google, Microsoft (#360) and GitHub, and connecting GitHub in
+// Settings, go through Better Auth's client (#359), which answers with the provider's address. A failure comes back to the
 // page it started from, marked, with Better Auth's error code. The flows
-// themselves are in tests/integration/githubSignIn.test.ts.
+// themselves are in tests/integration/githubSignIn.test.ts and oidcSignIn.test.ts.
 
 const fetchMock = vi.fn<(...args: unknown[]) => Promise<Response>>();
 beforeEach(() => {
@@ -79,9 +79,9 @@ describe("startGitHub", () => {
   });
 });
 
-describe("githubReturn", () => {
+describe("socialReturn", () => {
   it("reads a sign-in that worked and gives the address without the mark", () => {
-    expect(githubReturn("http://localhost:3000/players?season=2&github=signin")).toEqual({
+    expect(socialReturn("http://localhost:3000/players?season=2&github=signin")).toEqual({
       outcome: "done",
       title: "Signed in",
       href: "/players?season=2",
@@ -89,7 +89,7 @@ describe("githubReturn", () => {
   });
 
   it("reads a new account made with an invite code, which the page checks against the session (#393)", () => {
-    expect(githubReturn("http://localhost:3000/players?github=invite")).toEqual({
+    expect(socialReturn("http://localhost:3000/players?github=invite")).toEqual({
       outcome: "done",
       title: "Signed in",
       href: "/players",
@@ -98,7 +98,7 @@ describe("githubReturn", () => {
   });
 
   it("reads a connect that worked", () => {
-    expect(githubReturn("http://localhost:3000/settings/profile?github=connect")).toEqual({
+    expect(socialReturn("http://localhost:3000/settings/profile?github=connect")).toEqual({
       outcome: "done",
       title: "GitHub connected",
       href: "/settings/profile",
@@ -106,7 +106,7 @@ describe("githubReturn", () => {
   });
 
   it("reads a failed sign-in and gives the address without the marks", () => {
-    expect(githubReturn("http://localhost:3000/players?season=2&github=signin&error=account_not_linked")).toEqual({
+    expect(socialReturn("http://localhost:3000/players?season=2&github=signin&error=account_not_linked")).toEqual({
       outcome: "failed",
       title: "Could not sign in with GitHub",
       reason: "Verify your email on GitHub, or sign in with your email and password and connect GitHub in Settings > Profile.",
@@ -116,7 +116,7 @@ describe("githubReturn", () => {
 
   it("reads a failed connect", () => {
     expect(
-      githubReturn("http://localhost:3000/settings/profile?github=connect&error=account_already_linked_to_different_user&error_description=x"),
+      socialReturn("http://localhost:3000/settings/profile?github=connect&error=account_already_linked_to_different_user&error_description=x"),
     ).toEqual({
       outcome: "failed",
       title: "Could not connect GitHub",
@@ -126,13 +126,13 @@ describe("githubReturn", () => {
   });
 
   it.each(["email_not_found", "email_not_verified"])("asks for a verified email on GitHub (%s)", (code) => {
-    expect(githubReturn(`http://localhost:3000/?github=signin&error=${code}`)).toEqual(
+    expect(socialReturn(`http://localhost:3000/?github=signin&error=${code}`)).toEqual(
       expect.objectContaining({ outcome: "failed", reason: "Add and verify an email in your GitHub settings, then try again." }),
     );
   });
 
   it("says to try again for any other error", () => {
-    expect(githubReturn("http://localhost:3000/?github=signin&error=please_restart_the_process")).toEqual({
+    expect(socialReturn("http://localhost:3000/?github=signin&error=please_restart_the_process")).toEqual({
       outcome: "failed",
       title: "Could not sign in with GitHub",
       reason: "Try again.",
@@ -141,7 +141,7 @@ describe("githubReturn", () => {
   });
 
   it("takes cancelling on GitHub as a choice, not a failure", () => {
-    expect(githubReturn("http://localhost:3000/players?github=signin&error=access_denied&error_description=The+user+denied")).toEqual({
+    expect(socialReturn("http://localhost:3000/players?github=signin&error=access_denied&error_description=The+user+denied")).toEqual({
       outcome: "cancelled",
       href: "/players",
     });
@@ -152,6 +152,64 @@ describe("githubReturn", () => {
     "http://localhost:3000/players?error=account_not_linked",
     "http://localhost:3000/players?github=other&error=account_not_linked",
   ])("ignores an address GitHub didn't send back: %s", (href) => {
-    expect(githubReturn(href)).toBeNull();
+    expect(socialReturn(href)).toBeNull();
+  });
+});
+
+describe("Google and Microsoft (#360)", () => {
+  it.each(["google", "microsoft"] as const)("signs in with %s, marked with its name", async (provider) => {
+    answers({ url: "https://idp.test/authorize?state=s", redirect: true });
+
+    await startSocial(provider, "signin", "/players", { inviteCode: "k7f2-abcd" });
+
+    expect(await sent()).toEqual({
+      path: "/backend/auth/sign-in/social",
+      method: "POST",
+      body: {
+        provider,
+        callbackURL: `/players?${provider}=signin`,
+        errorCallbackURL: `/players?${provider}=signin`,
+        newUserCallbackURL: `/players?${provider}=invite`,
+        additionalData: { inviteCode: "k7f2-abcd" },
+      },
+    });
+  });
+
+  it.each([
+    ["google", "Google"],
+    ["microsoft", "Microsoft"],
+  ] as const)("reads a %s sign-in that worked, and one that failed", (provider, name) => {
+    expect(socialReturn(`http://localhost:3000/players?${provider}=signin`)).toEqual({ outcome: "done", title: "Signed in", href: "/players" });
+    expect(socialReturn(`http://localhost:3000/players?${provider}=signin&error=account_already_linked_to_different_user`)).toEqual({
+      outcome: "failed",
+      title: `Could not sign in with ${name}`,
+      reason: `That ${name} account is connected to another PongHub account. Sign in with ${name} to use that one.`,
+      href: "/players",
+    });
+  });
+
+  it("says Microsoft never signs in to an account made another way, without saying whether the email has one", () => {
+    expect(socialReturn("http://localhost:3000/?microsoft=signin&error=account_not_linked")).toEqual({
+      outcome: "failed",
+      title: "Could not sign in with Microsoft",
+      reason: "Microsoft can't sign in to an account made another way. Sign in with your password or the button you used before.",
+      href: "/",
+    });
+  });
+
+  it("says a Microsoft work account without an email can't sign in", () => {
+    expect(socialReturn("http://localhost:3000/?microsoft=signin&error=email_not_found")).toEqual(
+      expect.objectContaining({ reason: "Your Microsoft account has no email address. Sign in another way." }),
+    );
+  });
+
+  it("asks for a verified email at Google when Google hadn't verified it", () => {
+    expect(socialReturn("http://localhost:3000/?google=signin&error=account_not_linked")).toEqual(
+      expect.objectContaining({ reason: "Verify your email in your Google account, or sign in with your password or the button you used before." }),
+    );
+  });
+
+  it("takes cancelling at Microsoft as a choice, not a failure", () => {
+    expect(socialReturn("http://localhost:3000/players?microsoft=signin&error=access_denied")).toEqual({ outcome: "cancelled", href: "/players" });
   });
 });

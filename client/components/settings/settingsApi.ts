@@ -13,7 +13,7 @@ import { readUser, type AccountMembership, type AccountUser } from "@/components
 /** Your account beyond the session: how you sign in, and where you're the only admin. */
 export type AccountDetails = {
   user: AccountUser;
-  signInMethods: ("password" | "github")[];
+  signInMethods: ("password" | "google" | "microsoft" | "github")[];
   /** The connected GitHub account's login, null when GitHub didn't say (#392). */
   githubLogin: string | null;
   soleAdminOf: string[];

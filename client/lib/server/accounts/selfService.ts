@@ -23,7 +23,7 @@ export type AccountExport = {
     createdAt: string;
     siteAdmin: boolean;
   };
-  signInMethods: ("password" | "github")[];
+  signInMethods: ("password" | "google" | "microsoft" | "github")[];
   /** Matches come with the account-to-player link (#312). */
   leagues: { id: string; name: string; role: GroupRole }[];
 };
@@ -37,12 +37,14 @@ export type AccountOverview = {
   soleAdminOf: string[];
 };
 
-/** Better Auth's names for the sign-in methods we show (#359): "credential" is email and password. */
-const METHODS = { credential: "password", github: "github" } as const;
+/** Better Auth's names for the sign-in methods we show (#359, #360): "credential" is email and password. */
+const METHODS = { credential: "password", google: "google", microsoft: "microsoft", github: "github" } as const;
 type Method = AccountExport["signInMethods"][number];
 
 const methodsOf = (accounts: AuthAccount[]): Method[] =>
-  (["password", "github"] as const).filter((method) => accounts.some((a) => METHODS[a.providerId as keyof typeof METHODS] === method));
+  (["password", "google", "microsoft", "github"] as const).filter((method) =>
+    accounts.some((a) => METHODS[a.providerId as keyof typeof METHODS] === method),
+  );
 
 /** The signed-in user. Checks run like the other account routes: toggle (404), session (401), same origin for writes (403). */
 export async function requireAccount(request: Request): Promise<UserRecord> {
