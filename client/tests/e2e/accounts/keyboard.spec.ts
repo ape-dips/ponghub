@@ -88,7 +88,7 @@ test.describe("sign-in dialog with the keyboard", () => {
     await expect(dialog(page).getByLabel("Email")).toHaveAttribute("autocomplete", "email");
     await page.keyboard.type(account.email);
     await page.keyboard.press("Tab");
-    const password = dialog(page).getByLabel("Password");
+    const password = dialog(page).getByLabel("Password", { exact: true });
     await expect(password).toHaveAttribute("autocomplete", "current-password");
     await page.keyboard.type(testPassword());
     await page.keyboard.press("Enter");
@@ -115,9 +115,12 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type(account.email);
     await page.keyboard.press("Tab");
-    const password = form.getByLabel("Password");
+    const password = form.getByLabel("Password", { exact: true });
     await expect(password).toHaveAttribute("autocomplete", "new-password");
     await page.keyboard.type("short");
+    // Show password sits between the password and the invite code.
+    await page.keyboard.press("Tab");
+    await expect(form.getByRole("button", { name: "Show password" })).toBeFocused();
     await page.keyboard.press("Tab");
     const invite = form.getByLabel("Invite code");
     await expect(invite).toBeFocused();
@@ -152,6 +155,7 @@ test.describe("sign-in dialog with the keyboard", () => {
     await page.keyboard.type(account.email);
     await page.keyboard.press("Tab");
     await page.keyboard.type(account.password);
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     // Until the legacy league rotates its invite code, the shared access code is it.
     await page.keyboard.type(process.env.PONGHUB_SHARED_SECRET!);

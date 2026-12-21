@@ -2,10 +2,11 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { changePassword } from "@/components/auth/accountApi";
+import { changePassword, requestPasswordReset } from "@/components/auth/accountApi";
 import { AccountFormError } from "@/components/auth/authErrors";
 import { Field } from "@/components/auth/Field";
 import { FieldError } from "@/components/auth/FieldError";
+import { ResetLinkSent } from "@/components/auth/ForgotPasswordForm";
 import { errorMessage } from "@/components/auth/formErrors";
 import { Row, RowActions, RowText, Status } from "./parts";
 
@@ -70,6 +71,22 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
   const [values, setValues] = useState({ currentPassword: "", password: "" });
   const [error, setError] = useState<AccountFormError | null>(null);
   const [saving, setSaving] = useState(false);
+  // Forgot it? (#395): the reset link goes to this account's own email.
+  const [reset, setReset] = useState<"idle" | "sending" | "sent">("idle");
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  const sendResetLink = async () => {
+    if (reset === "sending" || saving) return;
+    setReset("sending");
+    setResetError(null);
+    try {
+      await requestPasswordReset(email);
+      setReset("sent");
+    } catch (caught) {
+      setReset("idle");
+      setResetError(errorMessage(caught));
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -128,6 +145,27 @@ function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone
       {/* For password managers: whose password this is. */}
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       <Field label="Current password" autoComplete="current-password" autoFocus {...field("currentPassword")} />
+      {/* Between the two fields, so Tab reaches it right after Current password. */}
+      <div className="-mt-2 flex flex-col items-start gap-1">
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="px-0"
+          onClick={() => void sendResetLink()}
+          aria-disabled={reset === "sending" || undefined}
+        >
+          {reset === "sending" ? "Sending…" : reset === "sent" ? "Send another reset link" : "Forgot it? Send a reset link"}
+        </Button>
+        <p role="status" className="text-sm text-pretty text-muted-foreground empty:hidden">
+          {reset === "sent" ? (
+            <>
+              <ResetLinkSent email={email} /> No email? Check your spam folder.
+            </>
+          ) : null}
+        </p>
+        <FieldError id={`${formErrorId}-reset`} message={resetError} />
+      </div>
       <Field label="New password" autoComplete="new-password" hint="At least 8 characters" {...field("password")} />
       <FieldError id={formErrorId} message={error && !error.field ? error.message : null} />
       <div className="flex flex-col gap-2 sm:flex-row">

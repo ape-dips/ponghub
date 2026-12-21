@@ -4,7 +4,7 @@ import { expectNoA11yViolations } from "../support/axe";
 import { expectToast, watchToasts } from "../support/toasts";
 import { E2E_LEAKED_PASSWORD } from "../../../scripts/fake-pwned-passwords.mjs";
 import { testPassword } from "../../fixtures/passwords";
-import { signUpVerified } from "./email";
+import { resetLink, signUpVerified } from "./email";
 import { ownNetwork } from "./network";
 
 // Settings > Privacy (#358): change your password, which signs you out on every
@@ -48,8 +48,8 @@ test.describe("privacy", () => {
     const open = privacy(page).getByRole("button", { name: "Change password" });
     await open.click();
     const form = page.getByRole("form", { name: "Change password" });
-    const current = form.getByLabel("Current password");
-    const next = form.getByLabel("New password");
+    const current = form.getByLabel("Current password", { exact: true });
+    const next = form.getByLabel("New password", { exact: true });
     await expect(current).toBeFocused();
     await expectNoA11yViolations(page);
 
@@ -88,6 +88,30 @@ test.describe("privacy", () => {
     await laptop.close();
   });
 
+  test("Forgot it? sends a reset link to the signed-in address and says so", async ({ page, baseURL }) => {
+    const account = newAccount("forgot");
+    await signUpVerified(page.request, account, baseURL!);
+    await page.goto("/settings/privacy");
+    await privacy(page).getByRole("button", { name: "Change password" }).click();
+    const form = page.getByRole("form", { name: "Change password" });
+    const forgot = form.getByRole("button", { name: "Forgot it? Send a reset link" });
+
+    // Tab order: Current password, its Show button, then the link.
+    await expect(form.getByLabel("Current password", { exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(forgot).toBeFocused();
+    await expectNoA11yViolations(page);
+
+    await page.keyboard.press("Enter");
+    const status = form.getByRole("status");
+    await expect(status).toContainText(`If ${account.email} has a PongHub account, a link to choose a new password is on its way.`);
+    await expect(form.getByRole("button", { name: "Send another reset link" })).toBeFocused();
+    // It went to this account's own address, and the link opens the reset page.
+    await page.goto(await resetLink(account.email));
+    await expect(page).toHaveURL(/\/reset-password\?token=/);
+  });
+
   test("Cancel and Escape close the form and return focus to Change password", async ({ page, baseURL }) => {
     await signUpVerified(page.request, newAccount("cancel"), baseURL!);
     await page.goto("/settings/privacy");
@@ -100,7 +124,7 @@ test.describe("privacy", () => {
     await expect(open).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await expect(form.getByLabel("Current password")).toBeFocused();
+    await expect(form.getByLabel("Current password", { exact: true })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(form).toBeHidden();
     await expect(open).toBeFocused();
