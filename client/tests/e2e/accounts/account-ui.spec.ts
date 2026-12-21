@@ -38,7 +38,7 @@ async function submitSignUp(page: Page, account: Account, { path = "/", inviteCo
   const form = dialog(page, "Create account");
   await form.getByLabel("Name").fill(account.name);
   await form.getByLabel("Email").fill(account.email);
-  await form.getByLabel("Password").fill(account.password);
+  await form.getByLabel("Password", { exact: true }).fill(account.password);
   if (inviteCode) await form.getByLabel("Invite code").fill(inviteCode);
   await form.getByRole("button", { name: "Create account", exact: true }).click();
 }
@@ -54,7 +54,7 @@ async function signUp(page: Page, account: Account) {
 async function signIn(page: Page, account: Account, password = account.password) {
   await openSignIn(page);
   await dialog(page).getByLabel("Email").fill(account.email);
-  await dialog(page).getByLabel("Password").fill(password);
+  await dialog(page).getByLabel("Password", { exact: true }).fill(password);
   await dialog(page).getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -130,7 +130,7 @@ test.describe("accounts", () => {
     await expect(dialog(page).getByRole("alert")).toHaveText("Wrong email or password");
     await expect(dialog(page)).toBeVisible();
 
-    await dialog(page).getByLabel("Password").fill(account.password);
+    await dialog(page).getByLabel("Password", { exact: true }).fill(account.password);
     await dialog(page).getByRole("button", { name: "Sign in", exact: true }).click();
     await expectToast(page, "Signed in");
     await expect(accountButton(page, account)).toBeVisible();

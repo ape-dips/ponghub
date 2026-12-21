@@ -63,7 +63,7 @@ test.describe("password reset", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Reset Password" })).toBeVisible();
     await expectNoA11yViolations(page);
 
-    const password = main(page).getByLabel("New password");
+    const password = main(page).getByLabel("New password", { exact: true });
     await password.fill("short");
     await main(page).getByRole("button", { name: "Save password" }).click();
     await expect(main(page).getByRole("alert")).toHaveText("Passwords need at least 8 characters");
@@ -80,7 +80,7 @@ test.describe("password reset", () => {
     await main(page).getByRole("button", { name: "Sign in" }).click();
     const again = page.getByRole("dialog", { name: "Sign in" });
     await again.getByLabel("Email").fill(account.email);
-    await again.getByLabel("Password").fill(NEW_PASSWORD);
+    await again.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
     await again.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(header(page).getByRole("button", { name: account.name })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);

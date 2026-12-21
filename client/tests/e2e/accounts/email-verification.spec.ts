@@ -30,7 +30,7 @@ async function submitSignUp(page: Page, account: Account, { path = "/" } = {}) {
   const form = dialog(page, "Create account");
   await form.getByLabel("Name").fill(account.name);
   await form.getByLabel("Email").fill(account.email);
-  await form.getByLabel("Password").fill(account.password);
+  await form.getByLabel("Password", { exact: true }).fill(account.password);
   await form.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(dialog(page, "Check your email")).toContainText(account.email);
 }
@@ -38,7 +38,7 @@ async function submitSignUp(page: Page, account: Account, { path = "/" } = {}) {
 /** Signs in with the dialog that is already open. */
 async function signInHere(page: Page, account: Account) {
   await dialog(page).getByLabel("Email").fill(account.email);
-  await dialog(page).getByLabel("Password").fill(account.password);
+  await dialog(page).getByLabel("Password", { exact: true }).fill(account.password);
   await dialog(page).getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -122,10 +122,10 @@ test.describe("email verification", () => {
     await expect(form.getByLabel("Name")).toHaveValue(typo.name);
     await expect(form.getByLabel("Email")).toHaveValue(typo.email);
     await expect(form.getByLabel("Email")).toBeFocused();
-    await expect(form.getByLabel("Password")).toHaveValue("");
+    await expect(form.getByLabel("Password", { exact: true })).toHaveValue("");
 
     await form.getByLabel("Email").fill(account.email);
-    await form.getByLabel("Password").fill(account.password);
+    await form.getByLabel("Password", { exact: true }).fill(account.password);
     await form.getByRole("button", { name: "Create account", exact: true }).click();
     await expect(dialog(page, "Check your email")).toContainText(account.email);
   });
