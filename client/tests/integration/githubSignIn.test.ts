@@ -13,6 +13,9 @@ import {
   signInWithGitHub,
   startGitHub,
 } from "./harness/github";
+import { migrateAuthDatabase } from "./harness/authDatabase";
+import { emailBrowser, type ErrorBody } from "./harness/betterAuth";
+import { testPassword } from "../fixtures/passwords";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
 // Sign in with GitHub through Better Auth's GitHub provider (#359): start at
@@ -141,6 +144,22 @@ describe("linking by email (#364)", () => {
     expect(res.headers.get("location")).toContain("error=account_not_linked");
     expect(await userIdOf(elsewhere)).toBeNull();
     expect((await me(nora)).body.signInMethods).toEqual(["password"]);
+  });
+
+  it("links onto an email account that never verified its email, taking away its password (#360)", async () => {
+    await migrateAuthDatabase();
+    const kari = emailBrowser({ account: { email: "lars@github.test", password: testPassword(), name: "Kari" } });
+    const signUp = await kari.signUp();
+    expect(signUp.status).toBe(200);
+
+    const lars = browser();
+    await signInWithGitHub(lars);
+
+    expect(await userIdOf(lars)).toBe(signUp.body.user.id);
+    expect((await me(lars)).body.signInMethods).toEqual(["github"]);
+    const refused = await kari.signIn<ErrorBody>();
+    expect(refused.status).toBe(401);
+    expect(refused.body.code).toBe("INVALID_EMAIL_OR_PASSWORD");
   });
 });
 

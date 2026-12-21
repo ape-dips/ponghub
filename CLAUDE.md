@@ -106,7 +106,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
-| `lib/server/accounts/` | User accounts (#257): Better Auth's instance, session, users and GitHub sign-in (`betterAuth*.ts`, `githubConfig.ts`), invite code limits, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
+| `lib/server/accounts/` | User accounts (#257): Better Auth's instance, session, users and social sign-in (`betterAuth*.ts`, `socialProviders.ts`; linking onto an unverified account in `betterAuthLinking.ts`), invite code limits, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
@@ -231,6 +231,10 @@ BETTER_AUTH_URL=          # The app's base URL for Better Auth (links in emails)
 PONGHUB_AUTH_SECRET=      # Required for accounts (#280). Signs shared-code tokens, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
 GITHUB_CLIENT_ID=         # Sign in with GitHub (#359, Better Auth): the OAuth app's client id; callback /backend/auth/callback/github. Production only, not previews (docs/github-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
+GOOGLE_CLIENT_ID=         # Sign in with Google (#360, Better Auth): the OAuth client's id; callback /backend/auth/callback/google. Production only, not previews (docs/google-microsoft-sign-in.md)
+GOOGLE_CLIENT_SECRET=     # ... and its client secret. Both unset = no Google sign-in
+MICROSOFT_CLIENT_ID=      # Sign in with Microsoft (#360, tenant "common": personal and work accounts): the app registration's id; callback /backend/auth/callback/microsoft. Production only, not previews
+MICROSOFT_CLIENT_SECRET=  # ... and its client secret's value. Both unset = no Microsoft sign-in. Microsoft emails never link to an existing account (#364)
 RESEND_API_KEY=           # Account emails (#352) through Resend, from noreply@ponghub.no. Secret. Unset = the email is printed to the terminal (production refuses)
 
 # Optional

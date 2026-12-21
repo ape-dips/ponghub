@@ -251,6 +251,32 @@ describe("with the accounts toggle on", () => {
     );
   });
 
+  it("shows one button per configured provider, Google, Microsoft, GitHub, and signs in with the one pressed (#360)", async () => {
+    window.history.replaceState(null, "", "/players");
+    let started: unknown = null;
+    serve({
+      "/backend/auth/status": () => json({ enabled: true, methods: ["password", "github", "microsoft", "google"] }),
+      "/backend/auth/session": () => json({ user: null }),
+      "/backend/auth/sign-in/social": (init) => {
+        started = JSON.parse(String(init?.body));
+        return json({ url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", redirect: false });
+      },
+    });
+    renderShell();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign in" });
+    await within(dialog).findByRole("button", { name: "Continue with Google" });
+    const names = within(dialog).getAllByRole("button", { name: /^Continue with / }).map((button) => button.textContent);
+    expect(names).toEqual(["Continue with Google", "Continue with Microsoft", "Continue with GitHub"]);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continue with Microsoft" }));
+    await waitFor(() =>
+      expect(started).toEqual({ provider: "microsoft", callbackURL: "/players?microsoft=signin", errorCallbackURL: "/players?microsoft=signin" }),
+    );
+    expect(within(dialog).getByRole("button", { name: "Opening Microsoft…" })).toBeInTheDocument();
+  });
+
   it("takes GitHub's error out of the address it came back to", async () => {
     window.history.replaceState(null, "", "/players?season=2&github=signin&error=account_not_linked");
     serve({ "/backend/auth/status": () => json({ enabled: true }), "/backend/auth/session": () => json({ user: null }) });
