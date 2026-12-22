@@ -1,11 +1,13 @@
 import { MICROSOFT_REFUSED, PROVIDER_NAMES, SOCIAL_PROVIDERS, type SocialProvider } from "@/components/auth/socialSignIn";
+import { SIGNED_IN_TOO_LONG_AGO } from "./settingsApi";
 
 /**
  * Settings > Profile's sign-in methods (#361): which rows show and what each can
  * do, and the Better Auth endpoints behind them
  * (https://better-auth.com/docs/concepts/users-accounts): list-accounts lists
  * them, unlink-account disconnects one. Better Auth refuses the last one, and
- * wants a session signed in within the last day. Connecting a provider is
+ * wants a session signed in within the last day (the page knows from
+ * /auth/me's freshUntil and asks to sign in again first, #438). Connecting a provider is
  * linkSocial (socialSignIn.ts); a password comes with the reset link, which adds
  * one to an account that has none.
  */
@@ -50,9 +52,15 @@ export function methodRows(listed: ListedMethod[], offered: readonly SocialProvi
   });
 }
 
+/** Better Auth found the session too old (SESSION_NOT_FRESH): the page asks to sign in again (#438). */
+export class SessionNotFreshError extends Error {
+  constructor() {
+    super(SIGNED_IN_TOO_LONG_AGO);
+  }
+}
+
 /** Our copy for Better Auth's refusals (design rubric §6: the page shows "Could not …" and this). */
 const REASONS: Record<string, string> = {
-  SESSION_NOT_FRESH: "You signed in more than a day ago. Sign out, sign in again, then try again.",
   FAILED_TO_UNLINK_LAST_ACCOUNT: "It's your only way to sign in.",
   ACCOUNT_NOT_FOUND: "It's no longer connected. Reload the page.",
 };
@@ -61,6 +69,7 @@ const SIGNED_OUT = "You are signed out. Sign in again.";
 type ClientError = { code?: string; status: number } | null;
 
 function reasonOf(error: NonNullable<ClientError>): Error {
+  if (error.code === "SESSION_NOT_FRESH") return new SessionNotFreshError();
   if (error.code && error.code in REASONS) return new Error(REASONS[error.code]);
   return new Error(error.status === 401 ? SIGNED_OUT : "Try again.");
 }

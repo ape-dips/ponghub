@@ -47,7 +47,7 @@ vi.mock("@/lib/server/accounts/mail", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/server/accounts/mail")>();
   const { outbox } = await import("./harness/outbox");
   type Recipient = Parameters<typeof real.sendVerificationEmail>[0];
-  const keptWithoutKey = (send: (recipient: Recipient) => Promise<void>) => async (recipient: Recipient) => {
+  const keptWithoutKey = <R extends Recipient>(send: (recipient: R) => Promise<void>) => async (recipient: R) => {
     outbox.push({ to: recipient.user.email, url: recipient.url });
     if (process.env.RESEND_API_KEY) await send(recipient);
   };

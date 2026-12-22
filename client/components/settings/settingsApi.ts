@@ -17,6 +17,11 @@ export type AccountDetails = {
   /** The connected GitHub account's login, null when GitHub didn't say (#392). */
   githubLogin: string | null;
   soleAdminOf: string[];
+  /**
+   * Until when this session may disconnect a sign-in method or delete an account
+   * without a password (#438), or null: Better Auth wants a sign-in within the last day.
+   */
+  freshUntil: string | null;
 };
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
@@ -62,15 +67,22 @@ export async function fetchAccountDetails(): Promise<AccountDetails> {
     signInMethods: Array.isArray(body.signInMethods) ? body.signInMethods : [],
     githubLogin: typeof body.githubLogin === "string" ? body.githubLogin : null,
     soleAdminOf: Array.isArray(body.soleAdminOf) ? body.soleAdminOf : [],
+    freshUntil: typeof body.freshUntil === "string" ? body.freshUntil : null,
   };
 }
 
 export const renameAccount = (name: string) => withUser(call("PATCH", "/auth/me", "Could not save your name", { name }));
 
+/** Whether a session with this freshUntil is too old for Better Auth's fresh-session checks now (#438). */
+export const signedInTooLongAgo = (freshUntil: string | null, now = Date.now()) => freshUntil !== null && Date.parse(freshUntil) <= now;
+
+/** Why Better Auth refuses a session that's too old (#433, #438), in both the delete form and the sign-in methods. */
+export const SIGNED_IN_TOO_LONG_AGO = "You signed in more than a day ago.";
+
 /** Our copy for Better Auth's refusals to delete the account (#433); a 409 is our own reason. */
 const DELETE_REFUSALS: Record<string, string> = {
   INVALID_PASSWORD: "Wrong password",
-  SESSION_EXPIRED: "You signed in more than a day ago. Sign out, sign in again, then try again.",
+  SESSION_EXPIRED: `${SIGNED_IN_TOO_LONG_AGO} Sign out, sign in again, then try again.`,
 };
 
 /**

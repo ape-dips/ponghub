@@ -141,7 +141,13 @@ export const auth = betterAuth({
     // (resetPasswordTokenExpiresIn, Better Auth's default). Asking answers the same
     // whether the email has an account or not, and the new password ends every
     // session the user had, so whoever knew the old one is signed out too.
-    sendResetPassword: async (data) => (await import("@/lib/server/accounts/mail")).sendResetPasswordEmail(data),
+    // The same link adds a password to an account that has none (Settings > Profile's
+    // Add password, #361), and its email says so (#438).
+    sendResetPassword: async ({ user, url }) => {
+      const [mail, users] = await Promise.all([import("@/lib/server/accounts/mail"), import("@/lib/server/accounts/betterAuthUsers")]);
+      const hasPassword = (await users.authAccountsOf(user.id)).some((account) => account.providerId === "credential");
+      return mail.sendResetPasswordEmail({ user, url, hasPassword });
+    },
     resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
     revokeSessionsOnPasswordReset: true,
   },

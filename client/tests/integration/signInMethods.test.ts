@@ -4,6 +4,7 @@ import { LARS as GITHUB_LARS, configureGitHub, connectGitHub, fakeGitHub, signIn
 import { INGRID, configureOidc, fakeOidc, signInWith } from "./harness/oidc";
 import { signedUp } from "./harness/leagues";
 import { linkSince, outboxSize } from "./harness/outbox";
+import { fakeMail } from "./harness/mail";
 import { testPassword } from "../fixtures/passwords";
 
 // Your sign-in methods in Settings > Profile (#361), through Better Auth's own
@@ -39,6 +40,8 @@ const unlink = (who: Browser, accountId: string, headers: Record<string, string>
 const idOf = async (who: Browser, providerId: string) => (await list(who)).body.find((a) => a.providerId === providerId)!.id;
 const exportData = (who: Browser) => who.get<Record<string, unknown>>("/backend/auth/me/export");
 const signInMethods = async (who: Browser) => (await who.get<{ signInMethods?: string[] }>("/backend/auth/me")).body.signInMethods;
+const freshUntil = async (who: Browser) => (await who.get<{ freshUntil?: string | null }>("/backend/auth/me")).body.freshUntil;
+const DAY = 24 * 60 * 60 * 1000;
 
 describe("listing them", () => {
   it("lists each method the account signs in with, never a token or password", async () => {
@@ -157,6 +160,26 @@ describe("disconnecting one", () => {
     expect((await unlink(browser(), "anything")).status).toBe(401);
   });
 
+  it("GET /backend/auth/me says until when the session can: a day after it signed in, and a new sign-in starts the day again", async () => {
+    const before = Date.now();
+    const nora = await signedUp(NORA);
+    const after = Date.now();
+
+    const until = Date.parse((await freshUntil(nora)) ?? "");
+    expect(until).toBeGreaterThanOrEqual(before + DAY);
+    expect(until).toBeLessThanOrEqual(after + DAY);
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + DAY + 60 * 60 * 1000 });
+    expect(Date.parse((await freshUntil(nora)) ?? "")).toBe(until);
+    await connectGitHub(nora);
+    expect((await unlink(nora, await idOf(nora, "github"))).body.code).toBe("SESSION_NOT_FRESH");
+
+    const again = browser({ ip: "203.0.113.58" });
+    expect((await again.signIn()).status).toBe(200);
+    expect(Date.parse((await freshUntil(again)) ?? "")).toBe(Date.now() + DAY);
+    expect((await unlink(again, await idOf(again, "github"))).status).toBe(200);
+  });
+
   it("is Better Auth's endpoint now: the old DELETE /backend/auth/github is gone", async () => {
     const nora = await signedUp(NORA);
     await connectGitHub(nora);
@@ -193,5 +216,35 @@ describe("connecting one", () => {
     const again = browser({ ip: "203.0.113.57" });
     expect((await again.signIn(INGRID.email, password)).status).toBe(200);
     expect(await providers(again)).toEqual(["credential", "google"]);
+  });
+
+  it("emails an account with no password a link to add one, not to reset it", async () => {
+    const ingrid = browser();
+    await signInWith("google", ingrid);
+    oidc.restore();
+    const mail = fakeMail();
+    try {
+      expect((await ingrid.post("/backend/auth/request-password-reset", { email: INGRID.email, redirectTo: "/reset-password" })).status).toBe(200);
+      const [sent] = mail.to(INGRID.email);
+      expect(sent.subject).toBe("Add a password to your PongHub account");
+      expect(sent.text).toContain("Open this link to add a password to your PongHub account:");
+      expect(sent.text).toContain("The link works for 1 hour. If you did not ask for this, ignore this email.");
+      expect(sent.text).not.toContain("stays the same");
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("emails an account with a password the reset link as before", async () => {
+    github.restore();
+    oidc.restore();
+    const mail = fakeMail();
+    try {
+      const nora = await signedUp(NORA);
+      expect((await nora.post("/backend/auth/request-password-reset", { email: NORA.email, redirectTo: "/reset-password" })).status).toBe(200);
+      expect(mail.to(NORA.email).map((sent) => sent.subject)).toContain("Reset your PongHub password");
+    } finally {
+      mail.restore();
+    }
   });
 });

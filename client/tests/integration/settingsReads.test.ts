@@ -54,6 +54,7 @@ describe("GET /backend/auth/me", () => {
       signInMethods: ["password"],
       githubLogin: null,
       soleAdminOf: [harstad.id],
+      freshUntil: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
     });
   });
 

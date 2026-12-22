@@ -37,6 +37,12 @@ export type AccountOverview = {
   githubLogin: string | null;
   /** The ids of the leagues where you're the only admin, so you can't leave them yet. */
   soleAdminOf: string[];
+  /**
+   * Until when this session may disconnect a sign-in method (#438), or delete an
+   * account without a password: Better Auth's freshAge after it signed in. Null
+   * when Better Auth doesn't check.
+   */
+  freshUntil: string | null;
 };
 
 /** Better Auth's names for the sign-in methods we show (#359, #360): "credential" is email and password. */
@@ -96,6 +102,7 @@ export class SelfService {
       signInMethods: methodsOf(accounts),
       githubLogin: github ? await (await betterAuthUsers()).githubLoginOf(request, github.id) : null,
       soleAdminOf: await this.soleAdminOf(user),
+      freshUntil: await (await betterAuthUsers()).sessionFreshUntil(request),
     };
   }
 

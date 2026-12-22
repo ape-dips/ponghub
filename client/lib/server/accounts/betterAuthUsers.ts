@@ -23,6 +23,20 @@ export async function sessionAuthUser(request: Request): Promise<AuthUser | null
   return session ? pick(session.user) : null;
 }
 
+/**
+ * Until when the request's session counts as fresh (#438): Better Auth refuses
+ * unlink-account (SESSION_NOT_FRESH) and deleting an account without its
+ * password (SESSION_EXPIRED) from a session signed in session.freshAge seconds
+ * ago or more. It counts from the session's createdAt, which refreshing the
+ * session doesn't move. Null without a session, or when freshAge is 0 (no check).
+ */
+export async function sessionFreshUntil(request: Request): Promise<string | null> {
+  const [session, context] = await Promise.all([auth.api.getSession({ headers: request.headers }), auth.$context]);
+  const freshAge = context.sessionConfig.freshAge;
+  if (!session || freshAge === 0) return null;
+  return new Date(new Date(session.session.createdAt).getTime() + freshAge * 1000).toISOString();
+}
+
 /** The Better Auth user with this id, or null when Postgres has none. */
 export async function findAuthUser(id: string): Promise<AuthUser | null> {
   const user = await (await auth.$context).internalAdapter.findUserById(id);
