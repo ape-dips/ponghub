@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
+import { pageLeagueNameOrNull } from "@/lib/server/pageLeagueName";
 import { buildHeadToHead } from "@/lib/playerStats";
 import type { MmrConfig } from "@/lib/types";
 import PageWrapper from "@/components/PageWrapper";
@@ -27,6 +28,8 @@ type PageProps = {
 };
 
 export default async function PlayerComparePage({ params, searchParams }: PageProps) {
+  // One after the other: an unknown league makes both throw a 404, and Promise.all would leave the second one unhandled.
+  const leagueName = await pageLeagueNameOrNull(params);
   const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const [players, matches, season, resolvedSearchParams] = await Promise.all([
     playerService.listPlayers(),
@@ -56,7 +59,7 @@ export default async function PlayerComparePage({ params, searchParams }: PagePr
         };
 
   return (
-    <PageWrapper title="Compare Players" className="max-w-4xl">
+    <PageWrapper title="Compare Players" leagueName={leagueName ?? undefined} className="max-w-4xl">
       <PlayerCompareClient
         players={players}
         matches={matches}

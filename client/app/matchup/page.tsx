@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
+import { pageLeagueNameOrNull } from "@/lib/server/pageLeagueName";
+import { leaguePageTitle } from "@/lib/leagueTitle";
 import { buildHeadToHead, computePlayerInsights } from "@/lib/playerStats";
 import MatchupClient from "@/components/MatchupClient";
 import PageWrapper from "@/components/PageWrapper";
@@ -20,12 +22,14 @@ function parseId(value: string | string[] | undefined): number | null {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+  // First, so an unknown league is a 404 with the 404 page's title (#449).
+  const leagueName = await pageLeagueNameOrNull(params);
   const resolved = (await searchParams) ?? {};
   const idA = parseId(resolved.a);
   const idB = parseId(resolved.b);
 
   if (idA === null || idB === null) {
-    return { title: "Head-to-Head | PongHub" };
+    return { title: leaguePageTitle("Head-to-Head", leagueName) };
   }
 
   const { playerService } = await getServices(await pageLeague(params));
@@ -34,20 +38,22 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const playerB = players.find((p) => p.id === idB);
 
   if (!playerA || !playerB) {
-    return { title: "Head-to-Head | PongHub" };
+    return { title: leaguePageTitle("Head-to-Head", leagueName) };
   }
 
-  return { title: `${playerA.name} vs ${playerB.name} | PongHub` };
+  return { title: leaguePageTitle(`${playerA.name} vs ${playerB.name}`, leagueName) };
 }
 
 export default async function MatchupPage({ params, searchParams }: PageProps) {
+  // One after the other: an unknown league makes both throw a 404, and Promise.all would leave the second one unhandled.
+  const leagueName = await pageLeagueNameOrNull(params);
   const resolved = (await searchParams) ?? {};
   const idA = parseId(resolved.a);
   const idB = parseId(resolved.b);
 
   if (idA === null || idB === null || idA === idB) {
     return (
-      <PageWrapper title="Head-to-Head" className="max-w-4xl">
+      <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
         <p className="text-muted-foreground">Select two different players to compare.</p>
       </PageWrapper>
     );
@@ -65,7 +71,7 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
 
   if (!playerA || !playerB) {
     return (
-      <PageWrapper title="Head-to-Head" className="max-w-4xl">
+      <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
         <p className="text-muted-foreground">One or both players were not found.</p>
       </PageWrapper>
     );
@@ -84,7 +90,7 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
   });
 
   return (
-    <PageWrapper title="Head-to-Head" className="max-w-4xl">
+    <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
       <MatchupClient
         playerA={playerA}
         playerB={playerB}

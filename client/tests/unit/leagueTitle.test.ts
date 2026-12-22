@@ -8,3 +8,10 @@ describe("leaguePageTitle", () => {
     expect(leaguePageTitle("Match History", "Office league")).toBe("Office league Match History | PongHub");
   });
 });
+
+describe("leaguePageTitle without a league", () => {
+  it("is the plain title at the old URLs", () => {
+    expect(leaguePageTitle("Hall of Fame", null)).toBe("Hall of Fame | PongHub");
+    expect(leaguePageTitle("Hall of Fame")).toBe("Hall of Fame | PongHub");
+  });
+});

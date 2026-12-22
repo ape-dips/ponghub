@@ -18,7 +18,9 @@ async function load(params: Params["params"]) {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { tournament } = await load(params);
-  return { title: tournament ? `${tournament.name} | PongHub` : "Tournament | PongHub" };
+  // Next.js resolves the metadata before the page throws notFound(): a missing tournament 404s here, for the 404 page's own title (#449).
+  if (!tournament) notFound();
+  return { title: `${tournament.name} | PongHub` };
 }
 
 /** The tournament on a TV: full screen, no site header or nav (AppShell leaves them out here). */
