@@ -6,6 +6,7 @@ import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
 import { testPassword } from "../../fixtures/passwords";
+import { SHOW_ALL_COOKIE } from "@/lib/leaderboardShowAll";
 
 // Keeping "you" in view on the Leaderboard (#410), with the `accounts` toggle
 // on: your row pinned as a bar while it's off-screen, and what the match you
@@ -57,6 +58,12 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
 
 test.afterAll(async () => {
   await memberContext.close();
+});
+
+// The tests share one signed-in context, so the remembered "Show all" (#427)
+// would carry over from one test to the next: each starts from the top 10.
+test.beforeEach(async () => {
+  await memberContext.clearCookies({ name: SHOW_ALL_COOKIE });
 });
 
 const table = (page: Page) => page.getByRole("main").getByRole("table");
