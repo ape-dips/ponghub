@@ -19,6 +19,8 @@ export type LeaderboardRowData = {
   tournamentWinner: boolean;
   /** ELO change over the last 7 days. */
   eloDelta7d: number;
+  /** ELO change in the player's latest match (#410); absent where it wasn't worked out. */
+  lastMatchDelta?: number;
   /** Last five results, oldest first. */
   recentForm: boolean[];
   /** On the combined Leaderboard (#333): the player's league. Absent on a league's own. */
@@ -39,6 +41,8 @@ type LeaderboardInput = {
   ratingByPlayer: Map<number, number>;
   /** Ratings from the matches before the 7-day window. */
   ratingWeekAgoByPlayer: Map<number, number>;
+  /** Each player's ELO change in their latest match (lastMatchDeltas). */
+  lastDeltaByPlayer?: Map<number, number>;
   initialRating: number;
   tournamentWinnerId: number | null;
 };
@@ -106,6 +110,7 @@ export function buildLeaderboardRows(input: LeaderboardInput): LeaderboardRowDat
         lastPlayedAt: tally.lastPlayedAt,
         tournamentWinner: player.id === input.tournamentWinnerId,
         eloDelta7d: Math.round(rating - ratingWeekAgo),
+        lastMatchDelta: input.lastDeltaByPlayer?.get(player.id),
         recentForm: tally.form,
       },
     ];

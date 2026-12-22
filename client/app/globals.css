@@ -109,12 +109,25 @@ html {
   --header-height: 3.5rem;
   /* Where toasts sit (components/ui/sonner.tsx): at the bottom, clear of the tab bar below lg and its safe area. */
   --toast-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 0.75rem);
+  /* Your row pinned as a bar on the Leaderboard (#410, components/leaderboard/YourRowBar.tsx): where its bottom sits, just above the tab bar, and its height. */
+  --pinned-bar-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 0.5rem);
+  --pinned-bar-height: 2.75rem;
 }
 @media (width >= 64rem) {
   :root {
     --header-height: 4rem;
     --toast-bottom: 1.5rem;
+    --pinned-bar-bottom: 1.5rem;
   }
+}
+
+/*
+ * While the bar shows, toasts sit above it rather than on it, and keyboard
+ * focus scrolls clear of it as it does of the tab bar (#310).
+ */
+html[data-pinned-bar] {
+  --toast-bottom: calc(var(--pinned-bar-bottom) + var(--pinned-bar-height) + 0.75rem);
+  scroll-padding-bottom: calc(var(--pinned-bar-bottom) + var(--pinned-bar-height));
 }
 
 

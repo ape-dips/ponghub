@@ -1,5 +1,6 @@
 import { calculateEloRatings, INITIAL_RATING } from "./elo";
 import { buildLeaderboardRows, type LeaderboardRowData } from "./leaderboardRows";
+import { lastMatchDeltas } from "./leaderboardYou";
 import type { Match, MmrConfig, Player, Season, Tournament } from "./types";
 
 const DAY_MS = 86_400_000;
@@ -37,15 +38,18 @@ export function leagueLeaderboard({ players, matches, season, tournaments, now }
   const initialRating = mmrConfig?.initialRating ?? INITIAL_RATING;
   const currentSeasonIdStr = String(season?.id ?? 1);
   const storedEloComplete = players.every((p) => typeof p.seasons?.[currentSeasonIdStr]?.finalElo === "number");
+  const replay = calculateEloRatings(players, matches, mmrConfig, true);
   const ratingByPlayer = storedEloComplete
     ? new Map(players.map((p) => [p.id, p.seasons![currentSeasonIdStr]!.finalElo as number]))
-    : calculateEloRatings(players, matches, mmrConfig);
+    : replay.ratings;
 
   const rows = buildLeaderboardRows({
     players,
     matches,
     ratingByPlayer,
     ratingWeekAgoByPlayer: calculateEloRatings(players, matchesBeforeWindow, mmrConfig),
+    // The stored ELO is truncated (normalizeEloSnapshot), so the change is too where the rows show it.
+    lastDeltaByPlayer: lastMatchDeltas(replay.snapshots, initialRating, storedEloComplete ? Math.trunc : Math.round),
     initialRating,
     tournamentWinnerId: latestTournamentWinnerId,
   });

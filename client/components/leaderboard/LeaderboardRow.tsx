@@ -25,6 +25,8 @@ type LeaderboardRowProps = {
   showLeague?: boolean;
   /** The signed-in user's own row (#312). */
   isYou?: boolean;
+  /** The row's id: the first of your rows is the pinned bar's link target (#410). */
+  id?: string;
 };
 
 const deltaFormatter = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
@@ -80,6 +82,7 @@ export default function LeaderboardRow({
   mmrConfig,
   showLeague = false,
   isYou = false,
+  id,
 }: LeaderboardRowProps) {
   const router = useRouter();
   const toHref = useLeagueHref();
@@ -95,6 +98,7 @@ export default function LeaderboardRow({
   return (
     // The name link is the keyboard and screen-reader path; the row click is a bigger target for touch and mouse.
     <tr
+      id={id}
       className={cn(
         "cursor-pointer transition-colors duration-100 focus-within:bg-muted/60 hover:bg-muted/60",
         isYou && "bg-primary/10 focus-within:bg-primary/15 hover:bg-primary/15",

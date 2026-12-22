@@ -9,9 +9,12 @@ import LeaderboardSettings from "../LeaderboardSettings";
 import PageWrapper from "../PageWrapper";
 import HiddenPlayers from "./HiddenPlayers";
 import LeaderboardKey from "./LeaderboardKey";
+import LastMatchNote from "./LastMatchNote";
 import LeaderboardTable from "./LeaderboardTable";
 import SeasonStatusLine from "./SeasonStatusLine";
 import type { LeaderboardRowData } from "./types";
+import { useYourRowKeys } from "./useYouInView";
+import { yourLastMatch } from "@/lib/leaderboardYou";
 
 type LeaderboardClientProps = {
   /** A league's own Leaderboard (`/league/<id>`) names its league under the heading (#425). */
@@ -51,6 +54,9 @@ export default function LeaderboardClient({
   aboveTable,
 }: LeaderboardClientProps) {
   const empty = tableRows.length === 0;
+  // What your last match did (#410), for a while after it; nothing signed out.
+  const yours = useYourRowKeys(leagues !== undefined);
+  const lastMatch = yourLastMatch(tableRows, yours);
   const board = (
     <div
       className={cn(
@@ -73,6 +79,7 @@ export default function LeaderboardClient({
           )}
           {/* No record button here: the Record tab (phone) and the header's Record match
                 (desktop) are the one way to record, on every page. */}
+          <LastMatchNote match={lastMatch} />
           <div className="ml-auto flex items-center gap-1">
             <LeaderboardSettings placementRulesActive={placementRulesActive} />
           </div>
