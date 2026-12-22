@@ -106,7 +106,7 @@ The `/backend/*` API routes are a Backend-for-Frontend (BFF). All Redis access i
 | `lib/server/services/factory.ts` | Creates service instances; use this to get services, not direct instantiation |
 | `lib/server/storage.ts` | KV abstraction layer (wraps Redis/Upstash) |
 | `lib/server/auth.ts` | HMAC-SHA256 token generation & validation |
-| `lib/server/accounts/` | User accounts (#257): Better Auth's instance, session, users and social sign-in (`betterAuth*.ts`, `socialProviders.ts`; linking onto an unverified account in `betterAuthLinking.ts`), invite code limits, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
+| `lib/server/accounts/` | User accounts (#257) on Better Auth: its instance, session, users and social sign-in (`betterAuth*.ts`, `socialProviders.ts`; linking onto an unverified account in `betterAuthLinking.ts`), account emails (`mail.ts`), invite code limits, site admins, your own account and `permissions.ts` (`requireRole`). File by file: `docs/accounts.md` |
 | `lib/elo.ts` | ELO rating calculation (pure, client-importable) |
 | `lib/types.ts` | Shared domain types across client and server |
 | `lib/config.ts` | App-wide constants: initial rating (400), K-factor bounds, tier thresholds |
@@ -143,14 +143,14 @@ Custom HMAC-SHA256 token auth: user submits shared secret → POST `/backend/aut
 
 **Backup token.** `PONGHUB_BACKUP_TOKEN` (a long random value, at least 32 characters; shorter values are ignored) is accepted only by `GET /backend/admin/export`, as `Authorization: Bearer <token>`, compared in constant time, whatever the toggle. It's additive, so the owner can switch the nightly backup over before accounts ship. `kv-backup.yml` uses the `PONGHUB_BACKUP_TOKEN` GitHub secret when it exists and otherwise logs in with the shared code as before.
 
-**User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true` people sign up with email or GitHub through Better Auth (#359), join leagues with invite codes and get a role in each (`member` or `admin`); site admins act anywhere. With the toggle off every account route answers 404 and none of the account UI renders or fetches. The rules a change touches most:
+**User accounts (#257, behind the `accounts` toggle, off in production).** With `NEXT_PUBLIC_TOGGLE_ACCOUNTS=true` people sign up with email and password or sign in with Google, Microsoft or GitHub through Better Auth (#364), join leagues with invite codes and get a role in each (`member` or `admin`); site admins act anywhere. Better Auth keeps users, sessions and sign-in methods in Postgres (Neon on Vercel); Redis keeps each user's memberships and player links. A social sign-in joins an existing account by email only when the provider verified the email, and Microsoft never does. With the toggle off every account route answers 404, nothing loads Better Auth and none of the account UI renders or fetches. The rules a change touches most:
 - **Roles on writes (#263):** `requireRole()` checks in this order: authenticate (401), resolve the league (404), authorize in that league (403), then the route parses and takes `withWriteLock`. `PERMISSIONS` (`lib/permissions.ts`, shared with the browser's write gate) maps each action to the least role it needs. A cookie on an unsafe method must also pass `requireSameOrigin` (403). Without `PONGHUB_AUTH_SECRET` writes take the shared-code token exactly as with the toggle off.
-- **Session:** `currentUser()` reads only Better Auth's session (#354, #356: `auth.api.getSession` with the request's headers, only when its cookie is there). Sign-up, sign-in and sign-out are Better Auth's routes; `GET /backend/auth/session` adds the leagues and roles. Better Auth's user id keys the user's Redis record. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
+- **Session:** `currentUser()` reads only Better Auth's session (`auth.api.getSession` with the request's headers, only when its cookie is there). Sign-up, sign-in and sign-out are Better Auth's routes under `/backend/auth/`; `GET /backend/auth/session` adds the leagues and roles. Better Auth's user id keys the user's Redis record. Disconnecting a sign-in method and deleting an account without a password need a session signed in within the last day. Route handlers read `Cookie` and write `Set-Cookie` themselves (not `next/headers`), so they run the same in integration tests.
 - **Storage:** accounts are global (`auth:*`, saved under `auth:lock:writes`). Nothing scans for users.
 - **Accounts and players (#332):** a membership's `playerId` is the league player the account plays as. A player whose account left is `hidden: true`: still in history, matches, ratings and tournaments, left out of the Leaderboard, the Players page and the pickers (`listedPlayers`).
 - **Browser:** every write calls `useAuthGate().ensureAllowed(action)` first and sends `authHeaders`. Nothing account-related goes in `localStorage`.
 
-**`docs/accounts.md`** has the rest: every account and league route with its checks and errors, memberships, accounts and players, managing a league, site admins, your own account, attempt limits, sign in with GitHub, storage keys, the UI and the write gate.
+**`docs/accounts.md`** has the rest: every account and league route with its checks and errors, memberships, accounts and players, managing a league, site admins, your own account, attempt limits, the sign-in methods (email, Google, Microsoft, GitHub; linking), storage, the UI and the write gate. Setting up the OAuth apps: `docs/social-sign-in.md`.
 
 ### Rating System
 
@@ -224,16 +224,16 @@ REDIS_URL=redis://localhost:6379
 KV_REST_API_URL=          # Upstash REST endpoint
 KV_REST_API_TOKEN=        # Upstash token
 PONGHUB_SHARED_SECRET=    # Enables write auth (empty = auth disabled)
-DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). Unset in production until #350. Local: pnpm dev and the e2e servers set it per worktree (scripts/worktree-env.mjs)
+DATABASE_URL=             # Postgres for accounts (#351, Better Auth's tables). Neon on Vercel: previews share one database, production gets its own at rollout and has none until then (#350). Local: pnpm dev and the e2e servers set it per worktree (scripts/worktree-env.mjs)
 DATABASE_URL_UNPOOLED=    # Neon's direct connection (its Vercel integration sets it). The Vercel build migrates Better Auth's tables over it, else over DATABASE_URL (#372)
-BETTER_AUTH_SECRET=       # Better Auth's signing key, 32+ random characters. Local dev/e2e default in scripts/worktree-env.mjs
+BETTER_AUTH_SECRET=       # Better Auth's signing key (OAuth state, cookies), 32+ random characters, a different value for production and preview. Local dev/e2e default in scripts/worktree-env.mjs
 BETTER_AUTH_URL=          # The app's base URL for Better Auth (links in emails). Production: https://ponghub.no in client/.env.vercel.production. Previews ignore it and use their own URLs (#373). Local dev/e2e: set to the server's own URL
-PONGHUB_AUTH_SECRET=      # Required for accounts (#280). Signs shared-code tokens, else a key derived from PONGHUB_SHARED_SECRET. Local dev/e2e default: ponghub-local-sessions
-GITHUB_CLIENT_ID=         # Sign in with GitHub (#359, Better Auth): the OAuth app's client id; callback /backend/auth/callback/github. Production only, not previews (docs/github-sign-in.md)
+PONGHUB_AUTH_SECRET=      # Required for accounts (#280): without it the account routes answer 503. Signs shared-code tokens (else a key derived from PONGHUB_SHARED_SECRET). Local dev/e2e default: ponghub-local-sessions
+GITHUB_CLIENT_ID=         # Sign in with GitHub (#359, Better Auth): the OAuth app's client id; callback /backend/auth/callback/github. Production only, not previews (docs/social-sign-in.md)
 GITHUB_CLIENT_SECRET=     # ... and its client secret. Both unset = no GitHub sign-in
-GOOGLE_CLIENT_ID=         # Sign in with Google (#360, Better Auth): the OAuth client's id; callback /backend/auth/callback/google. Production only, not previews (docs/google-microsoft-sign-in.md)
+GOOGLE_CLIENT_ID=         # Sign in with Google (#360, Better Auth): the OAuth client's id; callback /backend/auth/callback/google. Production only, not previews (docs/social-sign-in.md)
 GOOGLE_CLIENT_SECRET=     # ... and its client secret. Both unset = no Google sign-in
-MICROSOFT_CLIENT_ID=      # Sign in with Microsoft (#360, tenant "common": personal and work accounts): the app registration's id; callback /backend/auth/callback/microsoft. Production only, not previews
+MICROSOFT_CLIENT_ID=      # Sign in with Microsoft (#360, tenant "common": personal and work accounts): the app registration's id; callback /backend/auth/callback/microsoft. Production only, not previews (docs/social-sign-in.md)
 MICROSOFT_CLIENT_SECRET=  # ... and its client secret's value. Both unset = no Microsoft sign-in. Microsoft emails never link to an existing account (#364)
 RESEND_API_KEY=           # Account emails (#352) through Resend, from noreply@ponghub.no. Secret. Unset = the email is printed to the terminal (production refuses)
 
@@ -255,6 +255,7 @@ AZURE_OPENAI_DEPLOYMENT=
 SONIOX_API_KEY=           # Local only: pnpm voice:eval also scores Soniox (stt-async-v6) when set
 PONGHUB_VOICE_CLIPS_DIR=  # Local only: keep every voice recording here as WAV + log.jsonl (e.g. voice-clips/session-1, gitignored), and turn on /match/voice/collect
 PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instead of the git history (e2e and visual servers)
+PONGHUB_FAKE_PWNED_PASSWORDS=  # Tests only: 1 makes the accounts e2e server answer Have I Been Pwned itself, with `password1234` as the only leaked password (set by scripts/e2e-server.mjs)
 PONGHUB_MAIL_OUTBOX=      # Tests only: without RESEND_API_KEY, also add each account email's {to, subject, url} to this file as a JSON line (the accounts e2e server sets it, tests/e2e/accounts/email.ts reads it)
 NEXT_PUBLIC_TOGGLE_ACCOUNTS=  # true: user accounts (#257). Leave unset in production until the epic ships
 PONGHUB_SITE_ADMINS=      # Always site admins (create leagues, act in any league), next to the ones added in the UI (#324): "user:<account id>,github:<numeric id>". Never emails
@@ -285,11 +286,11 @@ vercel env pull --environment production --yes .env.production.local
 pnpm redis:seed:preview
 rm .env.production.local
 ```
-Previews share production's Upstash (their keys get `preview:`), so the Redis credentials come from the production pull.
+Previews share production's Upstash (their keys get `preview:`), so the Redis credentials come from the production pull. Only the Redis keys are seeded: previews' Better Auth tables are in the Neon database connected to Preview, which this seed never touches. (`vercel env pull --environment preview` leaves Neon's connection variables empty because they're sensitive; for a direct connection copy the string from Neon's Connect dialog by hand.)
 The preview keys are pre-seeded with the sample league (17 players with Norwegian names, 145 matches, 2 seasons) and no accounts (#398): previews are public, so the owner signs up their own there. The seed takes away the accounts, second league and stored site admins an earlier preview seed wrote (ids starting with `seed-`) and keeps the accounts people made.
 Never commit `.env.production.local` — it contains secrets.
 
-**Seeded accounts (#327).** The local seed also writes accounts and a second league (password `ponghub-seed`, public, so local data only), listed in the README (Sample accounts). The sign-ins are Better Auth users, created through its server API in the worktree's Postgres (#356); memberships stay in Redis. How they're written and checked: `docs/accounts.md`, Seeded accounts.
+**Seeded accounts (#327).** The local seed also writes accounts and a second league (password `ponghub-seed`, public, so local data only), listed in the README (Sample accounts). The sign-ins are Better Auth users, created through its server API in the worktree's Postgres; memberships stay in Redis. How they're written and checked: `docs/accounts.md`, Seeded accounts.
 
 ## Important Patterns
 
