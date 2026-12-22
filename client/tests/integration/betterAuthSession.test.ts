@@ -145,7 +145,7 @@ describe("the account record in Redis", () => {
     expect(created.status).toBe(201);
     const listed = await kari.send<{ members?: unknown[] }>("GET", `/backend/leagues/${created.body.league!.id}/members`);
     expect(listed.body.members).toEqual([
-      { userId: kari.id, name: "Kari", email: kari.account.email, role: "admin", player: null },
+      { userId: kari.id, name: "Kari", role: "admin", player: null },
     ]);
   });
 });

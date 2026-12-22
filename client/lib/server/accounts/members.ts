@@ -11,13 +11,13 @@ import type { PlayerIdentity } from "@/lib/types";
 // interleave with another change to the same group.
 
 /**
- * A member as the group's admins see it, email included. `email` is null for
- * accounts made with GitHub (#268); `player` is the league's player linked to
+ * A member as the group's admins see it. Never the email: nobody sees another
+ * person's email (#470). `player` is the league's player linked to
  * the account (#332), or null: whether it was made for the account (changing
  * player deletes it) and the name it had before the link (unlinking gives it
  * back, #343).
  */
-export type MemberView = { userId: string; name: string; email: string | null; role: GroupRole; player: MemberPlayer | null };
+export type MemberView = { userId: string; name: string; role: GroupRole; player: MemberPlayer | null };
 export type MemberPlayer = PlayerIdentity & { createdForAccount: boolean; nameBeforeLink: string | null };
 
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
@@ -35,7 +35,7 @@ function viewOf(user: UserRecord, groupId: string, players: Map<number, LinkedPl
   if (!membership) return null;
   const linked = membership.playerId === undefined ? undefined : players.get(membership.playerId);
   const player = linked ? { ...linked, createdForAccount: !!membership.createdForAccount } : null;
-  return { userId: user.id, name: user.name, email: user.email ?? null, role: membership.role, player };
+  return { userId: user.id, name: user.name, role: membership.role, player };
 }
 
 export class MemberService {

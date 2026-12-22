@@ -11,12 +11,12 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, Unauthor
 // PONGHUB_SITE_ADMINS, and the account picker for adding one. Every change
 // holds the account lock, like the other account writes.
 
-/** A site admin as the site admins see them. `email` is null for accounts made with GitHub before Better Auth (#268). */
-export type SiteAdminView = { userId: string; name: string; email: string | null; fromEnv: boolean };
+/** A site admin as the site admins see them. Never the email: nobody sees another person's email (#470). */
+export type SiteAdminView = { userId: string; name: string; fromEnv: boolean };
 /** A league in Site > Leagues (#325). `createdAt` is null for the legacy league, older than the registry. */
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
-/** An account in the picker. */
-export type AccountView = { id: string; name: string; email: string | null };
+/** An account in the picker, without its email (#470). */
+export type AccountView = { id: string; name: string };
 
 // Account ids are UUIDs; anything else never reaches a key.
 const USER_ID = /^[A-Za-z0-9-]{1,200}$/;
@@ -25,7 +25,6 @@ const MAX_ACCOUNTS = 20;
 const view = (user: UserRecord, fromEnv: boolean): SiteAdminView => ({
   userId: user.id,
   name: user.name,
-  email: user.email ?? null,
   fromEnv,
 });
 
@@ -121,16 +120,19 @@ export class SiteAdminService {
     );
   }
 
-  /** Accounts whose name or email contains `query` (any case), by name, at most 20. */
+  /**
+   * Accounts whose name contains `query` (any case), by name, at most 20. Not
+   * the email: matching on it would tell a site admin whose email it is (#470).
+   */
   async accounts(query: string): Promise<AccountView[]> {
     const needle = query.trim().toLowerCase();
     const users = await Promise.all((await this.allUserIds()).map((id) => this.storage.findUser(id)));
     return users
       .filter((user): user is UserRecord => user !== null)
-      .filter((user) => !needle || user.name.toLowerCase().includes(needle) || (user.email ?? "").includes(needle))
+      .filter((user) => !needle || user.name.toLowerCase().includes(needle))
       .sort((a, b) => a.name.localeCompare(b.name, "en"))
       .slice(0, MAX_ACCOUNTS)
-      .map((user) => ({ id: user.id, name: user.name, email: user.email ?? null }));
+      .map((user) => ({ id: user.id, name: user.name }));
   }
 
   /** The account index, plus every league's members: accounts from before the index (#324) are in those. */

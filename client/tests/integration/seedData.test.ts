@@ -16,7 +16,7 @@ const PASSWORD = "ponghub-seed";
 const OFFICE = "legacy";
 const LUNSJ = "seed-lunsj";
 
-type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
+type SiteAdminRow = { userId: string; name: string; fromEnv: boolean };
 
 async function signedIn(email: string): Promise<Browser> {
   const who = browser({ ip: "203.0.113.70" });
@@ -56,23 +56,23 @@ describe("office", () => {
 
     const res = await marius.get<{ siteAdmins: SiteAdminRow[] }>("/backend/admin/site-admins");
 
-    expect(res.body.siteAdmins).toEqual([{ userId: "seed-marius", name: "Marius", email: "siteadmin@example.com", fromEnv: false }]);
+    expect(res.body.siteAdmins).toEqual([{ userId: "seed-marius", name: "Marius", fromEnv: false }]);
   });
 
-  it("lists each league's members in the order they joined, the GitHub account without an email", async () => {
+  it("lists each league's members in the order they joined, the GitHub account too", async () => {
     await seedSampleData("office");
     const marius = await signedIn("siteadmin@example.com");
 
     const office = (await members(marius, OFFICE)).body.members!;
     const lunsj = (await members(await signedIn("lunsj-admin@example.com"), LUNSJ)).body.members!;
 
-    expect(office.map((m) => [m.name, m.email, m.role])).toEqual([
-      ["Marius", "siteadmin@example.com", "admin"],
-      ["Ida", "admin@example.com", "admin"],
-      ["Jørgen", "lunsj-admin@example.com", "member"],
-      ["Siri", "member@example.com", "member"],
-      ["Åse", "aase@example.com", "member"],
-      ["Kristoffer", null, "member"],
+    expect(office.map((m) => [m.name, m.role])).toEqual([
+      ["Marius", "admin"],
+      ["Ida", "admin"],
+      ["Jørgen", "member"],
+      ["Siri", "member"],
+      ["Åse", "member"],
+      ["Kristoffer", "member"],
     ]);
     expect(lunsj.map((m) => [m.name, m.role])).toEqual([
       ["Ida", "member"],
@@ -116,7 +116,7 @@ describe("stress", () => {
 
     expect(office).toHaveLength(46);
     expect(office.map((m) => m.name)).toContain("Maximilian Alexander von Habsburg-Kristoffersen");
-    expect(office.at(-1)).toMatchObject({ name: "Live Sæther", email: "stress-40@example.com", role: "member" });
+    expect(office.at(-1)).toMatchObject({ name: "Live Sæther", role: "member" });
     expect((await sessionOf(await signedIn("stress-40@example.com"))).name).toBe("Live Sæther");
     expect(roles(ida.memberships)).toEqual(["Tromsø: admin", "Torsdagsligaen for spesielt interesserte bordtennisspillere: member"]);
     // Better Auth hashes each of the 47 passwords as sign-up does, on purpose slowly.

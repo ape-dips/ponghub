@@ -102,7 +102,6 @@ function AdminRow({ admin, onRemoved, onError }: { admin: SiteAdminRow; onRemove
     <Row>
       <RowText
         title={you ? `${admin.name} (you)` : admin.name}
-        detail={admin.email ?? "Signs in with GitHub"}
         badge={admin.fromEnv ? <Badge>Set on the server</Badge> : undefined}
       />
       {!admin.fromEnv && (

@@ -24,7 +24,7 @@ export default function ProfileSection() {
         <div className="mt-2 flex flex-col gap-1">
           <p className="text-sm font-medium">Email</p>
           <p className="break-words">{user.email}</p>
-          <p className={HELP}>Used to sign in. Only admins of your leagues see it.</p>
+          <p className={HELP}>Used to sign in. Only you see it.</p>
         </div>
       )}
       <SignInMethods />
