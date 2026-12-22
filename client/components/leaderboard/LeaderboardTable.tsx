@@ -26,6 +26,12 @@ type LeaderboardTableProps = {
   leagues?: CombinedLeague[];
   /** Phones show every row from the start: the choice this device saved (#427), read from its cookie on the server. */
   showAllOnPhones?: boolean;
+  /** The League column (and the league under the name on phones); off in a league's own section of All leagues (#426). */
+  leagueColumn?: boolean;
+  /** The table's id, when a page has several (#426). */
+  tableId?: string;
+  /** Your row pinned as a bar while it's off-screen (#410); off for a short table among others (#426). */
+  pinYourRow?: boolean;
 };
 
 /** Phones show this many rows until "Show all", so recent matches sit near the top (and your own row, after them, #312). */
@@ -48,6 +54,9 @@ export default function LeaderboardTable({
   mmrConfig,
   leagues,
   showAllOnPhones = false,
+  leagueColumn = leagues !== undefined,
+  tableId = TABLE_ID,
+  pinYourRow = true,
 }: LeaderboardTableProps) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [expanded, setExpanded] = useState(showAllOnPhones);
@@ -66,14 +75,14 @@ export default function LeaderboardTable({
   const sorted = sortRows(rows, sort);
   // Your own row (#312), and the first of them pinned as a bar while it's off-screen (#410).
   const yours = useYourRowKeys(leagues !== undefined);
-  const yourFirst = sorted.find((row) => yours.has(leaderboardRowKey(row)));
+  const yourFirst = pinYourRow ? sorted.find((row) => yours.has(leaderboardRowKey(row))) : undefined;
   const phoneShown = phoneShownKeys(sorted.map(leaderboardRowKey), yours, PHONE_TOP);
   const header = { sort, onSort };
   const mmrByLeague = new Map(leagues?.map((league) => [league.id, league.mmrConfig ?? undefined]));
 
   return (
     <>
-      <table ref={tableRef} className="w-full table-fixed" id={TABLE_ID}>
+      <table ref={tableRef} className="w-full table-fixed" id={tableId}>
         <thead className="border-b border-border">
           <tr className={headClass}>
             <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-14 sm:px-3">
@@ -81,7 +90,7 @@ export default function LeaderboardTable({
               <span className="sr-only">Rank</span>
             </th>
             <SortHeader {...header} label="Player" sortKey="name" align="left" className="pr-2 sm:px-3" />
-            {leagues ? <th scope="col" className="hidden w-36 px-3 text-left lg:table-cell xl:w-48">League</th> : null}
+            {leagueColumn ? <th scope="col" className="hidden w-36 px-3 text-left lg:table-cell xl:w-48">League</th> : null}
             <th scope="col" className="hidden w-32 px-3 text-left xl:table-cell">Form</th>
             {totalsVisible ? (
               <>
@@ -117,7 +126,7 @@ export default function LeaderboardTable({
                 seasonWins={seasonWinsByPlayerId[key] ?? []}
                 totalsVisible={totalsVisible}
                 mmrConfig={row.league && leagues ? mmrByLeague.get(row.league.id) : mmrConfig}
-                showLeague={leagues !== undefined}
+                showLeague={leagueColumn}
               />
             );
           })}
@@ -127,7 +136,7 @@ export default function LeaderboardTable({
         <button
           type="button"
           aria-expanded={expanded}
-          aria-controls={TABLE_ID}
+          aria-controls={tableId}
           onClick={toggleExpanded}
           className="flex min-h-11 w-full items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
         >

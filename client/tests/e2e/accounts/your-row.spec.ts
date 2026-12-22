@@ -103,17 +103,21 @@ test.describe("your own row", () => {
     await page.close();
   });
 
-  test("is the account's row in each league on the combined Leaderboard, on a phone too", async () => {
+  test("is the account's row after its league's top 5 on the combined Leaderboard, on a phone too", async () => {
     const page = await memberContext.newPage();
     await page.setViewportSize(PHONE);
     await page.goto("/");
-    await expect(table(page)).toBeVisible();
-
-    const mine = table(page).getByRole("row").filter({ has: page.getByRole("link", { name: memberName, exact: true }) });
-    await expect(mine).toBeVisible();
+    // Grouped by league (#426): the league's section, its top 5 and then you, #15 in that league.
+    const section = page.getByRole("main").getByRole("region", { name: league.name });
+    const rows = section.getByRole("row").filter({ hasNot: page.getByRole("columnheader") });
+    await expect(rows).toHaveCount(6);
+    const mine = rows.last();
+    await expect(mine).toContainText(memberName);
     await expect(mine).toHaveAttribute("aria-current", "true");
+    await expect(mine.getByRole("cell").first()).toHaveText("15");
     await expect(mine.getByText("You", { exact: true })).toBeVisible();
-    await expect(yourRow(page)).toHaveCount(1);
+    await expect(section.locator("tr[aria-current='true']")).toHaveCount(1);
+    await expect(section.getByRole("link", { name: "Show all 15 players" })).toBeVisible();
     await page.close();
   });
 

@@ -53,6 +53,15 @@ describe("accounts toggle (#257)", () => {
     resetFeatureToggleCache();
     expect(isFeatureEnabled("accounts")).toBe(enabled);
   });
+
+  it("keeps All leagues as one table unless NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD turns grouping on (#426)", () => {
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD", undefined);
+    resetFeatureToggleCache();
+    expect(isFeatureEnabled("groupedLeaderboard")).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD", "true");
+    resetFeatureToggleCache();
+    expect(isFeatureEnabled("groupedLeaderboard")).toBe(true);
+  });
 });
 
 describe("getFeatureToggleSummary", () => {

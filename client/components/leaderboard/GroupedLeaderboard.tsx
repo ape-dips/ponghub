@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import { useSignedInUser } from "@/components/auth/AccountContext";
+import { leagueSections, type LeagueBoard, type LeagueSection } from "@/lib/leaderboardGroups";
+import { leagueHref } from "@/lib/leaguePaths";
+import { yourLastMatch } from "@/lib/leaderboardYou";
+import LeaderboardSettings from "../LeaderboardSettings";
+import PageWrapper from "../PageWrapper";
+import HiddenPlayers from "./HiddenPlayers";
+import LastMatchNote from "./LastMatchNote";
+import LeaderboardKey from "./LeaderboardKey";
+import LeaderboardTable from "./LeaderboardTable";
+import { useYourRowKeys } from "./useYouInView";
+
+type GroupedLeaderboardProps = {
+  /** Every league's rows after the display settings, ranked within the league. */
+  boards: LeagueBoard[];
+  leaderboardTotalsVisible: boolean;
+  placementRulesActive: boolean;
+  streakThreshold: number;
+  lastPlayedCutoff: number;
+  /** Past seasons won, by row key (leaderboardRowKey). */
+  seasonWins: Record<string, number[]>;
+  /** The join entry for someone in no league. */
+  aboveTable?: ReactNode;
+};
+
+type SectionProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "placementRulesActive"> & {
+  section: LeagueSection;
+  yours: ReadonlySet<string>;
+};
+
+const linkFocus = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** One league: its name linking to its Leaderboard, its top 5 and your row, and Show all when there are more. */
+function LeagueTable({ section, yours, ...display }: SectionProps) {
+  const { league, rows, shown, hiddenCount } = section;
+  const href = leagueHref(league.id, "/");
+  const headingId = `league-${league.id}-heading`;
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex min-w-0 flex-col gap-2 md:rounded-2xl md:border md:border-border md:bg-card md:p-4 xl:p-6"
+    >
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id={headingId} className="min-w-0 text-lg font-semibold break-words text-foreground">
+          <Link href={href} className={`inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline lg:min-h-0 ${linkFocus}`}>
+            {league.name}
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </Link>
+        </h2>
+        <LastMatchNote match={yourLastMatch(rows, yours)} />
+      </div>
+      {rows.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">
+          {hiddenCount > 0 ? "No players match the display settings." : "No matches recorded yet."}
+        </p>
+      ) : (
+        <LeaderboardTable
+          rows={shown}
+          totalsVisible={display.leaderboardTotalsVisible}
+          streakThreshold={display.streakThreshold}
+          lastPlayedCutoff={display.lastPlayedCutoff}
+          seasonWinsByPlayerId={display.seasonWins}
+          leagues={[league]}
+          leagueColumn={false}
+          tableId={`league-${league.id}-rankings`}
+          pinYourRow={false}
+        />
+      )}
+      {rows.length > shown.length ? (
+        <Link
+          href={href}
+          className={`flex min-h-11 w-full items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground hover:bg-muted/60 lg:min-h-9 ${linkFocus}`}
+        >
+          Show all {rows.length} players
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * All leagues at `/` grouped by league (#426, behind the groupedLeaderboard
+ * toggle): a section per league with its own ranks, so nothing compares
+ * players across leagues. Your leagues come first once the session has loaded.
+ */
+export default function GroupedLeaderboard({ boards, aboveTable, placementRulesActive, ...display }: GroupedLeaderboardProps) {
+  const user = useSignedInUser();
+  const yours = useYourRowKeys(true);
+  const sections = leagueSections(boards, user?.memberships ?? null);
+  const hiddenCount = boards.reduce((sum, board) => sum + board.hiddenCount, 0);
+  const shownCount = boards.reduce((sum, board) => sum + board.rows.length, 0);
+  return (
+    <PageWrapper title="Leaderboard" className="max-w-6xl">
+      {aboveTable}
+      {/* The settings sit right above the leagues they filter, not in a row of their own. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex min-h-11 items-center gap-2">
+          {/* The count form even when everyone is hidden: each league's section says it has no one to show. */}
+          <HiddenPlayers hiddenCount={hiddenCount} shownCount={Math.max(shownCount, 1)} />
+          <div className="ml-auto flex items-center gap-1">
+            <LeaderboardSettings placementRulesActive={placementRulesActive} />
+          </div>
+        </div>
+        <div className="flex flex-col gap-6 lg:gap-8">
+          {sections.length === 0 ? <p className="text-sm text-muted-foreground">No matches recorded yet.</p> : null}
+          {sections.map((section) => (
+            <LeagueTable key={section.league.id} section={section} yours={yours} {...display} />
+          ))}
+        </div>
+      </div>
+      {shownCount > 0 ? <LeaderboardKey /> : null}
+    </PageWrapper>
+  );
+}
