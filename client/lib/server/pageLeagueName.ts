@@ -11,3 +11,12 @@ export async function pageLeagueWithName(params: PageParams): Promise<{ id: stri
   if (!record) notFound();
   return { id: record.id, name: record.name };
 }
+
+/**
+ * The league's name for a page on a league's own URL (`/league/<id>/...`, #425), or null at the
+ * old URLs, which don't name their league. The page's heading and `<title>` take it. 404 as pageLeague().
+ */
+export async function pageLeagueNameOrNull(params: PageParams): Promise<string | null> {
+  if ((await params)?.league === undefined) return null;
+  return (await pageLeagueWithName(params)).name;
+}

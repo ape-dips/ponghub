@@ -9,6 +9,12 @@ type PageWrapperProps = {
    * and date. Not a page description: pages have none (design rubric §1.2).
    */
   description?: string;
+  /**
+   * The league the page shows, on a league's own pages (`/league/<id>/...`, #425):
+   * a line under the title, so a shared link says whose page it is. Not set at the
+   * old URLs, which look as they always did.
+   */
+  leagueName?: string;
   /** Main content */
   children: ReactNode;
   /** Optional className for main wrapper (e.g. a narrower `max-w-*`) */
@@ -29,6 +35,7 @@ type PageWrapperProps = {
 export default function PageWrapper({
   title,
   description,
+  leagueName,
   children,
   className = "",
   headerClassName = "",
@@ -50,6 +57,11 @@ export default function PageWrapper({
         >
           {title}
         </h1>
+        {leagueName && (
+          <p data-testid="league-name" className="text-lg leading-snug break-words text-foreground">
+            {leagueName}
+          </p>
+        )}
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </header>
 

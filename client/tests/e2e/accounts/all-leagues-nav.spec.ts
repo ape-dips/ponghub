@@ -120,7 +120,7 @@ test.describe("the scope on a phone", () => {
     await expectNoA11yViolations(page);
 
     await page.goto(`/league/${oslo.id}`);
-    await expect(page).toHaveTitle("Leaderboard | PongHub");
+    await expect(page).toHaveTitle(`${oslo.name} Leaderboard | PongHub`);
     await expect(page.getByRole("banner").getByRole("button", { name: `${oslo.name}: switch league` }).getByText(oslo.name)).toBeVisible();
     await page.context().close();
   });

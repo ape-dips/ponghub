@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getServices } from "@/lib/server/services/factory";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
+import { pageLeagueNameOrNull } from "@/lib/server/pageLeagueName";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { filterLeaderboard } from "@/lib/leaderboardRows";
 import { leagueLeaderboard, seasonWinsByPlayer, weekAgo } from "@/lib/leaderboardSeason";
@@ -28,8 +29,9 @@ export default async function LeaderboardPage({
   if (isFeatureEnabled("accounts") && (await params)?.league === undefined) {
     return <CombinedLeaderboard searchParams={searchParams} />;
   }
-  const { playerService, matchService, seasonsService, tournamentService } =
-    await getServices(await pageLeague(params));
+  // One after the other: an unknown league makes both throw a 404, and Promise.all would leave the second one unhandled.
+  const leagueName = await pageLeagueNameOrNull(params);
+  const { playerService, matchService, seasonsService, tournamentService } = await getServices(await pageLeague(params));
   const [players, matches, season, seasons, tournaments] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),
@@ -65,6 +67,7 @@ export default async function LeaderboardPage({
 
   return (
     <LeaderboardClient
+      leagueName={leagueName ?? undefined}
       tableRows={tableRows}
       hiddenCount={hiddenCount}
       seasonStatus={seasonStatus(season ?? null, rankedRows[0] ?? null, playerNames)}
