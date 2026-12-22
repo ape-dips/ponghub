@@ -1,16 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useIsMounted } from "@/lib/useIsMounted";
-import PlayerSearchSelect from "@/components/PlayerSearchSelect";
+import PlayerPairPicker from "@/components/PlayerPairPicker";
 import CompareTable from "@/components/compare/CompareTable";
 import CompareChart from "@/components/compare/CompareChart";
 import type { HeadToHeadStats, Match, MmrConfig, Player } from "@/lib/types";
 import { computePlayerInsights } from "@/lib/playerStats";
 import { panelStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { useLeagueHref } from "@/components/league/useLeague";
 
 type PlayerCompareClientProps = {
   players: Player[];
@@ -32,9 +30,6 @@ export default function PlayerCompareClient({
   initialPlayerBId: playerBId,
   headToHead,
 }: PlayerCompareClientProps) {
-  const toHref = useLeagueHref();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const isMounted = useIsMounted();
 
   const insightsA = useMemo(
@@ -46,36 +41,9 @@ export default function PlayerCompareClient({
     [playerBId, players, matches, now, mmrConfig],
   );
 
-  const choose = (key: "a" | "b") => (value: number | "") => {
-    const params = new URLSearchParams(searchParams?.toString() ?? "");
-    if (typeof value === "number") params.set(key, String(value));
-    else params.delete(key);
-    router.push(toHref(`/players/compare?${params.toString()}`), { scroll: false });
-  };
-
-  const selector = (key: "a" | "b", label: string, value: number | undefined, other: number | undefined) => (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <span className="text-sm text-muted-foreground" aria-hidden="true">
-        {label}
-      </span>
-      <PlayerSearchSelect
-        players={players}
-        value={value ?? ""}
-        onChange={choose(key)}
-        ariaLabel={label}
-        allowEmptyOption
-        // The other side's player can't be compared with themselves.
-        excludedIds={other != null ? [other] : undefined}
-      />
-    </div>
-  );
-
   return (
     <div className="flex flex-col gap-8 md:gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {selector("a", "Player A", playerAId, playerBId)}
-        {selector("b", "Player B", playerBId, playerAId)}
-      </div>
+      <PlayerPairPicker players={players} playerAId={playerAId} playerBId={playerBId} path="/players/compare" />
 
       {insightsA || insightsB ? (
         <section aria-label="Comparison" className={cn(panelStyle, "min-w-0")}>

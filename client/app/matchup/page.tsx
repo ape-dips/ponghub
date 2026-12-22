@@ -5,6 +5,9 @@ import { pageLeagueNameOrNull } from "@/lib/server/pageLeagueName";
 import { leaguePageTitle } from "@/lib/leagueTitle";
 import { buildHeadToHead, computePlayerInsights } from "@/lib/playerStats";
 import MatchupClient from "@/components/MatchupClient";
+import PlayerPairPicker from "@/components/PlayerPairPicker";
+import { matchupSelection } from "@/lib/matchupSelection";
+import type { Match, MmrConfig, Player } from "@/lib/types";
 import PageWrapper from "@/components/PageWrapper";
 
 export const dynamic = "force-dynamic";
@@ -51,55 +54,64 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
   const idA = parseId(resolved.a);
   const idB = parseId(resolved.b);
 
-  if (idA === null || idB === null || idA === idB) {
-    return (
-      <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
-        <p className="text-muted-foreground">Select two different players to compare.</p>
-      </PageWrapper>
-    );
-  }
-
   const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const [players, allMatches, season] = await Promise.all([
     playerService.listPlayers(),
     matchService.listMatches(),
     seasonsService.getActiveSeason(),
   ]);
-
-  const playerA = players.find((p) => p.id === idA);
-  const playerB = players.find((p) => p.id === idB);
-
-  if (!playerA || !playerB) {
-    return (
-      <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
-        <p className="text-muted-foreground">One or both players were not found.</p>
-      </PageWrapper>
-    );
-  }
-
-  const nameIndex = new Map(players.map((p) => [p.id, p.name]));
-  const h2hStats = buildHeadToHead(idA, idB, allMatches, (id) => nameIndex.get(id));
-
-  const mmrConfig = season?.mmr;
-  const now = new Date().getTime();
-  const insightsA = computePlayerInsights(idA, players, allMatches, now, undefined, mmrConfig);
-  const insightsB = computePlayerInsights(idB, players, allMatches, now, undefined, mmrConfig);
-
-  const filteredMatches = allMatches.filter((m) => {
-    const ids = new Set(m.playerIds);
-    return ids.size === 2 && ids.has(idA) && ids.has(idB);
-  });
+  const selection = matchupSelection(idA, idB, players);
 
   return (
     <PageWrapper title="Head-to-Head" leagueName={leagueName ?? undefined} className="max-w-4xl">
-      <MatchupClient
-        playerA={playerA}
-        playerB={playerB}
-        h2hStats={h2hStats}
-        eloHistoryA={insightsA?.eloHistory ?? []}
-        eloHistoryB={insightsB?.eloHistory ?? []}
-        filteredMatches={filteredMatches}
-      />
+      <div className="flex flex-col gap-8 md:gap-6">
+        <PlayerPairPicker
+          players={players}
+          playerAId={selection.pickedA === "" ? undefined : selection.pickedA}
+          playerBId={selection.pickedB === "" ? undefined : selection.pickedB}
+          path="/matchup"
+        />
+        {selection.status === "ready" ? (
+          <MatchupContent
+            playerA={selection.playerA}
+            playerB={selection.playerB}
+            players={players}
+            allMatches={allMatches}
+            mmrConfig={season?.mmr}
+          />
+        ) : (
+          <p className="text-muted-foreground">{selection.message}</p>
+        )}
+      </div>
     </PageWrapper>
+  );
+}
+
+function MatchupContent({ playerA, playerB, players, allMatches, mmrConfig }: {
+  playerA: Player;
+  playerB: Player;
+  players: Player[];
+  allMatches: Match[];
+  mmrConfig?: MmrConfig;
+}) {
+  const nameIndex = new Map(players.map((p) => [p.id, p.name]));
+  const h2hStats = buildHeadToHead(playerA.id, playerB.id, allMatches, (id) => nameIndex.get(id));
+  const now = new Date().getTime();
+  const insightsA = computePlayerInsights(playerA.id, players, allMatches, now, undefined, mmrConfig);
+  const insightsB = computePlayerInsights(playerB.id, players, allMatches, now, undefined, mmrConfig);
+  const filteredMatches = allMatches.filter((m) => {
+    const ids = new Set(m.playerIds);
+    return ids.size === 2 && ids.has(playerA.id) && ids.has(playerB.id);
+  });
+
+  return (
+    <MatchupClient
+      playerA={playerA}
+      playerB={playerB}
+      h2hStats={h2hStats}
+      eloHistoryA={insightsA?.eloHistory ?? []}
+      eloHistoryB={insightsB?.eloHistory ?? []}
+      filteredMatches={filteredMatches}
+    />
   );
 }
