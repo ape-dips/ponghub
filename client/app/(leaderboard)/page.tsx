@@ -41,7 +41,7 @@ export default async function LeaderboardPage({
   ]);
 
   const now = new Date().getTime();
-  const { filters, placementRulesActive, leaderboardTotalsVisible, streakThreshold, lastPlayedCutoff } =
+  const { filters, showAllOnPhones, placementRulesActive, leaderboardTotalsVisible, streakThreshold, lastPlayedCutoff } =
     await leaderboardDisplay(searchParams, now);
   // One window for every "recent change" on the page: the 7-day column and the
   // "Last 7 days" recap both start exactly 7 days ago.
@@ -77,6 +77,7 @@ export default async function LeaderboardPage({
       mmrConfig={mmrConfig}
       lastPlayedCutoff={lastPlayedCutoff}
       seasonWinsByPlayerId={seasonWinsByPlayerId}
+      showAllOnPhones={showAllOnPhones}
       sideContent={
         <>
           <ActivityFeed matches={last10Matches} playerNames={playerNames} now={now} />

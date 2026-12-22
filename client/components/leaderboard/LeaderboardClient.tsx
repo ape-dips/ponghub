@@ -35,6 +35,8 @@ type LeaderboardClientProps = {
   leagues?: CombinedLeague[];
   note?: string;
   aboveTable?: ReactNode;
+  /** Phones show every row, as this device's saved choice (#427). */
+  showAllOnPhones?: boolean;
 };
 
 export default function LeaderboardClient({
@@ -52,6 +54,7 @@ export default function LeaderboardClient({
   leagues,
   note,
   aboveTable,
+  showAllOnPhones,
 }: LeaderboardClientProps) {
   const empty = tableRows.length === 0;
   // What your last match did (#410), for a while after it; nothing signed out.
@@ -103,6 +106,7 @@ export default function LeaderboardClient({
               seasonWinsByPlayerId={seasonWinsByPlayerId}
               mmrConfig={mmrConfig}
               leagues={leagues}
+              showAllOnPhones={showAllOnPhones}
             />
             <LeaderboardKey />
           </>

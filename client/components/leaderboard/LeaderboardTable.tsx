@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import type { MmrConfig } from "@/lib/types";
 import { leaderboardRowKey, type CombinedLeague } from "@/lib/leaderboardRows";
 import { phoneShownKeys } from "@/lib/leaderboardYou";
+import { showAllCookie } from "@/lib/leaderboardShowAll";
 import { DEFAULT_SORT, nextSort, sortRows, type SortKey } from "@/lib/leaderboardSort";
 import { cn } from "@/lib/utils";
 import LeaderboardRow from "./LeaderboardRow";
@@ -22,6 +24,8 @@ type LeaderboardTableProps = {
   mmrConfig?: MmrConfig;
   /** The combined Leaderboard (#333): every league in it, for the League column and each league's tiers. */
   leagues?: CombinedLeague[];
+  /** Phones show every row from the start: the choice this device saved (#427), read from its cookie on the server. */
+  showAllOnPhones?: boolean;
 };
 
 /** Phones show this many rows until "Show all", so recent matches sit near the top (and your own row, after them, #312). */
@@ -43,14 +47,20 @@ export default function LeaderboardTable({
   seasonWinsByPlayerId,
   mmrConfig,
   leagues,
+  showAllOnPhones = false,
 }: LeaderboardTableProps) {
   const [sort, setSort] = useState(DEFAULT_SORT);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(showAllOnPhones);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
   const tableRef = useRef<HTMLTableElement>(null);
   // Collapsing a long list would leave a phone far down the page (Safari has no scroll anchoring), so go back to the table.
   const toggleExpanded = () => {
     if (expanded) tableRef.current?.scrollIntoView({ block: "start" });
     setExpanded(!expanded);
+    // Saved for this device. The refresh updates the page's cached copy, so Back to it shows the same choice.
+    document.cookie = showAllCookie(!expanded);
+    startTransition(() => router.refresh());
   };
   const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const sorted = sortRows(rows, sort);
