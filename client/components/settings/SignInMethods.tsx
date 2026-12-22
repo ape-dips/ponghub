@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/components/auth/AccountContext";
 import { requestPasswordReset } from "@/components/auth/accountApi";
 import { errorMessage } from "@/components/auth/formErrors";
+import { PROVIDER_MARKS } from "@/components/auth/ProviderMarks";
 import { startSocial, useOfferedProviders } from "@/components/auth/socialSignIn";
 import { focusSectionHeading } from "./focus";
 import { ConfirmRow, Reason, Row, RowActions, RowList, RowText, Status, SubHeading, useConfirm } from "./parts";
@@ -125,7 +127,7 @@ export function SignInMethods() {
         <RowList>
           {rows.map((row) => (
             <Row key={row.method}>
-              <RowText title={row.name} detail={detailOf(row, loaded.githubLogin)} />
+              <RowText title={<MethodName row={row} />} detail={detailOf(row, loaded.githubLogin)} />
               <RowActions>
                 <MethodButton row={row} pending={pending} canSetPassword={!!user?.email} onConnect={connect} onDisconnect={askToDisconnect} />
               </RowActions>
@@ -163,6 +165,17 @@ export function SignInMethods() {
       )}
       <Status message={status?.message ?? null} error={status?.error} />
     </>
+  );
+}
+
+/** The method's name with its mark: the provider's logo, or a key for the password. */
+function MethodName({ row }: { row: MethodRow }) {
+  const Mark = row.method === "password" ? null : PROVIDER_MARKS[row.method];
+  return (
+    <span className="inline-flex items-center gap-2">
+      {Mark ? <Mark className="size-4 shrink-0" aria-hidden /> : <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+      {row.name}
+    </span>
   );
 }
 

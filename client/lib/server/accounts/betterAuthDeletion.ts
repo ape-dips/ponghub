@@ -3,6 +3,7 @@ import "server-only";
 import { APIError } from "better-auth/api";
 import { deletionStorage, lockForDeletion, releaseDeletionLock } from "@/lib/server/accounts/deletionLock";
 import { SelfService } from "@/lib/server/accounts/selfService";
+import { sendAccountDeletedEmail } from "@/lib/server/accounts/mail";
 import { ConflictError, ServiceUnavailableError } from "@/lib/server/errors";
 
 // Deleting your own account (#433) is Better Auth's deleteUser (POST
@@ -28,12 +29,16 @@ export async function beforeDeleteUser(user: { id: string }): Promise<void> {
 /**
  * Better Auth has deleted the user, their sessions and sign-in methods: our
  * record in Redis goes too, with every membership and stored site admin entry,
- * and their players leave the Leaderboard (#332). Then the lock goes.
+ * and their players leave the Leaderboard (#332). Then the lock goes, and the
+ * address Better Auth loaded before deleting (`user`) is told (#472). Better
+ * Auth only calls this once the user is gone; a failed send is logged, never
+ * thrown (mail.ts).
  */
-export async function afterDeleteUser(user: { id: string }): Promise<void> {
+export async function afterDeleteUser(user: { id: string; email?: string | null }): Promise<void> {
   try {
     await new SelfService(deletionStorage()).cleanUpDeleted(user.id);
   } finally {
     await releaseDeletionLock();
+    await sendAccountDeletedEmail(user);
   }
 }
