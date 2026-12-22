@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { localWorkers, lowerPriority, vitestWorkers } from "@/scripts/local-load.mjs";
+import { localWorkers, lowerPriority, vitestPool, vitestWorkers } from "@/scripts/local-load.mjs";
 import { endTree, playwrightArgs, withBrowserSlot } from "@/scripts/run-playwright.mjs";
 
 describe("playwrightArgs", () => {
@@ -71,6 +71,16 @@ describe("vitestWorkers", () => {
 
   it("leaves CI to Vitest's default", () => {
     expect(vitestWorkers({ CI: "true", PONGHUB_VITEST_WORKERS: "3" })).toBeUndefined();
+  });
+});
+
+describe("vitestPool", () => {
+  it("is worker threads locally, for speed (12s instead of 60s on Windows)", () => {
+    expect(vitestPool({})).toEqual({ pool: "threads", execArgv: [] });
+  });
+
+  it("is forks without wasm code GC in CI (Node 24's V8 crashes on PGlite's wasm, nodejs/node#66366)", () => {
+    expect(vitestPool({ CI: "true" })).toEqual({ pool: "forks", execArgv: ["--no-wasm-code-gc"] });
   });
 });
 
