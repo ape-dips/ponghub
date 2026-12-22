@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { Activity, Flame, Repeat, Swords, TrendingUp, Trophy, Zap } from "lucide-react";
 import { getServices } from "@/lib/server/services/factory";
 import { pageLeague, type PageParams } from "@/lib/server/pageLeague";
+import { pageLeagueNameOrNull } from "@/lib/server/pageLeagueName";
 import { computeGlobalStats } from "@/lib/globalStats";
 import type { GlobalStats } from "@/lib/globalStats";
 import { tileStyle } from "@/lib/theme";
@@ -107,6 +108,8 @@ function buildCards(stats: GlobalStats): StatCardProps[] {
 }
 
 export default async function StatsPage({ params }: { params?: PageParams }) {
+  // One after the other: an unknown league makes both throw a 404, and Promise.all would leave the second one unhandled.
+  const leagueName = await pageLeagueNameOrNull(params);
   const { playerService, matchService, seasonsService } = await getServices(await pageLeague(params));
   const players = playerService.listPlayers();
   const matches = matchService.listMatches();
@@ -115,7 +118,7 @@ export default async function StatsPage({ params }: { params?: PageParams }) {
   const cards = buildCards(stats);
 
   return (
-    <PageWrapper title="Hall of Fame" className="max-w-6xl">
+    <PageWrapper title="Hall of Fame" leagueName={leagueName ?? undefined} className="max-w-6xl">
       {/* Seven cards that all say "No record yet." would repeat one message seven times. */}
       {matches.length === 0 ? (
         <p className="text-sm text-muted-foreground">No matches recorded yet.</p>

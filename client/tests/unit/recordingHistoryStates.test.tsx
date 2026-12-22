@@ -25,6 +25,7 @@ vi.mock("@/lib/server/services/factory", () => ({
 
 // The old URLs: the legacy league, without touching storage.
 vi.mock("@/lib/server/pageLeague", () => ({ pageLeague: async () => ({ id: "legacy", prefix: "" }) }));
+vi.mock("@/lib/server/pageLeagueName", () => ({ pageLeagueNameOrNull: async () => null }));
 
 afterEach(() => {
   cleanup();

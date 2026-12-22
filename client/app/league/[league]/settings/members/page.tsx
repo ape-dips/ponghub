@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { plainLeagueTitle } from "@/lib/server/leagueTitle";
 import LeagueMembersSection from "@/components/settings/league/LeagueMembersSection";
 
-export const metadata: Metadata = { title: "League Members | PongHub" };
+export const generateMetadata = plainLeagueTitle("League Members | PongHub");
 
 export default function Page() {
   return <LeagueMembersSection />;

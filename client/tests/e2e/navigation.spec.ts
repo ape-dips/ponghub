@@ -40,6 +40,15 @@ test.describe("navigation", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
   });
 
+  test("a tournament that doesn't exist answers 404 with the 404 page's title, not the tournament page's", async ({ page }) => {
+    for (const path of ["/tournament/zzz", "/tournament/zzz/display"]) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), path).toBe(404);
+      await expect(page, path).toHaveTitle("Page Not Found | PongHub");
+      await expect(page.getByRole("heading", { level: 1, name: "Could not find this page" }), path).toBeVisible();
+    }
+  });
+
   test("legacy /standings redirects to the leaderboard", async ({ page }) => {
     await page.goto("/standings", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL("/");

@@ -125,6 +125,14 @@ test.describe("league pages", () => {
       { path: "/history", heading: "Match History", title: "Match History" },
       { path: "/players", heading: "Players", title: "Players" },
       { path: "/tournament", heading: "Tournaments", title: "Tournaments" },
+      { path: "/stats", heading: "Hall of Fame", title: "Hall of Fame" },
+      { path: "/match", heading: "Record Match", title: "Record Match" },
+      { path: "/players/compare", heading: "Compare Players", title: "Compare Players" },
+      { path: "/players/insights", heading: "Player Insights", title: "Player Insights" },
+      { path: "/matchup", heading: "Head-to-Head", title: "Head-to-Head" },
+      { path: `/matchup?a=${leaguePlayers[0].id}&b=${leaguePlayers[1].id}`, heading: "Head-to-Head", title: `${leaguePlayers[0].name} vs ${leaguePlayers[1].name}` },
+      { path: `/players/insights?player=${leaguePlayers[0].id}`, heading: "Player Insights", title: leaguePlayers[0].name },
+      { path: `/tournament/${leagueTournament.id}`, heading: leagueTournament.name, title: leagueTournament.name },
     ];
     for (const { path, heading, title } of pages) {
       await page.goto(`/league/${league.id}${path}`);
@@ -138,14 +146,35 @@ test.describe("league pages", () => {
     await expect(page).toHaveTitle("Players | PongHub");
   });
 
+  test("a page that isn't found has the 404 page's title, not the title of the page it wasn't", async ({ page }) => {
+    // Next.js resolves a page's metadata before the layout or page throws notFound() (#449).
+    const missing = [
+      `/league/no-such-league-${unique()}`,
+      `/league/no-such-league-${unique()}/players`,
+      `/league/no-such-league-${unique()}/matchup`,
+      `/league/no-such-league-${unique()}/settings/members`,
+      `/league/no-such-league-${unique()}/match/voice`,
+      `/league/no-such-league-${unique()}/tournament/zzz`,
+      `/league/${league.id}/tournament/zzz`,
+      `/league/${league.id}/tournament/zzz/display`,
+      "/tournament/zzz",
+    ];
+    for (const path of missing) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), path).toBe(404);
+      await expect(page, path).toHaveTitle("Page Not Found | PongHub");
+      await expect(page.getByRole("heading", { level: 1, name: "Could not find this page" }), path).toBeVisible();
+    }
+  });
+
   test("the head-to-head and insights pages read the league's players", async ({ page }) => {
     const [ada, bo] = leaguePlayers;
     await page.goto(`/league/${league.id}/matchup?a=${ada.id}&b=${bo.id}`);
-    await expect(page).toHaveTitle(`${ada.name} vs ${bo.name} | PongHub`);
+    await expect(page).toHaveTitle(`${league.name} ${ada.name} vs ${bo.name} | PongHub`);
     await expectOnlyLeague(page);
 
     await page.goto(`/league/${league.id}/players/insights?player=${ada.id}`);
-    await expect(page).toHaveTitle(`${ada.name} | PongHub`);
+    await expect(page).toHaveTitle(`${league.name} ${ada.name} | PongHub`);
   });
 
   test("a league's tournaments list, page and TV display are its own", async ({ page }) => {
