@@ -75,8 +75,10 @@ export default function MatchHistoryList({
   return (
     <>
       {groupByDay(shown, now).map((group) => (
-        <div key={group.key} className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">{group.heading}</h2>
+        <div key={group.key}>
+          <h2 className="top-[calc(var(--header-height)+1px+env(safe-area-inset-top))] z-10 -mx-4 bg-background px-4 py-2 text-sm font-medium text-muted-foreground max-lg:sticky sm:mx-0 sm:px-0 lg:pt-0">
+            {group.heading}
+          </h2>
           <ul
             aria-label={`Matches, ${group.heading}`}
             className="-mx-4 divide-y divide-border border-y border-border sm:mx-0 md:rounded-xl md:border md:bg-card"
@@ -106,7 +108,7 @@ export default function MatchHistoryList({
               }
 
               return (
-                <li key={listKey} className="flex min-h-14 items-center gap-1 py-2 pl-4 pr-2 sm:gap-4 lg:min-h-12 lg:py-1.5">
+                <li key={listKey} className="flex min-h-14 items-center gap-1 py-2 pl-4 pr-2 sm:gap-4 lg:min-h-12 lg:py-1.5 max-lg:[&_*]:scroll-mt-10">
                   <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
                     <p className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 text-base sm:flex-1">
                       <RowName name={playerOneName} isWinner={match.winnerId === match.playerIds[0]} align="right" />{" "}
