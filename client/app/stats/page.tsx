@@ -51,7 +51,8 @@ function StatCard({ label, icon: Icon, holders, value, detail }: StatCardProps) 
             <span className="font-stats text-3xl text-foreground">{value}</span>
             {detail ? <span className="text-base text-muted-foreground">{detail}</span> : null}
           </p>
-          <p className="flex flex-wrap items-center gap-x-1.5 break-words text-base font-semibold text-foreground">
+          {/* The links' 44px tap target overlaps the card's padding below lg instead of making the card taller. */}
+          <p className="-my-2.5 flex flex-wrap items-center gap-x-1.5 break-words text-base font-semibold text-foreground lg:my-0">
             {holders.map((holder, index) => (
               <Fragment key={holder.name + index}>
                 {index > 0 ? <span className="font-normal text-muted-foreground">vs</span> : null}
