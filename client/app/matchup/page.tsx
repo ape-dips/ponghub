@@ -80,7 +80,7 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
             mmrConfig={season?.mmr}
           />
         ) : (
-          <p className="text-muted-foreground">{selection.message}</p>
+          <p className="text-pretty text-muted-foreground">{selection.message}</p>
         )}
       </div>
     </PageWrapper>

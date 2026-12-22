@@ -107,7 +107,7 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
   // No matches: the ELO history already says so. One match: a chart of one bar compares nothing (#430).
   if (insights.totalMatches === 0) return null;
   if (insights.totalMatches < MIN_MATCHES_TO_FILTER) {
-    return <p className="text-sm text-muted-foreground">Filters and the weekday and hour charts show from 2 matches.</p>;
+    return <p className="text-sm text-pretty text-muted-foreground">Filters and the weekday and hour charts show from 2 matches.</p>;
   }
 
   return (

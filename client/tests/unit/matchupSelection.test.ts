@@ -33,17 +33,17 @@ describe("matchupSelection", () => {
   it("names the id that has no player, and leaves that side unpicked", () => {
     expect(matchupSelection(1, 999, players)).toEqual({
       status: "unknown",
-      message: "No player with id 999.",
+      message: "No player with id 999. Pick another player.",
       pickedA: 1,
       pickedB: "",
     });
-    expect(matchupSelection(998, null, players)).toMatchObject({ status: "unknown", message: "No player with id 998." });
+    expect(matchupSelection(998, null, players)).toMatchObject({ status: "unknown", message: "No player with id 998. Pick two players." });
   });
 
   it("names both ids when neither has a player", () => {
     expect(matchupSelection(998, 999, players)).toMatchObject({
       status: "unknown",
-      message: "No players with ids 998 and 999.",
+      message: "No players with ids 998 and 999. Pick two players.",
     });
   });
 });

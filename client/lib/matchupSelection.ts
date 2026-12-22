@@ -19,13 +19,11 @@ export function matchupSelection(idA: number | null, idB: number | null, players
   const playerB = find(idB);
   const picks: Picks = { pickedA: playerA?.id ?? "", pickedB: playerB?.id ?? "" };
 
-  const unknown = [idA, idB].filter((id, index): id is number => id !== null && !(index === 0 ? playerA : playerB));
-  if (unknown.length === 1) return { status: "unknown", message: `No player with id ${unknown[0]}.`, ...picks };
-  if (unknown.length === 2 && unknown[0] === unknown[1]) {
-    return { status: "unknown", message: `No player with id ${unknown[0]}.`, ...picks };
-  }
-  if (unknown.length === 2) {
-    return { status: "unknown", message: `No players with ids ${unknown[0]} and ${unknown[1]}.`, ...picks };
+  const unknown = [...new Set([idA, idB].filter((id, index): id is number => id !== null && !(index === 0 ? playerA : playerB)))];
+  const bothSidesEmpty = !playerA && !playerB;
+  if (unknown.length > 0) {
+    const ids = unknown.length === 1 ? `No player with id ${unknown[0]}.` : `No players with ids ${unknown[0]} and ${unknown[1]}.`;
+    return { status: "unknown", message: `${ids} ${bothSidesEmpty ? "Pick two players." : "Pick another player."}`, ...picks };
   }
 
   if (!playerA || !playerB) {

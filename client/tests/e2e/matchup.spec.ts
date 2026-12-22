@@ -89,7 +89,7 @@ test.describe("matchup page", () => {
   test("says which player id doesn't exist, and keeps the other player picked", async ({ page, rivalry }) => {
     await page.goto(`/matchup?a=${rivalry.ada.id}&b=999999`, { waitUntil: "networkidle" });
 
-    await expect(page.getByText("No player with id 999999.")).toBeVisible();
+    await expect(page.getByText("No player with id 999999. Pick another player.")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Player A" })).toHaveValue(rivalry.ada.name);
     await expect(page.getByRole("combobox", { name: "Player B" })).toHaveValue("");
     await expect(page.getByRole("region", { name: "Head-to-head score" })).toHaveCount(0);
