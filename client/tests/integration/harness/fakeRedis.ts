@@ -9,6 +9,8 @@
 
 const store = new Map<string, string>();
 const expiresAt = new Map<string, number>();
+// How long releasing the account lock takes to answer (fakeRedisStore.slowAccountLockReleases).
+let accountLockReleaseMs = 0;
 
 // Keys set with PX vanish once their time is up, like in Redis.
 function expire(key: string) {
@@ -54,6 +56,7 @@ const client = {
       store.delete(key);
       expiresAt.delete(key);
     }
+    if (accountLockReleaseMs && key.endsWith("auth:lock:writes")) await new Promise((resolve) => setTimeout(resolve, accountLockReleaseMs));
   },
   async countHit(key: string, ttlMs: number): Promise<number> {
     expire(key);
@@ -82,6 +85,15 @@ export const fakeRedisStore = {
   clear: () => {
     store.clear();
     expiresAt.clear();
+    accountLockReleaseMs = 0;
+  },
+  /**
+   * Releasing the account lock frees it at once but answers `ms` later, so
+   * whatever the request does next comes late (#448): another request's account
+   * write runs in between, as it could when two requests arrive together.
+   */
+  slowAccountLockReleases: (ms: number) => {
+    accountLockReleaseMs = ms;
   },
   getRaw: (key: string): unknown => {
     const raw = store.get(key);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteAccount } from "@/components/settings/settingsApi";
+import { SessionNotFreshError, deleteAccount } from "@/components/settings/settingsApi";
 
 // Settings > Privacy deletes the account through Better Auth's deleteUser (#433):
 // what it sends, and our copy for each refusal. The endpoint itself is tested in
@@ -40,7 +40,6 @@ describe("deleteAccount", () => {
 
   it.each([
     [json({ code: "INVALID_PASSWORD", message: "Invalid password" }, 400), "Wrong password"],
-    [json({ code: "SESSION_EXPIRED", message: "Session expired" }, 400), "You signed in more than a day ago. Sign out, sign in again, then try again."],
     [json({ code: "ACCOUNT_STILL_NEEDED", message: "Make someone else admin of Harstad first" }, 409), "Make someone else admin of Harstad first"],
     [json({ code: "UNAUTHORIZED", message: "Unauthorized" }, 401), "You are signed out. Sign in again."],
     [json({ message: "boom" }, 500), "Could not delete the account. Try again."],
@@ -48,5 +47,14 @@ describe("deleteAccount", () => {
     answer(response);
 
     await expect(deleteAccount("the password")).rejects.toThrow(new Error(message));
+  });
+
+  it("throws SessionNotFreshError for a session signed in more than a day ago, so the form asks to sign in again (#455)", async () => {
+    answer(json({ code: "SESSION_EXPIRED", message: "Session expired" }, 400));
+
+    const failure = await deleteAccount().catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(SessionNotFreshError);
+    expect(failure).toHaveProperty("message", "You signed in more than a day ago.");
   });
 });

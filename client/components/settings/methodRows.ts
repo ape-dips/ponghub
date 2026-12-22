@@ -1,5 +1,7 @@
 import { MICROSOFT_REFUSED, PROVIDER_NAMES, SOCIAL_PROVIDERS, type SocialProvider } from "@/components/auth/socialSignIn";
-import { SIGNED_IN_TOO_LONG_AGO } from "./settingsApi";
+import { SessionNotFreshError } from "./settingsApi";
+
+export { SessionNotFreshError };
 
 /**
  * Settings > Profile's sign-in methods (#361): which rows show and what each can
@@ -50,13 +52,6 @@ export function methodRows(listed: ListedMethod[], offered: readonly SocialProvi
     if (method === "microsoft") return [{ method, name, accountId, action: null, reason: MICROSOFT_REFUSED }];
     return [{ method, name, accountId, action: "connect", reason: null }];
   });
-}
-
-/** Better Auth found the session too old (SESSION_NOT_FRESH): the page asks to sign in again (#438). */
-export class SessionNotFreshError extends Error {
-  constructor() {
-    super(SIGNED_IN_TOO_LONG_AGO);
-  }
 }
 
 /** Our copy for Better Auth's refusals (design rubric §6: the page shows "Could not …" and this). */
