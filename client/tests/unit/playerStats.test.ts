@@ -263,3 +263,23 @@ describe("deriveStatsSnapshot", () => {
     expect(Object.keys(snapshot.matchups)).toHaveLength(0);
   });
 });
+
+// ─── Weekday and hour buckets: the league's time zone (Europe/Oslo) ──────────
+
+describe("computePlayerInsights weekday and hour buckets", () => {
+  const players = [makePlayer(1, "Ada"), makePlayer(2, "Babbage")];
+
+  it("counts a match at 23:30 UTC on a Monday as Tuesday, hour 0, as Oslo played it", () => {
+    const matches = [makeMatch(1, [1, 2], 1, [11, 7], "2024-01-01T23:30:00.000Z")];
+    const insights = computePlayerInsights(1, players, matches);
+    expect(insights?.dayOfWeekCounts.filter((b) => b.count > 0)).toEqual([{ day: 2, count: 1 }]);
+    expect(insights?.hourlyDistribution.filter((b) => b.count > 0)).toEqual([{ hour: 0, count: 1 }]);
+  });
+
+  it("follows summer time: 22:30 UTC on a Monday in July is Tuesday 00:30 in Oslo", () => {
+    const matches = [makeMatch(1, [1, 2], 1, [11, 7], "2024-07-01T22:30:00.000Z")];
+    const insights = computePlayerInsights(1, players, matches);
+    expect(insights?.dayOfWeekCounts.filter((b) => b.count > 0)).toEqual([{ day: 2, count: 1 }]);
+    expect(insights?.hourlyDistribution.filter((b) => b.count > 0)).toEqual([{ hour: 0, count: 1 }]);
+  });
+});

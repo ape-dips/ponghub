@@ -79,7 +79,7 @@ export default async function LeaderboardPage({
       seasonWinsByPlayerId={seasonWinsByPlayerId}
       sideContent={
         <>
-          <ActivityFeed matches={last10Matches} playerNames={playerNames} />
+          <ActivityFeed matches={last10Matches} playerNames={playerNames} now={now} />
           <SeasonRecapBanner
             recap={seasonRecap}
             seasonName={season?.name ?? null}

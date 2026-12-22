@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatTime } from "@/lib/dates";
+import { formatDate, formatDateTime, formatTime, localDayAndHour, localDayNumber } from "@/lib/dates";
+import { LEAGUE_TIME_ZONE } from "@/lib/config";
 
 // #189: one format across the UI, day before month, 24-hour time.
 
@@ -35,5 +36,29 @@ describe("date formatting in local time", () => {
     expect(formatted).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
     const localZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     expect(formatted).toBe(formatDateTime(iso, localZone));
+  });
+});
+
+describe("the league's time zone", () => {
+  it("is Europe/Oslo", () => {
+    expect(LEAGUE_TIME_ZONE).toBe("Europe/Oslo");
+  });
+
+  it("reads weekday and hour in Oslo, not UTC (23:30 UTC on a Monday is 00:30 Tuesday in winter)", () => {
+    expect(localDayAndHour("2024-01-01T23:30:00Z")).toEqual({ day: 2, hour: 0 });
+  });
+
+  it("follows summer time (22:30 UTC on a Monday is 00:30 Tuesday in Oslo)", () => {
+    expect(localDayAndHour("2024-07-01T22:30:00Z")).toEqual({ day: 2, hour: 0 });
+    expect(localDayAndHour("2024-07-01T21:59:00Z")).toEqual({ day: 1, hour: 23 });
+  });
+
+  it("takes any zone, with Sunday as 0", () => {
+    expect(localDayAndHour("2024-01-07T12:00:00Z", "UTC")).toEqual({ day: 0, hour: 12 });
+  });
+
+  it("counts calendar days in Oslo", () => {
+    expect(localDayNumber("2024-01-01T23:30:00Z") - localDayNumber("2024-01-01T10:00:00Z")).toBe(1);
+    expect(localDayNumber("2024-01-01T23:30:00Z", "UTC") - localDayNumber("2024-01-01T10:00:00Z", "UTC")).toBe(0);
   });
 });

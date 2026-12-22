@@ -4,35 +4,20 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import CollapsiblePanel from "@/components/CollapsiblePanel";
 import type { Match } from "@/lib/types";
+import { formatRelativeTime } from "@/lib/formatters";
 import { useLeagueHref } from "@/components/league/useLeague";
 
 type ActivityFeedProps = {
   matches: Match[];
   playerNames: Record<number, string>;
+  /** The server's time (ms). Passed down so the server's HTML and the browser's agree. */
+  now: number;
 };
 
 /** Matches a phone shows; wider screens show all of them. */
 const PHONE_RECENT = 5;
 
-function formatRelativeTime(iso: string): string {
-  const now = Date.now();
-  const then = new Date(iso).getTime();
-  const diffMs = now - then;
-  const diffSeconds = Math.floor(diffMs / 1000);
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  const diffHours = Math.floor(diffMinutes / 60);
-  const diffDays = Math.floor(diffHours / 24);
-
-  if (diffMinutes < 1) return "just now";
-  if (diffMinutes < 60) return `${diffMinutes} min ago`;
-  if (diffHours < 24) return `${diffHours} h ago`;
-  if (diffDays === 1) return "yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 14) return "1 week ago";
-  return `${Math.floor(diffDays / 7)} weeks ago`;
-}
-
-export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps) {
+export default function ActivityFeed({ matches, playerNames, now }: ActivityFeedProps) {
   const toHref = useLeagueHref();
   if (matches.length === 0) return null;
 
@@ -60,7 +45,7 @@ export default function ActivityFeed({ matches, playerNames }: ActivityFeedProps
                   <span className="text-muted-foreground"> beat </span>
                   <span className="font-semibold">{loserName}</span>
                 </p>
-                <p className="text-sm text-muted-foreground">{formatRelativeTime(match.recordedAt)}</p>
+                <p className="text-sm text-muted-foreground">{formatRelativeTime(match.recordedAt, now)}</p>
               </div>
               <span className="shrink-0 font-stats text-base text-foreground">
                 {winScore}–{loseScore}

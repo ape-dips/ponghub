@@ -72,3 +72,10 @@ export const DEFAULT_MMR_CONFIG: MmrConfig = {
 
 /** History rows shown at first and added by each "Show more": the feed never renders the whole history at once (#243). */
 export const MATCH_HISTORY_PAGE_SIZE = 50;
+
+/**
+ * The time zone the league plays in. Hours, weekdays and "yesterday" are read in
+ * it, so the server and every browser show the same text. PongHub's leagues play
+ * in Norway; there is no per-league setting.
+ */
+export const LEAGUE_TIME_ZONE = "Europe/Oslo";
