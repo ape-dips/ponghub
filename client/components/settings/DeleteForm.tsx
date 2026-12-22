@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/auth/FieldError";
@@ -49,7 +49,6 @@ export function DeleteForm({
   const input = useRef<HTMLInputElement>(null);
   // The server found the session too old after all (a clock that's off).
   const [expired, setExpired] = useState(false);
-  const signInAgain = useRef<HTMLButtonElement>(null);
   const ready = password ? typed.length > 0 : typed.trim() === name;
 
   const submit = async (event: FormEvent) => {
@@ -66,8 +65,6 @@ export function DeleteForm({
       setBusy(false);
       if (signInFirst && failure instanceof SessionNotFreshError) {
         setExpired(true);
-        // The field is gone: focus moves to Sign in again, which reads out why.
-        setTimeout(() => signInAgain.current?.focus());
         return;
       }
       setError(errorMessage(failure));
@@ -77,7 +74,8 @@ export function DeleteForm({
 
   if (signInFirst && (signInFirst.needed || expired)) {
     return (
-      <SignInAgainForm title={title} signInFirst={signInFirst} button={signInAgain}>
+      // Once the field is gone, focus moves to Sign in again, which reads out why.
+      <SignInAgainForm title={title} signInFirst={signInFirst} focus={expired}>
         {children}
       </SignInAgainForm>
     );
@@ -133,15 +131,20 @@ export function DeleteForm({
 function SignInAgainForm({
   title,
   signInFirst,
-  button,
+  focus,
   children,
 }: {
   title: string;
   signInFirst: SignInFirst;
-  button: RefObject<HTMLButtonElement | null>;
+  /** Focus Sign in again when it appears: it took the place of the field that had focus. */
+  focus: boolean;
   children: ReactNode;
 }) {
   const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focus) button.current?.focus();
+  }, [focus]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
