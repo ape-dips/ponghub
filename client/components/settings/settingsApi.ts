@@ -79,20 +79,31 @@ export const signedInTooLongAgo = (freshUntil: string | null, now = Date.now()) 
 /** Why Better Auth refuses a session that's too old (#433, #438), in both the delete form and the sign-in methods. */
 export const SIGNED_IN_TOO_LONG_AGO = "You signed in more than a day ago.";
 
+/**
+ * Better Auth found the session too old (SESSION_NOT_FRESH when disconnecting,
+ * SESSION_EXPIRED when deleting): the page asks to sign in again (#438, #455).
+ */
+export class SessionNotFreshError extends Error {
+  constructor() {
+    super(SIGNED_IN_TOO_LONG_AGO);
+  }
+}
+
 /** Our copy for Better Auth's refusals to delete the account (#433); a 409 is our own reason. */
 const DELETE_REFUSALS: Record<string, string> = {
   INVALID_PASSWORD: "Wrong password",
-  SESSION_EXPIRED: `${SIGNED_IN_TOO_LONG_AGO} Sign out, sign in again, then try again.`,
 };
 
 /**
  * Deletes your account through Better Auth's deleteUser (#433): with the
- * password, or without one from a session signed in within the last day.
+ * password, or without one from a session signed in within the last day
+ * (SessionNotFreshError otherwise, #455).
  */
 export async function deleteAccount(password?: string): Promise<void> {
   const { authClient } = await import("@/components/auth/authClient");
   const { error } = await authClient.deleteUser(password ? { password } : {});
   if (!error) return;
+  if (error.code === "SESSION_EXPIRED") throw new SessionNotFreshError();
   const refusal = error.code ? DELETE_REFUSALS[error.code] : undefined;
   if (refusal) throw new Error(refusal);
   if (error.status === 409 && error.message) throw new Error(error.message);
