@@ -17,10 +17,11 @@ export default async function MatchHistoryPage({ params }: { params?: PageParams
     playerService.listPlayers(),
     matchService.listMatches(),
   ]);
+  const now = new Date().getTime();
   return (
     // A feed reads best at a readable width; it doesn't stretch to max-w-6xl.
     <PageWrapper title="Match History" leagueName={leagueName ?? undefined} className="max-w-3xl">
-      <MatchHistoryManager initialMatches={matches} players={players} />
+      <MatchHistoryManager initialMatches={matches} players={players} now={now} />
     </PageWrapper>
   );
 }

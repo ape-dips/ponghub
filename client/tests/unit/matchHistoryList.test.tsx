@@ -26,10 +26,14 @@ const matches = Array.from({ length: 2 * PAGE + 1 }, (_, i) =>
   makeMatch({ id: 2 * PAGE + 1 - i, playerIds: [ida.id, aksel.id], winnerId: ida.id, scores: [11, i] }),
 );
 
+// Monday 21 Dec 2026, 13:00 in Oslo; the default matches are all on 1 Jan 2026.
+const NOW = Date.parse("2026-12-21T12:00:00Z");
+
 const renderList = (list = matches) =>
   render(
     <MatchHistoryList
       matches={list}
+      now={NOW}
       playerIndex={playerIndex}
       sortedPlayers={[aksel, ida]}
       editingMatchId={null}
@@ -47,7 +51,7 @@ const renderList = (list = matches) =>
   );
 
 const rowScores = () =>
-  within(screen.getByRole("list", { name: "Matches" }))
+  screen
     .getAllByRole("listitem")
     .map((row) => row.textContent?.match(/Ida (\d+-\d+) Aksel/)?.[1]);
 
@@ -76,5 +80,59 @@ describe("MatchHistoryList paging", () => {
   it("pages by 50 matches in the app", async () => {
     const config = await vi.importActual<typeof import("@/lib/config")>("@/lib/config");
     expect(config.MATCH_HISTORY_PAGE_SIZE).toBe(50);
+  });
+});
+
+describe("MatchHistoryList day headings (#434)", () => {
+  const day = (id: number, recordedAt: string) =>
+    makeMatch({ id, playerIds: [ida.id, aksel.id], winnerId: ida.id, scores: [11, id], recordedAt });
+  // Newest first; a page is 3 rows. Three today, two yesterday.
+  const byDay = [
+    day(8, "2026-12-21T11:45:00Z"), // 12:45 Oslo
+    day(7, "2026-12-21T09:05:00Z"), // 10:05
+    day(6, "2026-12-20T23:30:00Z"), // 00:30 on the 21st, still Today in Oslo
+    day(5, "2026-12-20T22:30:00Z"), // 23:30 on the 20th, Yesterday
+    day(4, "2026-12-20T10:00:00Z"),
+    day(3, "2026-12-19T10:00:00Z"),
+    day(2, "2025-12-19T10:00:00Z"),
+  ];
+
+  const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  const group = (heading: string) => screen.getByRole("list", { name: `Matches, ${heading}` });
+
+  it("puts each day's rows under its heading, with the time only", () => {
+    renderList(byDay.slice(0, 3));
+    expect(headings()).toEqual(["Today"]);
+    const times = within(group("Today"))
+      .getAllByRole("listitem")
+      .map((row) => row.querySelector("time")?.textContent);
+    expect(times).toEqual(["12:45", "10:05", "00:30"]);
+    expect(within(group("Today")).queryByText(/Dec/)).not.toBeInTheDocument();
+  });
+
+  it("names Yesterday, then weekday and day, and the year only for another year", () => {
+    renderList(byDay);
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(headings()).toEqual(["Today", "Yesterday", "Sat 19 Dec", "Fri 19 Dec 2025"]);
+  });
+
+  it("keeps one heading for a day that goes on past the page boundary", () => {
+    // Four rows today: the 4th is the first row of page 2.
+    renderList([day(9, "2026-12-21T12:00:00Z"), ...byDay]);
+    expect(headings()).toEqual(["Today"]);
+    expect(within(group("Today")).getAllByRole("listitem")).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(headings()).toEqual(["Today", "Yesterday"]);
+    expect(within(group("Today")).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(group("Yesterday")).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("keeps the full date and time on the time element", () => {
+    renderList(byDay.slice(0, 1));
+    const time = screen.getByText("12:45");
+    expect(time).toHaveAttribute("datetime", "2026-12-21T11:45:00Z");
+    expect(time).toHaveAttribute("title", "21 Dec 2026, 12:45");
   });
 });

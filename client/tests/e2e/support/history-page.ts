@@ -8,11 +8,12 @@ import { rowText } from "./matches";
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** "26 Nov 2026, 14:05", the one date format (lib/dates.ts). */
-const DATE_TIME = String.raw`\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}`;
+/** "14:05": a row shows only the time, its day is the heading above it (#434). */
+const TIME = String.raw`\d{2}:\d{2}`;
 
 // CSS, not a role query: tests check the rows behind an open sign-in dialog, where the list is aria-hidden.
-export const historyRows = (page: Page): Locator => page.locator('ul[aria-label="Matches"] > li');
+// One list per day, each labelled "Matches, <day heading>" (#434).
+export const historyRows = (page: Page): Locator => page.locator('ul[aria-label^="Matches"] > li');
 
 /** Picks a player in one of the filter comboboxes by typing the full name. */
 export const filterBy = async (page: Page, label: "Player" | "Opponent", player: ApiPlayer) => {
@@ -57,6 +58,6 @@ export const expectRows = async (page: Page, allMatches: Match[], names: Map<num
   await expect(rows).toHaveCount(matches.length);
   // One assertion for the whole list: players keep their matches across runs,
   // so the list can be long and a per-row loop gets slow.
-  await expect(rows).toHaveText(matches.map((match) => new RegExp(`^${escapeRegExp(rowText(match, names))} ${DATE_TIME}$`)));
+  await expect(rows).toHaveText(matches.map((match) => new RegExp(`^${escapeRegExp(rowText(match, names))} ${TIME}$`)));
   await expect(rows.locator("strong")).toHaveText(matches.map((match) => names.get(match.winnerId)!));
 };

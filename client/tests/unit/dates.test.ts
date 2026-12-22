@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatTime, localDayAndHour, localDayNumber } from "@/lib/dates";
+import { formatDate, formatDateTime, formatDayHeading, formatTime, localDayAndHour, localDayNumber } from "@/lib/dates";
 import { LEAGUE_TIME_ZONE } from "@/lib/config";
 
 // #189: one format across the UI, day before month, 24-hour time.
@@ -64,5 +64,36 @@ describe("the league's time zone", () => {
   it("counts calendar days in Oslo", () => {
     expect(localDayNumber("2024-01-01T23:30:00Z") - localDayNumber("2024-01-01T10:00:00Z")).toBe(1);
     expect(localDayNumber("2024-01-01T23:30:00Z", "UTC") - localDayNumber("2024-01-01T10:00:00Z", "UTC")).toBe(0);
+  });
+});
+
+describe("formatDayHeading (#434)", () => {
+  // Monday 21 Dec 2026, 13:00 in Oslo.
+  const now = new Date("2026-12-21T12:00:00Z").getTime();
+
+  it("says Today and Yesterday by the league's calendar day, not UTC's", () => {
+    expect(formatDayHeading("2026-12-21T08:00:00Z", now)).toBe("Today");
+    // 23:30 UTC on the 20th is 00:30 on the 21st in Oslo.
+    expect(formatDayHeading("2026-12-20T23:30:00Z", now)).toBe("Today");
+    expect(formatDayHeading("2026-12-20T10:00:00Z", now)).toBe("Yesterday");
+    expect(formatDayHeading("2026-12-19T23:30:00Z", now)).toBe("Yesterday");
+  });
+
+  it("is weekday, day and short month for older days this year", () => {
+    expect(formatDayHeading("2026-12-19T10:00:00Z", now)).toBe("Sat 19 Dec");
+    expect(formatDayHeading("2026-03-02T10:00:00Z", now)).toBe("Mon 2 Mar");
+  });
+
+  it("adds the year only when it isn't this year", () => {
+    expect(formatDayHeading("2025-12-19T10:00:00Z", now)).toBe("Fri 19 Dec 2025");
+    // 23:30 UTC on 31 Dec is already New Year in Oslo.
+    expect(formatDayHeading("2025-12-31T23:30:00Z", now)).toBe("Thu 1 Jan");
+  });
+
+  it("works out the year in the league's zone around New Year", () => {
+    const newYear = new Date("2027-01-01T10:00:00Z").getTime();
+    expect(formatDayHeading("2026-12-31T23:30:00Z", newYear)).toBe("Today");
+    expect(formatDayHeading("2026-12-31T10:00:00Z", newYear)).toBe("Yesterday");
+    expect(formatDayHeading("2026-12-30T10:00:00Z", newYear)).toBe("Wed 30 Dec 2026");
   });
 });

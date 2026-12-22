@@ -84,7 +84,7 @@ describe("Match History filters", () => {
   };
 
   it("tells screen readers how many matches a filter finds", async () => {
-    render(<MatchHistoryManager initialMatches={matches} players={[ida, aksel, siri]} />, { wrapper: Providers });
+    render(<MatchHistoryManager initialMatches={matches} players={[ida, aksel, siri]} now={Date.parse("2026-01-02T12:00:00Z")} />, { wrapper: Providers });
     expect(screen.getByRole("status")).toHaveTextContent("");
 
     await pickPlayer("Ida");
@@ -92,11 +92,11 @@ describe("Match History filters", () => {
   });
 
   it("says no matches for these filters when a filter finds none", async () => {
-    render(<MatchHistoryManager initialMatches={matches} players={[ida, aksel, siri]} />, { wrapper: Providers });
+    render(<MatchHistoryManager initialMatches={matches} players={[ida, aksel, siri]} now={Date.parse("2026-01-02T12:00:00Z")} />, { wrapper: Providers });
 
     await pickPlayer("Siri");
     expect(screen.getByRole("status")).toHaveTextContent("No matches for these filters.");
-    expect(screen.queryByRole("list", { name: "Matches" })).toBeNull();
+    expect(screen.queryAllByRole("list", { name: /^Matches/ })).toEqual([]);
   });
 });
 

@@ -38,6 +38,7 @@ export function formatDateTime(value: string | Date, timeZone: string = LEAGUE_T
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const partFormatters = new Map<string, Intl.DateTimeFormat>();
 
 const partsIn = (value: string | Date, timeZone: string) => {
@@ -69,6 +70,20 @@ export function localDayAndHour(
 ): { day: number; hour: number } {
   const parts = partsIn(value, timeZone);
   return { day: WEEKDAYS.indexOf(parts.weekday), hour: Number(parts.hour) % 24 };
+}
+
+/**
+ * The heading over a day's matches, read in the league's zone like everything else:
+ * "Today", "Yesterday", "Sat 19 Dec", and with the year when it isn't `now`'s year
+ * ("Fri 19 Dec 2025"). `now` comes from the server (no Date.now() during render).
+ */
+export function formatDayHeading(value: string | Date, now: number, timeZone: string = LEAGUE_TIME_ZONE): string {
+  const daysAgo = localDayNumber(new Date(now), timeZone) - localDayNumber(value, timeZone);
+  if (daysAgo === 0) return "Today";
+  if (daysAgo === 1) return "Yesterday";
+  const parts = partsIn(value, timeZone);
+  const heading = `${parts.weekday} ${parts.day} ${MONTHS[Number(parts.month) - 1]}`;
+  return parts.year === partsIn(new Date(now), timeZone).year ? heading : `${heading} ${parts.year}`;
 }
 
 /** The calendar day in a time zone as a running number, so two moments' difference is whole days. */
