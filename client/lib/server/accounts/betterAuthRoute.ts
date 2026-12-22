@@ -3,6 +3,7 @@ import "server-only";
 import { toNextJsHandler } from "better-auth/next-js";
 import { isFeatureEnabled } from "@/lib/featureToggles";
 import { auth } from "@/lib/server/accounts/betterAuth";
+import { runDeletion } from "@/lib/server/accounts/deletionLock";
 import { isSocialProvider, providerCredentials } from "@/lib/server/accounts/socialProviders";
 import { jsonError } from "@/lib/server/http";
 
@@ -31,12 +32,17 @@ async function socialProviderOf(request: Request): Promise<string | null> {
   return typeof provider === "string" ? provider : "";
 }
 
+const isDeleteUser = (request: Request) =>
+  request.method === "POST" && new URL(request.url).pathname === `${BASE_PATH}/delete-user`;
+
 function behindToggle(handler: Handler): Handler {
   return async (request) => {
     if (!isFeatureEnabled("accounts")) return jsonError("Not found", 404);
     const provider = await socialProviderOf(request);
     if (provider !== null && !isOn(provider)) return jsonError("Not found", 404);
-    const response = await handler(request);
+    // Deleting an account holds the account lock from beforeDelete to afterDelete,
+    // and runDeletion() frees it when the request ends, even if the delete failed (#448).
+    const response = isDeleteUser(request) ? await runDeletion(() => handler(request)) : await handler(request);
     // A copy, since a Response's headers may be read-only.
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "no-store");

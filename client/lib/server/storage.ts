@@ -117,6 +117,22 @@ export class KvStorage {
   /** Runs `write` while holding the group's write lock. Saves are refused outside it. */
   async withWriteLock<T>(write: () => Promise<T>): Promise<T> {
     if (this.lockToken) return write();
+    const release = await this.holdWriteLock();
+    try {
+      return await write();
+    } finally {
+      await release();
+    }
+  }
+
+  /**
+   * Takes the write lock and keeps it until the returned release() is called:
+   * for a write that runs around someone else's code (#448: an account's checks
+   * and cleanup on both sides of Better Auth's delete). The caller releases it in
+   * a finally; it expires after ttlMs regardless. Calling release() again does nothing.
+   */
+  async holdWriteLock(): Promise<() => Promise<void>> {
+    if (this.lockToken) throw new ServerError("Already holding the write lock");
     const token = crypto.randomUUID();
     const deadline = Date.now() + this.lockOptions.waitMs;
     const lockKey = this.key(WRITE_LOCK);
@@ -127,15 +143,14 @@ export class KvStorage {
       await sleep(20 + Math.random() * 30);
     }
     this.lockToken = token;
-    try {
-      return await write();
-    } finally {
+    return async () => {
+      if (this.lockToken !== token) return;
       this.lockToken = null;
-      // If this fails the lock still expires after ttlMs; don't mask write's own error.
+      // If this fails the lock still expires after ttlMs; don't mask the write's own error.
       await this.client.releaseLock(lockKey, token).catch((error: unknown) => {
         kvDebug("error", "Failed to release the write lock:", error);
       });
-    }
+    };
   }
 
   private async loadList<T>(key: string): Promise<T[]> {

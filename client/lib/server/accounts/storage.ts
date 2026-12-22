@@ -109,6 +109,11 @@ export class AccountStorage {
     return this.lock.withWriteLock(write);
   }
 
+  /** Takes the account lock until release() (KvStorage.holdWriteLock): for deleting an account (#448, deletionLock.ts). */
+  holdWriteLock(): Promise<() => Promise<void>> {
+    return this.lock.holdWriteLock();
+  }
+
   /**
    * The user, or null. A Better Auth user's record comes with its email from
    * Postgres, and is null when Postgres has no such user any more (#364's
