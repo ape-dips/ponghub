@@ -2,13 +2,13 @@ import { calculateEloRatings } from "@/lib/elo";
 import type { Match, MmrConfig, Player } from "@/lib/types";
 
 export type GlobalStats = {
-  highestEloEver: { playerName: string; elo: number; achievedAt: string } | null;
-  biggestSingleGain: { playerName: string; gain: number; opponentName: string } | null;
-  mostLopsidedWin: { winnerName: string; loserName: string; score: string } | null;
-  longestWinStreak: { playerName: string; count: number } | null;
-  mostPlayedMatchup: { playerOneName: string; playerTwoName: string; count: number } | null;
-  mostActivePlayer: { playerName: string; matchCount: number } | null;
-  mostUpsets: { playerName: string; upsetCount: number } | null;
+  highestEloEver: { playerId: number; playerName: string; elo: number; achievedAt: string } | null;
+  biggestSingleGain: { playerId: number; playerName: string; gain: number; opponentId: number; opponentName: string } | null;
+  mostLopsidedWin: { winnerId: number; winnerName: string; loserId: number; loserName: string; score: string } | null;
+  longestWinStreak: { playerId: number; playerName: string; count: number } | null;
+  mostPlayedMatchup: { playerOneId: number; playerOneName: string; playerTwoId: number; playerTwoName: string; count: number } | null;
+  mostActivePlayer: { playerId: number; playerName: string; matchCount: number } | null;
+  mostUpsets: { playerId: number; playerName: string; upsetCount: number } | null;
 };
 
 export function computeGlobalStats(
@@ -58,13 +58,13 @@ export function computeGlobalStats(
     if (snapshot.playerOneRating > (highestEloEver?.elo ?? -Infinity)) {
       const playerName = playerIndex.get(snapshot.playerOneId)?.name;
       if (playerName) {
-        highestEloEver = { playerName, elo: snapshot.playerOneRating, achievedAt };
+        highestEloEver = { playerId: snapshot.playerOneId, playerName, elo: snapshot.playerOneRating, achievedAt };
       }
     }
     if (snapshot.playerTwoRating > (highestEloEver?.elo ?? -Infinity)) {
       const playerName = playerIndex.get(snapshot.playerTwoId)?.name;
       if (playerName) {
-        highestEloEver = { playerName, elo: snapshot.playerTwoRating, achievedAt };
+        highestEloEver = { playerId: snapshot.playerTwoId, playerName, elo: snapshot.playerTwoRating, achievedAt };
       }
     }
 
@@ -78,14 +78,26 @@ export function computeGlobalStats(
       const playerName = playerIndex.get(snapshot.playerOneId)?.name;
       const opponentName = playerIndex.get(snapshot.playerTwoId)?.name;
       if (playerName && opponentName) {
-        biggestSingleGain = { playerName, gain: gainOne, opponentName };
+        biggestSingleGain = {
+          playerId: snapshot.playerOneId,
+          playerName,
+          gain: gainOne,
+          opponentId: snapshot.playerTwoId,
+          opponentName,
+        };
       }
     }
     if (gainTwo > (biggestSingleGain?.gain ?? -Infinity)) {
       const playerName = playerIndex.get(snapshot.playerTwoId)?.name;
       const opponentName = playerIndex.get(snapshot.playerOneId)?.name;
       if (playerName && opponentName) {
-        biggestSingleGain = { playerName, gain: gainTwo, opponentName };
+        biggestSingleGain = {
+          playerId: snapshot.playerTwoId,
+          playerName,
+          gain: gainTwo,
+          opponentId: snapshot.playerOneId,
+          opponentName,
+        };
       }
     }
 
@@ -119,7 +131,9 @@ export function computeGlobalStats(
         const winnerScore = isWinnerFirst ? match.scores[0] : match.scores[1];
         const loserScore = isWinnerFirst ? match.scores[1] : match.scores[0];
         mostLopsidedWin = {
+          winnerId: winner.id,
           winnerName: winner.name,
+          loserId: loser.id,
           loserName: loser.name,
           score: `${winnerScore}–${loserScore}`,
         };
@@ -149,13 +163,13 @@ export function computeGlobalStats(
     if (count > (longestWinStreak?.count ?? 0)) {
       const playerName = playerIndex.get(playerId)?.name;
       if (playerName) {
-        longestWinStreak = { playerName, count };
+        longestWinStreak = { playerId, playerName, count };
       }
     }
   }
 
   // --- mostPlayedMatchup ---
-  const matchupCounts = new Map<string, { playerOneName: string; playerTwoName: string; count: number }>();
+  const matchupCounts = new Map<string, NonNullable<GlobalStats["mostPlayedMatchup"]>>();
   for (const match of sortedMatches) {
     const [p1, p2] = match.playerIds;
     const minId = Math.min(p1, p2);
@@ -167,7 +181,7 @@ export function computeGlobalStats(
     } else {
       const playerOneName = playerIndex.get(minId)?.name ?? "Unknown";
       const playerTwoName = playerIndex.get(maxId)?.name ?? "Unknown";
-      matchupCounts.set(key, { playerOneName, playerTwoName, count: 1 });
+      matchupCounts.set(key, { playerOneId: minId, playerOneName, playerTwoId: maxId, playerTwoName, count: 1 });
     }
   }
 
@@ -191,7 +205,7 @@ export function computeGlobalStats(
     if (matchCount > (mostActivePlayer?.matchCount ?? 0)) {
       const playerName = playerIndex.get(playerId)?.name;
       if (playerName) {
-        mostActivePlayer = { playerName, matchCount };
+        mostActivePlayer = { playerId, playerName, matchCount };
       }
     }
   }
@@ -202,7 +216,7 @@ export function computeGlobalStats(
     if (upsetCount > (mostUpsets?.upsetCount ?? 0)) {
       const playerName = playerIndex.get(playerId)?.name;
       if (playerName) {
-        mostUpsets = { playerName, upsetCount };
+        mostUpsets = { playerId, playerName, upsetCount };
       }
     }
   }

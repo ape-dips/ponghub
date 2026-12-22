@@ -31,6 +31,7 @@ export default async function CombinedLeaderboard({ searchParams }: { searchPara
       streakThreshold={display.streakThreshold}
       lastPlayedCutoff={display.lastPlayedCutoff}
       seasonWinsByPlayerId={seasonWins}
+      showAllOnPhones={display.showAllOnPhones}
       leagues={leagues}
       aboveTable={<JoinLeaguePrompt />}
     />

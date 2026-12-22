@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { INACTIVE_THRESHOLD_DAYS, LEADERBOARD_STREAK_THRESHOLD_DEFAULT } from "@/lib/config";
 import { getNumericConfig, isFeatureEnabled } from "@/lib/featureToggles";
 import type { LeaderboardFilters } from "@/lib/leaderboardRows";
+import { SHOW_ALL_COOKIE, readShowAll } from "@/lib/leaderboardShowAll";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -26,6 +27,7 @@ export async function leaderboardDisplay(searchParams: Promise<SearchParams> | u
   };
   return {
     filters,
+    showAllOnPhones: readShowAll(cookieStore.get(SHOW_ALL_COOKIE)?.value),
     placementRulesActive: isFeatureEnabled("placementRules"),
     leaderboardTotalsVisible: isFeatureEnabled("leaderboardMatchTotals"),
     streakThreshold: getNumericConfig(

@@ -8,8 +8,9 @@ import type { LeaderboardRowData } from "@/lib/leaderboardRows";
 import type { SeasonStatus } from "@/lib/seasonStatus";
 
 const replace = vi.fn();
+const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace, push: vi.fn() }),
+  useRouter: () => ({ replace, push: vi.fn(), refresh }),
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams("hideInactive=true"),
 }));
@@ -17,6 +18,8 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   cleanup();
   replace.mockReset();
+  refresh.mockReset();
+  document.cookie = "leaderboardShowAll=; path=/; max-age=0";
 });
 
 const NOW = Date.parse("2026-06-30T12:00:00Z");
@@ -41,7 +44,7 @@ function row(id: number, name: string, rank: number, rating: number, extra: Part
   };
 }
 
-function renderBoard(rows: LeaderboardRowData[], { hiddenCount = 0, seasonStatus = null as SeasonStatus | null } = {}) {
+function renderBoard(rows: LeaderboardRowData[], { hiddenCount = 0, seasonStatus = null as SeasonStatus | null, showAll = false } = {}) {
   return render(
     <LeaderboardClient
       tableRows={rows}
@@ -52,6 +55,7 @@ function renderBoard(rows: LeaderboardRowData[], { hiddenCount = 0, seasonStatus
       streakThreshold={3}
       lastPlayedCutoff={NOW - 14 * 86_400_000}
       seasonWinsByPlayerId={{}}
+      showAllOnPhones={showAll}
     />,
   );
 }
@@ -111,6 +115,24 @@ describe("Leaderboard table", () => {
     await user.click(toggle);
     expect(phoneHidden()).toBe(0);
     expect(screen.getByRole("button", { name: "Show top 10" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("renders every row on phones when the saved choice is Show all, and offers Show top 10", () => {
+    renderBoard(Array.from({ length: 12 }, (_, i) => row(i + 1, `Player ${i + 1}`, i + 1, 900 - i)), { showAll: true });
+    expect(bodyRows().filter((r) => r.className.includes("max-sm:hidden"))).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Show top 10" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("saves the choice in a cookie when Show all and Show top 10 are pressed", async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    renderBoard(Array.from({ length: 12 }, (_, i) => row(i + 1, `Player ${i + 1}`, i + 1, 900 - i)));
+    await user.click(screen.getByRole("button", { name: "Show all 12 players" }));
+    expect(document.cookie).toContain("leaderboardShowAll=true");
+    // The page's cached copy is refreshed too, so coming back to it shows the same choice.
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Show top 10" }));
+    expect(document.cookie).toContain("leaderboardShowAll=false");
   });
 
   it("has no Show all button with 10 players or fewer", () => {

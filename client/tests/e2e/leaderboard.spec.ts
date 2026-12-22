@@ -30,6 +30,24 @@ test.describe("Leaderboard on a phone", () => {
     await expect(bodyRows(page).filter({ visible: true })).toHaveCount(10);
   });
 
+  test("remembers Show all on this device, rendered open by the server", async ({ page }) => {
+    await open(page);
+    const total = await bodyRows(page).count();
+    await page.getByRole("button", { name: `Show all ${total} players` }).click();
+    await expect(bodyRows(page).filter({ visible: true })).toHaveCount(total);
+
+    // Still open after a reload, without waiting for the page to hydrate: no jump from 10 rows to all.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(bodyRows(page).filter({ visible: true })).toHaveCount(total);
+    await expect(page.getByRole("button", { name: "Show top 10" })).toHaveAttribute("aria-expanded", "true");
+
+    await waitForHydration(page);
+    await page.getByRole("button", { name: "Show top 10" }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(bodyRows(page).filter({ visible: true })).toHaveCount(10);
+    await expect(page.getByRole("button", { name: `Show all ${total} players` })).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("opens Recent activity right after the top 10", async ({ page }) => {
     await open(page);
     const activity = page.getByRole("button", { name: "Recent activity" });
