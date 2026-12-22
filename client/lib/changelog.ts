@@ -23,17 +23,24 @@ export type Commit = { sha: string; date: string; subject: string; body: string 
 /** `git log --format` for parseGitLog: fields split by \x1f, commits by \x1e. */
 export const GIT_LOG_FORMAT = "%H%x1f%cs%x1f%s%x1f%b%x1e";
 
-/** Scopes that are never news for players, even on a fix. */
-const HIDDEN_SCOPES = new Set(["deps", "deps-dev"]);
+/** Scopes that are never news for players, even on a fix: dependency bumps and the agents' own tooling. */
+const HIDDEN_SCOPES = new Set(["deps", "deps-dev", "harness"]);
 
-/** "Changelog: <line>" in the PR description replaces the line; "Changelog: skip" hides it. */
-const OVERRIDE = /^Changelog:[ \t]*(\S.*)$/im;
+/** Scopes whose plain name isn't what players read: "Ui" would look like a typo, "A11y" like jargon. */
+const AREA_NAMES: Record<string, string> = { ui: "UI", a11y: "Accessibility" };
+
+/**
+ * "Changelog: <text>" in the PR description replaces the line; "Changelog: skip" hides it.
+ * PR descriptions wrap long lines, so the text runs on over the next lines up to a blank
+ * line, a heading, a list item or a trailer ("Co-authored-by: …").
+ */
+const OVERRIDE = /^Changelog:[ \t]*(\S.*(?:\n(?![ \t]*$|[ \t]*[#*-]|[\w-]+:[ \t]).*)*)/im;
 
 /** Trailing PR references: " (#244)", " (#139, #141) (#244)". */
 const PR_REFS = /(?:\s*\(#\d+(?:,\s*#\d+)*\))+$/;
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const areaName = (scope: string) => sentence(scope.replace(/[-_]+/g, " "));
+const areaName = (scope: string) => AREA_NAMES[scope] ?? sentence(scope.replace(/[-_]+/g, " "));
 
 function findEdit(edits: Record<string, ChangelogEdit>, sha: string): ChangelogEdit | undefined {
   const key = Object.keys(edits).find((prefix) => prefix.length >= 7 && sha.startsWith(prefix));
@@ -51,7 +58,7 @@ export function changelogEntry(commit: Commit, edits: Record<string, ChangelogEd
   if (title.scope && HIDDEN_SCOPES.has(title.scope)) return null;
   const kind: ChangeKind = title.type === "feat" ? "new" : "fix";
 
-  const override = OVERRIDE.exec(commit.body)?.[1].trim();
+  const override = OVERRIDE.exec(commit.body)?.[1].replace(/\s+/g, " ").trim();
   if (override?.toLowerCase() === "skip") return null;
   if (override) return { sha, date, kind, area: null, text: sentence(override) };
   return { sha, date, kind, area: title.scope && areaName(title.scope), text: sentence(title.text.replace(PR_REFS, "")) };

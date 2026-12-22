@@ -19,6 +19,8 @@ export const routes = [
   { name: "tournaments", path: "/tournament", page: "app/tournament/page.tsx" },
   { name: "whats-new", path: "/whats-new", page: "app/whats-new/page.tsx" },
   { name: "privacy", path: "/privacy", page: "app/privacy/page.tsx" },
+  // Any unknown URL: PongHub's 404 page (#421).
+  { name: "not-found", path: "/no-such-page", page: "app/not-found.tsx" },
 ];
 
 /** The tournament detail page. Its id is random, so tournamentPath() looks it up. */

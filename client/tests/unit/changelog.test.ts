@@ -50,6 +50,29 @@ describe("changelogEntry", () => {
     expect(changelogEntry(commit("feat(tournament): reorder group cards", body))).toMatchObject({ area: null, text: "Groups now list their top seed first" });
   });
 
+  it("reads a Changelog: line the PR description wrapped onto the next lines, up to the blank line", () => {
+    const body = "Details.\n\nChangelog: Settings shows your sign-in methods: connect Google or\nGitHub, add a password, or disconnect one\n\n## What changed";
+    expect(changelogEntry(commit("feat(accounts): sign-in methods", body))?.text).toBe(
+      "Settings shows your sign-in methods: connect Google or GitHub, add a password, or disconnect one",
+    );
+  });
+
+  it("stops a wrapped Changelog: line at a trailer, heading or list item", () => {
+    const body = "Changelog: groups list their top seed first\nCo-authored-by: Someone <a@example.com>\n- a bullet\n## Heading";
+    expect(changelogEntry(commit("feat(tournament): x", body))?.text).toBe("Groups list their top seed first");
+  });
+
+  it.each([
+    ["fix(ui): design pass on tournaments", "UI"],
+    ["feat(a11y): keyboard focus never hides", "Accessibility"],
+  ])("names the scope of %s for players", (subject, area) => {
+    expect(changelogEntry(commit(subject))?.area).toBe(area);
+  });
+
+  it("leaves out the agent harness, which is no news for players", () => {
+    expect(changelogEntry(commit("fix(harness): cap Vitest's worker threads locally"))).toBeNull();
+  });
+
   it("hides the commit with Changelog: skip", () => {
     expect(changelogEntry(commit("fix: a typo nobody saw", "changelog: Skip"))).toBeNull();
   });

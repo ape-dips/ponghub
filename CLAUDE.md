@@ -308,8 +308,8 @@ Never commit `.env.production.local` — it contains secrets.
 
 `/whats-new`, linked by a small icon in the footer, lists the `feat` and `fix` commits on `main` since `CHANGELOG_SINCE`, grouped by month. `next.config.ts` reads `git log --first-parent` at build time and inlines the entries (`lib/changelog.ts`), so nothing generated is committed. On Vercel this needs `VERCEL_DEEP_CLONE=true`; without it the build sees 10 commits and warns.
 
-- The PR title is the commit on `main` (squash merge), so write it for players: `feat(tournament): group matches can be played in any order`. The scope becomes the area label. `chore`, `docs`, `test`, `ci`, `refactor` and dependency bumps (`deps`, `deps-dev` scopes) never show.
-- A `Changelog: <text>` line in the PR description replaces the title's text on the page; `Changelog: skip` hides a feat/fix.
+- The PR title is the commit on `main` (squash merge), so write it for players: `feat(tournament): group matches can be played in any order`. The scope becomes the area label (`ui` reads "UI", `a11y` "Accessibility"). `chore`, `docs`, `test`, `ci`, `refactor`, dependency bumps (`deps`, `deps-dev` scopes) and the agents' tooling (`harness` scope) never show.
+- A `Changelog: <text>` line in the PR description replaces the title's text on the page (wrapped onto the next lines is fine, up to a blank line); `Changelog: skip` hides a feat/fix.
 - Fix an entry after merge in `lib/changelogEdits.ts`, keyed by the commit's short sha (`null` hides it).
 
 ## Data Archive

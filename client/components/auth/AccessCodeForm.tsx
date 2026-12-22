@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "./AuthContext";
 import { errorMessage } from "./formErrors";
 import { FieldError } from "./FieldError";
@@ -43,7 +44,7 @@ export function AccessCodeForm({ stacked = false }: { stacked?: boolean }) {
         <label htmlFor={id} className="text-sm font-medium text-muted-foreground">
           Access code
         </label>
-        <input
+        <Input
           ref={field}
           id={id}
           type="password"
@@ -53,8 +54,7 @@ export function AccessCodeForm({ stacked = false }: { stacked?: boolean }) {
             setCode(event.target.value);
             setError(null);
           }}
-          className="h-11 rounded-lg border border-border bg-transparent px-4 text-base text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring aria-invalid:border-destructive"
-          placeholder="********"
+          className="aria-invalid:border-destructive"
           readOnly={isSubmitting}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}

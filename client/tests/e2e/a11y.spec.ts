@@ -21,6 +21,7 @@ const ROUTES = [
   "/tournament",
   "/whats-new",
   "/privacy",
+  "/no-such-page",
 ];
 
 const open = (page: Page, path: string) => page.goto(path, { waitUntil: "networkidle" });
