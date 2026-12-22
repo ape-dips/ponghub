@@ -3,14 +3,13 @@
 import { useRef, useState } from "react";
 import type { MmrConfig } from "@/lib/types";
 import { leaderboardRowKey, type CombinedLeague } from "@/lib/leaderboardRows";
-import { useSignedInUser } from "@/components/auth/AccountContext";
-import { useLeagueId } from "@/components/league/useLeague";
-import { LEGACY_LEAGUE_ID } from "@/lib/leaguePaths";
-import { phoneShownKeys, yourRowKeys } from "@/lib/leaderboardYou";
+import { phoneShownKeys } from "@/lib/leaderboardYou";
 import { DEFAULT_SORT, nextSort, sortRows, type SortKey } from "@/lib/leaderboardSort";
 import { cn } from "@/lib/utils";
 import LeaderboardRow from "./LeaderboardRow";
 import SortHeader from "./SortHeader";
+import YourRowBar from "./YourRowBar";
+import { TABLE_ID, YOUR_ROW_ID, useYourRowKeys } from "./useYouInView";
 import type { LeaderboardRowData } from "./types";
 
 type LeaderboardTableProps = {
@@ -55,17 +54,16 @@ export default function LeaderboardTable({
   };
   const onSort = (key: SortKey) => setSort((current) => nextSort(current, key));
   const sorted = sortRows(rows, sort);
-  // Your own row (#312): from the session, so only once it has loaded; nothing for signed out or accounts off.
-  const user = useSignedInUser();
-  const leagueId = useLeagueId() ?? LEGACY_LEAGUE_ID;
-  const yours = yourRowKeys(user?.memberships ?? null, leagues ? null : leagueId);
+  // Your own row (#312), and the first of them pinned as a bar while it's off-screen (#410).
+  const yours = useYourRowKeys(leagues !== undefined);
+  const yourFirst = sorted.find((row) => yours.has(leaderboardRowKey(row)));
   const phoneShown = phoneShownKeys(sorted.map(leaderboardRowKey), yours, PHONE_TOP);
   const header = { sort, onSort };
   const mmrByLeague = new Map(leagues?.map((league) => [league.id, league.mmrConfig ?? undefined]));
 
   return (
     <>
-      <table ref={tableRef} className="w-full table-fixed" id="leaderboard-rankings">
+      <table ref={tableRef} className="w-full table-fixed" id={TABLE_ID}>
         <thead className="border-b border-border">
           <tr className={headClass}>
             <th scope="col" className="w-10 pl-1 pr-2 text-center sm:w-14 sm:px-3">
@@ -101,6 +99,7 @@ export default function LeaderboardTable({
             return (
               <LeaderboardRow
                 key={key}
+                id={row === yourFirst ? YOUR_ROW_ID : undefined}
                 row={row}
                 isYou={yours.has(key)}
                 className={cn(!phoneShown.has(key) && !expanded && "max-sm:hidden")}
@@ -118,13 +117,14 @@ export default function LeaderboardTable({
         <button
           type="button"
           aria-expanded={expanded}
-          aria-controls="leaderboard-rankings"
+          aria-controls={TABLE_ID}
           onClick={toggleExpanded}
           className="flex min-h-11 w-full items-center justify-center rounded-md border border-border text-sm font-semibold text-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
         >
           {expanded ? `Show top ${PHONE_TOP}` : `Show all ${rows.length} players`}
         </button>
       ) : null}
+      {yourFirst ? <YourRowBar row={yourFirst} /> : null}
     </>
   );
 }
