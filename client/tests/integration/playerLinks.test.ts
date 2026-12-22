@@ -66,7 +66,6 @@ describe("joining a league", () => {
     expect((await members(lars, harstad.id)).body.members).toContainEqual({
       userId: await userId(nora),
       name: "Nora",
-      email: NORA.email,
       role: "member",
       player: { id: player!.id, name: "Nora", createdForAccount: true, nameBeforeLink: null },
     });
@@ -114,7 +113,7 @@ describe("linking a member to an older player", () => {
     const res = await linkPlayer(lars, harstad.id, noraId, old.id);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", email: NORA.email, role: "member", player: { id: old.id, name: "Nora", createdForAccount: false, nameBeforeLink: "Nora B." } } });
+    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", role: "member", player: { id: old.id, name: "Nora", createdForAccount: false, nameBeforeLink: "Nora B." } } });
     expect((await players(harstad.id)).map((p) => [p.id, p.name])).toEqual([
       [old.id, "Nora"],
       [rival.id, "Kari"],
@@ -194,7 +193,7 @@ describe("creating a player for a member who has none", () => {
 
     expect(res.status).toBe(201);
     const player = (await named(harstad.id, "Lars 2"))!;
-    expect(res.body).toEqual({ member: { userId: larsId, name: "Lars", email: expect.any(String), role: "admin", player: { id: player.id, name: "Lars 2", createdForAccount: true, nameBeforeLink: null } } });
+    expect(res.body).toEqual({ member: { userId: larsId, name: "Lars", role: "admin", player: { id: player.id, name: "Lars 2", createdForAccount: true, nameBeforeLink: null } } });
     expect((await members(lars, harstad.id)).body.members).toEqual([expect.objectContaining({ player: { id: player.id, name: "Lars 2", createdForAccount: true, nameBeforeLink: null } })]);
   });
 
@@ -327,7 +326,7 @@ describe("unlinking a member's player", () => {
     const res = await unlinkPlayer(lars, harstad.id, noraId);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", email: NORA.email, role: "member", player: null } });
+    expect(res.body).toEqual({ member: { userId: noraId, name: "Nora", role: "member", player: null } });
     expect((await players(harstad.id)).map((p) => [p.id, p.name, p.hidden])).toEqual([
       [old.id, "Nora B.", undefined],
       [rival.id, "Kari", undefined],

@@ -48,6 +48,7 @@ test.describe("settings, desktop", () => {
 
     const profile = section(page, "Profile");
     await expect(profile).toContainText(account.email);
+    await expect(profile).toContainText("Used to sign in. Only you see it.");
     await expect(profile.getByText("Added", { exact: true })).toBeVisible();
     await expectNoA11yViolations(page);
 
@@ -184,7 +185,11 @@ test.describe("settings, desktop", () => {
     await expect(you).toHaveAttribute("aria-disabled", "true");
     await expect(you).toHaveAccessibleDescription("Another site admin has to remove you.");
 
-    await admins.getByLabel("Find an account").fill(other.email);
+    await admins.getByLabel("Find an account").fill(other.name);
+    await expect(admins.getByRole("button", { name: `Add ${other.name}` })).toBeVisible();
+    // Site admins see names, never another person's email (#470).
+    await expect(admins).not.toContainText(other.email);
+    await expect(admins).not.toContainText(admin.email);
     await admins.getByRole("button", { name: `Add ${other.name}` }).click();
     const make = admins.getByRole("group", { name: "Make site admin" });
     await expect(make.getByRole("button", { name: "Cancel" })).toBeFocused();

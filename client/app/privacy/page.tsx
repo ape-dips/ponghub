@@ -48,6 +48,14 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section id="who-sees" title="Who sees what">
+          <p>Only you see your email address. Nobody else in PongHub can, admins included.</p>
+          <p>
+            A league&apos;s admins see your name, your role in the league and the player you play as. Site admins, who run
+            PongHub, can see the same in every league.
+          </p>
+        </Section>
+
         <Section id="providers" title="What each sign-in provider shares">
           <p>
             PongHub asks for your basic profile and email address, nothing else. It can&apos;t read your mail, files,

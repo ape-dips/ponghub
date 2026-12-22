@@ -101,7 +101,6 @@ export function MemberRow({
               {you && <span className="font-normal text-muted-foreground"> (you)</span>}
             </>
           }
-          detail={member.email ?? "Signs in with GitHub"}
         />
         {/* The member's player (#332) and its action, together on one line. */}
         <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

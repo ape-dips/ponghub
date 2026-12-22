@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browser } from "./harness/accounts";
-import { LARS as GITHUB_LARS, LARS_EMAILS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
+import { LARS as GITHUB_LARS, configureGitHub, fakeGitHub, signInWithGitHub } from "./harness/github";
 import { seedGitHubAccount } from "./harness/seed";
 import { LARS, createLeague, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
@@ -8,7 +8,7 @@ import { resetFeatureToggleCache } from "@/lib/featureToggles";
 // Site admins stored in Redis (#324), next to the ones in PONGHUB_SITE_ADMINS,
 // which always exist and can't be removed through the API.
 
-type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
+type SiteAdminRow = { userId: string; name: string; fromEnv: boolean };
 type Browser = ReturnType<typeof browser>;
 
 const NORA = { email: "nora@nordlys.test", name: "Nora" };
@@ -20,7 +20,7 @@ const add = (who: Browser, id: unknown) =>
 const remove = (who: Browser, id: string) =>
   who.send<{ removed?: string; error?: string }>("DELETE", `/backend/admin/site-admins/${id}`);
 const accounts = (who: Browser, q = "") =>
-  who.get<{ accounts?: { id: string; name: string; email: string | null }[]; error?: string }>(
+  who.get<{ accounts?: { id: string; name: string }[]; error?: string }>(
     `/backend/admin/accounts${q ? `?q=${encodeURIComponent(q)}` : ""}`,
   );
 const isSiteAdmin = async (who: Browser) => (await who.session()).body.user?.siteAdmin;
@@ -90,7 +90,7 @@ describe("GET /backend/admin/site-admins", () => {
     const res = await list(lars);
 
     expect(res.status).toBe(200);
-    expect(res.body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true }]);
+    expect(res.body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, fromEnv: true }]);
   });
 
   it("resolves a github: entry to the account signing in with it, and leaves out entries with no account yet", async () => {
@@ -107,8 +107,8 @@ describe("GET /backend/admin/site-admins", () => {
     const res = await list(lars);
 
     expect(res.body.siteAdmins).toEqual([
-      { userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true },
-      { userId: gh, name: GITHUB_LARS.name, email: LARS_EMAILS[0].email, fromEnv: true },
+      { userId: larsId, name: LARS.name, fromEnv: true },
+      { userId: gh, name: GITHUB_LARS.name, fromEnv: true },
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("GET /backend/admin/site-admins", () => {
     seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
     vi.stubEnv("PONGHUB_SITE_ADMINS", `user:${larsId},github:${GITHUB_LARS.id}`);
 
-    expect((await list(lars)).body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true }]);
+    expect((await list(lars)).body.siteAdmins).toEqual([{ userId: larsId, name: LARS.name, fromEnv: true }]);
   });
 });
 
@@ -129,11 +129,11 @@ describe("POST /backend/admin/site-admins", () => {
     const res = await add(lars, noraId);
 
     expect(res.status).toBe(200);
-    expect(res.body.siteAdmin).toEqual({ userId: noraId, name: NORA.name, email: NORA.email, fromEnv: false });
+    expect(res.body.siteAdmin).toEqual({ userId: noraId, name: NORA.name, fromEnv: false });
     expect(await isSiteAdmin(nora)).toBe(true);
     expect((await list(lars)).body.siteAdmins).toEqual([
-      { userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true },
-      { userId: noraId, name: NORA.name, email: NORA.email, fromEnv: false },
+      { userId: larsId, name: LARS.name, fromEnv: true },
+      { userId: noraId, name: NORA.name, fromEnv: false },
     ]);
     // A stored site admin manages site admins and creates leagues like an env one.
     expect((await list(nora)).status).toBe(200);
@@ -156,7 +156,7 @@ describe("POST /backend/admin/site-admins", () => {
     const res = await add(lars, larsId);
 
     expect(res.status).toBe(200);
-    expect(res.body.siteAdmin).toEqual({ userId: larsId, name: LARS.name, email: LARS.email, fromEnv: true });
+    expect(res.body.siteAdmin).toEqual({ userId: larsId, name: LARS.name, fromEnv: true });
   });
 
   it("answers 404 for an account that doesn't exist, 400 without a user id", async () => {
@@ -213,7 +213,7 @@ describe("DELETE /backend/admin/site-admins/[userId]", () => {
 
     expect(res.status).toBe(200);
     expect(await isSiteAdmin(nora)).toBe(true);
-    expect((await list(lars)).body.siteAdmins).toContainEqual({ userId: noraId, name: NORA.name, email: NORA.email, fromEnv: true });
+    expect((await list(lars)).body.siteAdmins).toContainEqual({ userId: noraId, name: NORA.name, fromEnv: true });
   });
 
   it("answers 404 for an account that isn't a site admin", async () => {
@@ -224,20 +224,21 @@ describe("DELETE /backend/admin/site-admins/[userId]", () => {
 });
 
 describe("GET /backend/admin/accounts", () => {
-  it("lists accounts to pick from, by name, filtered by name or email", async () => {
+  it("lists accounts to pick from, by name, filtered by name only: an email finds nobody (#470)", async () => {
     const { lars, larsId, noraId } = await larsAndNora();
     const ghId = seedGitHubAccount({ id: GITHUB_LARS.id, login: GITHUB_LARS.login, name: GITHUB_LARS.name! });
 
     const all = await accounts(lars);
     expect(all.status).toBe(200);
     expect(all.body.accounts).toEqual([
-      { id: larsId, name: LARS.name, email: LARS.email },
-      { id: ghId, name: GITHUB_LARS.name, email: null },
-      { id: noraId, name: NORA.name, email: NORA.email },
+      { id: larsId, name: LARS.name },
+      { id: ghId, name: GITHUB_LARS.name },
+      { id: noraId, name: NORA.name },
     ]);
 
-    expect((await accounts(lars, "NORA")).body.accounts).toEqual([{ id: noraId, name: NORA.name, email: NORA.email }]);
-    expect((await accounts(lars, "lars@")).body.accounts).toEqual([{ id: larsId, name: LARS.name, email: LARS.email }]);
+    expect((await accounts(lars, "NORA")).body.accounts).toEqual([{ id: noraId, name: NORA.name }]);
+    expect((await accounts(lars, "lars@")).body.accounts).toEqual([]);
+    expect((await accounts(lars, NORA.email)).body.accounts).toEqual([]);
     expect((await accounts(lars, "nobody")).body.accounts).toEqual([]);
   });
 });

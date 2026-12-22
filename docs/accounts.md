@@ -175,7 +175,7 @@ They live on the user record as `memberships: [{groupId, role: "admin" | "member
 All of these are for the league's admins and site admins, except that members may remove themselves. Checks run in this order (`lib/server/groupAdmin.ts`): toggle 404, session 401, same origin for writes 403, unknown id 404, role 403; a userId not in the league is 404.
 
 - `GET`/`POST /backend/leagues/[league]/invite` reads the league's invite code or rotates it to a new random one (`{inviteCode, sharedCode}`); the old code then fails at join and sign-up. The legacy league shows `PONGHUB_SHARED_SECRET` (`sharedCode: true`) until its first rotation, which stores its record (`GroupRegistry.update`) with its own code, after which the shared code no longer joins it (it still signs in to the old login until #270).
-- `GET /backend/leagues/[league]/members` lists `{userId, name, email, role}` (`email` is null only for a record with no Better Auth user); `PUT /backend/leagues/[league]/members/[userId] {role}` changes a role, `DELETE` removes a member (`lib/server/accounts/members.ts`). **A league always keeps an admin:** demoting or removing its last admin (themselves included) is 409.
+- `GET /backend/leagues/[league]/members` lists `{userId, name, role, player}`, never an email: nobody sees another person's email, admins included (#470); `PUT /backend/leagues/[league]/members/[userId] {role}` changes a role, `DELETE` removes a member (`lib/server/accounts/members.ts`). **A league always keeps an admin:** demoting or removing its last admin (themselves included) is 409.
 - `PATCH /backend/leagues/[league] {name}` renames a league (the same name rules as creating one; the legacy league's first rename stores its record) and answers `{league: {id, name}}`. The sweep lists it in `ACCOUNT_WRITES`.
 - `DELETE /backend/leagues/[league] {confirm}` (#326) is for site admins only (403 for league admins), 409 for the legacy league, 400 unless `confirm` is the league's name, then removes the registry record, the league's `g:<id>:` keys, its member index and every membership (204). The sweep lists it in `SITE_ADMIN_ROUTES`.
 
@@ -184,11 +184,11 @@ All of these are for the league's admins and site admins, except that members ma
 Site admins are the accounts in `PONGHUB_SITE_ADMINS` plus the ones stored in Redis (`auth:site-admins`: `[{userId, addedBy, addedAt}]`, saved under `auth:lock:writes`); `isSiteAdmin()` (`lib/server/accounts/siteAdmins.ts`) is async and checks both. The env lists `user:<account id>` and `github:<numeric GitHub id>` entries only (email addresses are ignored: an unverified email proves nothing); those are always site admins and the API can't remove them. A `github:` entry is the account that signs in with that GitHub id: its row in Better Auth's `account` table (`providerId` `github`, `accountId` the numeric id), asked only when the env has a `github:` entry.
 
 The site admin routes (`lib/server/accounts/siteAdminService.ts`) check toggle 404, session 401, same origin for writes 403, site admin 403:
-- `GET /backend/admin/site-admins` lists `[{userId, name, email|null, fromEnv}]` (env entries resolved to accounts; entries with no account yet are left out).
+- `GET /backend/admin/site-admins` lists `[{userId, name, fromEnv}]`, no email (#470) (env entries resolved to accounts; entries with no account yet are left out).
 - `POST /backend/admin/site-admins {userId}` stores an existing account (404 unknown, idempotent, nothing stored for an env admin).
 - `DELETE /backend/admin/site-admins/[userId]` removes a stored one (404 if not a site admin; 409 `Set on the server` for an env admin with nothing stored; removing yourself is 409 unless the env keeps you a site admin).
 - `GET /backend/leagues` lists every league `[{id, name, members, createdAt|null}]` (the legacy one first, `createdAt` null until its record is stored).
-- `GET /backend/admin/accounts?q=` lists up to 20 accounts `{id, name, email|null}` whose name or email contains `q`, for the add form.
+- `GET /backend/admin/accounts?q=` lists up to 20 accounts `{id, name}` whose name contains `q`, for the add form. It never matches on an email or answers with one (#470): a match on a typed email would tell a site admin whose it is.
 
 ### Your own account (#324)
 
@@ -231,7 +231,7 @@ The local seed (`pnpm redis:seed`) also writes accounts (`example.com` addresses
 
 The preview seed (`pnpm redis:seed:preview`, `seedPreview()` in `seed-writer.mjs`) writes no accounts, memberships or site admins and never touches a database (#398): previews are public, so a known password there would let anyone sign in. It takes away what an earlier preview seed wrote in Redis (`removeSeedAccounts()`); `tests/unit/seedPreview.test.ts` checks both.
 
-The GitHub-only account (Kristoffer) is a Redis record with no Better Auth user, so it can't sign in: Better Auth documents no way to write a GitHub `account` row outside the GitHub flow, and a made-up GitHub id could never sign in through GitHub anyway. It shows how member lists look for an account with no email. `tests/integration/seedData.test.ts` signs in with the others over HTTP, so a change that breaks them fails there. Their ids start with `seed-`: a reseed replaces those, in Redis and Postgres, and keeps every other account, league and site admin.
+The GitHub-only account (Kristoffer) is a Redis record with no Better Auth user, so it can't sign in: Better Auth documents no way to write a GitHub `account` row outside the GitHub flow, and a made-up GitHub id could never sign in through GitHub anyway. It shows how member lists look for an account that can't sign in. `tests/integration/seedData.test.ts` signs in with the others over HTTP, so a change that breaks them fails there. Their ids start with `seed-`: a reseed replaces those, in Redis and Postgres, and keeps every other account, league and site admin.
 
 ## Where the code is
 

@@ -255,7 +255,7 @@ describe("site admins", () => {
 
     expect((await lars.session()).body.user).toMatchObject({ name: LARS.name, siteAdmin: true });
     expect((await lars.get<{ siteAdmins?: unknown[] }>("/backend/admin/site-admins")).body.siteAdmins).toEqual([
-      { userId: await userIdOf(lars), name: LARS.name, email: "lars@github.test", fromEnv: true },
+      { userId: await userIdOf(lars), name: LARS.name, fromEnv: true },
     ]);
   });
 

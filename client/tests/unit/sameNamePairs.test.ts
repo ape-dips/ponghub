@@ -10,7 +10,6 @@ import { makePlayer } from "../fixtures/builders";
 const member = (userId: string, name: string, player: LeagueMember["player"] = null): LeagueMember => ({
   userId,
   name,
-  email: `${userId}@example.com`,
   role: "member",
   player,
 });

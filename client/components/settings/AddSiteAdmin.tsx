@@ -10,7 +10,7 @@ import { addSiteAdmin, fetchAccounts, type AccountOption } from "./settingsApi";
 const SEARCH_DELAY_MS = 250;
 
 /**
- * Adding a site admin (#325): find an existing account by name or email (the
+ * Adding a site admin (#325): find an existing account by name (the
  * server returns at most 20, so this searches rather than listing everyone),
  * then confirm. Focus goes back to the search field afterwards.
  */
@@ -70,7 +70,7 @@ export function AddSiteAdmin({ adminIds, onAdded }: { adminIds: string[]; onAdde
           className="lg:h-10 lg:text-sm"
         />
         <p id="site-admin-search-help" className={HELP}>
-          Name or email. Shows up to 20 accounts.
+          Search by name. Shows up to 20 accounts.
         </p>
       </div>
       <Status message={error} error />
@@ -115,7 +115,7 @@ function Candidate({
 
   return (
     <Row>
-      <RowText title={account.name} detail={account.email ?? "Signs in with GitHub"} />
+      <RowText title={account.name} />
       <RowActions>
         <Button size="sm" variant="outline" aria-label={`Add ${account.name}`} onClick={(event) => confirm.ask("add", event.currentTarget)}>
           Add

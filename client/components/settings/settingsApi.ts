@@ -25,8 +25,9 @@ export type AccountDetails = {
 };
 export type LeagueRow = { id: string; name: string; members: number; createdAt: string | null };
 export type CreatedLeague = { id: string; name: string; inviteCode: string; createdAt: string };
-export type SiteAdminRow = { userId: string; name: string; email: string | null; fromEnv: boolean };
-export type AccountOption = { id: string; name: string; email: string | null };
+/** Nobody sees another person's email (#470), so neither of these has one. */
+export type SiteAdminRow = { userId: string; name: string; fromEnv: boolean };
+export type AccountOption = { id: string; name: string };
 /**
  * `player` is the league's player linked to the account (#332), or null: whether it was made for
  * the account (changing player deletes it) and the name unlinking gives it back (#343).
@@ -34,7 +35,6 @@ export type AccountOption = { id: string; name: string; email: string | null };
 export type LeagueMember = {
   userId: string;
   name: string;
-  email: string | null;
   role: "admin" | "member";
   player: { id: number; name: string; createdForAccount: boolean; nameBeforeLink: string | null } | null;
 };
@@ -138,7 +138,7 @@ export const addSiteAdmin = (userId: string) => call<void>("POST", "/admin/site-
 export const removeSiteAdmin = (userId: string) =>
   call<void>("DELETE", `/admin/site-admins/${encodeURIComponent(userId)}`, "Could not remove the site admin");
 
-/** Accounts whose name or email contains `query`, at most 20 (the server's cap). */
+/** Accounts whose name contains `query`, at most 20 (the server's cap). */
 export async function fetchAccounts(query = ""): Promise<AccountOption[]> {
   const path = `/admin/accounts?q=${encodeURIComponent(query.trim())}`;
   return (await call<{ accounts?: AccountOption[] }>("GET", path, "Could not load the accounts")).accounts ?? [];
