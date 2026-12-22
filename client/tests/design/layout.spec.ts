@@ -6,7 +6,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { selectedDatasets, type Dataset } from "./apps";
 import { appUrl, expect, openStable, pages, STATES, test } from "./fixtures";
 import { inspectPage } from "./inspect";
-import { routes } from "./routes.mjs";
+import { routes, tournamentDisplayRoute, tournamentGroupsDisplayRoute } from "./routes.mjs";
+import { renderedTextSizes } from "./tvBoard";
 
 // DESIGN_ROUTES (page names, comma-separated) narrows the run, as for design
 // shots: `pnpm verify` checks only the pages a change can affect. Unset: all.
@@ -70,6 +71,22 @@ for (const dataset of selectedDatasets()) {
     }
   });
 }
+
+// The TV board is read from across the room (#440): on a 1080p TV, with the
+// office tournaments (8 players; 10 in 3 groups), names are drawn at 20px or more.
+test.describe("office TV board", () => {
+  for (const route of [tournamentDisplayRoute, tournamentGroupsDisplayRoute].filter((r) => checked(r.name))) {
+    test(`${route.name} names read from across the room`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "wide", "measured on a 1080p TV (the wide viewport)");
+      if (!selectedDatasets().includes("office")) test.skip(true, "needs the office dataset");
+      const resolved = await pages.find((p) => p.name === route.name)!.path("office", page);
+      await openStable(page, appUrl("office") + resolved);
+      const sizes = await page.evaluate(renderedTextSizes);
+      expect(sizes.names.count, "names on the board").toBeGreaterThan(0);
+      expect(sizes.names.min, `smallest name, in px as drawn (${JSON.stringify(sizes)})`).toBeGreaterThanOrEqual(20);
+    });
+  }
+});
 
 // Open states with the realistic data; the stress data adds nothing to a dialog.
 test.describe("office states", () => {
