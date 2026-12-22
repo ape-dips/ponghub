@@ -28,14 +28,18 @@ describe("date formatting", () => {
   });
 });
 
-describe("date formatting in local time", () => {
-  it("uses the local zone when none is given, on a 24-hour clock", () => {
-    const iso = "2026-02-02T21:16:15.823Z";
-    const formatted = formatDateTime(iso);
-    expect(formatted).not.toMatch(/\b(?:AM|PM)\b/i);
-    expect(formatted).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
-    const localZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-    expect(formatted).toBe(formatDateTime(iso, localZone));
+describe("date formatting defaults", () => {
+  it("reads the league's time zone when none is given, whatever the process's zone, on a 24-hour clock", () => {
+    // 23:30 UTC on 2 Feb is 00:30 on 3 Feb in Oslo; UTC and a US zone would say 2 Feb.
+    const iso = "2026-02-02T23:30:00Z";
+    expect(formatDateTime(iso)).toBe("3 Feb 2026, 00:30");
+    expect(formatDate(iso)).toBe("3 Feb 2026");
+    expect(formatTime(iso)).toBe("00:30");
+    expect(formatDateTime(iso)).toBe(formatDateTime(iso, LEAGUE_TIME_ZONE));
+  });
+
+  it("follows summer time by default (22:30 UTC in July is 00:30 the next day)", () => {
+    expect(formatDateTime("2026-07-01T22:30:00Z")).toBe("2 Jul 2026, 00:30");
   });
 });
 

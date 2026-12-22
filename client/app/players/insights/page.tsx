@@ -86,6 +86,7 @@ export default async function PlayerInsightsPage({ params, searchParams }: PageP
         players={players}
         matches={matches}
         mmrConfig={mmrConfig}
+        now={new Date().getTime()}
         initialPlayerId={initialPlayerId}
         initialHeadToHeadSort={initialHeadToHeadSort}
       />

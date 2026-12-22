@@ -3,6 +3,7 @@ import { computePlayerInsights, buildHeadToHead, buildPlayerMatchups, buildPlaye
 import { calculateEloRatings, INITIAL_RATING } from "@/lib/elo";
 import type { Match, Player } from "@/lib/types";
 
+const NOW = Date.parse("2024-06-01T12:00:00Z");
 const makePlayer = (id: number, name: string): Player => ({ id, name, seasons: {} });
 const makeMatch = (id: number, playerIds: [number, number], winnerId: number, scores: [number, number], recordedAt: string): Match => ({
   id,
@@ -19,7 +20,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
 
   it("returns empty eloHistory when player has no matches", () => {
     const matches: Match[] = [];
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     expect(insights?.eloHistory).toEqual([]);
   });
 
@@ -28,7 +29,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
       makeMatch(1, [1, 2], 1, [11, 7], "2024-01-01T10:00:00.000Z"),
     ];
 
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const history = insights!.eloHistory;
 
     expect(history[0].result).toBe("initial");
@@ -45,7 +46,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
     ];
 
     const { snapshots } = calculateEloRatings(players, matches, undefined, true);
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const history = insights!.eloHistory;
 
     // history[0] is the "initial" sentinel, so match points start at index 1
@@ -67,7 +68,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
       makeMatch(2, [1, 2], 2, [9, 11], "2024-01-02T10:00:00.000Z"),
     ];
 
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const history = insights!.eloHistory;
 
     const [, win, loss] = history;
@@ -86,7 +87,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
       makeMatch(3, [1, 3], 3, [9, 11], "2024-01-03T10:00:00.000Z"),
     ];
 
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const matchPoints = insights!.eloHistory.slice(1); // skip initial
 
     // player 1 is in match 1 and 3, not match 2
@@ -102,7 +103,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
     ];
 
     const { snapshots } = calculateEloRatings(players, matches, undefined, true);
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const matchPoints = insights!.eloHistory.slice(1);
 
     const snap = snapshots.find((s) => s.matchId === 2)!;
@@ -115,7 +116,7 @@ describe("buildEloTimeline (via computePlayerInsights)", () => {
       makeMatch(1, [2, 1], 1, [7, 11], "2024-01-01T10:00:00.000Z"), // player 1 is playerTwo
     ];
 
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     const point = insights!.eloHistory[1];
 
     // scores[0] = 7 (player 2's score), scores[1] = 11 (player 1's score)
@@ -271,15 +272,39 @@ describe("computePlayerInsights weekday and hour buckets", () => {
 
   it("counts a match at 23:30 UTC on a Monday as Tuesday, hour 0, as Oslo played it", () => {
     const matches = [makeMatch(1, [1, 2], 1, [11, 7], "2024-01-01T23:30:00.000Z")];
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     expect(insights?.dayOfWeekCounts.filter((b) => b.count > 0)).toEqual([{ day: 2, count: 1 }]);
     expect(insights?.hourlyDistribution.filter((b) => b.count > 0)).toEqual([{ hour: 0, count: 1 }]);
   });
 
   it("follows summer time: 22:30 UTC on a Monday in July is Tuesday 00:30 in Oslo", () => {
     const matches = [makeMatch(1, [1, 2], 1, [11, 7], "2024-07-01T22:30:00.000Z")];
-    const insights = computePlayerInsights(1, players, matches);
+    const insights = computePlayerInsights(1, players, matches, NOW);
     expect(insights?.dayOfWeekCounts.filter((b) => b.count > 0)).toEqual([{ day: 2, count: 1 }]);
     expect(insights?.hourlyDistribution.filter((b) => b.count > 0)).toEqual([{ hour: 0, count: 1 }]);
+  });
+});
+
+// ─── The last-7-days form reads the `now` the caller passes ──────────────────
+
+describe("computePlayerInsights last 7 days", () => {
+  const players = [makePlayer(1, "Ada"), makePlayer(2, "Babbage")];
+  const DAY = 24 * 60 * 60 * 1000;
+  const at = (ms: number) => new Date(ms).toISOString();
+  const matches = [
+    makeMatch(1, [1, 2], 1, [11, 7], at(NOW - 8 * DAY)),
+    makeMatch(2, [1, 2], 2, [5, 11], at(NOW - 6 * DAY)),
+    makeMatch(3, [1, 2], 1, [11, 3], at(NOW - 1 * DAY)),
+  ];
+
+  it("counts matches within seven days of the given time", () => {
+    const form = computePlayerInsights(1, players, matches, NOW)!.recentPerformance;
+    expect(form).toMatchObject({ wins: 1, losses: 1 });
+  });
+
+  it("moves the window with `now`, not with the clock of whoever renders", () => {
+    // Five days later, only the match from a day before NOW is still within seven days.
+    const form = computePlayerInsights(1, players, matches, NOW + 5 * DAY)!.recentPerformance;
+    expect(form).toMatchObject({ wins: 1, losses: 0 });
   });
 });

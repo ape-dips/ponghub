@@ -81,8 +81,9 @@ export default async function MatchupPage({ params, searchParams }: PageProps) {
   const h2hStats = buildHeadToHead(idA, idB, allMatches, (id) => nameIndex.get(id));
 
   const mmrConfig = season?.mmr;
-  const insightsA = computePlayerInsights(idA, players, allMatches, undefined, mmrConfig);
-  const insightsB = computePlayerInsights(idB, players, allMatches, undefined, mmrConfig);
+  const now = new Date().getTime();
+  const insightsA = computePlayerInsights(idA, players, allMatches, now, undefined, mmrConfig);
+  const insightsB = computePlayerInsights(idB, players, allMatches, now, undefined, mmrConfig);
 
   const filteredMatches = allMatches.filter((m) => {
     const ids = new Set(m.playerIds);
