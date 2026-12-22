@@ -192,6 +192,9 @@ describe("from a session signed in more than a day ago (#438)", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Sign in again to continue. You'll come back to this page.");
+    // The account it was signed in as: only the password is left to type.
+    expect(within(dialog).getByLabelText("Email")).toHaveValue("henrik@example.com");
+    await waitFor(() => expect(within(dialog).getByLabelText("Password", { selector: "input" })).toHaveFocus());
     expect(signedOut).toBe(1);
     expect(unlinked).toEqual([]);
   });

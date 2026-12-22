@@ -247,9 +247,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [openLogin, store]);
 
   const signInAgain = useCallback(async () => {
+    const email = store.get().user?.email ?? undefined;
     await signOutOfAccount();
     store.set({ user: null });
-    openWithNotice(SIGN_IN_AGAIN);
+    openWithNotice(email ? { ...SIGN_IN_AGAIN, email } : SIGN_IN_AGAIN);
   }, [openWithNotice, store]);
 
   const sessionEnded = useCallback(() => {
