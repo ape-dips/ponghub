@@ -197,6 +197,54 @@ test.describe("match history on a phone", () => {
     await expect(bar.getByRole("button", { name: "Clear filters" })).toBeDisabled();
   });
 
+  test("the day heading stays under the header while you scroll that day's rows (#467)", async ({
+    page,
+    players,
+    record,
+  }) => {
+    const [a, b] = players;
+    for (let i = 0; i < 14; i++) await record(a, b, [11, i % 10]);
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+
+    const today = page.getByRole("heading", { level: 2, name: "Today" });
+    const rows = page.getByRole("list", { name: "Matches, Today" }).getByRole("listitem");
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.count()).toBeGreaterThanOrEqual(14);
+    const header = (await page.locator("header").first().boundingBox())!;
+    const headerBottom = header.y + header.height;
+    const actions = (index: number) => rows.nth(index).getByRole("button", { name: `Actions for ${a.name} vs ${b.name}` });
+
+    // Scroll until the day's last row is on screen: the heading has long left its place in the page.
+    await rows.last().scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+    await expect(today).toBeInViewport({ ratio: 1 });
+    const box = (await today.boundingBox())!;
+    expect(Math.abs(box.y - headerBottom)).toBeLessThanOrEqual(1);
+
+    // A solid background, so rows don't show through, across the full width of the phone.
+    expect(box.width).toBeGreaterThanOrEqual(390);
+    const background = await today.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(background).not.toMatch(/rgba\(.*, 0\)|transparent/);
+
+    // Keyboard focus on a row above the fold scrolls it clear of the heading, not under it.
+    await actions(2).focus();
+    const focused = (await actions(2).boundingBox())!;
+    expect(focused.y).toBeGreaterThanOrEqual(box.y + box.height);
+
+    // Its menu opens above the heading.
+    await actions(2).click();
+    const edit = page.getByRole("menuitem", { name: "Edit" });
+    await expect(edit).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("menu")).toBeVisible();
+    const menu = (await page.getByRole("menu").boundingBox())!;
+    const probe = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("[role=menu]") !== null,
+      { x: menu.x + 10, y: menu.y + 10 },
+    );
+    expect(probe).toBe(true);
+  });
+
   test("each row has one 44px actions button; its menu offers Edit, Rematch and Delete", async ({
     page,
     players,
