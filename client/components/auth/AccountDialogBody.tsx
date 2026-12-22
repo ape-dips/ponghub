@@ -34,7 +34,8 @@ export default function AccountDialogBody() {
   const [mode, setMode] = useState<AccountFormMode>(notice?.mode ?? "signin");
   // Forgot password (#357) in place of Sign in, and what's typed carried between the forms (#379).
   const [forgot, setForgot] = useState(false);
-  const [kept, setKept] = useState<KeptFields>({});
+  // Signing in again (#438) starts with the account's email.
+  const [kept, setKept] = useState<KeptFields>(notice?.email ? { email: notice.email } : {});
   const [switched, setSwitched] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const onAccount = current === "account" && !user;
@@ -91,7 +92,7 @@ export default function AccountDialogBody() {
         {creating ? "Create account" : resetting ? "Reset password" : "Sign in"}
       </DialogTitle>
       {/* A notice says why the dialog opened by itself, so it reads at full contrast. */}
-      <DialogDescription className={`mt-1 text-sm ${noticeShown && current === "account" ? "text-foreground" : "text-muted-foreground"}`}>
+      <DialogDescription className={`mt-1 text-sm text-pretty ${noticeShown && current === "account" ? "text-foreground" : "text-muted-foreground"}`}>
         {current === "code" ? ACCESS_CODE_HINT : resetting ? RESET_HINT : noticeShown || ACCOUNT_HINT}
       </DialogDescription>
       {/* Resetting is about the account alone: no Access code tab beside it. */}

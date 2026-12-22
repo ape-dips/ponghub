@@ -21,15 +21,25 @@ const ALL = ["password", "google", "microsoft", "github"];
 // One fetch for the whole file: Better Auth's client keeps the fetch it found when it loaded.
 const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
 const unlinked: unknown[] = [];
+let signedOut = 0;
+const HOUR = 60 * 60 * 1000;
+/** A session signed in more than a day ago: its freshUntil has passed (#438). */
+const STALE = () => new Date(Date.now() - HOUR).toISOString();
 
-function serve(accounts: Account[], { methods = ALL, unlink = () => json({ status: true }) }: { methods?: string[]; unlink?: () => Response } = {}) {
+type Options = { methods?: string[]; unlink?: () => Response; freshUntil?: string | null };
+
+function serve(accounts: Account[], { methods = ALL, unlink = () => json({ status: true }), freshUntil = null }: Options = {}) {
   let listed = [...accounts];
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (input, init) => {
     const routes: Record<string, () => Response> = {
       "/backend/auth/status": () => json({ enabled: true, methods }),
       "/backend/auth/session": () => json({ user: henrik }),
-      "/backend/auth/me": () => json({ user: henrik, signInMethods: [], githubLogin: "henrikh", soleAdminOf: [] }),
+      "/backend/auth/me": () => json({ user: henrik, signInMethods: [], githubLogin: "henrikh", soleAdminOf: [], freshUntil }),
+      "/backend/auth/sign-out": () => {
+        signedOut += 1;
+        return json({ success: true });
+      },
       "/backend/auth/list-accounts": () => json(listed.map((a) => ({ ...a, accountId: "x", userId: "u1", scopes: [] }))),
       "/backend/auth/unlink-account": () => {
         const body = JSON.parse(String(input instanceof Request ? "" : init?.body)) as { accountId: string };
@@ -50,6 +60,7 @@ beforeEach(() => {
   resetFeatureToggleCache();
   vi.stubGlobal("fetch", fetchMock);
   unlinked.length = 0;
+  signedOut = 0;
 });
 afterEach(() => {
   cleanup();
@@ -131,16 +142,82 @@ describe("the sign-in methods list", () => {
         { id: "a-cred", providerId: "credential" },
         { id: "a-gh", providerId: "github" },
       ],
-      { unlink: () => json({ code: "SESSION_NOT_FRESH", message: "Session is not fresh" }, 403) },
+      { unlink: () => json({ code: "ACCOUNT_NOT_FOUND", message: "Account not found" }, 400) },
     );
     const list = await show();
 
     fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect GitHub" }));
     fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect" }));
 
-    expect(
-      await screen.findByText("Could not disconnect GitHub. You signed in more than a day ago. Sign out, sign in again, then try again."),
-    ).toBeVisible();
+    expect(await screen.findByText("Could not disconnect GitHub. It's no longer connected. Reload the page.")).toBeVisible();
+    expect(rowOf(list, "GitHub")).toHaveTextContent("Connected as henrikh");
+  });
+});
+
+describe("from a session signed in more than a day ago (#438)", () => {
+  const both = [
+    { id: "a-cred", providerId: "credential" },
+    { id: "a-gh", providerId: "github" },
+  ];
+
+  it("asks to sign in again before disconnecting, and disconnects nothing", async () => {
+    serve(both, { freshUntil: STALE() });
+    const list = await show();
+
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect GitHub" }));
+
+    const confirm = within(rowOf(list, "GitHub")).getByRole("group", { name: "Sign in again" });
+    expect(confirm).toHaveTextContent("You signed in more than a day ago. Sign in again to disconnect GitHub.");
+    expect(within(confirm).queryByRole("button", { name: "Disconnect" })).toBeNull();
+    expect(unlinked).toEqual([]);
+  });
+
+  it("says the same before removing the password", async () => {
+    serve(both, { freshUntil: STALE() });
+    const list = await show();
+
+    fireEvent.click(within(rowOf(list, "Password")).getByRole("button", { name: "Remove password" }));
+
+    expect(within(rowOf(list, "Password")).getByRole("group", { name: "Sign in again" })).toHaveTextContent(
+      "You signed in more than a day ago. Sign in again to remove your password.",
+    );
+  });
+
+  it("Sign in again signs out of this session and opens the sign-in dialog, saying why", async () => {
+    serve(both, { freshUntil: STALE() });
+    const list = await show();
+
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect GitHub" }));
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Sign in again" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Sign in again to continue. You'll come back to this page.");
+    // The account it was signed in as: only the password is left to type.
+    expect(within(dialog).getByLabelText("Email")).toHaveValue("henrik@example.com");
+    await waitFor(() => expect(within(dialog).getByLabelText("Password", { selector: "input" })).toHaveFocus());
+    expect(signedOut).toBe(1);
+    expect(unlinked).toEqual([]);
+  });
+
+  it("a session still within the day disconnects as before", async () => {
+    serve(both, { freshUntil: new Date(Date.now() + HOUR).toISOString() });
+    const list = await show();
+
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect GitHub" }));
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect" }));
+
+    expect(await screen.findByText("GitHub disconnected")).toBeVisible();
+  });
+
+  it("turns the confirm into Sign in again when Better Auth finds the session too old after all", async () => {
+    serve(both, { unlink: () => json({ code: "SESSION_NOT_FRESH", message: "Session is not fresh" }, 403) });
+    const list = await show();
+
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect GitHub" }));
+    fireEvent.click(within(rowOf(list, "GitHub")).getByRole("button", { name: "Disconnect" }));
+
+    const confirm = await within(rowOf(list, "GitHub")).findByRole("group", { name: "Sign in again" });
+    expect(confirm).toHaveTextContent("You signed in more than a day ago. Sign in again to disconnect GitHub.");
     expect(rowOf(list, "GitHub")).toHaveTextContent("Connected as henrikh");
   });
 });

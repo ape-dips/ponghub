@@ -138,7 +138,7 @@ export function ConfirmRow({
       }}
       className={cn("flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2.5 text-sm", danger ? "bg-destructive/10" : "bg-muted")}
     >
-      <p className="min-w-0 flex-1 basis-56">{children}</p>
+      <p className="min-w-0 flex-1 basis-56 text-pretty">{children}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={danger ? "destructive" : "default"} onClick={busy ? undefined : onConfirm} aria-disabled={busy || undefined}>
           {busy && busyAction ? busyAction : action}

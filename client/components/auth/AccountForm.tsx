@@ -130,12 +130,24 @@ export default function AccountForm({ mode, onModeChange, onLinkSent, onForgot, 
     ? isSubmitting ? "Creating account…" : "Create account"
     : isSubmitting ? "Signing in…" : "Sign in";
 
+  // Signing in again (#438) opens with the email filled in: the password is what's left to type.
+  const startOnPassword = !creating && !focusEmail && Boolean(initial.email);
+
   return (
     <form ref={form} onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
       {creating ? <Field label="Name" autoComplete="name" {...field("name")} /> : null}
-      <Field label="Email" type="email" inputMode="email" autoComplete="email" data-autofocus autoFocus={focusEmail} {...field("email")} />
+      <Field
+        label="Email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        data-autofocus={!startOnPassword || undefined}
+        autoFocus={focusEmail}
+        {...field("email")}
+      />
       <Field
         label="Password"
+        data-autofocus={startOnPassword || undefined}
         type="password"
         autoComplete={creating ? "new-password" : "current-password"}
         hint={creating ? "At least 8 characters" : undefined}

@@ -44,6 +44,7 @@ const account = (overrides: Partial<ReturnType<typeof AccountContextModule.useAc
     signUp: vi.fn(),
     signOut: vi.fn(),
     openAccountSignIn: vi.fn(),
+    signInAgain: vi.fn(),
     sessionEnded: vi.fn(),
     refresh: vi.fn(),
     replaceUser: vi.fn(),

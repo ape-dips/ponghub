@@ -33,6 +33,12 @@ type AccountActions = {
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
   /** Opens the sign-in dialog on the account tab (the header's Sign in, a write gate inside another league). */
   openAccountSignIn: () => void;
+  /**
+   * Signs out of this session only and opens the sign-in dialog, saying why
+   * (#438): Better Auth wants a session from the last day for some changes. The
+   * access code stays, and signing in comes back to this page.
+   */
+  signInAgain: () => Promise<void>;
   /** A write answered 401 to the session cookie: the session ended elsewhere. Forgets the user and asks to sign in. */
   sessionEnded: () => void;
   /** Re-reads the session, after a change elsewhere (joining or leaving a league, a new league). */
@@ -79,6 +85,8 @@ export function useSignedInUser(): AccountUser | null {
 }
 
 const toastOptions = { className: "text-base", duration: 2000 };
+
+const SIGN_IN_AGAIN: VerifyNotice = { text: "Sign in again to continue. You'll come back to this page.", mode: "signin" };
 
 /**
  * Signed in with Google, Microsoft (#360) or GitHub (#359). A new account (#423)
@@ -238,6 +246,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     openLogin();
   }, [openLogin, store]);
 
+  const signInAgain = useCallback(async () => {
+    const email = store.get().user?.email ?? undefined;
+    await signOutOfAccount();
+    store.set({ user: null });
+    openWithNotice(email ? { ...SIGN_IN_AGAIN, email } : SIGN_IN_AGAIN);
+  }, [openWithNotice, store]);
+
   const sessionEnded = useCallback(() => {
     store.set({ user: null });
     openAccountSignIn();
@@ -253,9 +268,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     () => ({
       enabled,
       store,
-      actions: { signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, replaceUser },
+      actions: { signIn, signUp, signOut, openAccountSignIn, signInAgain, sessionEnded, refresh, replaceUser },
     }),
-    [enabled, store, signIn, signUp, signOut, openAccountSignIn, sessionEnded, refresh, replaceUser],
+    [enabled, store, signIn, signUp, signOut, openAccountSignIn, signInAgain, sessionEnded, refresh, replaceUser],
   );
 
   return <AccountContext.Provider value={handle}>{children}</AccountContext.Provider>;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { disconnectSignInMethod, listSignInMethods, methodRows } from "@/components/settings/methodRows";
+import { SessionNotFreshError, disconnectSignInMethod, listSignInMethods, methodRows } from "@/components/settings/methodRows";
+import { signedInTooLongAgo } from "@/components/settings/settingsApi";
 
 // Settings > Profile's sign-in methods (#361): which rows show, what each one
 // can do, and Better Auth's list-accounts and unlink-account as the page calls
@@ -88,7 +89,6 @@ describe("disconnectSignInMethod", () => {
   });
 
   it.each([
-    ["SESSION_NOT_FRESH", 403, "You signed in more than a day ago. Sign out, sign in again, then try again."],
     ["FAILED_TO_UNLINK_LAST_ACCOUNT", 400, "It's your only way to sign in."],
     ["ACCOUNT_NOT_FOUND", 400, "It's no longer connected. Reload the page."],
     ["UNAUTHORIZED", 401, "You are signed out. Sign in again."],
@@ -96,5 +96,25 @@ describe("disconnectSignInMethod", () => {
   ])("says what %s means", async (code, status, reason) => {
     answers({ code, message: "Better Auth's own words" }, status);
     await expect(disconnectSignInMethod("acc-github")).rejects.toThrow(reason);
+  });
+
+  it("tells a session that's too old apart, so the page can ask to sign in again (#438)", async () => {
+    answers({ code: "SESSION_NOT_FRESH", message: "Session is not fresh" }, 403);
+    const refused = disconnectSignInMethod("acc-github");
+    await expect(refused).rejects.toBeInstanceOf(SessionNotFreshError);
+    await expect(refused).rejects.toThrow("You signed in more than a day ago.");
+  });
+});
+
+describe("signedInTooLongAgo (#438)", () => {
+  const now = Date.parse("2026-12-22T12:00:00.000Z");
+
+  it.each([
+    ["no check", null, false],
+    ["still within the day", "2026-12-22T12:00:00.001Z", false],
+    ["the moment Better Auth stops taking it", "2026-12-22T12:00:00.000Z", true],
+    ["past it", "2026-12-21T12:00:00.000Z", true],
+  ])("%s", (_, freshUntil, expected) => {
+    expect(signedInTooLongAgo(freshUntil, now)).toBe(expected);
   });
 });

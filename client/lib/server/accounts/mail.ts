@@ -7,7 +7,8 @@ import { Resend } from "resend";
 // (https://resend.com/docs/send-with-nextjs) from noreply@ponghub.no. Nobody
 // reads that mailbox: replies bounce. Better Auth calls the two senders below
 // from its sendVerificationEmail and sendResetPassword callbacks (#353), with
-// the user and the link it made.
+// the user and the link it made (and for the reset link, whether the account
+// has a password to reset, #438).
 //
 // Without RESEND_API_KEY (local dev) the message is printed to the terminal
 // instead, so you can open the link. Production refuses to do that: a link in
@@ -20,6 +21,8 @@ export const MAIL_FROM = "PongHub <noreply@ponghub.no>";
 
 export type Email = { subject: string; text: string; html: string };
 type Recipient = { user: { email: string }; url: string };
+/** The reset link's recipient, and whether their account has a password yet (#438). */
+type ResetRecipient = Recipient & { hasPassword: boolean };
 /** What the e2e outbox keeps of an email: one JSON line each. */
 type OutboxEntry = { to: string; subject: string; url: string };
 
@@ -66,6 +69,20 @@ export function resetPasswordEmail(url: string): Email {
   );
 }
 
+/**
+ * Better Auth's reset link also adds a password to an account that has none
+ * (Settings > Profile's Add password, #361), so that email says so instead (#438).
+ */
+export function addPasswordEmail(url: string): Email {
+  return email(
+    "Add a password to your PongHub account",
+    "Open this link to add a password to your PongHub account:",
+    url,
+    "Add a password",
+    "The link works for 1 hour. If you did not ask for this, ignore this email. You can still sign in the way you do now.",
+  );
+}
+
 async function send(to: string, message: Email, url: string): Promise<void> {
   const apiKey = (process.env.RESEND_API_KEY ?? "").trim();
   if (!apiKey) {
@@ -90,7 +107,7 @@ export function sendVerificationEmail({ user, url }: Recipient): Promise<void> {
   return send(user.email, verificationEmail(url), url);
 }
 
-/** For Better Auth's emailAndPassword.sendResetPassword. */
-export function sendResetPasswordEmail({ user, url }: Recipient): Promise<void> {
-  return send(user.email, resetPasswordEmail(url), url);
+/** For Better Auth's emailAndPassword.sendResetPassword: a new password, or a first one. */
+export function sendResetPasswordEmail({ user, url, hasPassword }: ResetRecipient): Promise<void> {
+  return send(user.email, hasPassword ? resetPasswordEmail(url) : addPasswordEmail(url), url);
 }

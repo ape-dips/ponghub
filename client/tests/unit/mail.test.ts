@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeMail, linkIn, RESEND_API_KEY } from "@/tests/integration/harness/mail";
 import {
   MAIL_FROM,
+  addPasswordEmail,
   resetPasswordEmail,
   sendResetPasswordEmail,
   sendVerificationEmail,
@@ -42,11 +43,23 @@ describe("sending through Resend", () => {
   it("sends the reset email with the link", async () => {
     const mail = fakeMail();
     const url = "https://ponghub.no/backend/auth/reset-password/tok123?callbackURL=/reset";
-    await sendResetPasswordEmail({ user, url });
+    await sendResetPasswordEmail({ user, url, hasPassword: true });
 
     expect(mail.to("kari@example.test").map((m) => m.subject)).toEqual(["Reset your PongHub password"]);
     expect(linkIn(mail.sent[0])).toBe(url);
     expect(mail.sent[0].html).toContain(`href="${url}"`);
+  });
+
+  it("sends an account with no password the same link to add one (#438)", async () => {
+    const mail = fakeMail();
+    const url = "https://ponghub.no/backend/auth/reset-password/tok123?callbackURL=/reset";
+    await sendResetPasswordEmail({ user, url, hasPassword: false });
+
+    const [message] = mail.sent;
+    expect(message.subject).toBe("Add a password to your PongHub account");
+    expect(message.text).not.toContain("stays the same");
+    expect(linkIn(message)).toBe(url);
+    expect(message.html).toContain(">Add a password</a>");
   });
 
   it("rejects with Resend's reason when Resend refuses the message", async () => {
@@ -64,7 +77,7 @@ describe("without RESEND_API_KEY", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const log = vi.spyOn(console, "info").mockImplementation(() => {});
 
-    await sendResetPasswordEmail({ user, url: "https://localhost:3000/reset?token=t1" });
+    await sendResetPasswordEmail({ user, url: "https://localhost:3000/reset?token=t1", hasPassword: true });
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledTimes(1);
@@ -102,7 +115,7 @@ describe("without RESEND_API_KEY", () => {
 });
 
 describe("the emails' copy", () => {
-  const emails = [verificationEmail(URL_WITH_QUERY), resetPasswordEmail(URL_WITH_QUERY)];
+  const emails = [verificationEmail(URL_WITH_QUERY), resetPasswordEmail(URL_WITH_QUERY), addPasswordEmail(URL_WITH_QUERY)];
 
   it("follows the rubric's tone: no exclamation marks, please or successfully", () => {
     for (const email of emails) {

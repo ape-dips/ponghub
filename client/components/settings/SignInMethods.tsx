@@ -8,12 +8,20 @@ import { errorMessage } from "@/components/auth/formErrors";
 import { startSocial, useOfferedProviders } from "@/components/auth/socialSignIn";
 import { focusSectionHeading } from "./focus";
 import { ConfirmRow, Reason, Row, RowActions, RowList, RowText, Status, SubHeading, useConfirm } from "./parts";
-import { fetchAccountDetails } from "./settingsApi";
-import { disconnectSignInMethod, listSignInMethods, methodRows, type ListedMethod, type Method, type MethodRow } from "./methodRows";
+import { SIGNED_IN_TOO_LONG_AGO, fetchAccountDetails, signedInTooLongAgo } from "./settingsApi";
+import {
+  SessionNotFreshError,
+  disconnectSignInMethod,
+  listSignInMethods,
+  methodRows,
+  type ListedMethod,
+  type Method,
+  type MethodRow,
+} from "./methodRows";
 
 const RETURN_TO = "/settings/profile";
 
-type Loaded = { listed: ListedMethod[]; githubLogin: string | null };
+type Loaded = { listed: ListedMethod[]; githubLogin: string | null; freshUntil: string | null };
 
 /**
  * Settings > Profile's sign-in methods (#361): the password and each social
@@ -21,20 +29,24 @@ type Loaded = { listed: ListedMethod[]; githubLogin: string | null };
  * disconnected, and Microsoft can't be connected (methodRows.ts says why).
  * Connect goes to the provider and back here, where AccountProvider says how it
  * went; Add password emails the reset link, which adds a password.
+ * Disconnecting needs a session signed in within the last day: from an older
+ * one the confirm asks to sign in again instead, and comes back here (#438).
  */
 export function SignInMethods() {
-  const { user } = useAccount();
+  const { user, signInAgain } = useAccount();
   const offered = useOfferedProviders();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [status, setStatus] = useState<{ message: string; error: boolean } | null>(null);
   const [pending, setPending] = useState<Method | null>(null);
   const confirm = useConfirm<Method>();
+  // The confirm open asks to sign in again first: the session is too old to disconnect (#438).
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     let live = true;
     Promise.all([listSignInMethods(), fetchAccountDetails()])
-      .then(([listed, details]) => live && setLoaded({ listed, githubLogin: details.githubLogin }))
+      .then(([listed, details]) => live && setLoaded({ listed, githubLogin: details.githubLogin, freshUntil: details.freshUntil }))
       .catch((failure: unknown) => live && setLoadError(errorMessage(failure)));
     return () => {
       live = false;
@@ -44,7 +56,6 @@ export function SignInMethods() {
   const disconnect = async (row: MethodRow) => {
     if (pending || !row.accountId) return;
     setPending(row.method);
-    const what = row.method === "password" ? "remove your password" : `disconnect ${row.name}`;
     try {
       await disconnectSignInMethod(row.accountId);
       setLoaded((current) => current && { ...current, listed: current.listed.filter((account) => account.id !== row.accountId) });
@@ -53,10 +64,31 @@ export function SignInMethods() {
       // The row stays, now with Connect (or Add password): focus moves there, next to the status.
       setTimeout(() => focusRowButton(row.method));
     } catch (failure) {
-      confirm.cancel();
-      setStatus({ message: `Could not ${what}. ${errorMessage(failure)}`, error: true });
+      if (failure instanceof SessionNotFreshError) setNeedsSignIn(true);
+      else {
+        confirm.cancel();
+        setStatus({ message: `Could not ${whatOf(row)}. ${errorMessage(failure)}`, error: true });
+      }
     } finally {
       setPending(null);
+    }
+  };
+
+  // Checked when Disconnect is pressed, not when the list loaded: the page may have been open a while.
+  const askToDisconnect = (method: Method, from: HTMLElement) => {
+    setNeedsSignIn(signedInTooLongAgo(loaded?.freshUntil ?? null));
+    setStatus(null);
+    confirm.ask(method, from);
+  };
+
+  const signInFirst = async (method: Method) => {
+    if (pending) return;
+    setPending(method);
+    try {
+      await signInAgain();
+    } catch (failure) {
+      setPending(null);
+      setStatus({ message: `Could not sign out. ${errorMessage(failure)}`, error: true });
     }
   };
 
@@ -95,11 +127,26 @@ export function SignInMethods() {
             <Row key={row.method}>
               <RowText title={row.name} detail={detailOf(row, loaded.githubLogin)} />
               <RowActions>
-                <MethodButton row={row} pending={pending} canSetPassword={!!user?.email} onConnect={connect} onDisconnect={confirm.ask} />
+                <MethodButton row={row} pending={pending} canSetPassword={!!user?.email} onConnect={connect} onDisconnect={askToDisconnect} />
               </RowActions>
               {reasonOf(row, !!user?.email) && <Reason id={reasonId(row)}>{reasonOf(row, !!user?.email)}</Reason>}
-              {confirm.open === row.method && (
+              {confirm.open === row.method && needsSignIn && (
+                // Its own key: Cancel takes focus, so a screen reader hears the new question.
                 <ConfirmRow
+                  key="sign-in-again"
+                  action="Sign in again"
+                  busy={pending === row.method}
+                  busyAction="Signing out…"
+                  danger={false}
+                  onConfirm={() => void signInFirst(row.method)}
+                  onCancel={confirm.cancel}
+                >
+                  {SIGNED_IN_TOO_LONG_AGO} Sign in again to {whatOf(row)}.
+                </ConfirmRow>
+              )}
+              {confirm.open === row.method && !needsSignIn && (
+                <ConfirmRow
+                  key="disconnect"
                   action={row.method === "password" ? "Remove" : "Disconnect"}
                   busy={pending === row.method}
                   busyAction={row.method === "password" ? "Removing…" : "Disconnecting…"}
@@ -118,6 +165,8 @@ export function SignInMethods() {
     </>
   );
 }
+
+const whatOf = (row: MethodRow) => (row.method === "password" ? "remove your password" : `disconnect ${row.name}`);
 
 const reasonId = (row: MethodRow) => `sign-in-${row.method}-reason`;
 const buttonId = (method: Method) => `sign-in-${method}-button`;
