@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
+import { waitForHydration } from "./support/hydration";
+import { arrow } from "./support/radio";
 
 // Reads the fixed league from support/rivalry.ts. Ada: 3 wins, 1 loss
 // (W W L W), Ben: 1-2, Cy: 0-1, Dee: no matches.
@@ -81,5 +83,33 @@ test.describe("player insights", () => {
 
     await expect(stat(page, "Win rate")).toContainText("75%");
     await expect(stat(page, "Current ELO")).toContainText(rivalry.elo("ada"));
+  });
+
+  test("the ELO filters are two radio groups: one Tab stop each, the arrow keys move the choice", async ({ page, rivalry }) => {
+    await openInsights(page, rivalry.ada.id);
+    await waitForHydration(page);
+    const history = page.getByRole("region", { name: "ELO history" });
+    const lastMatches = history.getByRole("radiogroup", { name: "Last matches" });
+    const period = history.getByRole("radiogroup", { name: "Period" });
+
+    await lastMatches.getByRole("radio", { name: "20" }).focus();
+    await expect(lastMatches.getByRole("radio", { name: "20" })).toBeChecked();
+    await arrow(page, "ArrowRight", lastMatches.getByRole("radio", { name: "50" }));
+    await expect(lastMatches.getByRole("radio", { name: "50" })).toBeChecked();
+
+    await page.keyboard.press("Tab");
+    await expect(period.getByRole("radio", { name: "All" })).toBeFocused();
+    await arrow(page, "ArrowLeft", period.getByRole("radio", { name: "Month" }));
+    await expect(period.getByRole("radio", { name: "Month" })).toBeChecked();
+  });
+
+  test("a player with one match gets no filters or activity charts, and is told why", async ({ page, rivalry }) => {
+    await openInsights(page, rivalry.cy.id);
+
+    await expect(page.getByRole("region", { name: "ELO history" })).toBeVisible();
+    await expect(page.getByRole("radiogroup")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Matches by weekday" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Matches by hour" })).toHaveCount(0);
+    await expect(page.getByText("Filters and the weekday and hour charts show from 2 matches.")).toBeVisible();
   });
 });

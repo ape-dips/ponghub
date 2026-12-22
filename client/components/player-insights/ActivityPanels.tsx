@@ -6,7 +6,7 @@ import type { PlayerInsights } from "@/lib/playerStats";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { formatHour, formatWeekday, listFormatter, WEEKDAY_DISPLAY_ORDER } from "./formatters";
+import { formatHour, formatWeekday, listFormatter, MIN_MATCHES_TO_FILTER, WEEKDAY_DISPLAY_ORDER } from "./formatters";
 
 type Bucket = { key: number; label: string; tick: string; count: number };
 
@@ -103,6 +103,12 @@ export default function ActivityPanels({ insights, isMounted }: { insights: Play
   // The working day, widened to any hour the player has played, so the busiest hour is always on the chart.
   const active = allHours.filter((bucket) => bucket.count > 0).map((bucket) => bucket.key);
   const shownHours = allHours.slice(Math.min(6, ...active), Math.max(18, ...active) + 1);
+
+  // No matches: the ELO history already says so. One match: a chart of one bar compares nothing (#430).
+  if (insights.totalMatches === 0) return null;
+  if (insights.totalMatches < MIN_MATCHES_TO_FILTER) {
+    return <p className="text-sm text-pretty text-muted-foreground">Filters and the weekday and hour charts show from 2 matches.</p>;
+  }
 
   return (
     <div className="grid min-w-0 gap-8 md:gap-6 lg:grid-cols-2">

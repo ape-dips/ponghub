@@ -48,6 +48,8 @@ const HOUR_REFERENCE_DATES = Array.from({ length: 24 }, (_, hour) => new Date(Da
 
 export const WEEKDAY_DISPLAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const ELO_CHART_MATCH_LIMIT = 20;
+/** Below this many matches Insights hides the ELO filters and the weekday and hour charts: one match has nothing to filter or compare (#430). */
+export const MIN_MATCHES_TO_FILTER = 2;
 
 export function formatWeekday(dayIndex: number, style: "long" | "short" = "long") {
   const reference = WEEKDAY_REFERENCE_DATES[dayIndex] ?? WEEKDAY_REFERENCE_DATES[0];

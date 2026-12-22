@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
 import { expectNoA11yViolations } from "./support/axe";
 import { waitForHydration } from "./support/hydration";
+import { arrow } from "./support/radio";
 
 const VIEWPORTS = [
   { name: "desktop", size: { width: 1280, height: 800 } },
@@ -14,6 +15,8 @@ const ROUTES = [
   "/players/insights?player=3",
   "/players/compare",
   "/matchup?a=2&b=3",
+  "/matchup",
+  "/matchup?a=2&b=999999",
   "/match",
   "/match/voice",
   "/history",
@@ -69,6 +72,24 @@ for (const { name, size } of VIEWPORTS) {
       await page.getByRole("button", { name: "Record result" }).click();
       await expect(page.locator("[data-sonner-toast]")).toBeVisible();
       await expectNoA11yViolations(page, "[data-sonner-toaster]");
+    });
+
+    test("head-to-head pickers: combobox open", async ({ page }) => {
+      await open(page, "/matchup");
+      await waitForHydration(page);
+      await page.getByRole("combobox", { name: "Player A" }).click();
+      await page.locator("[role='option']").first().waitFor();
+      await expectNoA11yViolations(page);
+    });
+
+    test("insights ELO filters, one moved with the keyboard", async ({ page, rivalry }) => {
+      await open(page, `/players/insights?player=${rivalry.ada.id}`);
+      await waitForHydration(page);
+      const lastMatches = page.getByRole("radiogroup", { name: "Last matches" });
+      await lastMatches.getByRole("radio", { name: "20" }).focus();
+      await arrow(page, "ArrowRight", lastMatches.getByRole("radio", { name: "50" }));
+      await expect(lastMatches.getByRole("radio", { name: "50" })).toBeChecked();
+      await expectNoA11yViolations(page);
     });
 
     test("record-match form: comboboxes open", async ({ page }) => {

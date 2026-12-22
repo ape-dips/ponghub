@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import InsightsSummary from "@/components/player-insights/InsightsSummary";
 import HeadToHeadLedger from "@/components/player-insights/HeadToHeadLedger";
 import EloHistoryPanel from "@/components/player-insights/EloHistoryPanel";
+import ActivityPanels from "@/components/player-insights/ActivityPanels";
 import type { PlayerInsights } from "@/lib/playerStats";
 import { getRatingTier } from "@/lib/ratingTiers";
 import { makePlayer } from "@/tests/fixtures/builders";
@@ -123,9 +124,79 @@ describe("EloHistoryPanel", () => {
   });
 
   it("says the period has no matches when the filter leaves none", () => {
-    const old = [point(0, "2020-01-01T10:00:00Z", 400, "initial"), point(1, "2020-01-02T10:00:00Z", 420, "win")];
+    const old = [
+      point(0, "2020-01-01T10:00:00Z", 400, "initial"),
+      point(1, "2020-01-02T10:00:00Z", 420, "win"),
+      point(2, "2020-01-03T10:00:00Z", 405, "loss"),
+    ];
     render(<EloHistoryPanel history={old} isMounted />);
-    fireEvent.click(screen.getByRole("button", { name: "Month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
     expect(screen.getByRole("region", { name: "ELO history" })).toHaveTextContent("No matches in this period.");
+  });
+
+  const twoMatches = [
+    point(0, "2020-01-01T10:00:00Z", 400, "initial"),
+    point(1, "2020-01-02T10:00:00Z", 420, "win"),
+    point(2, "2020-01-03T10:00:00Z", 405, "loss"),
+  ];
+
+  it("offers the filters as two labelled radio groups, the defaults checked", () => {
+    render(<EloHistoryPanel history={twoMatches} isMounted />);
+    const lastMatches = screen.getByRole("radiogroup", { name: "Last matches" });
+    const period = screen.getByRole("radiogroup", { name: "Period" });
+    expect(within(lastMatches).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["10", "20", "50", "All"]);
+    expect(within(period).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Day", "Week", "Month", "All"]);
+    expect(within(lastMatches).getByRole("radio", { name: "20" })).toBeChecked();
+    expect(within(period).getByRole("radio", { name: "All" })).toBeChecked();
+  });
+
+  it("makes each radio group one Tab stop, not each radio (Radix roving focus)", () => {
+    render(<EloHistoryPanel history={twoMatches} isMounted />);
+    expect(screen.getAllByRole("radiogroup").map((group) => group.tabIndex)).toEqual([0, 0]);
+    expect(screen.getAllByRole("radio").filter((radio) => radio.tabIndex === 0)).toEqual([]);
+  });
+
+  it("checks the radio that is picked, and only that one", () => {
+    render(<EloHistoryPanel history={twoMatches} isMounted />);
+    const lastMatches = screen.getByRole("radiogroup", { name: "Last matches" });
+    fireEvent.click(within(lastMatches).getByRole("radio", { name: "10" }));
+    expect(within(lastMatches).getByRole("radio", { name: "10" })).toBeChecked();
+    expect(within(lastMatches).getByRole("radio", { name: "20" })).not.toBeChecked();
+  });
+
+  it("shows no filters for a player with one match: there is nothing to filter", () => {
+    render(<EloHistoryPanel history={twoMatches.slice(0, 2)} isMounted />);
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
+
+  it("shows no filters for a player with no matches", () => {
+    render(<EloHistoryPanel history={twoMatches.slice(0, 1)} isMounted />);
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
+});
+
+describe("ActivityPanels", () => {
+  const withMatches = (totalMatches: number) =>
+    insights({
+      totalMatches,
+      dayOfWeekCounts: totalMatches > 0 ? [{ day: 1, count: totalMatches }] : [],
+      hourlyDistribution: totalMatches > 0 ? [{ hour: 12, count: totalMatches }] : [],
+    });
+
+  it("shows both charts from the second match", () => {
+    render(<ActivityPanels insights={withMatches(2)} isMounted />);
+    expect(screen.getByRole("region", { name: "Matches by weekday" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Matches by hour" })).toBeInTheDocument();
+  });
+
+  it("replaces the charts with one sentence saying why for a player with one match", () => {
+    const { container } = render(<ActivityPanels insights={withMatches(1)} isMounted />);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(container).toHaveTextContent(/^Filters and the weekday and hour charts show from 2 matches\.$/);
+  });
+
+  it("shows nothing for a player with no matches: the ELO history already says so", () => {
+    const { container } = render(<ActivityPanels insights={withMatches(0)} isMounted />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

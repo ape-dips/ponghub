@@ -4,14 +4,14 @@ import { useMemo, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import type { EloTimelinePoint } from "@/lib/playerStats";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { RadioGroup } from "radix-ui";
+import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { panelStyle, sectionHeadingStyle } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { buildEloChartData, filterEloHistory, type EloHistoryLimit, type EloHistoryRange } from "./eloHistory";
 import { formatDateTime } from "@/lib/dates";
-import { chartDateFormatter, eloDeltaFormatter, ELO_CHART_MATCH_LIMIT, numberFormatter } from "./formatters";
+import { chartDateFormatter, eloDeltaFormatter, ELO_CHART_MATCH_LIMIT, MIN_MATCHES_TO_FILTER, numberFormatter } from "./formatters";
 
 type EloChartDatum = {
   xValue: number;
@@ -31,27 +31,45 @@ const ELO_CHART_CONFIG: ChartConfig = {
 const LIMITS: ReadonlyArray<[EloHistoryLimit, string]> = [[10, "10"], [20, "20"], [50, "50"], ["all", "All"]];
 const RANGES: ReadonlyArray<[EloHistoryRange, string]> = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["all", "All"]];
 
-function Toggle<T extends string | number>({ label, options, value, onChange }: {
+/** A single choice as a segmented radio group (Radix): one Tab stop, the arrow keys move the choice. */
+function Choice<T extends string | number>({ id, label, options, value, onChange }: {
+  id: string;
   label: string;
   options: ReadonlyArray<[T, string]>;
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
-    <ButtonGroup aria-label={label} className="flex-nowrap">
-      {options.map(([option, text]) => (
-        <Button
-          key={String(option)}
-          size="sm"
-          variant={option === value ? "default" : "ghost"}
-          aria-pressed={option === value}
-          className="h-11 min-w-11 rounded-none px-3 tabular-nums lg:h-9"
-          onClick={() => onChange(option)}
-        >
-          {text}
-        </Button>
-      ))}
-    </ButtonGroup>
+    <div className="flex items-center gap-2">
+      <span id={id} className="text-sm text-muted-foreground">
+        {label}
+      </span>
+      <RadioGroup.Root
+        aria-labelledby={id}
+        orientation="horizontal"
+        value={String(value)}
+        onValueChange={(next) => {
+          const option = options.find(([candidate]) => String(candidate) === next);
+          if (option) onChange(option[0]);
+        }}
+        className="inline-flex overflow-hidden rounded-xl border border-border bg-card"
+      >
+        {options.map(([option, text]) => (
+          <RadioGroup.Item
+            key={String(option)}
+            value={String(option)}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              // Inset ring: the group clips its corners, so an offset ring would be cut off.
+              "h-11 min-w-11 rounded-none px-3 tabular-nums focus-visible:ring-inset focus-visible:ring-offset-0 lg:h-9",
+              "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:hover:bg-primary/90",
+            )}
+          >
+            {text}
+          </RadioGroup.Item>
+        ))}
+      </RadioGroup.Root>
+    </div>
   );
 }
 
@@ -92,6 +110,7 @@ export default function EloHistoryPanel({ history, isMounted }: EloHistoryPanelP
     [history, range, limit],
   );
 
+  const matchCount = history.filter((point) => point.result !== "initial").length;
   const hasTimeline = data.length > 1;
   const delta = hasTimeline ? data[data.length - 1].rating - data[0].rating : 0;
   const TrendIcon = delta >= 0 ? TrendingUp : TrendingDown;
@@ -114,10 +133,13 @@ export default function EloHistoryPanel({ history, isMounted }: EloHistoryPanelP
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Toggle label="Last matches" options={LIMITS} value={limit} onChange={setLimit} />
-        <Toggle label="Period" options={RANGES} value={range} onChange={setRange} />
-      </div>
+      {/* One match or none: the filters would change nothing (#430). */}
+      {matchCount >= MIN_MATCHES_TO_FILTER ? (
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          <Choice id="elo-last-matches" label="Last matches" options={LIMITS} value={limit} onChange={setLimit} />
+          <Choice id="elo-period" label="Period" options={RANGES} value={range} onChange={setRange} />
+        </div>
+      ) : null}
       {!hasTimeline ? (
         <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-border px-4 text-center text-sm text-muted-foreground">
           {history.length <= 1 ? "No matches recorded yet." : "No matches in this period."}

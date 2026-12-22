@@ -52,17 +52,46 @@ test.describe("matchup page", () => {
     await expect(page.getByRole("heading", { name: "Match history" })).toHaveCount(0);
   });
 
-  test("asks for two different players when the pair is incomplete or identical", async ({ page, rivalry }) => {
-    await page.goto(`/matchup?a=${rivalry.ada.id}`, { waitUntil: "networkidle" });
-    await expect(page.getByText("Select two different players to compare.")).toBeVisible();
+  test("picking both players on the page shows their head-to-head and writes the URL", async ({ page, rivalry }) => {
+    const { ada, ben } = rivalry;
+    await page.goto("/matchup", { waitUntil: "networkidle" });
+    await expect(page.getByText("Pick two players to see their head-to-head.")).toBeVisible();
 
-    await page.goto(`/matchup?a=${rivalry.ada.id}&b=${rivalry.ada.id}`, { waitUntil: "networkidle" });
-    await expect(page.getByText("Select two different players to compare.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Player A" }).click();
+    await page.keyboard.type(ada.name);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`/matchup?a=${ada.id}`);
+
+    // Ada is player A, so player B's picker doesn't offer her.
+    await page.getByRole("combobox", { name: "Player B" }).click();
+    await page.keyboard.type(ada.name);
+    await expect(page.getByRole("option", { name: ada.name })).toHaveCount(0);
+    await page.keyboard.press("Control+A");
+    await page.keyboard.type(ben.name);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`/matchup?a=${ada.id}&b=${ben.id}`);
+
+    await expect(page.getByText("2–1", { exact: true })).toBeVisible();
+    await expect(page.getByText("3 matches played")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Player A" })).toHaveValue(ada.name);
+    await expect(page.getByRole("combobox", { name: "Player B" })).toHaveValue(ben.name);
   });
 
-  test("says so when a player does not exist", async ({ page, rivalry }) => {
+  test("asks for two different players when the pair is incomplete or identical", async ({ page, rivalry }) => {
+    await page.goto(`/matchup?a=${rivalry.ada.id}`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Pick two players to see their head-to-head.")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Player A" })).toHaveValue(rivalry.ada.name);
+
+    await page.goto(`/matchup?a=${rivalry.ada.id}&b=${rivalry.ada.id}`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Pick two different players.")).toBeVisible();
+  });
+
+  test("says which player id doesn't exist, and keeps the other player picked", async ({ page, rivalry }) => {
     await page.goto(`/matchup?a=${rivalry.ada.id}&b=999999`, { waitUntil: "networkidle" });
 
-    await expect(page.getByText("One or both players were not found.")).toBeVisible();
+    await expect(page.getByText("No player with id 999999. Pick another player.")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Player A" })).toHaveValue(rivalry.ada.name);
+    await expect(page.getByRole("combobox", { name: "Player B" })).toHaveValue("");
+    await expect(page.getByRole("region", { name: "Head-to-head score" })).toHaveCount(0);
   });
 });
