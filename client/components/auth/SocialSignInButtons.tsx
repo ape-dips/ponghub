@@ -1,17 +1,9 @@
 "use client";
 
-import type { ComponentType } from "react";
-import { FaGoogle, FaMicrosoft } from "react-icons/fa6";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import GitHubMark from "@/components/shell/GitHubMark";
+import { PROVIDER_MARKS } from "./ProviderMarks";
 import { PROVIDER_NAMES, type SocialProvider } from "./socialSignIn";
-
-const MARKS: Record<SocialProvider, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
-  google: FaGoogle,
-  microsoft: FaMicrosoft,
-  github: GitHubMark,
-};
 
 type Props = {
   /** The providers the server offers, in the dialog's order (useOfferedProviders). */
@@ -25,7 +17,7 @@ type Props = {
 /**
  * Continue with Google, Microsoft or GitHub (#359, #360) under the sign-in
  * form: one button per provider set up here, in that order, named after it.
- * The marks are one colour, like the rest of the dialog. Phones stack them full
+ * The marks are the providers' own logos (ProviderMarks.tsx). Phones stack them full
  * width; from `sm` they share one row and show only the name (the button's label
  * keeps "Continue with" for screen readers), so three of them don't outweigh the form's own
  * button or push Create account past the bottom of the dialog.
@@ -41,7 +33,7 @@ export default function SocialSignInButtons({ providers, opening, busy, onPick }
         {providers.map((provider) => {
           const name = PROVIDER_NAMES[provider];
           const isOpening = opening === provider;
-          const Mark = isOpening ? LoaderCircle : MARKS[provider];
+          const Mark = isOpening ? LoaderCircle : PROVIDER_MARKS[provider];
           const verb = isOpening ? "Opening" : "Continue with";
           return (
             <Button

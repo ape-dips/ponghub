@@ -107,6 +107,10 @@ export default function PrivacyPage() {
             <li>Your places in leagues.</li>
           </ul>
           <p>
+            Once the account is deleted, PongHub sends one email to its address saying when it was deleted, so a deletion you did not
+            make does not go unnoticed. If it was not you, use the contact below. An account with no email address gets none.
+          </p>
+          <p>
             The matches you played stay. Your player stays in the league&apos;s match history, ratings and tournaments with your
             name, and leaves the Leaderboard and the Players page. To change that, use the contact below.
           </p>

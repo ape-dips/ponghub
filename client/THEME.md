@@ -21,7 +21,10 @@ Components                 ← consume semantic utilities only, never raw colors
 
 **One rule:** components must never contain a raw color value. No `oklch(...)`, no `#hex`, no `hsl(...)`, no Tailwind palette classes (`bg-emerald-600`, `text-rose-500`). If a color doesn't have a token, add one (see below).
 
-The only intentional exception is `lib/ratingTiers.ts`. Tier dots (Bronze, Silver, Gold…) are identity colors and stay the same across themes.
+There are two intentional exceptions, both identity colors that stay the same across themes:
+
+- `lib/ratingTiers.ts`: the tier dots (Bronze, Silver, Gold…).
+- `components/auth/ProviderMarks.tsx`: the Google and Microsoft logos on the sign-in buttons and in Settings > Profile. Their branding guidelines ask for the full-colour logos, so the hex values come from there and live only in that file. GitHub's mark is one colour by its guideline and takes the text colour (`components/shell/GitHubMark.tsx`).
 
 ---
 

@@ -2,6 +2,8 @@ import "server-only";
 
 import { appendFile } from "node:fs/promises";
 import { Resend } from "resend";
+import { SOURCE_URL } from "@/components/shell/SiteFooter";
+import { formatDateTime } from "@/lib/dates";
 
 // Account emails (#352), sent through Resend's SDK
 // (https://resend.com/docs/send-with-nextjs) from noreply@ponghub.no. Nobody
@@ -83,6 +85,29 @@ export function addPasswordEmail(url: string): Email {
   );
 }
 
+/**
+ * Told after the deletion went through (#472): no link, so its own layout.
+ * `when` is the time it happened, in the league's time zone like every time text.
+ */
+export function accountDeletedEmail(when: Date): Email {
+  const issues = `${SOURCE_URL}/issues`;
+  const intro = `Your PongHub account was deleted on ${formatDateTime(when)}.`;
+  const gone =
+    "Your sign-in methods and sessions are gone, and the leagues you were in no longer list it. The matches you played stay in each league's history.";
+  const ifNot = "If this was not you, open an issue on PongHub's GitHub page:";
+  const outro = "Issues are public, so leave out private details.";
+  return {
+    subject: "Your PongHub account was deleted",
+    text: `${intro}\n\n${gone}\n\n${ifNot} ${issues}\n${outro}\n`,
+    html: [
+      `<p>${escapeHtml(intro)}</p>`,
+      `<p>${escapeHtml(gone)}</p>`,
+      `<p>${escapeHtml(ifNot)} <a href="${escapeHtml(issues)}">${escapeHtml(issues)}</a></p>`,
+      `<p>${escapeHtml(outro)}</p>`,
+    ].join("\n"),
+  };
+}
+
 async function send(to: string, message: Email, url: string): Promise<void> {
   const apiKey = (process.env.RESEND_API_KEY ?? "").trim();
   if (!apiKey) {
@@ -110,4 +135,18 @@ export function sendVerificationEmail({ user, url }: Recipient): Promise<void> {
 /** For Better Auth's emailAndPassword.sendResetPassword: a new password, or a first one. */
 export function sendResetPasswordEmail({ user, url, hasPassword }: ResetRecipient): Promise<void> {
   return send(user.email, hasPassword ? resetPasswordEmail(url) : addPasswordEmail(url), url);
+}
+
+/**
+ * For Better Auth's user.deleteUser.afterDelete (#472): never throws, because
+ * the account is gone either way. An account with no email (an old GitHub one) gets none.
+ */
+export async function sendAccountDeletedEmail(user: { email?: string | null }, when = new Date()): Promise<void> {
+  const to = user.email?.trim();
+  if (!to) return;
+  try {
+    await send(to, accountDeletedEmail(when), "");
+  } catch (error) {
+    console.error("Could not send the deleted-account email", error);
+  }
 }
