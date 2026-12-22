@@ -8,10 +8,13 @@ import { ownNetwork } from "./network";
 import { expectNoLeftoverStreamedCopy } from "../support/streaming";
 import { testPassword } from "../../fixtures/passwords";
 
-// The combined Leaderboard at / (#333), with the `accounts` toggle on: every
-// league's players in one table with a League column, and for someone signed in
-// but in no league, the invite code field above it. Other specs add leagues and
-// players too, so this one finds its own rows by their unique names.
+// The combined Leaderboard at / (#333), with the `accounts` toggle on, and
+// grouped by league as on previews (`groupedLeaderboard`, #426): a section per
+// league with its own ranks and a link to its Leaderboard, and for someone
+// signed in but in no league, the invite code field above it. Other specs add
+// leagues and players too, so this one finds its own sections by their unique
+// names. Toggle off (one table with a League column) is unit-tested in
+// tests/unit/combinedLeaderboardPage.test.tsx.
 
 test.describe.configure({ mode: "serial" });
 
@@ -20,8 +23,12 @@ type Player = { id: number; name: string };
 const PASSWORD = testPassword();
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
+/** Ada beat Bo. */
 let league: TestLeague;
 let players: [Player, Player];
+/** Seven players: Cy beat each of the other six once. */
+let big: TestLeague;
+let cy: Player;
 
 async function signUp(request: APIRequestContext, baseURL: string, label: string, inviteCode?: string) {
   const id = unique();
@@ -37,70 +44,84 @@ async function leaguelessPage(browser: Browser, baseURL: string, viewport: { wid
   return page;
 }
 
-/** The table row of `name`. */
-const rowOf = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
-
 /** The visible page. Text queries go through it. */
 const main = (page: Page) => page.getByRole("main");
 
-/**
- * On a phone, every row: other specs' leagues may push this spec's players
- * past the top 10. Waits for the table first, since the page streams in and
- * the Show all button comes with it, and for hydration, so the click lands.
- */
-async function showEveryRow(page: Page) {
-  await waitForHydration(page);
-  await expect(main(page).getByRole("table")).toBeVisible();
-  const showAll = main(page).getByRole("button", { name: /^Show all \d+ players$/ });
-  if ((await showAll.count()) === 0) return;
-  await showAll.click();
-  await expect(main(page).getByRole("button", { name: "Show top 10" })).toHaveAttribute("aria-expanded", "true");
+/** A league's section on /. */
+const sectionOf = (page: Page, of: TestLeague) => main(page).getByRole("region", { name: of.name });
+
+/** A section's rows as [rank, player], in order. */
+async function rowsOf(page: Page, of: TestLeague): Promise<string[][]> {
+  const rows = sectionOf(page, of).getByRole("table").getByRole("row").filter({ hasNot: page.getByRole("columnheader") });
+  await expect(rows.first()).toBeVisible();
+  return Promise.all((await rows.all()).map(async (row) => [(await row.getByRole("cell").first().innerText()).trim(), await row.getByRole("link").first().innerText()]));
 }
 
 test.beforeAll(async ({ playwright }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL!;
   const api = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL, ...ownNetwork() } });
-  league = await registerLeague("combined");
-  const admin = await signUp(api, baseURL, "admin", league.inviteCode);
-  await makeLeagueAdmin(admin.id, league.id);
   const id = unique();
-  const post = async <T,>(path: string, data: unknown): Promise<T> => {
-    const response = await api.post(`/backend/league/${league.id}${path}`, { data });
-    expect(response.status(), await response.text()).toBe(201);
-    return (await response.json()) as T;
+  const leagueWith = async (label: string) => {
+    const created = await registerLeague(label);
+    const admin = await signUp(api, baseURL, `${label}-admin`, created.inviteCode);
+    await makeLeagueAdmin(admin.id, created.id);
+    const post = async <T,>(path: string, data: unknown): Promise<T> => {
+      const response = await api.post(`/backend/league/${created.id}${path}`, { data });
+      expect(response.status(), await response.text()).toBe(201);
+      return (await response.json()) as T;
+    };
+    return { created, post };
   };
-  players = [await post<Player>("/players", { name: `E2E Combined Ada ${id}` }), await post<Player>("/players", { name: `E2E Combined Bo ${id}` })];
-  await post("/matches", { playerOneId: players[0].id, playerTwoId: players[1].id, winnerId: players[0].id, scores: [11, 4] });
+
+  const small = await leagueWith("combined");
+  league = small.created;
+  players = [await small.post<Player>("/players", { name: `E2E Combined Ada ${id}` }), await small.post<Player>("/players", { name: `E2E Combined Bo ${id}` })];
+  await small.post("/matches", { playerOneId: players[0].id, playerTwoId: players[1].id, winnerId: players[0].id, scores: [11, 4] });
+
+  const seven = await leagueWith("combined-big");
+  big = seven.created;
+  cy = await seven.post<Player>("/players", { name: `E2E Combined Cy ${id}` });
+  for (let i = 1; i <= 6; i++) {
+    const rival = await seven.post<Player>("/players", { name: `E2E Combined Rival ${i} ${id}` });
+    await seven.post("/matches", { playerOneId: cy.id, playerTwoId: rival.id, winnerId: cy.id, scores: [11, 6] });
+  }
   await api.dispose();
 });
 
 test.describe("combined Leaderboard", () => {
-  test("lists a league's players with a link to their league and to their insights there", async ({ page }) => {
+  test("has a section per league with its own #1, linking to the league's Leaderboard", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
-    await expect(main(page).getByText("Ratings are per league, so ranks across leagues don't compare.")).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "League" })).toBeVisible();
+    await expect(main(page).getByText("Ratings are per league, so ranks across leagues don't compare.")).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "League" })).toHaveCount(0);
 
     const [ada, bo] = players;
-    const row = rowOf(page, ada.name);
-    await expect(row.getByRole("link", { name: league.name })).toHaveAttribute("href", `/league/${league.id}`);
-    await expect(row.getByRole("link", { name: ada.name, exact: true })).toHaveAttribute("href", `/league/${league.id}/players/insights?player=${ada.id}`);
-    await expect(rowOf(page, bo.name)).toBeVisible();
+    expect(await rowsOf(page, league)).toEqual([
+      ["1", ada.name],
+      ["2", bo.name],
+    ]);
+    // Seven players: the top 5, Cy first, and the rest behind Show all.
+    const bigRows = await rowsOf(page, big);
+    expect(bigRows).toHaveLength(5);
+    expect(bigRows[0]).toEqual(["1", cy.name]);
+    await expect(sectionOf(page, big).getByRole("link", { name: "Show all 7 players" })).toHaveAttribute("href", `/league/${big.id}`);
+    await expect(sectionOf(page, league).getByRole("link", { name: /^Show all/ })).toHaveCount(0);
+
+    const section = sectionOf(page, league);
+    await expect(section.getByRole("link", { name: ada.name, exact: true })).toHaveAttribute("href", `/league/${league.id}/players/insights?player=${ada.id}`);
     // Signed out: no join entry.
     await expect(page.getByRole("region", { name: "Join a league" })).toHaveCount(0);
 
-    await row.getByRole("link", { name: league.name }).click();
+    await section.getByRole("link", { name: league.name }).click();
     await expect(page).toHaveURL(`/league/${league.id}`);
-    await expect(rowOf(page, ada.name)).toBeVisible();
-    // A league's own Leaderboard has no League column.
-    await expect(page.getByRole("columnheader", { name: "League" })).toHaveCount(0);
+    await expect(main(page).getByRole("link", { name: ada.name, exact: true })).toBeVisible();
   });
 
   test("the combined and a league's Leaderboard leave no hidden copy of the page", async ({ page }) => {
     // The account session loads while / is still streaming in (#386).
     await page.goto("/");
-    await expect(page.locator("#content #leaderboard-rankings")).toBeVisible();
+    await expect(page.locator("#content").getByRole("region", { name: league.name })).toBeVisible();
     await expectNoLeftoverStreamedCopy(page);
 
     await page.goto(`/league/${league.id}`);
@@ -108,15 +129,12 @@ test.describe("combined Leaderboard", () => {
     await expectNoLeftoverStreamedCopy(page);
   });
 
-  test("on a phone the league is under the name, without a column", async ({ page }) => {
+  test("on a phone each section has its own ranks, and the page passes axe", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await showEveryRow(page);
-    const row = rowOf(page, players[0].name);
-    // The League cell's link is still in the DOM, only hidden below `sm`.
-    await expect(row.getByText(league.name, { exact: true }).filter({ visible: true })).toHaveCount(1);
-    await expect(row.getByRole("link", { name: league.name })).toBeHidden();
-    await expect(page.getByRole("columnheader", { name: "League" })).toBeHidden();
+    await waitForHydration(page);
+    expect((await rowsOf(page, big))[0]).toEqual(["1", cy.name]);
+    await expect(sectionOf(page, big).getByRole("link", { name: "Show all 7 players" })).toBeVisible();
     await expectNoA11yViolations(page);
   });
 

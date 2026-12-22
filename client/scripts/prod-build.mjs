@@ -17,7 +17,8 @@
 //   starving each other into timeouts.
 // - Below-normal priority: a process that builds lowers itself first, so the
 //   build yields to the owner's apps (local-load.mjs).
-// - A second build with the `accounts` toggle on (accountsBuildEnv): NEXT_PUBLIC_*
+// - A second build with the `accounts` toggle on (accountsBuildEnv, with
+//   `groupedLeaderboard` too, as on previews): NEXT_PUBLIC_*
 //   is inlined at build time, so the account UI's e2e (playwright.accounts.config.ts)
 //   needs its own build, in .next-accounts with its own stamp and lock, served on
 //   the accounts port. The main build stays toggle-off, like production.
@@ -45,6 +46,8 @@ const HOLDERS = holdersDir(clientDir);
 export const accountsBuildEnv = (env = process.env) => ({
   ...env,
   NEXT_PUBLIC_TOGGLE_ACCOUNTS: "true",
+  // As on previews: All leagues grouped by league (#426).
+  NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD: "true",
   PONGHUB_DIST_DIR: ACCOUNTS_DIST_DIR,
 });
 

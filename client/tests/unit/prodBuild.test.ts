@@ -73,10 +73,11 @@ describe("fingerprint", () => {
 });
 
 describe("the accounts build", () => {
-  it("turns the accounts toggle on and builds into .next-accounts, keeping the rest of the env", () => {
+  it("turns the accounts toggle on (and All leagues grouped, as on previews) and builds into .next-accounts, keeping the rest of the env", () => {
     expect(accountsBuildEnv({ REDIS_URL: "redis://x" })).toEqual({
       REDIS_URL: "redis://x",
       NEXT_PUBLIC_TOGGLE_ACCOUNTS: "true",
+      NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD: "true",
       PONGHUB_DIST_DIR: ".next-accounts",
     });
   });

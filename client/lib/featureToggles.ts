@@ -60,6 +60,14 @@ const FEATURE_REGISTRY = {
       return process.env.NEXT_PUBLIC_TOGGLE_ACCOUNTS;
     },
   },
+  groupedLeaderboard: {
+    description:
+      "All leagues at / (accounts on) grouped by league (#426): each league's top 5 with its own ranks, your row and a link to its Leaderboard. Off: one table across leagues.",
+    defaultEnabled: false,
+    get envValue() {
+      return process.env.NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD;
+    },
+  },
 } satisfies Record<string, FeatureToggleDefinition>;
 
 const cache = new Map<FeatureToggleKey, boolean>();
