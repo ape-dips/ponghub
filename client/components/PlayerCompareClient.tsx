@@ -16,6 +16,8 @@ type PlayerCompareClientProps = {
   players: Player[];
   matches: Match[];
   mmrConfig?: MmrConfig;
+  /** The server's time (ms), so the last-7-days form reads the same on the server and in the browser. */
+  now: number;
   initialPlayerAId?: number;
   initialPlayerBId?: number;
   headToHead: HeadToHeadStats;
@@ -25,6 +27,7 @@ export default function PlayerCompareClient({
   players,
   matches,
   mmrConfig,
+  now,
   initialPlayerAId: playerAId,
   initialPlayerBId: playerBId,
   headToHead,
@@ -35,12 +38,12 @@ export default function PlayerCompareClient({
   const isMounted = useIsMounted();
 
   const insightsA = useMemo(
-    () => (playerAId != null ? computePlayerInsights(playerAId, players, matches, undefined, mmrConfig) : null),
-    [playerAId, players, matches, mmrConfig],
+    () => (playerAId != null ? computePlayerInsights(playerAId, players, matches, now, undefined, mmrConfig) : null),
+    [playerAId, players, matches, now, mmrConfig],
   );
   const insightsB = useMemo(
-    () => (playerBId != null ? computePlayerInsights(playerBId, players, matches, undefined, mmrConfig) : null),
-    [playerBId, players, matches, mmrConfig],
+    () => (playerBId != null ? computePlayerInsights(playerBId, players, matches, now, undefined, mmrConfig) : null),
+    [playerBId, players, matches, now, mmrConfig],
   );
 
   const choose = (key: "a" | "b") => (value: number | "") => {

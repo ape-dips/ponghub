@@ -23,6 +23,8 @@ type PlayerInsightsProps = {
   players: Player[];
   matches: Match[];
   mmrConfig?: MmrConfig;
+  /** The server's time (ms), so the last-7-days form reads the same on the server and in the browser. */
+  now: number;
   initialPlayerId?: number;
   initialHeadToHeadSort?: HeadToHeadSortKey;
 };
@@ -37,6 +39,7 @@ export default function PlayerInsights({
   players,
   matches,
   mmrConfig,
+  now,
   initialPlayerId,
   initialHeadToHeadSort,
 }: PlayerInsightsProps) {
@@ -84,9 +87,9 @@ export default function PlayerInsights({
   const insights = useMemo(
     () =>
       typeof selectedPlayerId === "number"
-        ? computePlayerInsights(selectedPlayerId, players, matches, selectedMatchups, mmrConfig)
+        ? computePlayerInsights(selectedPlayerId, players, matches, now, selectedMatchups, mmrConfig)
         : null,
-    [selectedPlayerId, players, matches, selectedMatchups, mmrConfig],
+    [selectedPlayerId, players, matches, selectedMatchups, now, mmrConfig],
   );
 
   if (players.length === 0) {

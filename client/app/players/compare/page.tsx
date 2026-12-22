@@ -64,6 +64,7 @@ export default async function PlayerComparePage({ params, searchParams }: PagePr
         players={players}
         matches={matches}
         mmrConfig={mmrConfig}
+        now={new Date().getTime()}
         initialPlayerAId={playerAId}
         initialPlayerBId={playerBId}
         headToHead={headToHead}

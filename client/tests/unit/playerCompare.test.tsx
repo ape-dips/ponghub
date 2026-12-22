@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
 
 afterEach(cleanup);
 
+const NOW = Date.parse("2026-02-02T12:00:00Z");
 const players = makePlayers("Ida", "Aksel", "Jørgen");
 const matches = [makeMatch({ id: 1, playerIds: [1, 2], winnerId: 1 })];
 const noHeadToHead = { aWins: 0, bWins: 0, total: 0 };
@@ -25,7 +26,7 @@ describe("PlayerCompareClient", () => {
   it("doesn't offer the player already picked on the other side", async () => {
     const user = userEvent.setup();
     render(
-      <PlayerCompareClient players={players} matches={matches} initialPlayerAId={1} initialPlayerBId={2} headToHead={{ totalMatches: 1, playerOneWins: 1, playerTwoWins: 0, playerOneWinRate: 1, playerTwoWinRate: 0, lastGame: null }} />,
+      <PlayerCompareClient now={NOW} players={players} matches={matches} initialPlayerAId={1} initialPlayerBId={2} headToHead={{ totalMatches: 1, playerOneWins: 1, playerTwoWins: 0, playerOneWinRate: 1, playerTwoWinRate: 0, lastGame: null }} />,
     );
 
     await user.click(screen.getByRole("combobox", { name: "Player B" }));
@@ -36,8 +37,8 @@ describe("PlayerCompareClient", () => {
 });
 
 describe("CompareTable", () => {
-  const a = computePlayerInsights(1, players, matches);
-  const b = computePlayerInsights(2, players, matches);
+  const a = computePlayerInsights(1, players, matches, NOW);
+  const b = computePlayerInsights(2, players, matches, NOW);
 
   it("tells screen readers which side leads a row, not just by colour", () => {
     render(<CompareTable a={a} b={b} headToHead={noHeadToHead} />);

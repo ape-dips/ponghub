@@ -202,6 +202,8 @@ export function computePlayerInsights(
   playerId: number,
   players: Player[],
   matches: Match[],
+  /** The time (ms) the "last 7 days" form counts back from. The server's, passed down, so the server's HTML and the browser's agree. */
+  now: number,
   matchups?: PlayerMatchup[],
   mmrConfig?: MmrConfig,
 ): PlayerInsights | null {
@@ -224,7 +226,6 @@ export function computePlayerInsights(
   const dayBuckets = Array.from({ length: 7 }, () => 0);
   const hourBuckets = Array.from({ length: 24 }, () => 0);
 
-  const now = Date.now();
   const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
   let recentWins = 0;
   let recentLosses = 0;
