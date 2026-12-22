@@ -7,9 +7,10 @@ import { isSiteAdmin } from "@/lib/server/accounts/siteAdmins";
 import { AccountStorage, type AuthAccount, type GroupRole, type UserRecord } from "@/lib/server/accounts/storage";
 import { GroupRegistry } from "@/lib/server/groupRegistry";
 import { PlayerLinkService } from "@/lib/server/accounts/playerLinks";
-import { BadRequestError, ConflictError, UnauthorizedError } from "@/lib/server/errors";
+import { ConflictError, UnauthorizedError } from "@/lib/server/errors";
 
-// Your own account (#324): what you can download about it and deleting it.
+// Your own account (#324): what you can download about it, and our part of
+// deleting it, which is Better Auth's deleteUser (#433, betterAuthDeletion.ts).
 // Renaming is in UserService (users.ts). Your sign-in methods (#361) are Better
 // Auth's own endpoints (list-accounts, link-social, unlink-account).
 
@@ -56,18 +57,13 @@ export async function requireAccount(request: Request): Promise<UserRecord> {
   return user;
 }
 
-/** Deletes a Better Auth user with their sessions and sign-in methods. */
-export type AuthUserDelete = (id: string) => Promise<void>;
-
 // Imported when it's used, like the lookup in storage.ts.
 const betterAuthUsers = () => import("@/lib/server/accounts/betterAuthUsers");
-const deleteFromBetterAuth: AuthUserDelete = async (id) => (await betterAuthUsers()).deleteAuthUser(id);
 
 export class SelfService {
   constructor(
     private readonly storage = new AccountStorage(),
     private readonly registry = new GroupRegistry(),
-    private readonly deleteAuthUser: AuthUserDelete = deleteFromBetterAuth,
   ) {}
 
   /** The account as data: never a password hash, token version or invite code. */
@@ -104,23 +100,31 @@ export class SelfService {
   }
 
   /**
-   * Deletes the account once `confirm` is its name. Refused (409) while it's
-   * the only admin of a league, or the site's last site admin. A Better Auth
-   * user goes first, with every session and sign-in method, then the record in
-   * Redis; if that fails, the record is a stale one that pages skip (#364).
+   * Throws 409 while the account is the only admin of a league, or the site's
+   * last site admin: Better Auth's beforeDelete (#433), so nothing is deleted.
    */
-  delete(userId: string, confirm: unknown): Promise<void> {
+  refuseDeletion(userId: string): Promise<void> {
     return this.storage.withWriteLock(async () => {
       const user = await this.storage.findUser(userId);
-      if (!user) throw new UnauthorizedError("Sign in to manage your account");
-      if (typeof confirm !== "string" || confirm.trim() !== user.name) {
-        throw new BadRequestError("Type your account name to confirm");
-      }
+      if (!user) return;
       await this.keepLeagueAdmins(user);
       if (await new SiteAdminService(this.storage, this.registry).isLastSiteAdmin(user)) {
         throw new ConflictError("Make someone else a site admin first");
       }
-      if (user.betterAuth) await this.deleteAuthUser(user.id);
+    });
+  }
+
+  /**
+   * Better Auth's afterDelete (#433): its user, sessions and sign-in methods are
+   * gone, so the record in Redis goes too, with every membership and its place in
+   * the stored site admins, all under the account lock. If this fails, the record
+   * is a stale one that pages skip (#364).
+   */
+  cleanUpDeleted(userId: string): Promise<void> {
+    return this.storage.withWriteLock(async () => {
+      // The stored record: findUser() is null once Better Auth's user is gone.
+      const user = await this.storage.findRecord(userId);
+      if (!user) return;
       await this.storage.deleteUser(user);
       // Their players stay in history but leave the Leaderboard (#332).
       await new PlayerLinkService(this.storage).hide(user, user.memberships.map((m) => m.groupId));

@@ -305,7 +305,7 @@ describe("leaving a league", () => {
     const henrik = await signedUp({ ...HENRIK, inviteCode: harstad.inviteCode }, "203.0.113.31");
 
     expect((await removeMember(lars, harstad.id, await userId(nora))).status).toBe(200);
-    expect((await henrik.send("DELETE", "/backend/auth/me", { confirm: "Henrik" })).status).toBe(204);
+    expect((await henrik.post("/backend/auth/delete-user", {})).status).toBe(200);
 
     expect((await players(harstad.id)).map((p) => [p.name, p.hidden])).toEqual([
       ["Nora", true],

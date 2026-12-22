@@ -32,7 +32,9 @@ const PUBLIC_WRITES = new Set([
   // Better Auth (#353): sign-up, sign-in, sign-out and the verification email. It checks
   // the Origin of every write itself and limits sign-up and sign-in per client IP
   // (betterAuthEmail.test.ts); the endpoints we don't use answer 404. Listing and
-  // disconnecting your sign-in methods (#361) need a session (signInMethods.test.ts).
+  // disconnecting your sign-in methods (#361) need a session (signInMethods.test.ts),
+  // and so does deleting your account (#433), with the password or a fresh session
+  // (deleteAccount.test.ts).
   "POST /backend/auth/[...all]",
 ]);
 // Reads that need a token.
@@ -102,10 +104,10 @@ const ACCOUNT_WRITES = new Set([
   // Unlinking it (#343), the same checks.
   "DELETE /backend/leagues/[league]/members/[userId]/player",
   "DELETE /backend/leagues/[league]/members/[userId]",
-  // Your own account (#324): rename, delete (accountSelfService.test.ts). Your sign-in
-  // methods (#361) are Better Auth's, in the catch-all above (signInMethods.test.ts).
+  // Your own account (#324): rename (accountSelfService.test.ts). Your sign-in
+  // methods (#361) and deleting the account (#433) are Better Auth's, in the
+  // catch-all above (signInMethods.test.ts, deleteAccount.test.ts).
   "PATCH /backend/auth/me",
-  "DELETE /backend/auth/me",
 ]);
 const SITE_ADMIN_WRITES = new Set([...SITE_ADMIN_ROUTES].filter((label) => !label.startsWith("GET ")));
 

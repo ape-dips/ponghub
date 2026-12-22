@@ -130,8 +130,8 @@ test.describe("settings, desktop", () => {
     await expect(leave).toHaveAccessibleDescription("You're its only admin. Make someone else admin before you leave.");
   });
 
-  test("privacy: delete account needs the name typed, then signs out", async ({ page, baseURL }) => {
-    const account = await signUp(page, baseURL!, "delete");
+  test("privacy: delete account needs the password, refuses a wrong one, then signs out", async ({ page, baseURL }) => {
+    await signUp(page, baseURL!, "delete");
     await page.goto("/settings/privacy");
     const privacy = section(page, "Privacy");
     await expect(privacy.getByRole("link", { name: "Download" })).toHaveAttribute("href", "/backend/auth/me/export");
@@ -141,10 +141,17 @@ test.describe("settings, desktop", () => {
     // Playwright won't click an aria-disabled button; a keyboard user can still press it.
     await remove.focus();
     await page.keyboard.press("Enter");
-    const confirm = privacy.getByLabel(`Type ${account.name} to confirm`);
-    await expect(confirm).toBeFocused();
-    await confirm.fill(account.name);
-    await expect(remove).not.toHaveAttribute("aria-disabled");
+    const password = privacy.getByLabel("Password", { exact: true });
+    await expect(password).toBeFocused();
+    await expect(password).toHaveAttribute("type", "password");
+
+    await password.fill(`${PASSWORD}x`);
+    await remove.click();
+    await expect(password).toHaveAccessibleDescription("Wrong password");
+    await expect(password).toBeFocused();
+    await expectNoA11yViolations(page);
+
+    await password.fill(PASSWORD);
     await remove.click();
     await expectToast(page, "Account deleted");
     await expect(page).toHaveURL(/\/$/);

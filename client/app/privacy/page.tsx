@@ -97,7 +97,10 @@ export default function PrivacyPage() {
         </Section>
 
         <Section id="delete" title="Delete your account">
-          <p>Open Settings from the account menu, then Privacy. Download your data gives you a copy as a file. Delete account removes:</p>
+          <p>
+            Open Settings from the account menu, then Privacy. Download your data gives you a copy as a file. Delete account asks for your
+            password, or, if you sign in without one, that you signed in within the last day. It removes:
+          </p>
           <ul className={LIST}>
             <li>Your email address, password hash and sign-in methods.</li>
             <li>Every session, so you are signed out everywhere.</li>

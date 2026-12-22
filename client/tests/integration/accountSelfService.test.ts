@@ -1,31 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { SHARED_SECRET } from "./harness/api";
 import { NORA, browser } from "./harness/accounts";
-import { createLeague, members, setRole, siteAdmin, signedUp, userId } from "./harness/leagues";
+import { createLeague, siteAdmin, signedUp, userId } from "./harness/leagues";
 import { resetFeatureToggleCache } from "@/lib/featureToggles";
 
-// Your own account (#324): change your name, download your data, delete the
-// account. Same checks as the other account routes: toggle
-// (404), session (401), same origin for writes (403).
+// Your own account (#324): change your name, download your data. Same checks as
+// the other account routes: toggle (404), session (401), same origin for writes
+// (403). Deleting it is Better Auth's (#433, deleteAccount.test.ts).
 
 type Browser = ReturnType<typeof browser>;
 type ErrorBody = { error?: string };
 
 const rename = (who: Browser, name: unknown) => who.send<{ user?: { name: string } } & ErrorBody>("PATCH", "/backend/auth/me", { name });
 const exportData = (who: Browser) => who.get<Record<string, unknown> & ErrorBody>("/backend/auth/me/export");
-const deleteAccount = (who: Browser, confirm: unknown) => who.send<ErrorBody>("DELETE", "/backend/auth/me", { confirm });
 
 describe("while the accounts toggle is off (production)", () => {
   it.each([
     ["PATCH", "/backend/auth/me"],
-    ["DELETE", "/backend/auth/me"],
     ["GET", "/backend/auth/me/export"],
   ] as const)("%s %s doesn't exist", async (method, path) => {
     const nora = await signedUp(NORA);
     vi.stubEnv("NEXT_PUBLIC_TOGGLE_ACCOUNTS", "");
     resetFeatureToggleCache();
 
-    const res = await nora.send(method, path, { name: "Nora B", confirm: "Nora" });
+    const res = await nora.send(method, path, { name: "Nora B" });
 
     expect(res.status).toBe(404);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -35,18 +33,16 @@ describe("while the accounts toggle is off (production)", () => {
 describe("checks every self-service route makes", () => {
   it.each([
     ["PATCH", "/backend/auth/me"],
-    ["DELETE", "/backend/auth/me"],
     ["GET", "/backend/auth/me/export"],
   ] as const)("%s %s needs a session", async (method, path) => {
-    expect((await browser().send(method, path, { name: "Nora B", confirm: "Nora" })).status).toBe(401);
+    expect((await browser().send(method, path, { name: "Nora B" })).status).toBe(401);
   });
 
   it.each([
     ["PATCH", "/backend/auth/me"],
-    ["DELETE", "/backend/auth/me"],
   ] as const)("%s %s refuses a request from another site", async (method, path) => {
     const nora = await signedUp(NORA);
-    const res = await nora.send(method, path, { name: "Nora B", confirm: "Nora" }, { Origin: "https://evil.test" });
+    const res = await nora.send(method, path, { name: "Nora B" }, { Origin: "https://evil.test" });
     expect(res.status).toBe(403);
     expect((await nora.session()).body.user?.name).toBe("Nora");
   });
@@ -106,94 +102,5 @@ describe("GET /backend/auth/me/export", () => {
       ],
     });
     expect(JSON.stringify(res.body)).not.toMatch(/argon2|passwordHash|tokenVersion|inviteCode/);
-  });
-});
-
-describe("DELETE /backend/auth/me", () => {
-  it("deletes the account, its memberships and the session", async () => {
-    const lars = await siteAdmin();
-    const harstad = await createLeague(lars);
-    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
-    const noraId = await userId(nora);
-
-    const res = await deleteAccount(nora, "Nora");
-
-    expect(res.status).toBe(204);
-    expect((await nora.session()).body.user).toBeNull();
-    expect((await members(lars, harstad.id)).body.members!.map((m) => m.userId)).toEqual([await userId(lars)]);
-    expect((await browser().signIn()).status).toBe(401);
-    // The email is free again.
-    expect((await browser({ ip: "203.0.113.50" }).signUp()).body.user).toMatchObject({ email: NORA.email });
-    expect((await lars.get<{ accounts?: { id: string }[] }>("/backend/admin/accounts")).body.accounts!.map((a) => a.id)).not.toContain(noraId);
-  });
-
-  it("ends every session of the account, not only this browser's", async () => {
-    await signedUp(NORA);
-    const laptop = browser({ ip: "203.0.113.51" });
-    await laptop.signIn();
-    const phone = browser({ ip: "203.0.113.52" });
-    await phone.signIn();
-
-    expect((await deleteAccount(phone, "Nora")).status).toBe(204);
-    expect((await laptop.session()).body.user).toBeNull();
-  });
-
-  it("needs your account name to confirm: 400 otherwise", async () => {
-    const nora = await signedUp(NORA);
-
-    for (const confirm of ["nora", "Nor", "", undefined]) {
-      const res = await deleteAccount(nora, confirm);
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe("Type your account name to confirm");
-    }
-    expect((await nora.session()).body.user?.name).toBe("Nora");
-  });
-
-  it("refuses to delete the only admin of a league: 409 naming it", async () => {
-    const lars = await siteAdmin();
-    await createLeague(lars, { name: "Harstad" });
-    vi.stubEnv("PONGHUB_SITE_ADMINS", "");
-
-    const res = await deleteAccount(lars, "Lars");
-
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe("Make someone else admin of Harstad first");
-    expect((await lars.session()).body.user?.name).toBe("Lars");
-  });
-
-  it("deletes a league admin once the league has another admin", async () => {
-    const lars = await siteAdmin();
-    const harstad = await createLeague(lars);
-    const nora = await signedUp({ ...NORA, inviteCode: harstad.inviteCode });
-    await setRole(lars, harstad.id, await userId(nora), "admin");
-    // Not a site admin, so this is only about Harstad's admins.
-    vi.stubEnv("PONGHUB_SITE_ADMINS", "");
-
-    expect((await deleteAccount(lars, "Lars")).status).toBe(204);
-    expect((await members(nora, harstad.id)).body.members!.map((m) => m.name)).toEqual(["Nora"]);
-  });
-
-  it("removes a stored site admin from the list with the account", async () => {
-    const lars = await siteAdmin();
-    const nora = await signedUp(NORA, "203.0.113.53");
-    const noraId = await userId(nora);
-    await lars.post("/backend/admin/site-admins", { userId: noraId });
-
-    expect((await deleteAccount(nora, "Nora")).status).toBe(204);
-    const list = await lars.get<{ siteAdmins?: { userId: string }[] }>("/backend/admin/site-admins");
-    expect(list.body.siteAdmins!.map((a) => a.userId)).toEqual([await userId(lars)]);
-  });
-
-  it("refuses to delete the last site admin: 409", async () => {
-    const lars = await siteAdmin();
-    const nora = await signedUp(NORA, "203.0.113.54");
-    await lars.post("/backend/admin/site-admins", { userId: await userId(nora) });
-    // The env lists nobody now: Nora is the only site admin left.
-    vi.stubEnv("PONGHUB_SITE_ADMINS", "");
-
-    const res = await deleteAccount(nora, "Nora");
-
-    expect(res.status).toBe(409);
-    expect(res.body.error).toBe("Make someone else a site admin first");
   });
 });
