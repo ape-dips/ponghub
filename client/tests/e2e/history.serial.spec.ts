@@ -22,6 +22,24 @@ test.describe("match history", () => {
     await expect(rowWinner(historyRows(page).first())).toHaveText(winner.name);
   });
 
+  test("matches sit under a heading for their day and a row shows only the time (#434)", async ({
+    page,
+    players,
+    record,
+  }) => {
+    const [a, b] = players;
+    await record(a, b, [11, 9]);
+    await page.goto("/history");
+    await filterBy(page, "Player", a);
+
+    const today = page.getByRole("heading", { level: 2, name: "Today" });
+    await expect(today).toBeVisible();
+    const row = page.getByRole("list", { name: "Matches, Today" }).getByRole("listitem").first();
+    await expect(row).toHaveText(new RegExp(`^${a.name} 11-9 ${b.name} \\d{2}:\\d{2}$`));
+    // The whole date stays one hover away.
+    await expect(row.locator("time")).toHaveAttribute("title", /^\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}$/);
+  });
+
   test("filtering by player, then opponent, narrows the list; Clear filters restores it", async ({
     page,
     players,

@@ -18,6 +18,8 @@ import { readErrorMessage } from "@/lib/responseError";
 type MatchHistoryManagerProps = {
   initialMatches: Match[];
   players: Player[];
+  /** The server's time, for the day headings. */
+  now: number;
 };
 
 /** A refused edit: says why in a toast and saves nothing. */
@@ -29,6 +31,7 @@ const refuse = (title: string, description?: string) => {
 export default function MatchHistoryManager({
   initialMatches,
   players,
+  now,
 }: MatchHistoryManagerProps) {
   const api = useLeagueApi();
   const [matches, setMatches] = useState<Match[]>(initialMatches);
@@ -362,6 +365,7 @@ export default function MatchHistoryManager({
         <MatchHistoryList
           key={`${filterPlayerOneId}-${filterPlayerTwoId}-${dayFilter}`}
           matches={filteredMatches}
+          now={now}
           playerIndex={playerIndex}
           sortedPlayers={sortedPlayers}
           editingMatchId={editingMatchId}
