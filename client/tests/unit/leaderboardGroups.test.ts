@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE_TOP, leagueSections, type LeagueBoard } from "@/lib/leaderboardGroups";
+import { LEAGUE_TOP, boardsToShow, leagueSections, type LeagueBoard } from "@/lib/leaderboardGroups";
 import type { LeaderboardRowData } from "@/lib/leaderboardRows";
 
 // All leagues grouped by league (#426): each league's own ranks, its top 5 and
@@ -35,6 +35,7 @@ function board(league: { id: string; name: string }, count: number): LeagueBoard
     league: { ...league, mmrConfig: null },
     rows: Array.from({ length: count }, (_, i) => row(i + 1, i + 1, league)),
     hiddenCount: 0,
+    seasonStatus: null,
   };
 }
 
@@ -87,5 +88,35 @@ describe("leagueSections", () => {
     // A league you're in without a player yet still counts as yours.
     const yours = [{ leagueId: BERGEN.id, playerId: 1 }, { leagueId: OSLO.id }];
     expect(leagueSections(boards, yours).map((s) => s.league.id)).toEqual([OSLO.id, BERGEN.id, TROMSO.id]);
+  });
+});
+
+describe("boardsToShow", () => {
+  const boards = [board(TROMSO, 2), board(OSLO, 2), board(BERGEN, 2)];
+  const ids = (shown: LeagueBoard[]) => shown.map((b) => b.league.id);
+
+  it("shows every league signed out", () => {
+    expect(ids(boardsToShow(boards, null))).toEqual([TROMSO.id, OSLO.id, BERGEN.id]);
+  });
+
+  it("shows every league to someone signed in but in none", () => {
+    expect(ids(boardsToShow(boards, []))).toEqual([TROMSO.id, OSLO.id, BERGEN.id]);
+  });
+
+  it("shows only the league of someone in one", () => {
+    expect(ids(boardsToShow(boards, [{ leagueId: OSLO.id, playerId: 1 }]))).toEqual([OSLO.id]);
+  });
+
+  it("shows only your leagues, in their order, to someone in two", () => {
+    const yours = [{ leagueId: BERGEN.id }, { leagueId: TROMSO.id, playerId: 2 }];
+    expect(ids(boardsToShow(boards, yours))).toEqual([TROMSO.id, BERGEN.id]);
+  });
+
+  it("shows every league when none of your leagues is listed", () => {
+    expect(ids(boardsToShow(boards, [{ leagueId: "gone", playerId: 1 }]))).toEqual([TROMSO.id, OSLO.id, BERGEN.id]);
+  });
+
+  it("keeps the one league there is, whoever looks", () => {
+    expect(ids(boardsToShow([board(TROMSO, 2)], null))).toEqual([TROMSO.id]);
   });
 });

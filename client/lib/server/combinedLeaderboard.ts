@@ -5,6 +5,7 @@ import { groupRef } from "@/lib/server/groups";
 import { getServices } from "@/lib/server/services/factory";
 import { rankByRating } from "@/lib/leaderboardRanks";
 import { leagueLeaderboard, seasonWinsByPlayer } from "@/lib/leaderboardSeason";
+import { seasonStatus } from "@/lib/seasonStatus";
 import { leaderboardRowKey, type CombinedLeague, type LeaderboardRowData } from "@/lib/leaderboardRows";
 import type { LeagueRows } from "@/lib/leaderboardGroups";
 
@@ -25,7 +26,7 @@ export type CombinedLeaderboard = {
  * (leagueLeaderboard), from its own namespace, then tagged with the league and
  * ranked together. Leagues don't play each other, so the combined order is only
  * for fun; ratings are never mixed. `boards` keeps each league's rows with their
- * own ranks, for All leagues grouped by league (#426).
+ * own ranks, for All leagues grouped by league (#426), with the league's season status for when it's shown alone (#476).
  */
 export async function combinedLeaderboard(now = Date.now()): Promise<CombinedLeaderboard> {
   const records = await new GroupRegistry().list();
@@ -33,8 +34,9 @@ export async function combinedLeaderboard(now = Date.now()): Promise<CombinedLea
     records.map(async (record) => {
       const { playerService, matchService, seasonsService, tournamentService } = await getServices(groupRef(record.id));
       const season = seasonsService.getActiveSeason();
+      const players = playerService.listPlayers();
       const { rows, mmrConfig } = leagueLeaderboard({
-        players: playerService.listPlayers(),
+        players,
         matches: matchService.listMatches(),
         season,
         tournaments: tournamentService.listTournaments(),
@@ -45,6 +47,8 @@ export async function combinedLeaderboard(now = Date.now()): Promise<CombinedLea
       return {
         league: { ...league, mmrConfig: mmrConfig ?? null },
         rows: rows.map((row) => ({ ...row, league })),
+        // The line above the table when All leagues shows this league alone (#476).
+        status: seasonStatus(season ?? null, rows[0] ?? null, Object.fromEntries(players.map((p) => [p.id, p.name]))),
         wins: rows.flatMap((row) => (wins[row.id] ? [[leaderboardRowKey({ id: row.id, league }), wins[row.id]] as const] : [])),
       };
     }),
@@ -52,7 +56,7 @@ export async function combinedLeaderboard(now = Date.now()): Promise<CombinedLea
   return {
     rows: rankByRating(perLeague.flatMap((l) => l.rows)),
     leagues: perLeague.map((l) => l.league),
-    boards: perLeague.map((l) => ({ league: l.league, rows: l.rows })),
+    boards: perLeague.map((l) => ({ league: l.league, rows: l.rows, seasonStatus: l.status })),
     seasonWins: Object.fromEntries(perLeague.flatMap((l) => l.wins)),
   };
 }
