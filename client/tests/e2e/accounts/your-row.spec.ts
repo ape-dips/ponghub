@@ -6,6 +6,7 @@ import { waitForHydration } from "../support/hydration";
 import { makeLeagueAdmin, registerLeague, type TestLeague } from "../support/leagues";
 import { ownNetwork } from "./network";
 import { testPassword } from "../../fixtures/passwords";
+import { SHOW_ALL_COOKIE } from "@/lib/leaderboardShowAll";
 
 // Your own row on the Leaderboard (#312), with the `accounts` toggle on: an
 // account whose player is in the league sees that row tinted and marked "You",
@@ -103,21 +104,21 @@ test.describe("your own row", () => {
     await page.close();
   });
 
-  test("is the account's row after its league's top 5 on the combined Leaderboard, on a phone too", async () => {
+  test("is the account's row on All leagues, which is its one league's Leaderboard, on a phone too", async () => {
+    // The earlier test saved Show all for this device (#427).
+    await memberContext.clearCookies({ name: SHOW_ALL_COOKIE });
     const page = await memberContext.newPage();
     await page.setViewportSize(PHONE);
     await page.goto("/");
-    // Grouped by league (#426): the league's section, its top 5 and then you, #15 in that league.
-    const section = page.getByRole("main").getByRole("region", { name: league.name });
-    const rows = section.getByRole("row").filter({ hasNot: page.getByRole("columnheader") });
-    await expect(rows).toHaveCount(6);
-    const mine = rows.last();
-    await expect(mine).toContainText(memberName);
-    await expect(mine).toHaveAttribute("aria-current", "true");
-    await expect(mine.getByRole("cell").first()).toHaveText("15");
-    await expect(mine.getByText("You", { exact: true })).toBeVisible();
-    await expect(section.locator("tr[aria-current='true']")).toHaveCount(1);
-    await expect(section.getByRole("link", { name: "Show all 15 players" })).toBeVisible();
+    // In one league (#476): its full Leaderboard, the top 10 and then you, #15, with Show all.
+    await expect(page.getByTestId("league-name")).toHaveText(league.name);
+    await expect(yourRow(page)).toHaveCount(1);
+    await expect(bodyRows(page)).toHaveCount(11);
+    await expect(bodyRows(page).last()).toHaveAttribute("aria-current", "true");
+    await expect(bodyRows(page).last().getByRole("cell").first()).toHaveText("15");
+    await expect(bodyRows(page).last().getByText("You", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Show all 15 players" }).click();
+    await expect(bodyRows(page)).toHaveCount(15);
     await page.close();
   });
 

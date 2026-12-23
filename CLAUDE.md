@@ -258,7 +258,7 @@ PONGHUB_CHANGELOG_FILE=   # Tests only: show this JSON file on What's New instea
 PONGHUB_FAKE_PWNED_PASSWORDS=  # Tests only: 1 makes the accounts e2e server answer Have I Been Pwned itself, with `password1234` as the only leaked password (set by scripts/e2e-server.mjs)
 PONGHUB_MAIL_OUTBOX=      # Tests only: without RESEND_API_KEY, also add each account email's {to, subject, url} to this file as a JSON line (the accounts e2e server sets it, tests/e2e/accounts/email.ts reads it)
 NEXT_PUBLIC_TOGGLE_ACCOUNTS=  # true: user accounts (#257). Leave unset in production until the epic ships
-NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD=  # true: / with accounts on groups All leagues by league, each with its own ranks (#426). On in previews (.env.vercel.preview) and the accounts e2e build, unset in production
+NEXT_PUBLIC_TOGGLE_GROUPED_LEADERBOARD=  # true: / with accounts on groups All leagues by league, each with its own ranks (#426), only your leagues once you're in one, and one league as its full Leaderboard (#476). On in previews (.env.vercel.preview) and the accounts e2e build, unset in production
 PONGHUB_SITE_ADMINS=      # Always site admins (create leagues, act in any league), next to the ones added in the UI (#324): "user:<account id>,github:<numeric id>". Never emails
 PONGHUB_BACKUP_TOKEN=     # Bearer token for GET /backend/admin/export only (nightly backup); 32+ random characters, also a GitHub secret
 

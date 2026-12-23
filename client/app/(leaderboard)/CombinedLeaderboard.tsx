@@ -23,12 +23,13 @@ export default async function CombinedLeaderboard({ searchParams }: { searchPara
   if (isFeatureEnabled("groupedLeaderboard")) {
     return (
       <GroupedLeaderboard
-        boards={boards.map((board) => ({ league: board.league, ...filterLeaderboard(board.rows, display.filters, filter) }))}
+        boards={boards.map((board) => ({ league: board.league, seasonStatus: board.seasonStatus, ...filterLeaderboard(board.rows, display.filters, filter) }))}
         leaderboardTotalsVisible={display.leaderboardTotalsVisible}
         placementRulesActive={display.placementRulesActive}
         streakThreshold={display.streakThreshold}
         lastPlayedCutoff={display.lastPlayedCutoff}
         seasonWins={seasonWins}
+        showAllOnPhones={display.showAllOnPhones}
         aboveTable={<JoinLeaguePrompt />}
       />
     );

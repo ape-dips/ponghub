@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useSignedInUser } from "@/components/auth/AccountContext";
-import { leagueSections, type LeagueBoard, type LeagueSection } from "@/lib/leaderboardGroups";
+import { boardsToShow, leagueSections, type LeagueBoard, type LeagueSection } from "@/lib/leaderboardGroups";
 import { leagueHref } from "@/lib/leaguePaths";
 import { yourLastMatch } from "@/lib/leaderboardYou";
 import LeaderboardSettings from "../LeaderboardSettings";
 import PageWrapper from "../PageWrapper";
 import HiddenPlayers from "./HiddenPlayers";
 import LastMatchNote from "./LastMatchNote";
+import { LeaderboardBoard } from "./LeaderboardClient";
 import LeaderboardKey from "./LeaderboardKey";
 import LeaderboardTable from "./LeaderboardTable";
 import { useYourRowKeys } from "./useYouInView";
@@ -24,6 +25,8 @@ type GroupedLeaderboardProps = {
   lastPlayedCutoff: number;
   /** Past seasons won, by row key (leaderboardRowKey). */
   seasonWins: Record<string, number[]>;
+  /** Phones show every row, as this device's saved choice (#427): used when one league is shown alone. */
+  showAllOnPhones?: boolean;
   /** The join entry for someone in no league. */
   aboveTable?: ReactNode;
 };
@@ -83,20 +86,17 @@ function LeagueTable({ section, yours, ...display }: SectionProps) {
   );
 }
 
-/**
- * All leagues at `/` grouped by league (#426, behind the groupedLeaderboard
- * toggle): a section per league with its own ranks, so nothing compares
- * players across leagues. Your leagues come first once the session has loaded.
- */
-export default function GroupedLeaderboard({ boards, aboveTable, placementRulesActive, ...display }: GroupedLeaderboardProps) {
-  const user = useSignedInUser();
-  const yours = useYourRowKeys(true);
-  const sections = leagueSections(boards, user?.memberships ?? null);
-  const hiddenCount = boards.reduce((sum, board) => sum + board.hiddenCount, 0);
-  const shownCount = boards.reduce((sum, board) => sum + board.rows.length, 0);
+type SectionsProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "showAllOnPhones"> & {
+  sections: LeagueSection[];
+  yours: ReadonlySet<string>;
+  hiddenCount: number;
+  shownCount: number;
+};
+
+/** The settings and a section per league. */
+function LeagueSections({ sections, yours, hiddenCount, shownCount, placementRulesActive, ...display }: SectionsProps) {
   return (
-    <PageWrapper title="Leaderboard" className="max-w-6xl">
-      {aboveTable}
+    <>
       {/* The settings sit right above the leagues they filter, not in a row of their own. */}
       <div className="flex flex-col gap-2">
         <div className="flex min-h-11 items-center gap-2">
@@ -114,6 +114,54 @@ export default function GroupedLeaderboard({ boards, aboveTable, placementRulesA
         </div>
       </div>
       {shownCount > 0 ? <LeaderboardKey /> : null}
+    </>
+  );
+}
+
+/**
+ * All leagues at `/` grouped by league (#426, behind the groupedLeaderboard
+ * toggle): a section per league with its own ranks, so nothing compares
+ * players across leagues. Once the session has loaded, someone in a league sees
+ * only their leagues (#476). When that is one league, or only one exists, it's
+ * that league's full Leaderboard, as at its own URL, without the recent matches
+ * beside it.
+ */
+export default function GroupedLeaderboard({ boards: allBoards, aboveTable, placementRulesActive, showAllOnPhones, ...display }: GroupedLeaderboardProps) {
+  const user = useSignedInUser();
+  const yours = useYourRowKeys(true);
+  const boards = boardsToShow(allBoards, user?.memberships ?? null);
+  const sections = leagueSections(boards, user?.memberships ?? null);
+  const hiddenCount = boards.reduce((sum, board) => sum + board.hiddenCount, 0);
+  const shownCount = boards.reduce((sum, board) => sum + board.rows.length, 0);
+  // The page and what's above the table stay the same elements when the session narrows All leagues to one league, so the join entry keeps its state.
+  const sole = boards.length === 1 ? boards[0] : null;
+  return (
+    <PageWrapper title="Leaderboard" leagueName={sole?.league.name} className="max-w-6xl">
+      {aboveTable}
+      {sole ? (
+        <LeaderboardBoard
+          tableRows={sole.rows}
+          hiddenCount={sole.hiddenCount}
+          seasonStatus={sole.seasonStatus}
+          leaderboardTotalsVisible={display.leaderboardTotalsVisible}
+          placementRulesActive={placementRulesActive}
+          streakThreshold={display.streakThreshold}
+          lastPlayedCutoff={display.lastPlayedCutoff}
+          seasonWinsByPlayerId={display.seasonWins}
+          showAllOnPhones={showAllOnPhones}
+          leagues={[sole.league]}
+          soleLeague
+        />
+      ) : (
+        <LeagueSections
+          sections={sections}
+          yours={yours}
+          hiddenCount={hiddenCount}
+          shownCount={shownCount}
+          placementRulesActive={placementRulesActive}
+          {...display}
+        />
+      )}
     </PageWrapper>
   );
 }

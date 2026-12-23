@@ -11,7 +11,8 @@ import { testPassword } from "../../fixtures/passwords";
 // The combined Leaderboard at / (#333), with the `accounts` toggle on, and
 // grouped by league as on previews (`groupedLeaderboard`, #426): a section per
 // league with its own ranks and a link to its Leaderboard, and for someone
-// signed in but in no league, the invite code field above it. Other specs add
+// signed in but in no league, the invite code field above it. Someone in
+// leagues sees only theirs (#476), and one league as its full Leaderboard. Other specs add
 // leagues and players too, so this one finds its own sections by their unique
 // names. Toggle off (one table with a League column) is unit-tested in
 // tests/unit/combinedLeaderboardPage.test.tsx.
@@ -41,6 +42,19 @@ async function leaguelessPage(browser: Browser, baseURL: string, viewport: { wid
   const context = await browser.newContext({ baseURL, viewport, extraHTTPHeaders: ownNetwork() });
   const page = await context.newPage();
   await signUp(page.request, baseURL, "nobody");
+  return page;
+}
+
+/** A browser signed in as a new account that joined these leagues with their invite codes. */
+async function memberPage(browser: Browser, baseURL: string, viewport: { width: number; height: number }, ...leagues: TestLeague[]): Promise<Page> {
+  const context = await browser.newContext({ baseURL, viewport, extraHTTPHeaders: ownNetwork() });
+  const page = await context.newPage();
+  const [first, ...rest] = leagues;
+  await signUp(page.request, baseURL, "member", first.inviteCode);
+  for (const other of rest) {
+    const joined = await page.request.post("/backend/leagues/join", { data: { code: other.inviteCode }, headers: { Origin: baseURL } });
+    expect(joined.status(), await joined.text()).toBe(200);
+  }
   return page;
 }
 
@@ -170,6 +184,42 @@ test.describe("combined Leaderboard", () => {
     await page.getByRole("banner").getByRole("button", { name: `${league.name}: switch league` }).click();
     await page.getByRole("menuitem", { name: "All leagues" }).click();
     await expect(page).toHaveURL(/\/$/);
+    await page.context().close();
+  });
+
+  test("someone in one league sees its full Leaderboard, not the top 5", async ({ browser, baseURL }) => {
+    const page = await memberPage(browser, baseURL!, { width: 1280, height: 900 }, big);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Leaderboard" })).toBeVisible();
+    await expect(page.getByTestId("league-name")).toHaveText(big.name);
+    // All seven players in one table, no card with a Show all, no League column, nobody from other leagues.
+    const rows = main(page).locator("#leaderboard-rankings").getByRole("row").filter({ hasNot: page.getByRole("columnheader") });
+    await expect(rows).toHaveCount(7);
+    await expect(rows.first()).toContainText(cy.name);
+    await expect(main(page).getByRole("link", { name: /^Show all/ })).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "League" })).toHaveCount(0);
+    await expect(sectionOf(page, league)).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Join a league" })).toHaveCount(0);
+    await expectNoA11yViolations(page);
+    await page.context().close();
+  });
+
+  test("someone in two leagues sees only those two, each a section", async ({ browser, baseURL }) => {
+    const page = await memberPage(browser, baseURL!, { width: 1280, height: 900 }, league, big);
+    await page.goto("/");
+    await expect(sectionOf(page, league)).toBeVisible();
+    await expect(sectionOf(page, big)).toBeVisible();
+    // Other specs' leagues are left out: only the two sections have a league heading.
+    await expect(main(page).locator("section[aria-labelledby^='league-']")).toHaveCount(2);
+    await page.context().close();
+  });
+
+  test("on a phone one league's Leaderboard fits and passes axe", async ({ browser, baseURL }) => {
+    const page = await memberPage(browser, baseURL!, { width: 390, height: 844 }, big);
+    await page.goto("/");
+    await expect(page.getByTestId("league-name")).toHaveText(big.name);
+    await expect(main(page).locator("#leaderboard-rankings").getByRole("row").filter({ hasNot: page.getByRole("columnheader") })).toHaveCount(7);
+    await expectNoA11yViolations(page);
     await page.context().close();
   });
 

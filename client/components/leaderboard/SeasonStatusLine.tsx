@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import type { SeasonStatus } from "@/lib/seasonStatus";
 import { useLeagueHref } from "@/components/league/useLeague";
+import { leagueHref } from "@/lib/leaguePaths";
 
 /** Digits in the stats face, words in the body face: "10 days left". */
 function WithNumbers({ text }: { text: string }) {
@@ -21,9 +22,11 @@ function WithNumbers({ text }: { text: string }) {
 /** Links here get the keyboard focus ring from docs/design-principles.md (Keyboard). */
 const linkFocus = "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** Which season and the time left in it or, once it's over, who won it. Plain text, not a chip. */
-export default function SeasonStatusLine({ status }: { status: SeasonStatus | null }) {
-  const toHref = useLeagueHref();
+/** Which season and the time left in it or, once it's over, who won it. Plain text, not a chip. `leagueId`: the league, when the page isn't its own URL. */
+export default function SeasonStatusLine({ status, leagueId }: { status: SeasonStatus | null; leagueId?: string }) {
+  const toCurrent = useLeagueHref();
+  // All leagues showing one league (#476) isn't at that league's URL, so its links name the league.
+  const toHref = (href: string) => (leagueId === undefined ? toCurrent(href) : leagueHref(leagueId, href));
   if (!status) return null;
   if (status.kind === "countdown") {
     return (
