@@ -204,6 +204,24 @@ test.describe("combined Leaderboard", () => {
     await page.context().close();
   });
 
+  test("the server's HTML already has only your league, before the browser loads anything", async ({ browser, baseURL }) => {
+    const page = await memberPage(browser, baseURL!, { width: 1280, height: 900 }, big);
+    const html = await (await page.context().request.get("/")).text();
+    expect(html).toContain('data-testid="league-name"');
+    expect(html).toContain('id="leaderboard-rankings"');
+    expect(html).toContain(cy.name);
+    // Another league's section, and the cards' Show all, aren't in the markup.
+    expect(html).not.toContain(`league-${league.id}-heading`);
+    expect(html).not.toContain(`league-${big.id}-heading`);
+    // Signed out gets every league, as before.
+    const visitorContext = await browser.newContext({ baseURL, extraHTTPHeaders: ownNetwork() });
+    const visitorHtml = await (await visitorContext.request.get("/")).text();
+    await visitorContext.close();
+    expect(visitorHtml).toContain(`league-${league.id}-heading`);
+    expect(visitorHtml).toContain(`league-${big.id}-heading`);
+    await page.context().close();
+  });
+
   test("someone in two leagues sees only those two, each a section", async ({ browser, baseURL }) => {
     const page = await memberPage(browser, baseURL!, { width: 1280, height: 900 }, league, big);
     await page.goto("/");

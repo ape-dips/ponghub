@@ -19,12 +19,17 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/league/JoinLeaguePrompt", () => ({ default: () => null }));
 
-// The session: who is signed in, and so which leagues they are in (#476).
+// The session: who is signed in, and so which leagues they are in (#476). The browser
+// has it once its status is "ready"; the server read it while rendering the page.
 let signedIn: AccountUser | null = null;
+let sessionStatus: "loading" | "ready" = "ready";
+let serverMemberships: { leagueId: string; playerId?: number }[] | null = null;
 vi.mock("@/components/auth/AccountContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/auth/AccountContext")>()),
   useSignedInUser: () => signedIn,
+  useSessionStatus: () => sessionStatus,
 }));
+vi.mock("@/lib/server/accounts/pageSession", () => ({ pageMemberships: async () => serverMemberships }));
 
 function userIn(...memberships: AccountUser["memberships"]): AccountUser {
   return { id: "u1", name: "Ola", email: "ola@example.com", siteAdmin: false, memberships } as AccountUser;
@@ -93,6 +98,8 @@ vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect()
 afterEach(() => {
   cleanup();
   signedIn = null;
+  sessionStatus = "ready";
+  serverMemberships = null;
   vi.unstubAllEnvs();
   resetFeatureToggleCache();
 });
@@ -174,6 +181,27 @@ describe("the combined Leaderboard page", () => {
       await renderPage("true");
       expect(screen.getAllByRole("table")).toHaveLength(2);
       expect(sectionNames()).toHaveLength(2);
+    });
+
+    it("has only your league in the first render, from the server's session, before the browser's has loaded", async () => {
+      sessionStatus = "loading";
+      serverMemberships = [{ leagueId: "oslo1", playerId: 1 }];
+      await renderPage("true");
+      expect(screen.getByTestId("league-name")).toHaveTextContent("Oslo");
+      expect(screen.getAllByRole("table")).toHaveLength(1);
+      expect(screen.queryByRole("link", { name: "Tromsø" })).not.toBeInTheDocument();
+    });
+
+    it("shows every league on the first render when the server saw nobody signed in", async () => {
+      sessionStatus = "loading";
+      await renderPage("true");
+      expect(screen.getAllByRole("table")).toHaveLength(2);
+    });
+
+    it("goes by the browser's session once it has loaded: signing out shows every league again", async () => {
+      serverMemberships = [{ leagueId: "oslo1", playerId: 1 }];
+      await renderPage("true");
+      expect(screen.getAllByRole("table")).toHaveLength(2);
     });
 
     it("shows the full Leaderboard of the one league you're in, named, without a card or Show all", async () => {

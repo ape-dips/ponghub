@@ -4,6 +4,7 @@ import { filterLeaderboard } from "@/lib/leaderboardRows";
 import GroupedLeaderboard from "@/components/leaderboard/GroupedLeaderboard";
 import LeaderboardClient from "@/components/leaderboard/LeaderboardClient";
 import JoinLeaguePrompt from "@/components/league/JoinLeaguePrompt";
+import { pageMemberships } from "@/lib/server/accounts/pageSession";
 import { leaderboardDisplay, type SearchParams } from "./displaySettings";
 
 /**
@@ -14,15 +15,19 @@ import { leaderboardDisplay, type SearchParams } from "./displaySettings";
  */
 export default async function CombinedLeaderboard({ searchParams }: { searchParams?: Promise<SearchParams> }) {
   const now = new Date().getTime();
-  const [{ rows: rankedRows, leagues, boards, seasonWins }, display] = await Promise.all([
+  const grouped = isFeatureEnabled("groupedLeaderboard");
+  const [{ rows: rankedRows, leagues, boards, seasonWins }, display, memberships] = await Promise.all([
     combinedLeaderboard(now),
     leaderboardDisplay(searchParams, now),
+    // Which leagues to show is decided here, so a member's first paint has only theirs (#476).
+    grouped ? pageMemberships() : null,
   ]);
   const filter = { placementRulesActive: display.placementRulesActive, lastPlayedCutoff: display.lastPlayedCutoff };
 
-  if (isFeatureEnabled("groupedLeaderboard")) {
+  if (grouped) {
     return (
       <GroupedLeaderboard
+        memberships={memberships}
         boards={boards.map((board) => ({ league: board.league, seasonStatus: board.seasonStatus, ...filterLeaderboard(board.rows, display.filters, filter) }))}
         leaderboardTotalsVisible={display.leaderboardTotalsVisible}
         placementRulesActive={display.placementRulesActive}

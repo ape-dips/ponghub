@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { useSignedInUser } from "@/components/auth/AccountContext";
+import { useSessionStatus, useSignedInUser } from "@/components/auth/AccountContext";
 import { boardsToShow, leagueSections, type LeagueBoard, type LeagueSection } from "@/lib/leaderboardGroups";
 import { leagueHref } from "@/lib/leaguePaths";
 import { yourLastMatch } from "@/lib/leaderboardYou";
@@ -27,11 +27,19 @@ type GroupedLeaderboardProps = {
   seasonWins: Record<string, number[]>;
   /** Phones show every row, as this device's saved choice (#427): used when one league is shown alone. */
   showAllOnPhones?: boolean;
+  /**
+   * The signed-in user's leagues as the server read them from the session: what
+   * the first render shows, so nothing jumps when the browser has loaded it too.
+   * Null signed out. The browser's own session takes over once it has loaded.
+   */
+  memberships: LeagueMembership[] | null;
   /** The join entry for someone in no league. */
   aboveTable?: ReactNode;
 };
 
-type SectionProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "placementRulesActive"> & {
+type LeagueMembership = { leagueId: string; playerId?: number };
+
+type SectionProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "placementRulesActive" | "memberships"> & {
   section: LeagueSection;
   yours: ReadonlySet<string>;
 };
@@ -86,7 +94,7 @@ function LeagueTable({ section, yours, ...display }: SectionProps) {
   );
 }
 
-type SectionsProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "showAllOnPhones"> & {
+type SectionsProps = Omit<GroupedLeaderboardProps, "boards" | "aboveTable" | "showAllOnPhones" | "memberships"> & {
   sections: LeagueSection[];
   yours: ReadonlySet<string>;
   hiddenCount: number;
@@ -126,11 +134,20 @@ function LeagueSections({ sections, yours, hiddenCount, shownCount, placementRul
  * that league's full Leaderboard, as at its own URL, without the recent matches
  * beside it.
  */
-export default function GroupedLeaderboard({ boards: allBoards, aboveTable, placementRulesActive, showAllOnPhones, ...display }: GroupedLeaderboardProps) {
+export default function GroupedLeaderboard({
+  boards: allBoards,
+  memberships: serverMemberships,
+  aboveTable,
+  placementRulesActive,
+  showAllOnPhones,
+  ...display
+}: GroupedLeaderboardProps) {
   const user = useSignedInUser();
+  // The server's reading of the session until the browser has its own (then a join or sign-out shows at once).
+  const memberships = useSessionStatus() === "ready" ? (user?.memberships ?? null) : serverMemberships;
   const yours = useYourRowKeys(true);
-  const boards = boardsToShow(allBoards, user?.memberships ?? null);
-  const sections = leagueSections(boards, user?.memberships ?? null);
+  const boards = boardsToShow(allBoards, memberships);
+  const sections = leagueSections(boards, memberships);
   const hiddenCount = boards.reduce((sum, board) => sum + board.hiddenCount, 0);
   const shownCount = boards.reduce((sum, board) => sum + board.rows.length, 0);
   // The page and what's above the table stay the same elements when the session narrows All leagues to one league, so the join entry keeps its state.

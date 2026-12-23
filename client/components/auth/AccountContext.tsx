@@ -84,6 +84,16 @@ export function useSignedInUser(): AccountUser | null {
   return useStore(context?.store ?? NO_ACCOUNTS).user;
 }
 
+/**
+ * Whether the session has loaded: "loading" until then, always "ready" with accounts
+ * off or no provider around. A page that was given the session by the server
+ * goes by that until this says "ready" (#476).
+ */
+export function useSessionStatus(): AccountState["status"] {
+  const context = useContext(AccountContext);
+  return useStore(context?.store ?? NO_ACCOUNTS).status;
+}
+
 const toastOptions = { className: "text-base", duration: 2000 };
 
 const SIGN_IN_AGAIN: VerifyNotice = { text: "Sign in again to continue. You'll come back to this page.", mode: "signin" };
