@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 15
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: ponghub-postgres
     ports:
       - "5432:5432"
